@@ -1,4 +1,11 @@
 ## [Unreleased]
+### Fixed
+- Maintenance now discovers Console providers through the Console model list
+  API (`/console/api/v1/models`) instead of Console MCP. Workspaces whose OIDC
+  token is rejected by `/console/mcp` with HTTP 403 no longer silently reuse
+  stale external rows: connected providers (e.g. FreeModel, OpenRouter) reach
+  `data/provider-catalog.json`, `data/model-registry-v2.json` and
+  `docs/providers.md` again. No new long-lived secret is required.
 
 ## [1.2.0] - 2026-11-27
 ### Added

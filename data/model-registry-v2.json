@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-11-27T05:38:45.745150+00:00",
+  "timestamp": "2026-11-28T23:19:21.243403+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -436,50 +436,6 @@
         }
       ]
     },
-    "deep-research-max-preview-04-2026": {
-      "id": "deep-research-max-preview-04-2026",
-      "name": "Deep Research Max Preview (Apr-21-2026)",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "deep-research-max-preview-04-2026",
-          "free": false,
-          "cost": 4.5,
-          "input_cost": 2.0,
-          "output_cost": 12.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
-        }
-      ]
-    },
-    "deep-research-preview-04-2026": {
-      "id": "deep-research-preview-04-2026",
-      "name": "Deep Research Preview (Apr-21-2026)",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "deep-research-preview-04-2026",
-          "free": false,
-          "cost": 4.5,
-          "input_cost": 2.0,
-          "output_cost": 12.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
-        }
-      ]
-    },
     "deepseek-v4-1-flash": {
       "id": "deepseek-v4-1-flash",
       "name": "DeepSeek V4.1 Flash 1017",
@@ -581,6 +537,24 @@
       ],
       "score": 72.6
     },
+    "ernie-5-5-flash-preview": {
+      "id": "ernie-5-5-flash-preview",
+      "name": "ERNIE-5.5-Flash-Preview (free)",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1024000,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "flint-40b": {
       "id": "flint-40b",
       "name": "Flint 40B Free",
@@ -601,153 +575,39 @@
       ],
       "score": 63.0
     },
-    "gemini-2-5-computer-use-preview-10-2025": {
-      "id": "gemini-2-5-computer-use-preview-10-2025",
-      "name": "Gemini 2.5 Computer Use Preview 10-2025",
+    "flint-v1-0": {
+      "id": "flint-v1-0",
+      "name": "Flint (free)",
       "variants": [
         {
-          "provider": "google",
-          "model": "gemini-2.5-computer-use-preview-10-2025",
-          "free": false,
-          "cost": 3.4375,
-          "input_cost": 1.25,
-          "output_cost": 10.0,
-          "context": 128000,
+          "provider": "openrouter",
+          "model": "recursive/flint-v1.0:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 262144,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "free": {
+      "id": "free",
+      "name": "Free Models Router",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "openrouter/free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 200000,
           "media_in": [
             "text",
             "image"
-          ]
-        }
-      ]
-    },
-    "gemini-2-5-flash": {
-      "id": "gemini-2-5-flash",
-      "name": "Gemini 2.5 Flash",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-2.5-flash",
-          "free": false,
-          "cost": 0.85,
-          "input_cost": 0.3,
-          "output_cost": 2.5,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "audio",
-            "video",
-            "pdf"
-          ]
-        }
-      ]
-    },
-    "gemini-2-5-flash-lite": {
-      "id": "gemini-2-5-flash-lite",
-      "name": "Gemini 2.5 Flash-Lite",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-2.5-flash-lite",
-          "free": false,
-          "cost": 0.175,
-          "input_cost": 0.1,
-          "output_cost": 0.4,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "audio",
-            "video",
-            "pdf"
-          ]
-        }
-      ]
-    },
-    "gemini-2-5-pro": {
-      "id": "gemini-2-5-pro",
-      "name": "Gemini 2.5 Pro",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-2.5-pro",
-          "free": false,
-          "cost": 3.4375,
-          "input_cost": 1.25,
-          "output_cost": 10.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "audio",
-            "video",
-            "pdf"
-          ]
-        }
-      ]
-    },
-    "gemini-3-1-flash-lite": {
-      "id": "gemini-3-1-flash-lite",
-      "name": "Gemini 3.1 Flash Lite",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-3.1-flash-lite",
-          "free": false,
-          "cost": 0.5625,
-          "input_cost": 0.25,
-          "output_cost": 1.5,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
-        }
-      ]
-    },
-    "gemini-3-1-pro-preview": {
-      "id": "gemini-3-1-pro-preview",
-      "name": "Gemini 3.1 Pro Preview",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-3.1-pro-preview",
-          "free": false,
-          "cost": 4.5,
-          "input_cost": 2.0,
-          "output_cost": 12.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
-        }
-      ]
-    },
-    "gemini-3-1-pro-preview-customtools": {
-      "id": "gemini-3-1-pro-preview-customtools",
-      "name": "Gemini 3.1 Pro Preview Custom Tools",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-3.1-pro-preview-customtools",
-          "free": false,
-          "cost": 4.5,
-          "input_cost": 2.0,
-          "output_cost": 12.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
           ]
         }
       ]
@@ -767,22 +627,6 @@
           "media_in": [
             "text"
           ]
-        },
-        {
-          "provider": "google",
-          "model": "gemini-3.5-flash",
-          "free": false,
-          "cost": 3.375,
-          "input_cost": 1.5,
-          "output_cost": 9.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
         }
       ]
     },
@@ -800,22 +644,6 @@
           "context": null,
           "media_in": [
             "text"
-          ]
-        },
-        {
-          "provider": "google",
-          "model": "gemini-3.5-flash-lite",
-          "free": false,
-          "cost": 0.85,
-          "input_cost": 0.3,
-          "output_cost": 2.5,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
           ]
         }
       ]
@@ -835,22 +663,6 @@
           "media_in": [
             "text"
           ]
-        },
-        {
-          "provider": "google",
-          "model": "gemini-3.6-flash",
-          "free": false,
-          "cost": 1.5,
-          "input_cost": 0.75,
-          "output_cost": 3.75,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
         }
       ]
     },
@@ -868,22 +680,6 @@
           "context": null,
           "media_in": [
             "text"
-          ]
-        },
-        {
-          "provider": "google",
-          "model": "gemini-3.7-flash",
-          "free": false,
-          "cost": 1.5,
-          "input_cost": 0.75,
-          "output_cost": 3.75,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
           ]
         }
       ]
@@ -903,47 +699,8 @@
           "media_in": [
             "text"
           ]
-        },
-        {
-          "provider": "google",
-          "model": "gemini-3.8-flash",
-          "free": false,
-          "cost": 1.5,
-          "input_cost": 0.75,
-          "output_cost": 3.75,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
         }
       ]
-    },
-    "gemini-3-flash-preview": {
-      "id": "gemini-3-flash-preview",
-      "name": "Gemini 3 Flash Preview",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-3-flash-preview",
-          "free": false,
-          "cost": 1.125,
-          "input_cost": 0.5,
-          "output_cost": 3.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
-        }
-      ],
-      "score": 73.0
     },
     "gemini-4-argon": {
       "id": "gemini-4-argon",
@@ -992,22 +749,6 @@
             "go-plus": 120,
             "go-teams": 35
           }
-        },
-        {
-          "provider": "google",
-          "model": "gemini-4-argon",
-          "free": false,
-          "cost": 4.0,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
         }
       ],
       "score": 80.5
@@ -1026,22 +767,6 @@
           "context": null,
           "media_in": [
             "text"
-          ]
-        },
-        {
-          "provider": "google",
-          "model": "gemini-4-carbon",
-          "free": false,
-          "cost": 4.0,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
           ]
         }
       ],
@@ -1062,22 +787,6 @@
           "media_in": [
             "text"
           ]
-        },
-        {
-          "provider": "google",
-          "model": "gemini-4-hydrogen",
-          "free": false,
-          "cost": 3.0,
-          "input_cost": 1.5,
-          "output_cost": 7.5,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
         }
       ],
       "score": 79.0
@@ -1096,6 +805,22 @@
           "context": null,
           "media_in": [
             "text"
+          ]
+        },
+        {
+          "provider": "google",
+          "model": "gemini-4-neon",
+          "free": false,
+          "cost": 6.0,
+          "input_cost": 3.0,
+          "output_cost": 15.0,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video",
+            "audio",
+            "pdf"
           ]
         }
       ],
@@ -1210,50 +935,6 @@
         }
       ]
     },
-    "gemini-flash-latest": {
-      "id": "gemini-flash-latest",
-      "name": "Gemini Flash Latest",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-flash-latest",
-          "free": false,
-          "cost": 1.5,
-          "input_cost": 0.75,
-          "output_cost": 3.75,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
-        }
-      ]
-    },
-    "gemini-flash-lite-latest": {
-      "id": "gemini-flash-lite-latest",
-      "name": "Gemini Flash-Lite Latest",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-flash-lite-latest",
-          "free": false,
-          "cost": 0.85,
-          "input_cost": 0.3,
-          "output_cost": 2.5,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
-        }
-      ]
-    },
     "gemini-nano-banana-2-1": {
       "id": "gemini-nano-banana-2-1",
       "name": "Nano Banana 2.1",
@@ -1290,46 +971,6 @@
         }
       ]
     },
-    "gemini-pro-latest": {
-      "id": "gemini-pro-latest",
-      "name": "Gemini Pro Latest",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-pro-latest",
-          "free": false,
-          "cost": 4.5,
-          "input_cost": 2.0,
-          "output_cost": 12.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
-        }
-      ]
-    },
-    "gemini-robotics-er-2-preview": {
-      "id": "gemini-robotics-er-2-preview",
-      "name": "Gemini Robotics-ER 2 Preview",
-      "variants": [
-        {
-          "provider": "google",
-          "model": "gemini-robotics-er-2-preview",
-          "free": false,
-          "cost": null,
-          "input_cost": null,
-          "output_cost": null,
-          "context": null,
-          "media_in": [
-            "text"
-          ]
-        }
-      ]
-    },
     "gemma-4-26b-a4b-it": {
       "id": "gemma-4-26b-a4b-it",
       "name": "Gemma 4 26B A4B IT",
@@ -1345,6 +986,20 @@
           "media_in": [
             "text",
             "image"
+          ]
+        },
+        {
+          "provider": "openrouter",
+          "model": "google/gemma-4-26b-a4b-it:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 262144,
+          "media_in": [
+            "image",
+            "text",
+            "video"
           ]
         }
       ]
@@ -1364,6 +1019,20 @@
           "media_in": [
             "text",
             "image"
+          ]
+        },
+        {
+          "provider": "openrouter",
+          "model": "google/gemma-4-31b-it:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 262144,
+          "media_in": [
+            "image",
+            "text",
+            "video"
           ]
         }
       ],
@@ -1864,7 +1533,7 @@
     },
     "gpt-6-1-sol": {
       "id": "gpt-6-1-sol",
-      "name": "GPT-6.1 Sol",
+      "name": "gpt-6.1-sol",
       "variants": [
         {
           "provider": "opencode",
@@ -1873,6 +1542,36 @@
           "cost": 4.0,
           "input_cost": 2.0,
           "output_cost": 10.0,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        },
+        {
+          "provider": "freemodel",
+          "model": "gpt-6.1-sol",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "gpt-6-1-terra": {
+      "id": "gpt-6-1-terra",
+      "name": "gpt-6.1-terra",
+      "variants": [
+        {
+          "provider": "freemodel",
+          "model": "gpt-6.1-terra",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
           "context": null,
           "media_in": [
             "text"
@@ -1931,6 +1630,18 @@
           "media_in": [
             "text"
           ]
+        },
+        {
+          "provider": "freemodel",
+          "model": "gpt-6-astra",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
         }
       ],
       "score": 85.7
@@ -1978,6 +1689,18 @@
             "go-plus": 60,
             "go-teams": 20
           }
+        },
+        {
+          "provider": "freemodel",
+          "model": "gpt-6-luna",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
         }
       ],
       "score": 63.7
@@ -2036,6 +1759,18 @@
           "cost": 4.0,
           "input_cost": 2.0,
           "output_cost": 10.0,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        },
+        {
+          "provider": "freemodel",
+          "model": "gpt-6-sol",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
           "context": null,
           "media_in": [
             "text"
@@ -2660,6 +2395,24 @@
       ],
       "score": 69.4
     },
+    "lfm-3-1-7b": {
+      "id": "lfm-3-1-7b",
+      "name": "LFM3-1.7B (free)",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "liquid/lfm-3-1.7b:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 262144,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "longcat-2-5": {
       "id": "longcat-2-5",
       "name": "LongCat-2.5",
@@ -3035,6 +2788,18 @@
             "text"
           ],
           "output": 262144
+        },
+        {
+          "provider": "openrouter",
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1000000,
+          "media_in": [
+            "text"
+          ]
         }
       ]
     },
@@ -3055,6 +2820,79 @@
             "image"
           ],
           "output": 131072
+        },
+        {
+          "provider": "openrouter",
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1000000,
+          "media_in": [
+            "text",
+            "image",
+            "video"
+          ]
+        }
+      ]
+    },
+    "nemotron-3-nano-omni-30b-a3b-reasoning": {
+      "id": "nemotron-3-nano-omni-30b-a3b-reasoning",
+      "name": "Nemotron 3 Nano Omni (free)",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 256000,
+          "media_in": [
+            "text",
+            "image",
+            "video",
+            "audio"
+          ]
+        }
+      ]
+    },
+    "nemotron-3-ultra-550b-a55b": {
+      "id": "nemotron-3-ultra-550b-a55b",
+      "name": "Nemotron 3 Ultra (free)",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1000000,
+          "media_in": [
+            "text"
+          ]
+        }
+      ],
+      "score": 50.7
+    },
+    "particle-1": {
+      "id": "particle-1",
+      "name": "Particle-1 (free)",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "particle-ai/particle-1:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image"
+          ]
         }
       ]
     },

@@ -8,9 +8,10 @@
 #
 # `engine` providers are fetched from OpenCode's public catalog endpoints.
 # Console providers (anything connected in OpenCode Console) are discovered
-# at maintenance time through the console MCP (`/console/mcp`, token from
-# OPENCODE_CONSOLE_TOKEN or OPENCODE_API_KEY); only the providers the
-# console lists enter the catalog, and their prices come from models.dev.
+# at maintenance time through the Console model list API
+# (`/console/api/v1/models`, token from OPENCODE_CONSOLE_TOKEN or
+# OPENCODE_API_KEY); only the providers the console lists enter the catalog,
+# and their prices come from models.dev.
 
 engine:
   opencode:

@@ -2,6 +2,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -36,6 +37,63 @@ class ConsoleClientTest(unittest.TestCase):
     def test_requires_token(self):
         with self.assertRaises(m.ConsoleError):
             m.ConsoleClient("")
+
+
+class FetchConsoleInventoryTest(unittest.TestCase):
+    """Console inventory now comes from the REST model list, not MCP."""
+
+    payload = {
+        "opencode": {
+            "id": "opencode",
+            "name": "Personal / OpenCode",
+            "models": {"beam-free": {"id": "beam-free", "name": "Beam Free"}},
+        },
+        "console-google": {
+            "id": "console-google",
+            "name": "Personal / Google",
+            "models": {"gemini-4-hydrogen": {"name": "Gemini 4 Hydrogen"}},
+        },
+        "console-openrouter": {
+            "id": "console-openrouter",
+            "name": "Personal / OpenRouter",
+            "models": {"baidu/ernie": {"id": "baidu/ernie", "name": "Ernie"}},
+        },
+    }
+    cfg = {
+        "engine": {"opencode": {}, "opencode-go": {}},
+        "console": {"enabled": True, "slug_aliases": {"opencode": "opencode"}},
+    }
+
+    def _fetch(self, payload="default", cfg=None, token="oc_test"):
+        value = self.payload if payload == "default" else payload
+        with mock.patch.object(m, "fetch_json", return_value=value) as fetch:
+            result = m.fetch_console_inventory(token, cfg or self.cfg)
+        return result, fetch
+
+    def test_rest_payload_becomes_provider_inventory(self):
+        result, fetch = self._fetch()
+        self.assertEqual(fetch.call_args.args[0], m.CONSOLE_MODELS_API_URL)
+        self.assertEqual(fetch.call_args.kwargs["headers"]["authorization"], "Bearer oc_test")
+        providers = {p["slug"]: p for p in result["providers"]}
+        self.assertEqual(set(providers), {"opencode", "google", "openrouter"})
+        self.assertTrue(providers["opencode"]["built_in"])
+        self.assertFalse(providers["google"]["built_in"])
+        self.assertEqual(providers["google"]["name"], "Google")
+        self.assertEqual(providers["google"]["models"][0]["id"], "gemini-4-hydrogen")
+        self.assertEqual(providers["openrouter"]["models"][0]["id"], "baidu/ernie")
+        self.assertEqual(result["source"], m.CONSOLE_MODELS_API_URL)
+
+    def test_disabled_or_missing_token_skips_the_call(self):
+        disabled = {"console": {"enabled": False}, "engine": {}}
+        with mock.patch.object(m, "fetch_json") as fetch:
+            self.assertIsNone(m.fetch_console_inventory("oc_test", disabled))
+            self.assertIsNone(m.fetch_console_inventory("", self.cfg))
+        fetch.assert_not_called()
+
+    def test_unreachable_or_unknown_shape_is_fail_soft(self):
+        for payload in (None, [], "nope", {}):
+            result, _ = self._fetch(payload=payload)
+            self.assertIsNone(result)
 
 
 class BuildProviderCatalogTest(unittest.TestCase):
@@ -102,6 +160,10 @@ class BuildProviderCatalogTest(unittest.TestCase):
         blob = json.dumps(catalog)
         for forbidden in ("enabled", "available", "conn_id", "baseURL", "headers", "org_"):
             self.assertNotIn(forbidden, blob)
+
+    def test_source_records_console_model_api(self):
+        catalog = self._catalog()
+        self.assertEqual(catalog["sources"]["console"], m.CONSOLE_MODELS_API_URL)
 
     def test_reuses_previous_external_rows_without_console(self):
         catalog = self._catalog(inventory=None)

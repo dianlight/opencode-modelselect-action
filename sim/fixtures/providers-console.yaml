@@ -1,0 +1,11 @@
+# Console inventory enabled: maintenance replays /console/api/v1/models.
+console:
+  enabled: true
+  cost_source: models-dev
+engine:
+  opencode:
+    class: zen
+    cost_source: zen-docs
+  opencode-go:
+    class: go
+    cost_source: go-docs

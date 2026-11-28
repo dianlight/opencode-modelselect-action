@@ -6,6 +6,8 @@
 
 | Provider | Class | Models | Free variants | Cheapest paid $/1M |
 |----------|-------|--------|---------------|--------------------|
-| `google` | external | 24 | 2 | $0.175 |
+| `freemodel` | external | 5 | 0 | — |
+| `google` | external | 3 | 2 | $6 |
 | `opencode` | zen | 110 | 11 | $0.0075 |
 | `opencode-go` | go | 37 | 4 | $0.0075 |
+| `openrouter` | external | 11 | 11 | — |

@@ -18,18 +18,20 @@
     "livebench_snapshot": "2026-11-06"
   },
   "provider_catalog": {
-    "updated": false,
-    "rows": 171,
+    "updated": true,
+    "rows": 166,
     "providers": [
+      "freemodel",
       "google",
       "opencode",
-      "opencode-go"
+      "opencode-go",
+      "openrouter"
     ],
-    "console": false
+    "console": true
   },
   "model_registry": {
-    "updated": false,
+    "updated": true,
     "schema_version": 2,
-    "models": 133
+    "models": 127
   }
 }

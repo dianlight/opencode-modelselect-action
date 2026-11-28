@@ -718,12 +718,89 @@
       "instruction_following": 63.0,
       "overall": 72.0
     },
-    "gemini-3-pro-preview-11-2025-low": {
-      "coding": 61.3,
-      "reasoning": 70.8,
-      "vision": 61.5,
-      "instruction_following": 50.1,
-      "overall": 62.9
+    "deepseek-v3.2-thinking": {
+      "coding": 49.8,
+      "reasoning": 72.6,
+      "vision": 45.7,
+      "instruction_following": 59.7,
+      "overall": 63.1
+    },
+    "glm-5": {
+      "coding": 62.5,
+      "reasoning": 74.0,
+      "vision": 63.6,
+      "instruction_following": 65.0,
+      "overall": 68.7
+    },
+    "gpt-5-mini-low": {
+      "coding": 49.8,
+      "reasoning": 52.3,
+      "vision": 28.7,
+      "instruction_following": 58.6,
+      "overall": 52.4
+    },
+    "gpt-5.1-codex-max": {
+      "coding": 66.6,
+      "reasoning": 77.0,
+      "vision": 58.2,
+      "instruction_following": 71.1,
+      "overall": 72.4
+    },
+    "qwen3-235b-a22b-thinking-2507": {
+      "coding": 31.6,
+      "reasoning": 60.0,
+      "vision": 47.6,
+      "instruction_following": 58.6,
+      "overall": 52.9
+    },
+    "gpt-5.4-nano": {
+      "coding": 41.0,
+      "reasoning": 23.4,
+      "vision": 14.4,
+      "instruction_following": 35.2,
+      "overall": 29.9
+    },
+    "devstral-2512": {
+      "coding": 52.7,
+      "reasoning": 33.8,
+      "vision": 38.7,
+      "instruction_following": 36.4,
+      "overall": 38.8
+    },
+    "gemini-2.5-flash-06-05-highthinking": {
+      "coding": 36.4,
+      "reasoning": 49.9,
+      "vision": 52.7,
+      "instruction_following": 49.1,
+      "overall": 46.9
+    },
+    "gpt-5.1-2025-11-13-nothinking": {
+      "coding": 48.0,
+      "reasoning": 32.8,
+      "vision": 42.9,
+      "instruction_following": 44.9,
+      "overall": 39.7
+    },
+    "qwen3.6-flash": {
+      "coding": 54.0,
+      "reasoning": 65.8,
+      "vision": 43.1,
+      "instruction_following": 59.1,
+      "overall": 60.5
+    },
+    "gpt-5.1-codex-mini": {
+      "coding": 52.0,
+      "reasoning": 66.3,
+      "vision": 30.0,
+      "instruction_following": 63.1,
+      "overall": 60.8
+    },
+    "kimi-k2-instruct": {
+      "coding": 48.7,
+      "reasoning": 45.7,
+      "vision": 45.9,
+      "instruction_following": 44.0,
+      "overall": 45.9
     },
     "gpt-5.1-codex-max": {
       "coding": 66.6,
@@ -1138,12 +1215,12 @@
       "instruction_following": 64.5,
       "overall": 59.7
     },
-    "gemini-2.5-pro-preview-03-25": {
-      "coding": 71.1,
-      "reasoning": 86.0,
-      "vision": 60.1,
-      "instruction_following": 72.0,
-      "overall": 77.3
+    "o4-mini-2025-04-16-medium": {
+      "coding": 74.2,
+      "reasoning": 83.4,
+      "vision": 28.2,
+      "instruction_following": 75.0,
+      "overall": 75.7
     },
     "qwen3-14b-thinking": {
       "coding": 58.2,
@@ -1369,6 +1446,69 @@
       "instruction_following": 61.3,
       "overall": 51.3
     },
+    "claude-4-opus-20250514-thinking-32k": {
+      "coding": 73.3,
+      "reasoning": 88.1,
+      "vision": 60.5,
+      "instruction_following": 75.1,
+      "overall": 79.7
+    },
+    "gemini-2.5-flash-preview-04-17": {
+      "coding": 60.3,
+      "reasoning": 76.2,
+      "vision": 54.3,
+      "instruction_following": 71.7,
+      "overall": 71.1
+    },
+    "gemini-2.5-pro-preview-05-06": {
+      "coding": 72.9,
+      "reasoning": 86.3,
+      "vision": 59.1,
+      "instruction_following": 77.3,
+      "overall": 79.5
+    },
+    "claude-3-5-haiku-20241022": {
+      "coding": 53.2,
+      "reasoning": 37.7,
+      "vision": 25.0,
+      "instruction_following": 58.9,
+      "overall": 46.7
+    },
+    "mistral-large-2411": {
+      "coding": 62.9,
+      "reasoning": 41.4,
+      "vision": 36.5,
+      "instruction_following": 61.3,
+      "overall": 51.3
+    },
+    "o3-2025-04-16-medium": {
+      "coding": 77.9,
+      "reasoning": 87.8,
+      "vision": 45.4,
+      "instruction_following": 77.4,
+      "overall": 80.0
+    },
+    "gpt-4o-mini-2024-07-18": {
+      "coding": 55.0,
+      "reasoning": 35.9,
+      "vision": 19.1,
+      "instruction_following": 55.1,
+      "overall": 44.5
+    },
+    "mistral-small-2503": {
+      "coding": 49.6,
+      "reasoning": 40.3,
+      "vision": 26.8,
+      "instruction_following": 57.5,
+      "overall": 47.1
+    },
+    "qwen2.5-max": {
+      "coding": 66.8,
+      "reasoning": 54.2,
+      "vision": 45.9,
+      "instruction_following": 72.7,
+      "overall": 62.2
+    },
     "dracarys2-llama-3.1-70b-instruct": {
       "coding": 41.1,
       "reasoning": 41.3,
@@ -1556,11 +1696,107 @@
       "instruction_following": 69.2,
       "overall": 64.2
     },
-    "qwq-32b-preview": {
-      "reasoning": 44.5,
-      "vision": 23.7,
-      "instruction_following": 29.7,
-      "overall": 36.7
+    "gemma-3-12b-it": {
+      "reasoning": 42.0,
+      "vision": 23.8,
+      "instruction_following": 58.0,
+      "overall": 47.6
+    },
+    "o3-mini-2025-01-31-medium": {
+      "reasoning": 77.1,
+      "vision": 16.5,
+      "instruction_following": 75.1,
+      "overall": 71.9
+    },
+    "o1-2024-12-17-high": {
+      "reasoning": 84.4,
+      "vision": 47.5,
+      "instruction_following": 73.9,
+      "overall": 77.3
+    },
+    "o1-mini-2024-09-12": {
+      "reasoning": 61.4,
+      "vision": 18.7,
+      "instruction_following": 59.1,
+      "overall": 57.4
+    },
+    "meta-llama-3.1-70b-instruct-turbo": {
+      "reasoning": 35.3,
+      "vision": 36.2,
+      "instruction_following": 61.6,
+      "overall": 46.6
+    },
+    "o3-mini-2025-01-31-high": {
+      "reasoning": 80.4,
+      "vision": 23.1,
+      "instruction_following": 77.4,
+      "overall": 75.0
+    },
+    "meta-llama-3.1-8b-instruct-turbo": {
+      "reasoning": 19.9,
+      "vision": 12.8,
+      "instruction_following": 43.4,
+      "overall": 29.5
+    },
+    "gemini-2.0-flash-thinking-exp-01-21": {
+      "reasoning": 70.5,
+      "vision": 36.4,
+      "instruction_following": 76.7,
+      "overall": 70.7
+    },
+    "gemini-2.5-pro-exp-03-25": {
+      "reasoning": 86.0,
+      "vision": 60.1,
+      "instruction_following": 78.4,
+      "overall": 80.9
+    },
+    "gemini-1.5-flash-8b-001": {
+      "reasoning": 31.1,
+      "vision": 18.8,
+      "instruction_following": 55.6,
+      "overall": 40.8
+    },
+    "grok-2-1212": {
+      "reasoning": 50.5,
+      "vision": 36.4,
+      "instruction_following": 63.3,
+      "overall": 55.0
+    },
+    "claude-3-opus-20240229": {
+      "reasoning": 43.5,
+      "vision": 45.7,
+      "instruction_following": 63.7,
+      "overall": 52.3
+    },
+    "gpt-4o-2024-08-06": {
+      "reasoning": 48.8,
+      "vision": 37.2,
+      "instruction_following": 65.0,
+      "overall": 54.9
+    },
+    "meta-llama-3.1-405b-instruct-turbo": {
+      "reasoning": 44.9,
+      "vision": 41.8,
+      "instruction_following": 64.5,
+      "overall": 53.1
+    },
+    "phi-3-mini-128k-instruct": {
+      "reasoning": 19.4,
+      "vision": 11.3,
+      "instruction_following": 29.5,
+      "overall": 23.2
+    },
+    "grok-beta": {
+      "reasoning": 43.6,
+      "vision": 40.0,
+      "instruction_following": 61.7,
+      "overall": 51.1
+    },
+    "gemini-2.0-flash-lite": {
+      "reasoning": 49.8,
+      "vision": 33.6,
+      "instruction_following": 67.4,
+      "overall": 56.2
     },
     "gemma-2-9b-it": {
       "reasoning": 23.2,
@@ -1604,17 +1840,53 @@
       "instruction_following": 54.9,
       "overall": 44.0
     },
-    "claude-3-7-sonnet-thinking": {
-      "reasoning": 78.8,
-      "vision": 56.5,
-      "instruction_following": 75.6,
-      "overall": 75.8
+    "claude-3-7-sonnet": {
+      "reasoning": 60.7,
+      "vision": 58.4,
+      "instruction_following": 68.4,
+      "overall": 63.9
     },
-    "grok-beta": {
-      "reasoning": 43.6,
-      "vision": 40.0,
-      "instruction_following": 61.7,
-      "overall": 51.1
+    "chatgpt-4o-latest-2025-01-29": {
+      "reasoning": 50.4,
+      "vision": 47.3,
+      "instruction_following": 63.2,
+      "overall": 55.7
+    },
+    "deepseek-v3": {
+      "reasoning": 53.6,
+      "vision": 47.6,
+      "instruction_following": 68.6,
+      "overall": 59.6
+    },
+    "gemma-2-27b-it": {
+      "reasoning": 31.0,
+      "vision": 30.0,
+      "instruction_following": 49.7,
+      "overall": 39.0
+    },
+    "qwen2.5-coder-32b-instruct": {
+      "reasoning": 39.2,
+      "vision": 26.2,
+      "instruction_following": 49.6,
+      "overall": 42.7
+    },
+    "qwq-32b-preview": {
+      "reasoning": 44.5,
+      "vision": 23.7,
+      "instruction_following": 29.7,
+      "overall": 36.7
+    },
+    "phi-3-small-8k-instruct": {
+      "reasoning": 22.8,
+      "vision": 15.9,
+      "instruction_following": 31.9,
+      "overall": 26.5
+    },
+    "gemini-2.0-flash-lite-preview-02-05": {
+      "reasoning": 49.8,
+      "vision": 33.5,
+      "instruction_following": 65.9,
+      "overall": 55.5
     },
     "qwen2.5-coder-32b-instruct": {
       "reasoning": 39.2,
@@ -1753,6 +2025,84 @@
       "vision": 45.5,
       "instruction_following": 59.7,
       "overall": 49.9
+    },
+    "gemini-1.5-flash-exp-0827": {
+      "reasoning": 39.4,
+      "vision": 34.6,
+      "instruction_following": 56.9,
+      "overall": 46.6
+    },
+    "gemini-exp-1114": {
+      "reasoning": 52.3,
+      "vision": 44.6,
+      "instruction_following": 65.2,
+      "overall": 57.3
+    },
+    "gemini-1.5-flash-8b-exp-0827": {
+      "reasoning": 33.4,
+      "vision": 17.1,
+      "instruction_following": 49.4,
+      "overall": 39.1
+    },
+    "gemini-1.5-pro-api-0514": {
+      "reasoning": 37.8,
+      "vision": 39.9,
+      "instruction_following": 59.7,
+      "overall": 47.3
+    },
+    "gemini-1.5-flash-api-0514": {
+      "reasoning": 35.2,
+      "vision": 29.4,
+      "instruction_following": 51.6,
+      "overall": 41.8
+    },
+    "gpt-4-turbo-2024-04-09": {
+      "reasoning": 47.2,
+      "vision": 39.6,
+      "instruction_following": 60.5,
+      "overall": 52.4
+    },
+    "phi-3-medium-128k-instruct": {
+      "reasoning": 25.4,
+      "vision": 14.8,
+      "instruction_following": 39.2,
+      "overall": 30.6
+    },
+    "command-r": {
+      "reasoning": 22.0,
+      "vision": 14.3,
+      "instruction_following": 40.6,
+      "overall": 29.4
+    },
+    "gemini-1.5-flash-002": {
+      "reasoning": 48.4,
+      "vision": 31.9,
+      "instruction_following": 60.7,
+      "overall": 52.5
+    },
+    "deepseek-coder-v2": {
+      "reasoning": 44.2,
+      "vision": 31.3,
+      "instruction_following": 52.8,
+      "overall": 47.0
+    },
+    "mixtral-8x22b-instruct-v0.1": {
+      "reasoning": 32.8,
+      "vision": 28.3,
+      "instruction_following": 43.8,
+      "overall": 37.2
+    },
+    "claude-3-5-sonnet-20240620": {
+      "reasoning": 54.2,
+      "vision": 55.1,
+      "instruction_following": 64.9,
+      "overall": 58.9
+    },
+    "gpt-3.5-turbo-0125": {
+      "reasoning": 27.0,
+      "vision": 17.3,
+      "instruction_following": 50.1,
+      "overall": 36.2
     },
     "grok-2-mini": {
       "reasoning": 43.8,
@@ -1928,11 +2278,47 @@
       "instruction_following": 24.9,
       "overall": 17.9
     },
-    "vicuna-7b-v1.5-16k": {
-      "reasoning": 13.9,
-      "vision": 10.7,
-      "instruction_following": 26.2,
-      "overall": 18.9
+    "meta-llama-3-8b-instruct": {
+      "reasoning": 26.8,
+      "vision": 15.8,
+      "instruction_following": 37.7,
+      "overall": 30.7
+    },
+    "vicuna-7b-v1.5": {
+      "reasoning": 12.9,
+      "vision": 11.0,
+      "instruction_following": 24.1,
+      "overall": 17.6
+    },
+    "mistral-7b-instruct-v0.2": {
+      "reasoning": 19.0,
+      "vision": 13.0,
+      "instruction_following": 30.8,
+      "overall": 23.6
+    },
+    "qwen2-72b-instruct": {
+      "reasoning": 43.8,
+      "vision": 33.6,
+      "instruction_following": 43.9,
+      "overall": 43.1
+    },
+    "meta-llama-3-70b-instruct": {
+      "reasoning": 36.5,
+      "vision": 31.2,
+      "instruction_following": 50.7,
+      "overall": 42.2
+    },
+    "deepseek-v2-lite-chat": {
+      "reasoning": 16.7,
+      "vision": 9.6,
+      "instruction_following": 27.5,
+      "overall": 20.8
+    },
+    "mistral-7b-instruct-v0.3": {
+      "reasoning": 20.3,
+      "vision": 15.4,
+      "instruction_following": 32.1,
+      "overall": 25.0
     },
     "qwen1.5-110b-chat": {
       "reasoning": 30.6,

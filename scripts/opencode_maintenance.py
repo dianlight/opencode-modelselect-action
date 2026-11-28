@@ -104,10 +104,13 @@ PRICING_SOURCE = f"{ZEN_URL} + {GO_URL} (native cost.text); {ZEN_PRICING_URL} / 
 # modalities (`modalities.input`). Fills capability gaps the curated table
 # does not cover; fail-soft (curated-only) when unreachable.
 MODELS_DEV_URL = "https://models.dev/api.json"
-# OpenCode Console MCP (JSON-RPC over streaming HTTP). Read-only use:
-# list_providers / list_models for the provider inventory. Authenticates
-# with the console token the workflow already exchanges from GitHub OIDC
-# (audience https://opencode.ai/console); an inference key is rejected.
+# OpenCode Console model list API. This is the provider inventory source:
+# it returns every provider and model the caller can use, including connected
+# providers, in the same shape OpenCode itself consumes. The GitHub OIDC
+# token exchanged by the maintenance workflow authenticates here even when
+# Console MCP rejects it with 403, and it needs no long-lived API key.
+CONSOLE_MODELS_API_URL = "https://opencode.ai/console/api/v1/models"
+# Legacy MCP endpoint kept for the ConsoleClient helper (and its tests).
 CONSOLE_MCP_URL = "https://opencode.ai/console/mcp"
 LIVEBENCH_BASE = "https://livebench.ai"
 # LiveBench/LiveBench changelog is a secondary date hint (lags the live site)
@@ -288,10 +291,14 @@ def _add_model_prefix(
 
 
 # --- Utils ---
-def fetch_json(url: str, timeout: int = 15) -> dict[str, Any] | None:
-    """Fetch JSON from URL with timeout."""
+def fetch_json(
+    url: str, timeout: int = 15, headers: dict[str, str] | None = None
+) -> dict[str, Any] | None:
+    """Fetch JSON from URL with timeout and optional extra headers."""
     try:
-        req = Request(url, headers={"User-Agent": "opencode-maintenance/1.0"})
+        req_headers = {"User-Agent": "opencode-maintenance/1.0"}
+        req_headers.update(headers or {})
+        req = Request(url, headers=req_headers)
         with urlopen(req, timeout=timeout) as resp:
             return json.load(resp)
     except (URLError, HTTPError, json.JSONDecodeError, TimeoutError) as e:
@@ -793,13 +800,12 @@ class ConsoleError(RuntimeError):
 
 
 class ConsoleClient:
-    """Minimal OpenCode Console MCP client (JSON-RPC over streaming HTTP).
+    """Legacy Console MCP client (JSON-RPC over streaming HTTP).
 
-    The console MCP (`https://opencode.ai/console/mcp`) speaks the same
-    token class the maintenance workflow already obtains from GitHub OIDC
-    (`OPENCODE_CLIENT_ID` -> `https://opencode.ai/console/auth/oauth/token`),
-    so no extra long-lived secret is involved. Only read tools are used:
-    `list_providers`, `list_models`, `get_usage`.
+    Kept for compatibility with existing callers and tests. Provider
+    inventory now uses `fetch_console_inventory`, which calls the Console
+    model list API: some workspaces accept the OIDC token there while
+    rejecting the same token at `/console/mcp` with HTTP 403.
     """
 
     def __init__(self, token: str, url: str = CONSOLE_MCP_URL, timeout: int = 25) -> None:
@@ -917,61 +923,89 @@ def _models_dev_model(
 
 
 def fetch_console_inventory(token: str, providers_cfg: dict[str, Any]) -> dict[str, Any] | None:
-    """List the console's providers and models through the console MCP.
+    """List the console's providers and models through the Console model API.
 
-    Fail-soft: returns None when the console is unreachable or the token is
-    absent/rejected, so a maintenance run without console access keeps the
-    previously committed external rows (see build_provider_catalog).
+    The REST list returns the same providers OpenCode sees, including
+    connected ones, and works with the OIDC token the maintenance workflow
+    already exchanges. Fail-soft: returns None when the console is
+    unreachable or the token is absent/rejected, so a maintenance run
+    without console access keeps the previously committed external rows
+    (see build_provider_catalog).
     """
     console_cfg = providers_cfg.get("console") or {}
     if console_cfg.get("enabled") is False:
         print("  i Console inventory disabled in config/providers.yaml")
         return None
+    if not token:
+        print("  w Console inventory unavailable: no console token")
+        return None
     aliases = console_cfg.get("slug_aliases") or {}
+    engine = providers_cfg.get("engine") or {}
     try:
-        client = ConsoleClient(token)
-        client.initialize()
-        listed = client.call("list_providers")
-    except ConsoleError as e:
+        payload = fetch_json(
+            CONSOLE_MODELS_API_URL,
+            timeout=25,
+            headers={"authorization": f"Bearer {token}"},
+        )
+    except (URLError, HTTPError, TimeoutError, ValueError) as e:
         print(f"  w Console inventory unavailable: {e}")
         return None
-    items = listed.get("items") if isinstance(listed, dict) else None
-    if not isinstance(items, list):
+    if not isinstance(payload, dict):
         print("  w Console inventory returned an unknown shape")
         return None
-    providers = []
-    for item in items:
-        if not isinstance(item, dict) or not item.get("id"):
+
+    providers: list[dict[str, Any]] = []
+    for key, item in payload.items():
+        if not isinstance(item, dict):
             continue
-        name = str(item.get("name") or "")
-        slug = str(aliases.get(name.lower()) or aliases.get(_slugify(name)) or _slugify(name))
+        pid = str(item.get("id") or key)
+        full_name = str(item.get("name") or key)
+        # Console names are workspace-qualified ("Personal / OpenRouter");
+        # the catalog uses the provider name alone.
+        name = full_name.split(" / ")[-1].strip() or str(key)
+        slug = str(
+            aliases.get(full_name.lower())
+            or aliases.get(name.lower())
+            or aliases.get(_slugify(full_name))
+            or aliases.get(_slugify(name))
+            or _slugify(name)
+        )
+        if not slug:
+            continue
+        built_in = pid in engine or _slugify(name) in engine or key in engine
+        raw_models = item.get("models") or {}
+        model_items = (
+            raw_models.items()
+            if isinstance(raw_models, dict)
+            else [(str(m.get("id") or ""), m) for m in raw_models if isinstance(m, dict)]
+        )
         models: list[dict[str, Any]] = []
-        if not item.get("built_in"):
-            try:
-                detail = client.call("list_models", {"provider_id": item["id"]})
-            except ConsoleError as e:
-                print(f"  w Console models for {name} unavailable: {e}")
-                detail = {}
-            for model in (detail.get("items") if isinstance(detail, dict) else []) or []:
-                if not isinstance(model, dict) or not model.get("model_id"):
-                    continue
-                models.append(
-                    {
-                        "id": str(model["model_id"]),
-                        "name": model.get("name") or model["model_id"],
-                        "enabled": bool(model.get("enabled")),
-                        "available": bool(model.get("available")),
-                    }
-                )
+        for model_id, model in model_items:
+            if not isinstance(model, dict):
+                continue
+            mid = str(model.get("id") or model_id)
+            if not mid:
+                continue
+            models.append(
+                {
+                    "id": mid,
+                    "name": model.get("name") or mid,
+                    "enabled": True,
+                    "available": True,
+                }
+            )
         providers.append(
             {
-                "conn_id": str(item["id"]),
+                "conn_id": pid,
                 "name": name,
                 "slug": slug,
-                "built_in": bool(item.get("built_in")),
+                "built_in": bool(built_in),
                 "models": models,
             }
         )
+    if not providers:
+        print("  w Console inventory returned no providers")
+        return None
     print(
         "  v Console inventory: "
         + ", ".join(
@@ -979,7 +1013,7 @@ def fetch_console_inventory(token: str, providers_cfg: dict[str, Any]) -> dict[s
             for p in providers
         )
     )
-    return {"providers": providers}
+    return {"providers": providers, "source": CONSOLE_MODELS_API_URL}
 
 
 def _row(
@@ -1147,7 +1181,11 @@ def build_provider_catalog(
             "zen": ZEN_PRICING_URL,
             "go": GO_PRICING_URL,
             "models_dev": MODELS_DEV_URL,
-            "console": CONSOLE_MCP_URL if console_inventory else None,
+            "console": (
+                (console_inventory.get("source") or CONSOLE_MODELS_API_URL)
+                if console_inventory
+                else None
+            ),
         },
         "providers": providers,
         "models": rows,
@@ -3744,8 +3782,8 @@ def main() -> None:
 
     # 5c. Provider catalog: one key-agnostic row per (provider, model) with
     # cost, context and media. Console providers are discovered through the
-    # console MCP with the workflow's own token; enabled flags, quota and
-    # budgets stay out (each consumer resolves them with its own key).
+    # Console model list API with the workflow's own token; enabled flags,
+    # quota and budgets stay out (each consumer resolves them with its own key).
     print("-> Building provider catalog...")
     providers_cfg = load_yaml(PROVIDERS_CONFIG_PATH)
     console_token = (
