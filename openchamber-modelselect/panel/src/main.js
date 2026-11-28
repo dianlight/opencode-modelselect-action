@@ -27,8 +27,35 @@ const host = connectHost();
 const MIN_HEIGHT = 240;
 const MAX_HEIGHT = 1600;
 
-/** What the host last told us: the panel is project-scoped. */
-const ctx = { directory: null, session: '' };
+/** What the host last told us: the panel is project-scoped, the frame may be a phone. */
+const ctx = { directory: null, session: '', phone: false };
+let shellNode = null;
+
+function shellClass() {
+  return ctx.phone ? 'mp mp-phone' : 'mp';
+}
+
+/**
+ * Phone frames are ~360px wide and coarse-pointer; desktop frames keep the
+ * original sizing. Safe-area insets arrive with `ready.device`, so feed them to
+ * the stylesheet instead of guessing from the iframe viewport.
+ */
+function applyDevice(device) {
+  const wasPhone = ctx.phone;
+  ctx.phone = !!(device && device.formFactor === 'phone');
+  if (shellNode && wasPhone !== ctx.phone) shellNode.className = shellClass();
+  try {
+    const doc = document.documentElement;
+    const insets = device && device.insets;
+    if (!doc || !doc.style || !insets) return;
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      const key = '--mp-safe-' + side;
+      if (Number.isFinite(insets[side])) doc.style.setProperty(key, Math.max(0, insets[side]) + 'px');
+      else if (doc.style.removeProperty) doc.style.removeProperty(key);
+    }
+  } catch (e) { /* device insets are best-effort */ }
+}
+
 const api = makeApi(host, {
   directory: function () { return ctx.directory; },
   session: function () { return ctx.session; }
@@ -43,6 +70,9 @@ function sessionIDOf(snap) {
 }
 
 function fitHeight() {
+  // A phone workspace tab manages its own scrolling; the host ignores setHeight
+  // there, so skip the round trip and let the frame grow naturally.
+  if (ctx.phone) return;
   const run = function () {
     try {
       const h = (document.documentElement && document.documentElement.scrollHeight) || MIN_HEIGHT;
@@ -81,7 +111,8 @@ const tabCtx = {
 function renderShell(snapshot) {
   const root = $('root');
   clearNode(root);
-  const shell = el('div', 'mp');
+  const shell = el('div', shellClass());
+  shellNode = shell;
   root.append(shell);
 
   const title = el('div', 'mp-title');
@@ -147,9 +178,12 @@ function mount() {
         if (ready && ready.theme && ready.theme.tokens) {
           applyHostReady(ready, document.documentElement);
         }
+      } catch (e) { /* theme is best-effort */ }
+      try {
         if (ready && typeof ready.directory === 'string') ctx.directory = ready.directory;
         ctx.session = sessionIDOf(ready && ready.session);
-      } catch (e) { /* theme is best-effort */ }
+        applyDevice(ready && ready.device);
+      } catch (e) { /* directory, session and device are best-effort */ }
       if (!shellReady) {
         shellReady = true;
         load();

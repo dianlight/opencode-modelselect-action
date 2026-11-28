@@ -131,8 +131,8 @@ export function mountStyles() {
     style.textContent = [
       '* { box-sizing: border-box; }',
       'html, body { margin: 0; padding: 0; background: transparent; color: var(--oc-fg); font: 12px/1.45 var(--oc-font); }',
-      'body { padding: 8px 12px 12px; }',
-      '.mp { display: flex; flex-direction: column; gap: 8px; }',
+      'body { padding: calc(8px + var(--mp-safe-top, env(safe-area-inset-top, 0px))) calc(12px + var(--mp-safe-right, env(safe-area-inset-right, 0px))) calc(12px + var(--mp-safe-bottom, env(safe-area-inset-bottom, 0px))) calc(12px + var(--mp-safe-left, env(safe-area-inset-left, 0px))); overflow-x: hidden; }',
+      '.mp { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }',
       '.mp-title { font-weight: 700; font-size: 13px; }',
       '.mp-note, .mp-file { font-size: 11px; color: var(--oc-muted); }',
       '.mp-section { margin-top: 10px; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--oc-muted); }',
@@ -168,7 +168,28 @@ export function mountStyles() {
       '.mp-mo-eyebtn { display: inline-flex; align-items: center; justify-content: center; padding: 3px 7px; border: 1px solid var(--oc-border); border-radius: 6px; background: transparent; color: var(--oc-fg); cursor: pointer; }',
       '.mp-mo-eyebtn svg { width: 14px; height: 14px; display: block; }',
       '.mp-mo-barlabel { flex: 0 0 auto; font-size: 10px; font-variant-numeric: tabular-nums; color: var(--oc-muted); }',
-      '.mp-mo-latch { font-size: 11px; color: var(--oc-warning-text); }'
+      '.mp-mo-latch { font-size: 11px; color: var(--oc-warning-text); }',
+      // Phone: same markup, touch-sized controls and wrapping at ~360px.
+      '.mp-phone { gap: 12px; font-size: 14px; }',
+      '.mp-phone .mp-title { font-size: 16px; line-height: 1.3; }',
+      '.mp-phone .mp-note, .mp-phone .mp-file, .mp-phone .mp-section { font-size: 13px; }',
+      '.mp-phone .mp-section { margin-top: 14px; }',
+      '.mp-phone .mp-form { gap: 12px; }',
+      '.mp-phone .mp-foot { justify-content: stretch; flex-wrap: wrap; gap: 8px; padding-top: 12px; }',
+      '.mp-phone .mp-foot > * { flex: 1 1 100%; }',
+      '.mp-phone button, .mp-phone [role="button"], .mp-phone [role="tab"] { min-height: 44px; padding: 10px 14px; font-size: 14px; touch-action: manipulation; }',
+      '.mp-phone input, .mp-phone textarea, .mp-phone select, .mp-phone [role="combobox"] { min-height: 44px; font-size: 16px; }',
+      '.mp-phone .oc-sdk-field-label, .mp-phone .oc-sdk-check-label { font-size: 14px; }',
+      '.mp-phone [role="tablist"] { flex-wrap: wrap; }',
+      '.mp-phone .mp-mo-tools { flex-wrap: wrap; align-items: stretch; }',
+      '.mp-phone .mp-mo-select { flex: 1 1 160px; }',
+      '.mp-phone .mp-mo-eye { padding-bottom: 0; }',
+      '.mp-phone .mp-mo-eyebtn { min-width: 44px; padding: 8px 12px; }',
+      '.mp-phone .mp-mo-eyebtn svg { width: 18px; height: 18px; }',
+      '.mp-phone .mp-mo-head { flex-wrap: wrap; align-items: flex-start; }',
+      '.mp-phone .mp-mo-name { white-space: normal; overflow: visible; }',
+      '.mp-phone .mp-mo-why { white-space: normal; }',
+      '.mp-phone .mp-mo-barwrap { flex-wrap: wrap; }'
     ].join('\n');
     document.head.append(style);
   } catch (e) { /* styles are best-effort */ }

@@ -26,16 +26,19 @@ is presentation only (`panel/src/main.js` shell, `plugin-tab.js`,
 `ext-tab.js`, `models-tab.js`, `fields.js`, `api.js`, `dom.js`). Never edit the
 bundles by hand.
 
-Requires OpenChamber >= 2.7.2 (web/desktop; 2.7.1 brought the
-`sessionControl.answers` grant and the session events the service subscribes
-to, and 2.7.2 added the row icons and header status controls this section
-uses). The source contract sends only `?directory=` and `?locale=` — no session id — so
-the section is project-scoped: it shows the newest `status-*.json` in the open
-project. The session action is the session-scoped view.
+Requires OpenChamber >= 2.8.1 (web, desktop and phone). That floor carries the
+row icons and header status controls the section uses, the `sessionControl.answers`
+grant and session events the service subscribes to, and the `panel.mobile` opt-in
+plus `ready.device` the phone panel needs. The source contract sends only
+`?directory=` and `?locale=` — no session id — so the section is project-scoped:
+it shows the newest `status-*.json` in the open project. The session action is
+the session-scoped view.
 
 The session map the service writes is what lets the plugin detect OpenChamber
-hosting even for sessions driven from the mobile app (which loads no
-extensions — same server, same project).
+hosting even for sessions driven from the mobile app (same server, same project).
+The phone loads opted-in extensions from that server: Work Status sections mount
+without an opt-in, and this panel appears as a workspace-drawer tab because its
+manifest sets `panel.mobile: true`.
 
 ## Install
 
@@ -77,11 +80,11 @@ Always rebuild + commit all three bundles after editing a source file. The
 extension never compiles TypeScript on the host, so a stale bundle ships stale
 code; CI fails on a bundle that does not match its source.
 
-The SDK is pinned to `@openchamber/sdk` `2.7.2` in `package.json` and `bun.lock`.
-`2.7.1` was the first stable release carrying the `sessionControl.answers` grant
-and the session events the service subscribes to, so the extension needs no
-canary host. A bump means: change the pin in `package.json`, run the four
-commands above, and commit the three rebuilt bundles with it.
+The SDK is pinned to `@openchamber/sdk` `2.8.1` in `package.json` and `bun.lock`,
+matching the `>=2.8.1` engine floor. That stable release documents the phone
+panel opt-in and `ready.device`, so the extension needs no canary host. A bump
+means: change the pin in `package.json`, run the four commands above, and commit
+the three rebuilt bundles with it.
 
 Tests: `status-view` (the host schema, every row state), `chain` (the models
 preview), `status-service` (the real bundle over HTTP: status, controls,
@@ -340,8 +343,12 @@ extension folder as its working directory, so reading `process.cwd()` — what
 ## Settings panel
 
 The `Model select` rail icon (`panel/index.html` → `panel/main.js`) opens a
-three-tab settings panel. It reads one `GET /config` snapshot on open and
-writes through the service, so it needs no file grants of its own:
+three-tab settings panel; on the phone the same panel is a tab in the workspace
+drawer (`panel.mobile: true`). It reads one `GET /config` snapshot on open and
+writes through the service, so it needs no file grants of its own. The frame
+reads `ready.device`: on a phone it uses a ~360px touch layout with 44px tap
+targets, wrapping rows and safe-area padding, and leaves height management to
+the drawer instead of calling `setHeight`:
 
 - **Plugin tab** — the modelselect entry's `options` inside the user's global
   OpenCode config (`~/.config/opencode/opencode.json` / `opencode.jsonc`),
@@ -403,9 +410,9 @@ writes through the service, so it needs no file grants of its own:
   refresh the plugin cache).
 
   The shell renders once: later host `ready` snapshots (pushed while a
-  session runs) only refresh the theme, so the active tab and unsaved
-  edits survive. Reopen the panel to reload from disk after switching
-  projects.
+  session runs) refresh the theme and the phone/desktop device class, but never
+  re-render, so the active tab and unsaved edits survive. Reopen the panel to
+  reload from disk after switching projects.
 
 ## Notes
 

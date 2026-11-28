@@ -20,6 +20,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function loadFrame(fixture, service) {
   const code = fs.readFileSync(BUNDLE, 'utf8');
   const sent = [];
+  const resizeCalls = [];
   const { port1 } = new MessageChannel();
   const parent = port1;
   parent.postMessage = (m) => { sent.push(m); };
@@ -104,8 +105,9 @@ function loadFrame(fixture, service) {
     for (const m of pending) {
       if (!m || !m.id) continue;
       if (m.type === 'service-request') await forward(m);
+      else if (m.type === 'resize') { resizeCalls.push(m); ok(m.id, {}); }
       else if (m.type === 'file-read' || m.type === 'file-write' || m.type === 'file-stat' || m.type === 'file-list') err(m.id, 'NOT_GRANTED');
-      else if (m.type === 'resize' || m.type === 'storage' || m.type === 'toast' || m.type === 'workspace-subscribe' || m.type === 'workspace-unsubscribe') ok(m.id, {});
+      else if (m.type === 'storage' || m.type === 'toast' || m.type === 'workspace-subscribe' || m.type === 'workspace-unsubscribe') ok(m.id, {});
       else err(m.id, 'BAD_PATH');
     }
   };
@@ -120,14 +122,14 @@ function loadFrame(fixture, service) {
       }
     }
   };
-  const ready = async (sessionID) => {
-    deliver({
-      channel: 'openchamber.sdk', v: 1, type: 'ready',
-      payload: { theme: { mode: 'dark' }, locale: 'en', directory: fixture.project, session: { sessionID: sessionID || 'ses_test' }, surface: 'panel', connection: {}, settings: {} },
-    });
+  const ready = async (sessionID, device) => {
+    const payload = { theme: { mode: 'dark' }, locale: 'en', directory: fixture.project, session: { sessionID: sessionID || 'ses_test' }, surface: 'panel', connection: {}, settings: {} };
+    if (device) payload.device = device;
+    deliver({ channel: 'openchamber.sdk', v: 1, type: 'ready', payload });
     await settle();
   };
-  return { root, sent, settle, ready };
+  const shellClass = () => (root.children[0] && root.children[0].className) || '';
+  return { root, sent, resizeCalls, settle, ready, shellClass };
 }
 
 async function run(scenario, ctx) {
@@ -136,7 +138,7 @@ async function run(scenario, ctx) {
   const frame = loadFrame(fixture, service);
   try {
     for (const op of scenario.ops || []) {
-      if (op.op === 'ready') await frame.ready(op.sessionID);
+      if (op.op === 'ready') await frame.ready(op.sessionID, op.device);
       else if (op.op === 'settle') await frame.settle(op.rounds);
       else if (op.op === 'setField') {
         const input = fieldInput(frame.root, op.label);
@@ -159,6 +161,8 @@ async function run(scenario, ctx) {
     stdout: '',
     stderr: '',
     text: textOf(frame.root),
+    shellClass: frame.shellClass(),
+    resizeCalls: frame.resizeCalls.length,
     fields: scenario.ops ? {} : {},
     fsRoot: fixture.root,
     calls: [],
@@ -177,6 +181,8 @@ function verify(scenario, result) {
   }
   if (e.pluginConfigContains && !result.pluginConfig.includes(e.pluginConfigContains)) failures.push(`global config missing ${JSON.stringify(e.pluginConfigContains)}`);
   if (e.extConfigContains && !result.extConfig.includes(e.extConfigContains)) failures.push(`ext config missing ${JSON.stringify(e.extConfigContains)}`);
+  if (e.shellClass && !new RegExp(e.shellClass).test(result.shellClass || '')) failures.push(`shell class !~ /${e.shellClass}/ (${result.shellClass})`);
+  if (e.noResize && result.resizeCalls !== 0) failures.push(`panel resized ${result.resizeCalls} time(s) on a phone`);
   return failures;
 }
 

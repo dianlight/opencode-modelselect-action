@@ -1,6 +1,6 @@
 {
   "name": "openchamber-modelselect",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Host-rendered Work Status section (contributes.statusSection.source) surfacing the modelselect plugin's project pick plus the auto-update-router switch, a settings panel for the plugin options and the extension config, and a session action that shows the pick.",
   "license": "MIT",
   "type": "module",
@@ -15,14 +15,15 @@
   "openchamber": {
     "apiVersion": 1,
     "engines": {
-      "openchamber": ">=2.7.2"
+      "openchamber": ">=2.8.1"
     },
     "id": "model-select",
     "name": "Model select",
     "icon": "window",
     "contributes": {
       "panel": {
-        "entry": "panel/index.html"
+        "entry": "panel/index.html",
+        "mobile": true
       },
       "background": {
         "entry": "background/index.html"

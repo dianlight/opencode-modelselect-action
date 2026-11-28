@@ -1,15 +1,15 @@
 {
-  "runId": "2026-11-28T14-21-48-265Z",
-  "startedAt": "2026-11-28T14:21:48.265Z",
-  "total": 63,
-  "passed": 63,
+  "runId": "2026-11-28T17-09-11-292Z",
+  "startedAt": "2026-11-28T17:09:11.292Z",
+  "total": 64,
+  "passed": 64,
   "failed": 0,
   "rows": [
     {
       "id": "action/auto-both-exhausted-fails",
       "component": "action",
       "ok": true,
-      "durationMs": 2268,
+      "durationMs": 2341,
       "failures": [],
       "error": null
     },
@@ -17,7 +17,7 @@
       "id": "action/auto-falls-back-to-go",
       "component": "action",
       "ok": true,
-      "durationMs": 255,
+      "durationMs": 274,
       "failures": [],
       "error": null
     },
@@ -25,7 +25,7 @@
       "id": "action/auto-prefers-free",
       "component": "action",
       "ok": true,
-      "durationMs": 259,
+      "durationMs": 343,
       "failures": [],
       "error": null
     },
@@ -33,7 +33,7 @@
       "id": "action/auto-waits-for-quota",
       "component": "action",
       "ok": true,
-      "durationMs": 1250,
+      "durationMs": 1243,
       "failures": [],
       "error": null
     },
@@ -41,7 +41,7 @@
       "id": "action/config-url-unreachable",
       "component": "action",
       "ok": true,
-      "durationMs": 149,
+      "durationMs": 154,
       "failures": [],
       "error": null
     },
@@ -49,7 +49,7 @@
       "id": "action/fallback-exclusions-warning",
       "component": "action",
       "ok": true,
-      "durationMs": 137,
+      "durationMs": 139,
       "failures": [],
       "error": null
     },
@@ -57,7 +57,7 @@
       "id": "action/fallback-model-used",
       "component": "action",
       "ok": true,
-      "durationMs": 217,
+      "durationMs": 219,
       "failures": [],
       "error": null
     },
@@ -65,7 +65,7 @@
       "id": "action/free-tier-case-insensitive",
       "component": "action",
       "ok": true,
-      "durationMs": 224,
+      "durationMs": 323,
       "failures": [],
       "error": null
     },
@@ -73,7 +73,7 @@
       "id": "action/go-tier",
       "component": "action",
       "ok": true,
-      "durationMs": 222,
+      "durationMs": 227,
       "failures": [],
       "error": null
     },
@@ -81,7 +81,7 @@
       "id": "action/invalid-tier-rejected",
       "component": "action",
       "ok": true,
-      "durationMs": 142,
+      "durationMs": 184,
       "failures": [],
       "error": null
     },
@@ -89,7 +89,7 @@
       "id": "action/max-cost-walks-ranked",
       "component": "action",
       "ok": true,
-      "durationMs": 220,
+      "durationMs": 227,
       "failures": [],
       "error": null
     },
@@ -97,7 +97,7 @@
       "id": "action/missing-task-type-fails-closed",
       "component": "action",
       "ok": true,
-      "durationMs": 222,
+      "durationMs": 232,
       "failures": [],
       "error": null
     },
@@ -105,7 +105,7 @@
       "id": "action-v2/failure-propagates",
       "component": "action-v2",
       "ok": true,
-      "durationMs": 308,
+      "durationMs": 278,
       "failures": [],
       "error": null
     },
@@ -113,7 +113,7 @@
       "id": "action-v2/permissions-preapproved",
       "component": "action-v2",
       "ok": true,
-      "durationMs": 515,
+      "durationMs": 499,
       "failures": [],
       "error": null
     },
@@ -121,7 +121,7 @@
       "id": "action-v2/preselect-and-config",
       "component": "action-v2",
       "ok": true,
-      "durationMs": 409,
+      "durationMs": 485,
       "failures": [],
       "error": null
     },
@@ -129,7 +129,7 @@
       "id": "action-v2/valid-cli-invocation",
       "component": "action-v2",
       "ok": true,
-      "durationMs": 200,
+      "durationMs": 188,
       "failures": [],
       "error": null
     },
@@ -137,7 +137,7 @@
       "id": "action-v2/websearch-disabled",
       "component": "action-v2",
       "ok": true,
-      "durationMs": 418,
+      "durationMs": 380,
       "failures": [],
       "error": null
     },
@@ -145,7 +145,7 @@
       "id": "plugin/announce-off-stays-quiet",
       "component": "plugin",
       "ok": true,
-      "durationMs": 268,
+      "durationMs": 250,
       "failures": [],
       "error": null
     },
@@ -153,7 +153,7 @@
       "id": "plugin/catalog-miss-retry",
       "component": "plugin",
       "ok": true,
-      "durationMs": 245,
+      "durationMs": 237,
       "failures": [],
       "error": null
     },
@@ -161,7 +161,7 @@
       "id": "plugin/catalog-miss-terminal-report",
       "component": "plugin",
       "ok": true,
-      "durationMs": 240,
+      "durationMs": 233,
       "failures": [],
       "error": null
     },
@@ -169,7 +169,7 @@
       "id": "plugin/chain-picks-external-provider",
       "component": "plugin",
       "ok": true,
-      "durationMs": 237,
+      "durationMs": 240,
       "failures": [],
       "error": null
     },
@@ -185,7 +185,7 @@
       "id": "plugin/failover-max-attempts-terminal-report",
       "component": "plugin",
       "ok": true,
-      "durationMs": 265,
+      "durationMs": 294,
       "failures": [],
       "error": null
     },
@@ -193,7 +193,7 @@
       "id": "plugin/failover-reports-excluded-models",
       "component": "plugin",
       "ok": true,
-      "durationMs": 232,
+      "durationMs": 226,
       "failures": [],
       "error": null
     },
@@ -201,7 +201,7 @@
       "id": "plugin/fallback-report-repeats-on-new-turn",
       "component": "plugin",
       "ok": true,
-      "durationMs": 241,
+      "durationMs": 291,
       "failures": [],
       "error": null
     },
@@ -209,7 +209,7 @@
       "id": "plugin/fallback-report-with-nonempty-chain",
       "component": "plugin",
       "ok": true,
-      "durationMs": 240,
+      "durationMs": 230,
       "failures": [],
       "error": null
     },
@@ -217,7 +217,7 @@
       "id": "plugin/fallback-reports-excluded-models",
       "component": "plugin",
       "ok": true,
-      "durationMs": 195,
+      "durationMs": 189,
       "failures": [],
       "error": null
     },
@@ -225,7 +225,7 @@
       "id": "plugin/fixed-task-type-pin",
       "component": "plugin",
       "ok": true,
-      "durationMs": 244,
+      "durationMs": 245,
       "failures": [],
       "error": null
     },
@@ -233,7 +233,7 @@
       "id": "plugin/http-request-stamps-pick",
       "component": "plugin",
       "ok": true,
-      "durationMs": 243,
+      "durationMs": 235,
       "failures": [],
       "error": null
     },
@@ -241,7 +241,7 @@
       "id": "plugin/paid-limit-latch-prevents-retry",
       "component": "plugin",
       "ok": true,
-      "durationMs": 247,
+      "durationMs": 239,
       "failures": [],
       "error": null
     },
@@ -249,7 +249,7 @@
       "id": "plugin/routes-review-announce",
       "component": "plugin",
       "ok": true,
-      "durationMs": 269,
+      "durationMs": 237,
       "failures": [],
       "error": null
     },
@@ -257,7 +257,7 @@
       "id": "plugin/runtime-inventory-gate",
       "component": "plugin",
       "ok": true,
-      "durationMs": 246,
+      "durationMs": 253,
       "failures": [],
       "error": null
     },
@@ -265,7 +265,7 @@
       "id": "plugin/stateless-virtual-generate-routes",
       "component": "plugin",
       "ok": true,
-      "durationMs": 281,
+      "durationMs": 238,
       "failures": [],
       "error": null
     },
@@ -273,7 +273,7 @@
       "id": "plugin/virtual-anchor-kept",
       "component": "plugin",
       "ok": true,
-      "durationMs": 275,
+      "durationMs": 238,
       "failures": [],
       "error": null
     },
@@ -281,7 +281,7 @@
       "id": "plugin/virtual-provider-registered",
       "component": "plugin",
       "ok": true,
-      "durationMs": 263,
+      "durationMs": 228,
       "failures": [],
       "error": null
     },
@@ -289,7 +289,7 @@
       "id": "service/autoset-repairs-virtual-small-override",
       "component": "service",
       "ok": true,
-      "durationMs": 197,
+      "durationMs": 161,
       "failures": [],
       "error": null
     },
@@ -297,7 +297,7 @@
       "id": "service/chain-includes-external-providers",
       "component": "service",
       "ok": true,
-      "durationMs": 150,
+      "durationMs": 138,
       "failures": [],
       "error": null
     },
@@ -305,7 +305,7 @@
       "id": "service/chain-live-availability",
       "component": "service",
       "ok": true,
-      "durationMs": 146,
+      "durationMs": 132,
       "failures": [],
       "error": null
     },
@@ -313,7 +313,7 @@
       "id": "service/health-requires-token",
       "component": "service",
       "ok": true,
-      "durationMs": 151,
+      "durationMs": 131,
       "failures": [],
       "error": null
     },
@@ -321,7 +321,7 @@
       "id": "service/host-automations-no-project",
       "component": "service",
       "ok": true,
-      "durationMs": 171,
+      "durationMs": 133,
       "failures": [],
       "error": null
     },
@@ -329,7 +329,7 @@
       "id": "service/host-automations-switch-toggle",
       "component": "service",
       "ok": true,
-      "durationMs": 181,
+      "durationMs": 135,
       "failures": [],
       "error": null
     },
@@ -337,7 +337,7 @@
       "id": "service/host-automations-throttle",
       "component": "service",
       "ok": true,
-      "durationMs": 197,
+      "durationMs": 139,
       "failures": [],
       "error": null
     },
@@ -345,7 +345,7 @@
       "id": "service/read-never-writes-routing",
       "component": "service",
       "ok": true,
-      "durationMs": 159,
+      "durationMs": 136,
       "failures": [],
       "error": null
     },
@@ -353,7 +353,7 @@
       "id": "service/schedule-no-project",
       "component": "service",
       "ok": true,
-      "durationMs": 166,
+      "durationMs": 136,
       "failures": [],
       "error": null
     },
@@ -361,7 +361,7 @@
       "id": "service/schedule-refresh",
       "component": "service",
       "ok": true,
-      "durationMs": 184,
+      "durationMs": 143,
       "failures": [],
       "error": null
     },
@@ -369,7 +369,7 @@
       "id": "service/schedule-switch-toggle",
       "component": "service",
       "ok": true,
-      "durationMs": 203,
+      "durationMs": 141,
       "failures": [],
       "error": null
     },
@@ -377,7 +377,7 @@
       "id": "service/stateless-waits",
       "component": "service",
       "ok": true,
-      "durationMs": 171,
+      "durationMs": 143,
       "failures": [],
       "error": null
     },
@@ -385,7 +385,7 @@
       "id": "service/status-header-control-and-icons",
       "component": "service",
       "ok": true,
-      "durationMs": 162,
+      "durationMs": 137,
       "failures": [],
       "error": null
     },
@@ -393,7 +393,7 @@
       "id": "service/status-ok",
       "component": "service",
       "ok": true,
-      "durationMs": 147,
+      "durationMs": 138,
       "failures": [],
       "error": null
     },
@@ -401,7 +401,7 @@
       "id": "service/tier-control-writes-managed",
       "component": "service",
       "ok": true,
-      "durationMs": 155,
+      "durationMs": 138,
       "failures": [],
       "error": null
     },
@@ -409,7 +409,15 @@
       "id": "service/turn-event-delivery-state",
       "component": "service",
       "ok": true,
-      "durationMs": 170,
+      "durationMs": 140,
+      "failures": [],
+      "error": null
+    },
+    {
+      "id": "panel/phone-panel",
+      "component": "panel",
+      "ok": true,
+      "durationMs": 182,
       "failures": [],
       "error": null
     },
@@ -417,7 +425,7 @@
       "id": "panel/render-from-managed",
       "component": "panel",
       "ok": true,
-      "durationMs": 198,
+      "durationMs": 274,
       "failures": [],
       "error": null
     },
@@ -425,7 +433,7 @@
       "id": "panel/save-history-chars",
       "component": "panel",
       "ok": true,
-      "durationMs": 268,
+      "durationMs": 258,
       "failures": [],
       "error": null
     },
@@ -433,7 +441,7 @@
       "id": "pipeline/benchmark-dry-run",
       "component": "pipeline",
       "ok": true,
-      "durationMs": 708,
+      "durationMs": 653,
       "failures": [],
       "error": null
     },
@@ -441,7 +449,7 @@
       "id": "pipeline/benchmark-no-key",
       "component": "pipeline",
       "ok": true,
-      "durationMs": 65,
+      "durationMs": 88,
       "failures": [],
       "error": null
     },
@@ -449,7 +457,7 @@
       "id": "pipeline/maintenance-coverage-issues",
       "component": "pipeline",
       "ok": true,
-      "durationMs": 68,
+      "durationMs": 61,
       "failures": [],
       "error": null
     },
@@ -457,7 +465,7 @@
       "id": "pipeline/maintenance-coverage-unscorable",
       "component": "pipeline",
       "ok": true,
-      "durationMs": 61,
+      "durationMs": 58,
       "failures": [],
       "error": null
     },
@@ -465,7 +473,7 @@
       "id": "pipeline/maintenance-go-native-cost",
       "component": "pipeline",
       "ok": true,
-      "durationMs": 74,
+      "durationMs": 60,
       "failures": [],
       "error": null
     },
@@ -473,7 +481,7 @@
       "id": "pipeline/maintenance-go-native-price-wins",
       "component": "pipeline",
       "ok": true,
-      "durationMs": 64,
+      "durationMs": 59,
       "failures": [],
       "error": null
     },
@@ -481,7 +489,7 @@
       "id": "pipeline/maintenance-online-catalog",
       "component": "pipeline",
       "ok": true,
-      "durationMs": 68,
+      "durationMs": 58,
       "failures": [],
       "error": null
     },
@@ -489,7 +497,7 @@
       "id": "pipeline/maintenance-v2-full-ranking",
       "component": "pipeline",
       "ok": true,
-      "durationMs": 74,
+      "durationMs": 65,
       "failures": [],
       "error": null
     },
@@ -505,7 +513,7 @@
       "id": "fuzz/routing-invariants",
       "component": "fuzz",
       "ok": true,
-      "durationMs": 13,
+      "durationMs": 14,
       "failures": [],
       "error": null
     }

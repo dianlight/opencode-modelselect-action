@@ -35,6 +35,7 @@ describe('extension manifest', () => {
 
     const contributes = result.manifest.contributes;
     assert.equal(contributes.panel.entry, 'panel/index.html');
+    assert.equal(contributes.panel.mobile, true, 'the panel opts into the phone');
     assert.equal(contributes.background.entry, 'background/index.html');
     assert.equal(contributes.statusSection.source.path, '/status');
     assert.equal(contributes.statusSection.source.interval, 2000);
@@ -64,9 +65,8 @@ describe('extension manifest', () => {
       where: 'session',
       mode: 'background'
     });
-    // Row icons and header status controls land in 2.7.2; older hosts would
-    // drop the router control along with the unknown fields.
-    assert.equal(pkg.openchamber.engines.openchamber, '>=2.7.2');
+    // The phone opt-in and ready.device need the 2.8.1 surface the SDK pins.
+    assert.equal(pkg.openchamber.engines.openchamber, '>=2.8.1');
   });
 
   it('asks for the session answers line in the approval dialog', async () => {

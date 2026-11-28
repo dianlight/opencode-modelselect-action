@@ -156,6 +156,7 @@ function loadFrame({ fixture, service }) {
   const code = readFileSync(BUNDLE, 'utf8');
   const sent = [];
   const fileCalls = [];
+  const resizeCalls = [];
   const { port1 } = new MessageChannel();
   const parent = port1;
   parent.postMessage = (m) => { sent.push(m); }; // guest -> host, captured
@@ -252,10 +253,13 @@ function loadFrame({ fixture, service }) {
       if (!m || !m.id) continue; // hello / fire-and-forget
       if (m.type === 'service-request') {
         await forward(m);
+      } else if (m.type === 'resize') {
+        resizeCalls.push(m);
+        ok(m.id, {});
       } else if (m.type === 'file-read' || m.type === 'file-write' || m.type === 'file-stat' || m.type === 'file-list') {
         fileCalls.push(m.type);
         err(m.id, 'NOT_GRANTED');
-      } else if (m.type === 'resize' || m.type === 'storage' || m.type === 'toast' ||
+      } else if (m.type === 'storage' || m.type === 'toast' ||
                  m.type === 'workspace-subscribe' || m.type === 'workspace-unsubscribe') {
         ok(m.id, {});
       } else {
@@ -274,17 +278,17 @@ function loadFrame({ fixture, service }) {
       }
     }
   };
-  const ready = async (sessionID) => {
-    deliver({
-      channel: 'openchamber.sdk', v: 1, type: 'ready',
-      payload: {
-        theme: { mode: 'dark' }, locale: 'en', directory: fixture.project,
-        session: { sessionID: sessionID || 'ses_test' }, surface: 'panel', connection: {}, settings: {},
-      },
-    });
+  const ready = async (sessionID, device) => {
+    const payload = {
+      theme: { mode: 'dark' }, locale: 'en', directory: fixture.project,
+      session: { sessionID: sessionID || 'ses_test' }, surface: 'panel', connection: {}, settings: {},
+    };
+    if (device) payload.device = device;
+    deliver({ channel: 'openchamber.sdk', v: 1, type: 'ready', payload });
     await settle();
   };
-  return { root, sent, fileCalls, pump, settle, ready };
+  const styles = () => findAll(head, (n) => n.tagName === 'style').map((n) => n.textContent).join('\n');
+  return { root, sent, fileCalls, resizeCalls, pump, settle, ready, styles };
 }
 
 describe('panel frame', () => {
@@ -317,6 +321,30 @@ describe('panel frame', () => {
     // Pristine form: nothing to save.
     assert.equal(findButton(frame.root, 'Save plugin settings').disabled, true);
     assert.deepEqual(frame.fileCalls, [], 'the panel must not use file grants any more');
+  });
+
+  it('uses the touch layout when the host reports a phone', async () => {
+    const frame = loadFrame({ fixture, service });
+    await frame.ready('ses_phone', {
+      formFactor: 'phone',
+      pointer: 'coarse',
+      insets: { top: 12, right: 4, bottom: 24, left: 4 },
+      keyboard: 0,
+    });
+
+    const shell = findAll(frame.root, (n) => hasClass(n, 'mp'))[0];
+    assert.ok(shell, 'the shell did not render');
+    assert.ok(hasClass(shell, 'mp-phone'), 'the phone class is missing');
+    assert.match(frame.styles(), /\.mp-phone button/, 'the phone CSS is missing');
+    assert.match(frame.styles(), /--mp-safe-top/, 'safe-area padding is missing');
+    assert.deepEqual(frame.resizeCalls, [], 'a phone tab manages its own height');
+
+    // The existing tabs still work under the phone class.
+    findTab(frame.root, 'models').click();
+    await frame.settle();
+    assert.equal(findAll(frame.root, (n) => hasClass(n, 'mp-phone'))[0], shell);
+    assert.equal(findTab(frame.root, 'models').attrs['aria-selected'], 'true');
+    assert.deepEqual(frame.resizeCalls, []);
   });
 
   it('enables save on edit, saves through the service, and gates again', async () => {

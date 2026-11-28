@@ -2,24 +2,37 @@
 
 ## Why
 
-OpenChamber 2.7.2 runs extensions on the phone: blocks, Work Status sections,
-popovers, file editors and account cards work there, and a panel opts in with
-`panel.mobile: true`. The modelselect panel is desktop-only today, so phone
-users cannot view the routing state, change the tier, or pick a model. The panel
-also uses fixed pixel sizes that need to follow `ready.device`.
+OpenChamber 2.8.1 loads extensions on the phone: Work Status sections and other
+narrow frames work there, and a panel opts in with `panel.mobile: true`. The
+modelselect settings panel is desktop-only today, so phone users cannot reach
+the tier, model and routing controls it exposes. The frame is also laid out for
+a desktop pane and must follow `ready.device` on a ~360px touch screen.
 
 ## What Changes
 
-- Set `panel.mobile: true` in the manifest.
-- Read `ready.device` in the panel and switch to a ~360px-wide, touch layout
-  (larger tap targets, bottom-sheet-friendly controls) when `formFactor === 'phone'`.
-- Reuse the existing tabs; verify the Plugin tab form works on a phone.
-- Add `mobile` to the README's supported surfaces list.
+- Set `panel.mobile: true` in the extension manifest and raise the extension's
+  OpenChamber floor to `>=2.8.1`.
+- Read `ready.device` in the panel and switch to a phone layout when
+  `formFactor === 'phone'`: larger tap targets, wrapped rows and safe-area
+  padding, reusing the existing three tabs and service requests.
+- Cover the opt-in and a phone `ready` snapshot with manifest and panel-frame
+  tests plus a sim scenario; rebuild the committed panel bundle.
+- Update the README's supported surfaces and the stale note about mobile.
+
+## Out of Scope
+
+- New actions, commands, blocks, capabilities or file grants.
+- Changes to the local service: the phone connects to the same server-side
+  service that already owns config I/O.
+- Changes to model selection, routing sync or quota logic.
+- Voice input, speech recognition or microphone support.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.7.2-canary.20261113.19`.
-- Stable: OpenChamber `>=2.7.2`.
+- Canary: `@openchamber/sdk` `2.8.1-canary.20261126.32`.
+- Stable: OpenChamber `>=2.8.1`.
+- The repo already pins stable `@openchamber/sdk` `2.8.1`; no canary bump is
+  needed.
 
 ## Capabilities
 
@@ -33,6 +46,9 @@ also uses fixed pixel sizes that need to follow `ready.device`.
 
 ## Impact
 
-- `openchamber-modelselect/package.json` (manifest), `panel/src/*`, rebuilt
-  `panel/main.js`, tests.
-- Depends on `sdk-bump-to-canary-20261113`.
+- `openchamber-modelselect/package.json`, `panel/src/main.js`,
+  `panel/src/dom.js`, rebuilt `panel/main.js`.
+- `openchamber-modelselect/test/manifest.test.cjs`,
+  `openchamber-modelselect/test/panel-frame.test.cjs`, `sim/adapters/panel.cjs`,
+  a new `sim/scenarios/panel/phone-panel.cjs`.
+- `openchamber-modelselect/README.md`.
