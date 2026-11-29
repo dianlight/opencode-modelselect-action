@@ -1,5 +1,17 @@
 ## [Unreleased]
+### Added
+- `modelselect/auto-small` is now registered on the `modelselect` provider and
+  is the Small Model anchor written by `autoSmallModel`. Stateless Small Model
+  / title / generate calls resolve the `small-model` chain through the local
+  proxy: a failed candidate is classified and latched, and the next candidate
+  is tried inside the same request, so any responsive model in the chain can
+  answer instead of surfacing the host's generic Small Model error.
+
 ### Fixed
+- Autoset no longer replaces a virtual Small Model reference with a concrete
+  pick. Only `modelselect/auto-small` is allowed in `smallModelOverride`;
+  session anchors and all walkthrough overrides still resolve to concrete
+  models.
 - Maintenance now discovers Console providers through the Console model list
   API (`/console/api/v1/models`) instead of Console MCP. Workspaces whose OIDC
   token is rejected by `/console/mcp` with HTTP 403 no longer silently reuse

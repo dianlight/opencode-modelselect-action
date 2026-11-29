@@ -135,6 +135,91 @@ describe('modelselect proxy', () => {
     }
   });
 
+  it('retries the next small-model chain candidate inside one stateless request', async () => {
+    const stub = await startStub(async (_req, res, _body, seen) => {
+      if (seen.requests.length === 1) {
+        res.writeHead(429, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: 'Rate limit exceeded. Please try again later.' } }));
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    const picks = [
+      { providerID: 'opencode', id: 'dead-free', endpointPath: null },
+      { providerID: 'opencode', id: 'live-free', endpointPath: null },
+    ];
+    const failures = [];
+    const proxy = await startProxyTo(stub, {
+      resolveFallback: async ({ tried }) => picks[tried.length] || null,
+      isVirtualModel: (id) => id === 'auto-small',
+      onStatelessFailure: async (args) => failures.push(args),
+    });
+    try {
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: 'auto-small', prompt: 'name this session' }),
+      });
+      assert.equal(r.status, 200);
+      assert.deepEqual(await r.json(), { ok: true });
+      assert.equal(stub.seen.requests.length, 2, 'both chain candidates were tried in the same call');
+      assert.deepEqual(
+        stub.seen.requests.map((req) => JSON.parse(req.body).model),
+        ['dead-free', 'live-free'],
+      );
+      assert.equal(failures.length, 1);
+      assert.deepEqual(
+        {
+          virtualId: failures[0].virtualId,
+          model: failures[0].model,
+          status: failures[0].status,
+          kind: failures[0].kind,
+        },
+        { virtualId: 'auto-small', model: 'dead-free', status: 429, kind: 'rate-limit' },
+      );
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('retries a provider-scoped auth failure without latching the model', async () => {
+    const stub = await startStub(async (_req, res, _body, seen) => {
+      if (seen.requests.length === 1) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: 'invalid api key for this provider' } }));
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    const failures = [];
+    const proxy = await startProxyTo(stub, {
+      resolveFallback: async ({ tried }) =>
+        tried.length === 0
+          ? { providerID: 'opencode', id: 'go-auth-failure', endpointPath: null }
+          : tried.length === 1
+            ? { providerID: 'opencode', id: 'free-live', endpointPath: null }
+            : null,
+      isVirtualModel: (id) => id === 'auto-small',
+      onStatelessFailure: async (args) => failures.push(args),
+    });
+    try {
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: 'auto-small', prompt: 'name this session' }),
+      });
+      assert.equal(r.status, 200);
+      assert.equal(stub.seen.requests.length, 2);
+      assert.equal(failures.length, 0, 'auth is not a model exhaustion');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
   it('returns 502 for an unknown provider', async () => {
     const stub = await startStub(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' });

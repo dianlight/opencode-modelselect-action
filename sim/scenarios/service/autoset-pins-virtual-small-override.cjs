@@ -1,9 +1,9 @@
 'use strict';
 
 module.exports = {
-  id: 'service/autoset-repairs-virtual-small-override',
+  id: 'service/autoset-pins-virtual-small-override',
   component: 'service',
-  title: 'autoset replaces a manually selected virtual Small Model with a concrete pick',
+  title: 'autoset pins the virtual auto-small anchor as the Small Model',
   fixture: {
     extConfig: { autoSmallModel: true, smallModelTask: 'small-model' },
     catalog: {
@@ -49,10 +49,10 @@ module.exports = {
     ],
     files: {
       'home/.config/openchamber/settings.json': {
-        jsonContains: { smallModelOverride: 'opencode/beam-free' },
+        jsonContains: { smallModelOverride: 'modelselect/auto-small' },
       },
       'home/.config/openchamber/preferences.json': {
-        contains: '"value": "opencode/beam-free"',
+        contains: '"value": "modelselect/auto-small"',
         notContains: 'modelselect/auto-free-first',
       },
     },

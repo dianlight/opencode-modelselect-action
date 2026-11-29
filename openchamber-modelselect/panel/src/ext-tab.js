@@ -43,7 +43,7 @@ export function mountExtensionTab(pane, snapshot, ctx) {
   fields.autoSmallModel = mkSwitch(pane, {
     label: 'autoSmallModel',
     checked: Boolean(extConfig.autoSmallModel),
-    description: 'Route small/mechanical tasks to the small-model pick.'
+    description: 'Select modelselect/auto-small: the proxy resolves the small-model chain and retries failed candidates inside each request.'
   });
   fields.autoWalkthroughModel = mkSwitch(pane, {
     label: 'autoWalkthroughModel',

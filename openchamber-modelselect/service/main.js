@@ -432,12 +432,21 @@ var require_routing = __commonJS(function(exports, module) {
   function isModelselectEntry(name) {
     return /modelselect/i.test(String(name == null ? "" : name));
   }
+  var VIRTUAL_SMALL_REF = "modelselect/auto-small";
+  var VIRTUAL_ID_RE = /^auto-(?:free|go)-first$|^auto-small$/i;
   function isVirtualModelRef(value) {
     const s = String(value == null ? "" : value).trim();
-    if (/^auto-(free|go)-first$/i.test(s))
+    if (VIRTUAL_ID_RE.test(s))
       return true;
     const ref = splitModelRef(s);
-    return Boolean(ref && ref.providerID.toLowerCase() === "modelselect" && /^auto-(free|go)-first$/i.test(ref.modelID));
+    return Boolean(ref && ref.providerID.toLowerCase() === "modelselect" && VIRTUAL_ID_RE.test(ref.modelID));
+  }
+  function isSmallModelVirtualRef(value) {
+    const s = String(value == null ? "" : value).trim();
+    if (s.toLowerCase() === VIRTUAL_SMALL_REF)
+      return true;
+    const ref = splitModelRef(s);
+    return Boolean(ref && `${ref.providerID}/${ref.modelID}`.toLowerCase() === VIRTUAL_SMALL_REF);
   }
   function concreteModelRef(value) {
     const ref = splitModelRef(value);
@@ -546,6 +555,10 @@ var require_routing = __commonJS(function(exports, module) {
     let dropped = false;
     for (const k of Object.keys(updates)) {
       if (VIRTUAL_OVERRIDE_KEYS.has(k) && isVirtualModelRef(updates[k])) {
+        if (k === "smallModelOverride" && isSmallModelVirtualRef(updates[k])) {
+          next[k] = updates[k];
+          continue;
+        }
         dropped = true;
         continue;
       }
@@ -801,11 +814,8 @@ var require_routing = __commonJS(function(exports, module) {
         if (msConfig.autoSmallModel || msConfig.autoWalkthroughModel) {
           settingsUpdates = {};
           if (msConfig.autoSmallModel) {
-            const smallRef = pickSideRef(modelTable, msConfig.smallModelTask, preference, avoidFree);
-            if (smallRef) {
-              settingsUpdates.smallModelUseDefault = false;
-              settingsUpdates.smallModelOverride = smallRef;
-            }
+            settingsUpdates.smallModelUseDefault = false;
+            settingsUpdates.smallModelOverride = VIRTUAL_SMALL_REF;
           }
           if (msConfig.autoWalkthroughModel) {
             const walkRef = pickSideRef(modelTable, msConfig.walkthroughModelTask, preference, avoidFree);
@@ -871,6 +881,8 @@ var require_routing = __commonJS(function(exports, module) {
     autoPreferenceOf,
     normalizeModelselectConfig,
     isVirtualModelRef,
+    isSmallModelVirtualRef,
+    VIRTUAL_SMALL_REF,
     concreteModelRef,
     pickSideRef,
     sanitizeOverrideUpdates,

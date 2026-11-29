@@ -158,9 +158,11 @@ stored-deviations shape) are kept fresh from two places, both best-effort:
   the router sync is ON — the plugin routes the pick itself (only virtual
   `modelselect/auto-*` sessions) and never hands off to OpenChamber's routing.
   Stateless callers (OpenChamber Small Model, OpenCode one-shot title /
-  generate) have no session hooks; the local proxy resolves the same
-  `small-model` chain for them when the virtual request arrives without
-  routing headers.
+  generate) have no session hooks; `autoSmallModel` pins the Small Model
+  row to `modelselect/auto-small`, and the local proxy resolves the
+  `small-model` chain for that request without session headers. It
+  latches a failed candidate and retries the next one in the same call,
+  so any responsive model in the chain can answer.
 - This service, on host-scheduled wakes: at most once every 30 s per project,
   and immediately when the switch is turned back on. Saving plugin options
   only reloads OpenCode; routing refreshes on the next plugin sync or wake.
@@ -304,19 +306,19 @@ virtual `modelselect/auto-*` models are the routing switch now):
   "sessionAnswers": false
 }
 ```
-- `autoSmallModel: true` writes the resolved `smallModelTask` model
-  into `settings.json` + `preferences.json` as `smallModelOverride`
-  (with `smallModelUseDefault: false`); `autoWalkthroughModel: true`
-  writes the resolved `walkthroughModelTask` model as
+- `autoSmallModel: true` writes the virtual `modelselect/auto-small`
+  anchor into `settings.json` + `preferences.json` as
+  `smallModelOverride` (with `smallModelUseDefault: false`); the plugin
+  proxy resolves the `small-model` chain for each stateless request and
+  retries failed candidates inside it. `autoWalkthroughModel: true`
+  writes the resolved concrete `walkthroughModelTask` model as
   `walkthroughModelOverride` (the Settings → Sessions → Changes
   Walkthrough Model row; the per-panel Walkthrough model picker
   defaults to the small model). Both follow the same go/free
   preference and active free-tier latch window as the categories, write
-  only on diff, and never touch `variant`. Resolved refs are always
-  concrete: a `modelselect/auto-*` entry is a routing switch that cannot
-  answer a stateless Small/Walkthrough request, so autoset walks the
-  ranked chain to the first real model and replaces any virtual override
-  it finds.
+  only on diff, and never touch `variant`. Session anchors such as
+  `modelselect/auto-free-first` and `modelselect/auto-go-first` remain
+  routing switches and are never persisted as overrides.
 - `sessionAnswers: true` opts the local service in to answering the agent's
   permission requests and computable forms on the user's behalf (default off,
   via Session control → `sessionAnswers` in the settings panel's Extension

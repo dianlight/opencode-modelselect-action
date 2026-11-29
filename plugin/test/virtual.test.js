@@ -206,7 +206,7 @@ function withIsolation(envValue) {
 }
 
 describe('virtual provider registration', () => {
-  it('registers modelselect with one model per auto-preference in every host', async () => {
+  it('registers modelselect with one model per auto-preference plus the small anchor', async () => {
     const iso = withIsolation(undefined);
     try {
       const seen = await setupV2(iso.dir);
@@ -216,16 +216,20 @@ describe('virtual provider registration', () => {
       assert.equal(rec.provider.package, '@opencode/ai/providers/openai-compatible');
       assert.equal(rec.provider.headers['x-opencode-org-id'], 'org-1', 'live org headers carried over');
       const models = [...rec.models.values()];
-      assert.equal(models.length, 2, 'exactly the two virtual models');
+      assert.equal(models.length, 3, 'two session anchors plus the Small Model anchor');
       const free = rec.models.get('auto-free-first');
       const go = rec.models.get('auto-go-first');
-      assert.ok(free && go);
+      const small = rec.models.get('auto-small');
+      assert.ok(free && go && small);
       assert.equal(free.modelID, 'auto-free-first');
       assert.equal(free.providerID, 'modelselect');
       assert.equal(free.name.length > 0, true);
       assert.deepEqual(free.capabilities, { tools: true, input: ['text', 'image', 'pdf'], output: ['text'] });
       assert.deepEqual(free.variants, EXPECTED_VARIANTS, 'six thinking-level picker variants');
-      assert.deepEqual(go.variants, EXPECTED_VARIANTS, 'both virtual models offer the levels');
+      assert.deepEqual(go.variants, EXPECTED_VARIANTS, 'the other anchors offer the levels too');
+      assert.deepEqual(small.variants, EXPECTED_VARIANTS, 'auto-small offers the levels too');
+      assert.equal(small.enabled, true);
+      assert.deepEqual(small.limit, v2.FALLBACK_VIRTUAL_LIMIT);
       assert.deepEqual(free.time, { released: 0 });
       assert.deepEqual(free.cost, []);
       assert.equal(free.status, 'active');
@@ -245,22 +249,26 @@ describe('virtual provider registration', () => {
       seedCache(iso.dir, { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
       const seen = await setupV2(iso.dir);
       const rec = () => seen.catalog.get('modelselect');
-      assert.equal(rec().models.size, 2);
+      assert.equal(rec().models.size, 3);
       // The per-turn api sync replays a transform over the catalog.
       const e1 = { sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' };
       await seen.context(e1);
-      assert.equal(rec().models.size, 2, 'still exactly the two virtual models');
+      assert.equal(rec().models.size, 3, 'still the three virtual models');
       assert.equal(seen.added.filter((id) => id === 'modelselect').length, 1, 'registered once');
     } finally {
       iso.restore();
     }
   });
 
-  it('pins preferences per virtual model id', () => {
+  it('pins preferences per virtual model id and forces auto-small onto small-model', () => {
     assert.equal(v2.preferenceForVirtualId('auto-free-first'), 'free-first');
     assert.equal(v2.preferenceForVirtualId('auto-go-first'), 'go-first');
+    assert.equal(v2.preferenceForVirtualId('auto-small', 'go-first'), 'go-first', 'inherits configuration');
+    assert.equal(v2.taskTypeForVirtualId('auto-small', 'review'), 'small-model');
+    assert.equal(v2.taskTypeForVirtualId('auto-free-first', 'review'), 'review');
     assert.ok(v2.isVirtualRef({ providerID: 'modelselect', id: 'auto-free-first' }));
     assert.ok(v2.isVirtualRef({ providerID: 'modelselect', id: 'auto-go-first' }));
+    assert.ok(v2.isVirtualRef({ providerID: 'modelselect', id: 'auto-small' }));
     assert.equal(v2.isVirtualRef({ providerID: 'opencode', id: 'auto' }), false, 'old anchors are not virtual');
     assert.equal(v2.isVirtualRef({ providerID: 'modelselect', id: 'other' }), false);
   });

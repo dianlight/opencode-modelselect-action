@@ -93,10 +93,32 @@ const fakeCtx = {
         // the scenario. `originalFetch` drives the loopback request; the
         // stub only answers the proxy's forwarded call.
         const originalFetch = global.fetch;
+        const replies = Array.isArray(step.with.responses) ? step.with.responses : null;
+        const upstreamPath = step.with.path || '/v1/chat/completions';
+        let replyIndex = 0;
+        seen.proxyFetches = [];
+        seen.allProxyFetches = [];
         global.fetch = async (url, init) => {
-          seen.proxyFetch = { url: String(url), init };
-          return new Response(step.with.response || '{}', {
-            status: step.with.status || 200,
+          const fetchRecord = { url: String(url), init };
+          seen.allProxyFetches.push(fetchRecord);
+          // The plugin may also refresh its live inventory inside this step;
+          // those probes consume scripted replies but are not proxy forwards.
+          let isUpstream = false;
+          try {
+            isUpstream = new URL(fetchRecord.url).pathname.endsWith(upstreamPath);
+          } catch {
+            isUpstream = false;
+          }
+          if (isUpstream) {
+            seen.proxyFetch = fetchRecord;
+            seen.proxyFetches.push(fetchRecord);
+          }
+          const reply = replies
+            ? (replies[replyIndex] || replies[replies.length - 1] || {})
+            : step.with;
+          replyIndex += 1;
+          return new Response(reply.response || '{}', {
+            status: reply.status || 200,
             headers: { 'content-type': 'application/json' },
           });
         };
@@ -111,6 +133,14 @@ const fakeCtx = {
           );
           seen.proxyStatus = res.status;
           seen.proxyResponse = await res.text();
+          const wireBodies = (seen.proxyFetches || []).map((f) => f.init && f.init.body).filter(Boolean);
+          seen.proxyWireBodies = wireBodies.map((body) => {
+            try {
+              return JSON.parse(body);
+            } catch {
+              return null;
+            }
+          });
           const body = seen.proxyFetch && seen.proxyFetch.init && seen.proxyFetch.init.body;
           if (body) {
             try {
@@ -167,7 +197,9 @@ const fakeCtx = {
         decisions: seen.decisions,
         proxyStatus: seen.proxyStatus,
         proxyFetchUrl: seen.proxyFetch ? seen.proxyFetch.url : undefined,
+        proxyFetchUrls: (seen.proxyFetches || []).map((f) => f.url),
         proxyWireModel: seen.proxyWireBody ? seen.proxyWireBody.model : undefined,
+        proxyWireModels: (seen.proxyWireBodies || []).map((b) => (b ? b.model : undefined)),
         catalogMiss,
       },
       error: null,

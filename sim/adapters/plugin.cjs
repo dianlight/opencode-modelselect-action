@@ -71,6 +71,9 @@ function verify(scenario, result) {
   if (e.virtualCount !== undefined && (seen.virtualModels || []).length !== e.virtualCount) {
     failures.push(`virtual models ${(seen.virtualModels || []).length} != ${e.virtualCount}`);
   }
+  if (e.virtualModelsInclude && !(seen.virtualModels || []).includes(e.virtualModelsInclude)) {
+    failures.push(`virtual models missing ${e.virtualModelsInclude}: ${JSON.stringify(seen.virtualModels || [])}`);
+  }
   if (e.promptsMin !== undefined && (seen.promptsOut || []).length < e.promptsMin) {
     failures.push(`prompt hooks fired ${(seen.promptsOut || []).length} < ${e.promptsMin}`);
   }
@@ -86,6 +89,14 @@ function verify(scenario, result) {
   }
   if (e.proxyWireModel !== undefined && seen.proxyWireModel !== e.proxyWireModel) {
     failures.push(`proxy wire model ${JSON.stringify(seen.proxyWireModel)} != ${JSON.stringify(e.proxyWireModel)}`);
+  }
+  if (e.proxyFetchCount !== undefined && (seen.proxyFetchUrls || []).length !== e.proxyFetchCount) {
+    failures.push(`proxy upstream calls ${(seen.proxyFetchUrls || []).length} != ${e.proxyFetchCount}`);
+  }
+  if (e.proxyWireModels !== undefined && JSON.stringify(seen.proxyWireModels) !== JSON.stringify(e.proxyWireModels)) {
+    failures.push(
+      `proxy wire models ${JSON.stringify(seen.proxyWireModels)} != ${JSON.stringify(e.proxyWireModels)}`,
+    );
   }
   if (e.catalogMissRef && !String(seen.catalogMiss || '').includes(e.catalogMissRef)) {
     failures.push(`catalog-miss.json missing ${e.catalogMissRef}`);

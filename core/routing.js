@@ -25,18 +25,18 @@
  *      "walkthroughModelTask": "review" }`
  *   Missing/unreadable/unparseable means all defaults. The on/off/auto
  *   `mode` key is gone (the virtual model is the routing switch now).
- * - When `autoSmallModel` is true the sync also writes the resolved small
- *   task model into OpenChamber's `settings.json` (flat legacy copy) +
- *   `preferences.json` (profile `{ version: 1, fields }` shape) as
- *   `smallModelOverride` (+ `smallModelUseDefault: false`); when
- *   `autoWalkthroughModel` is true it writes `walkthroughModelOverride`
- *   (the Settings → Sessions → Changes Walkthrough Model row; the
- *   per-panel "Walkthrough model" picker defaults to the small model, so
- *   keeping the small override fresh covers it). Writes happen only on
- *   diff; all failures are silent so the view never breaks. Resolved refs
- *   are always concrete: a `modelselect/auto-*` entry is a routing switch,
- *   not a model that can answer a stateless Small/Walkthrough request, so
- *   autoset walks the ranked chain to the first real model instead.
+ * - When `autoSmallModel` is true the sync writes the virtual
+ *   `modelselect/auto-small` anchor into OpenChamber's `settings.json`
+ *   (flat legacy copy) + `preferences.json` (profile `{ version: 1, fields }`
+ *   shape) as `smallModelOverride` (+ `smallModelUseDefault: false`). That
+ *   anchor routes stateless Small Model calls through the plugin proxy,
+ *   which resolves the `small-model` chain and retries its candidates
+ *   inside the same request. `autoWalkthroughModel` keeps writing a concrete
+ *   `walkthroughModelOverride` (the Settings → Sessions → Changes Walkthrough
+ *   Model row; the per-panel "Walkthrough model" picker defaults to the small
+ *   model). Writes happen only on diff; all failures are silent so the view
+ *   never breaks. No other `modelselect/auto-*` anchor may be persisted as a
+ *   concrete Small/Walkthrough override.
  *
  * Rules:
  * - Category + fallback models come from the plugin's model-config cache,
@@ -151,19 +151,30 @@ function isModelselectEntry(name) {
   return /modelselect/i.test(String(name == null ? '' : name));
 }
 
-// A `modelselect/auto-*` ref is a routing switch, not a model that can answer
-// a request: stateless callers (OpenChamber Small Model, OpenCode title /
-// generate) bypass the session hooks that stamp the proxy's routing headers.
-// Never persist one as a concrete Small/Walkthrough override.
+// A `modelselect/auto-*` ref is a routing switch, not a concrete model. The
+// `auto-small` anchor is the one exception allowed in `smallModelOverride`:
+// the plugin proxy resolves the `small-model` chain for it. Every other
+// virtual anchor must still be walked to a concrete ref before autoset
+// persists it in Small/Walkthrough settings.
+const VIRTUAL_SMALL_REF = 'modelselect/auto-small';
+const VIRTUAL_ID_RE = /^auto-(?:free|go)-first$|^auto-small$/i;
+
 function isVirtualModelRef(value) {
   const s = String(value == null ? '' : value).trim();
-  if (/^auto-(free|go)-first$/i.test(s)) return true;
+  if (VIRTUAL_ID_RE.test(s)) return true;
   const ref = splitModelRef(s);
   return Boolean(
     ref &&
       ref.providerID.toLowerCase() === 'modelselect' &&
-      /^auto-(free|go)-first$/i.test(ref.modelID),
+      VIRTUAL_ID_RE.test(ref.modelID),
   );
+}
+
+function isSmallModelVirtualRef(value) {
+  const s = String(value == null ? '' : value).trim();
+  if (s.toLowerCase() === VIRTUAL_SMALL_REF) return true;
+  const ref = splitModelRef(s);
+  return Boolean(ref && `${ref.providerID}/${ref.modelID}`.toLowerCase() === VIRTUAL_SMALL_REF);
 }
 
 // Return a "provider/model" string only when it is concrete (not a virtual
@@ -304,15 +315,20 @@ const VIRTUAL_OVERRIDE_KEYS = new Set([
   'walkthroughModelOverride',
 ]);
 
-// Defense in depth: no code path may persist a virtual routing anchor as a
-// concrete Small/Walkthrough override. `syncRouting` sanitizes first so an
-// all-virtual update becomes a no-op; these guards cover direct callers too.
+// Defense in depth: the only virtual anchor allowed in an override is
+// `modelselect/auto-small`, and only for the Small Model row. `syncRouting`
+// sanitizes first so a disallowed update becomes a no-op; these guards cover
+// direct callers too.
 function sanitizeOverrideUpdates(updates) {
   if (!isObject(updates)) return updates;
   const next = {};
   let dropped = false;
   for (const k of Object.keys(updates)) {
     if (VIRTUAL_OVERRIDE_KEYS.has(k) && isVirtualModelRef(updates[k])) {
+      if (k === 'smallModelOverride' && isSmallModelVirtualRef(updates[k])) {
+        next[k] = updates[k];
+        continue;
+      }
       dropped = true;
       continue;
     }
@@ -591,17 +607,15 @@ function syncRouting(io, opts) {
         if (curFb && curFb.variant !== undefined) wantFb.variant = curFb.variant;
         if (stableStringify(wantFb) !== stableStringify(curFb)) nextFallback = wantFb;
       }
-      // Autoset: resolved task models follow the same preference/latch
-      // into OpenChamber's Small Model + Changes Walkthrough rows.
+      // Autoset: Small Model pins the plugin's virtual `auto-small` anchor,
+      // which owns the small-model chain and its in-request failover. The
+      // Walkthrough row still follows the resolved concrete task pick.
       let settingsUpdates = null;
       if (msConfig.autoSmallModel || msConfig.autoWalkthroughModel) {
         settingsUpdates = {};
         if (msConfig.autoSmallModel) {
-          const smallRef = pickSideRef(modelTable, msConfig.smallModelTask, preference, avoidFree);
-          if (smallRef) {
-            settingsUpdates.smallModelUseDefault = false;
-            settingsUpdates.smallModelOverride = smallRef;
-          }
+          settingsUpdates.smallModelUseDefault = false;
+          settingsUpdates.smallModelOverride = VIRTUAL_SMALL_REF;
         }
         if (msConfig.autoWalkthroughModel) {
           const walkRef = pickSideRef(modelTable, msConfig.walkthroughModelTask, preference, avoidFree);
@@ -685,6 +699,8 @@ module.exports = {
   autoPreferenceOf,
   normalizeModelselectConfig,
   isVirtualModelRef,
+  isSmallModelVirtualRef,
+  VIRTUAL_SMALL_REF,
   concreteModelRef,
   pickSideRef,
   sanitizeOverrideUpdates,

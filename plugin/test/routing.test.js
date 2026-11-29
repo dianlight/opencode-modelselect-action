@@ -23,6 +23,7 @@ const {
   autoPreferenceOf,
   normalizeModelselectConfig,
   isVirtualModelRef,
+  isSmallModelVirtualRef,
   pickSideRef,
   mergeSettingsOverrides,
   mergePreferencesOverrides,
@@ -150,6 +151,9 @@ describe('routing core helpers', () => {
     };
     assert.equal(isVirtualModelRef('modelselect/auto-free-first'), true);
     assert.equal(isVirtualModelRef('auto-go-first'), true);
+    assert.equal(isVirtualModelRef('modelselect/auto-small'), true);
+    assert.equal(isSmallModelVirtualRef('modelselect/auto-small'), true);
+    assert.equal(isSmallModelVirtualRef('modelselect/auto-go-first'), false);
     assert.equal(isVirtualModelRef('opencode/beam-free'), false);
     assert.equal(pickSideRef(virtual, 'small-model', 'free-first'), 'opencode/beam-free');
     assert.equal(pickSideRef(virtual, 'small-model', 'go-first'), 'g/s');
@@ -160,7 +164,17 @@ describe('routing core helpers', () => {
     assert.equal(
       mergeSettingsOverrides({ a: 1 }, { smallModelOverride: 'modelselect/auto-free-first' }),
       null,
-      'mergeSettingsOverrides drops virtual updates',
+      'mergeSettingsOverrides still drops the session anchors',
+    );
+    assert.equal(
+      mergeSettingsOverrides({ a: 1 }, { walkthroughModelOverride: 'modelselect/auto-small' }),
+      null,
+      'auto-small is only valid for the Small Model row',
+    );
+    assert.equal(
+      mergeSettingsOverrides({ a: 1 }, { smallModelOverride: 'modelselect/auto-small' }).smallModelOverride,
+      'modelselect/auto-small',
+      'the Small Model row keeps the virtual proxy anchor',
     );
   });
 
@@ -394,7 +408,7 @@ describe('syncRouting', () => {
     assert.ok(!io.writes.includes('~/.config/openchamber/settings.json'));
   });
 
-  it('autosets smallModelOverride + walkthroughModelOverride from the resolved side', async () => {
+  it('autosets the virtual Small Model anchor + a concrete walkthrough pick', async () => {
     const taskTypes = {
       ...TASK_TYPES,
       'small-model': { label: 'Small Model', jev_criteria: 'Trivial work.' },
@@ -416,11 +430,11 @@ describe('syncRouting', () => {
     const r = await syncRouting(io);
     assert.equal(r.settingsWritten, true);
     const prefs = io.files.get('~/.config/openchamber/preferences.json');
-    assert.equal(prefs.fields.smallModelOverride.value, 'f/s');
+    assert.equal(prefs.fields.smallModelOverride.value, 'modelselect/auto-small');
     assert.equal(prefs.fields.smallModelUseDefault.value, false);
     assert.equal(prefs.fields.walkthroughModelOverride.value, 'f/b');
     const settings = io.files.get('~/.config/openchamber/settings.json');
-    assert.equal(settings.smallModelOverride, 'f/s');
+    assert.equal(settings.smallModelOverride, 'modelselect/auto-small');
     assert.equal(settings.smallModelUseDefault, false);
     assert.equal(settings.walkthroughModelOverride, 'f/b');
     // Second sync with everything in place writes nothing.
@@ -428,7 +442,7 @@ describe('syncRouting', () => {
     assert.equal(again.settingsWritten, false);
   });
 
-  it('autoset repairs a manually selected virtual Small Model', async () => {
+  it('autoset replaces a stale concrete Small Model with the virtual proxy anchor', async () => {
     const taskTypes = {
       ...TASK_TYPES,
       'small-model': { label: 'Small Model', jev_criteria: 'Trivial work.' },
@@ -457,14 +471,17 @@ describe('syncRouting', () => {
     });
     const r = await syncRouting(io);
     assert.equal(r.settingsWritten, true);
-    assert.equal(io.files.get('~/.config/openchamber/settings.json').smallModelOverride, 'opencode/beam-free');
+    assert.equal(
+      io.files.get('~/.config/openchamber/settings.json').smallModelOverride,
+      'modelselect/auto-small',
+    );
     assert.equal(
       io.files.get('~/.config/openchamber/preferences.json').fields.smallModelOverride.value,
-      'opencode/beam-free',
+      'modelselect/auto-small',
     );
   });
 
-  it('autoset follows the go side while the free-quota latch is fresh', async () => {
+  it('keeps the Small Model anchor while the free-quota latch moves only concrete picks', async () => {
     const taskTypes = {
       ...TASK_TYPES,
       'small-model': { label: 'Small Model', jev_criteria: 'Trivial work.' },
@@ -479,12 +496,14 @@ describe('syncRouting', () => {
         fetchedAt: 1,
         config: { 'task-types': modelTable },
       },
-      '~/.config/openchamber/modelselect.json': { autoSmallModel: true },
+      '~/.config/openchamber/modelselect.json': { autoSmallModel: true, autoWalkthroughModel: true },
       '~/.config/openchamber/preferences.json': { version: 1, fields: {} },
       [FREE_QUOTA_FILE]: { version: 1, at: Date.now(), until: Date.now() + FREE_QUOTA_TTL_MS },
     });
     await syncRouting(io);
-    assert.equal(io.files.get('~/.config/openchamber/preferences.json').fields.smallModelOverride.value, 'g/s');
+    const fields = io.files.get('~/.config/openchamber/preferences.json').fields;
+    assert.equal(fields.smallModelOverride.value, 'modelselect/auto-small');
+    assert.equal(fields.walkthroughModelOverride.value, 'g/a', 'the latch still forces concrete picks to go');
   });
 });
 

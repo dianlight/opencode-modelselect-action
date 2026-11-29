@@ -285,17 +285,18 @@ those refs route (announce + status + overlay); every other model is the
 user's hands-off choice. The router sync merely decides whether
 OpenChamber's `routing.json` stays refreshed.
 
-When `autoSmallModel` is true the sync also writes the resolved
-`smallModelTask` model into OpenChamber's `settings.json` +
+When `autoSmallModel` is true the sync writes the virtual
+`modelselect/auto-small` anchor into OpenChamber's `settings.json` +
 `preferences.json` as `smallModelOverride` (with
-`smallModelUseDefault: false`); when `autoWalkthroughModel` is true it
-writes the resolved `walkthroughModelTask` model as
-`walkthroughModelOverride` (the Settings → Sessions → Changes
-Walkthrough Model row — the per-panel Walkthrough model picker defaults
-to the small model, so keeping the small override fresh covers it too).
-Both follow the same go/free preference (and the per-model
-free-exhausted latch) as the routing categories, and both write only on
-diff.
+`smallModelUseDefault: false`); the proxy then resolves the
+`small-model` chain per request and retries failed candidates internally.
+When `autoWalkthroughModel` is true it writes the resolved concrete
+`walkthroughModelTask` model as `walkthroughModelOverride` (the Settings
+→ Sessions → Changes Walkthrough Model row — the per-panel Walkthrough
+model picker defaults to the small model, so keeping the small override
+fresh covers it too). Both follow the same go/free preference (and the
+per-model free-exhausted latch) as the routing categories, and both write
+only on diff.
 
 ## Host detection (OpenCode vs standalone)
 
@@ -324,13 +325,16 @@ session. Detection only feeds that status line — per-turn routing always
 keys off the session's actual model, and the virtual model below
 registers in every host.
 
-## Virtual provider `modelselect` (`auto-free-first` + `auto-go-first`)
+## Virtual provider `modelselect` (`auto-free-first` + `auto-go-first` + `auto-small`)
 
 The plugin auto-registers a single `modelselect` provider in every host
 (idempotent remove + add on each catalog replay) with one model per
 auto-preference — `modelselect/auto-free-first` pins free-first,
-`modelselect/auto-go-first` pins go-first. Selecting either makes the
-session route on every turn — the picker *is* the switch:
+`modelselect/auto-go-first` pins go-first — plus
+`modelselect/auto-small`, the anchor autoset writes to the Small Model
+row. `auto-small` inherits the configured free/go preference but always
+resolves the `small-model` task chain. Selecting a session anchor makes
+that session route on every turn — the picker *is* the switch:
 
 - the session stays on its virtual anchor for its whole life:
   `event.model` is never mutated to the real pick and `switchModel` is
@@ -340,6 +344,13 @@ session route on every turn — the picker *is* the switch:
   works: OpenCode pins the dispatch endpoint to the session provider
   and the two real bases differ, so the virtual provider IS its own
   endpoint;
+- `modelselect/auto-small` is the default Small Model target when
+  `autoSmallModel` is enabled. Stateless Small Model / title / generate
+  calls have no session headers, so the proxy resolves the `small-model`
+  chain itself: a dead candidate is classified and latched, then the
+  next candidate is tried inside the same request. The caller sees the
+  first working response, not the host's generic "Small Model could not
+  complete this action" error;
 - the `http.request` hook stamps the resolved pick into
   `x-modelselect-*` routing headers + body per physical attempt. It
   resolves on the spot when no pick exists yet and re-resolves under a

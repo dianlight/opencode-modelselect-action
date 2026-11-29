@@ -137,18 +137,20 @@ const ID = 'modelselect';
 const triedRefs = new Map(); // sessionID -> string[] (refs to skip)
 // Single virtual provider: `modelselect` owns one model per
 // `autoPreference` (`auto-free-first` pins free-first, `auto-go-first`
-// pins go-first). The provider's baseURL points at a localhost proxy
-// started by this plugin, which forwards each request to the real Zen/Go
-// base — the dispatch endpoint stays pinned to the session provider by
-// design, so the virtual provider IS its own endpoint (live-verified:
-// `opencode` and `opencode-go` use different bases, so no static driver
-// could cover both). Selecting either model routes every turn but never
-// persists the real pick. The session always stays virtual — there are no
-// anchor hops and no leaving virtual mode anymore.
+// pins go-first, `auto-small` follows the configured preference but always
+// resolves the `small-model` task chain). The provider's baseURL points at a
+// localhost proxy started by this plugin, which forwards each request to the
+// real Zen/Go base — the dispatch endpoint stays pinned to the session
+// provider by design, so the virtual provider IS its own endpoint
+// (live-verified: `opencode` and `opencode-go` use different bases, so no
+// static driver could cover both). Selecting any of them routes every turn
+// but never persists the real pick. The session always stays virtual — there
+// are no anchor hops and no leaving virtual mode anymore.
 const VIRTUAL_PROVIDER = 'modelselect';
 const VIRTUAL_FREE = 'auto-free-first';
 const VIRTUAL_GO = 'auto-go-first';
-const VIRTUAL_MODELS = [VIRTUAL_FREE, VIRTUAL_GO];
+const VIRTUAL_SMALL = 'auto-small';
+const VIRTUAL_MODELS = [VIRTUAL_FREE, VIRTUAL_GO, VIRTUAL_SMALL];
 const VIRTUAL_REF = `${VIRTUAL_PROVIDER}/${VIRTUAL_FREE}`;
 // The six reasoning-effort levels from config/task-types.yaml, offered as
 // picker variants on both virtual models. `default` carries no overlay (the
@@ -346,9 +348,21 @@ function isVirtualRef(ref) {
   );
 }
 
-/** Preference pinned by a virtual model id (`auto-go-first` → go-first). */
-function preferenceForVirtualId(id) {
-  return String(id) === VIRTUAL_GO ? 'go-first' : 'free-first';
+/**
+ * Preference pinned by a virtual model id. `auto-free-first` and
+ * `auto-go-first` pin their side; `auto-small` deliberately inherits the
+ * configured preference so the `small-model` chain decides the order.
+ */
+function preferenceForVirtualId(id, fallback = 'free-first') {
+  const str = String(id ?? '');
+  if (str === VIRTUAL_GO) return 'go-first';
+  if (str === VIRTUAL_FREE) return 'free-first';
+  return fallback;
+}
+
+/** `auto-small` always resolves the small-model task, in sessions too. */
+function taskTypeForVirtualId(id, taskType) {
+  return String(id ?? '') === VIRTUAL_SMALL ? 'small-model' : taskType;
 }
 
 /**
@@ -705,6 +719,7 @@ async function setup(ctx) {
       models: [
         virtualModelEntry(VIRTUAL_FREE, 'Auto free-first (modelselect routes every turn)'),
         virtualModelEntry(VIRTUAL_GO, 'Auto go-first (modelselect routes every turn)'),
+        virtualModelEntry(VIRTUAL_SMALL, 'Auto small model (lightweight utility tasks: commit messages, session titles/renames, summaries)'),
       ],
     });
     virtualRegistered = true;
@@ -726,14 +741,15 @@ async function setup(ctx) {
 
   // Stateless callers never reach the session hooks, so they arrive at the
   // proxy with no routing headers. Resolve them here from the `small-model`
-  // task (commit messages, titles/renames, short summaries) under the same
-  // preference/latch rules. The incoming wire path is already fixed by the
-  // driver, so incompatible protocols are skipped until the chain finds a
-  // model that can serve it. No session state is written or mutated.
-  async function resolveStatelessVirtualPick({ virtualId, body, pathname }) {
-    const preference = preferenceForVirtualId(virtualId) || opts.autoPreference;
+  // task (commit messages, titles/renames, short summaries) — that is true
+  // for every virtual anchor, including `auto-small`. The incoming wire path
+  // is fixed by the driver, so incompatible protocols are skipped while the
+  // shared `tried` list keeps the proxy from re-picking a failed candidate
+  // inside the same request.
+  async function resolveStatelessVirtualPick({ virtualId, body, pathname, tried: triedRefsIn }) {
+    const preference = preferenceForVirtualId(virtualId, opts.autoPreference);
     const expected = protocolFromRequestPath(pathname);
-    const tried = [];
+    const tried = Array.isArray(triedRefsIn) ? triedRefsIn : [];
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const picked = await resolveModel({
         taskType: 'small-model',
@@ -749,12 +765,7 @@ async function setup(ctx) {
       const ref = splitModelRef(picked.model);
       if (!ref) return null;
       const full = `${ref.providerID}/${ref.id}`;
-      if (ref.providerID === VIRTUAL_PROVIDER) {
-        if (tried.includes(full)) return null;
-        tried.push(full);
-        continue;
-      }
-      if (!protocolMatches(picked.endpoint, expected)) {
+      if (ref.providerID === VIRTUAL_PROVIDER || !protocolMatches(picked.endpoint, expected)) {
         if (tried.includes(full)) return null;
         tried.push(full);
         continue;
@@ -772,6 +783,24 @@ async function setup(ctx) {
     return null;
   }
 
+  // A stateless call has no retry hook to classify its failure, so the proxy
+  // reports the dead candidate here. Latch it with the same per-model window
+  // the session path uses, then refresh availability so the next resolve
+  // (and any later stateless call) sees the exclusion immediately.
+  async function noteStatelessFailure({ virtualId, providerID, model, status, bodyText, kind }) {
+    if (!providerID || !model) return;
+    if (isProtocolMismatch(null, bodyText)) return; // a wire mismatch is not a dead model
+    const full = `${providerID}/${model}`;
+    const freeSide = isFreeModelRef({ providerID, id: model }, readModelTable(cacheDir));
+    const latchKind = freeSide ? (kind === 'rate-limit' ? 'rate-limit' : 'exhaustion') : 'paid-limit';
+    markFreeQuota(cacheDir, {
+      model: full,
+      detail: `stateless ${virtualId} ${status}`,
+      kind: latchKind,
+    });
+    await currentAvailability({ force: true });
+  }
+
   try {
     proxy = await startProxy({
       getUpstream: upstreamFor,
@@ -784,6 +813,7 @@ async function setup(ctx) {
       },
       resolveFallback: resolveStatelessVirtualPick,
       isVirtualModel: (id) => VIRTUAL_MODELS.includes(String(id ?? '')),
+      onStatelessFailure: noteStatelessFailure,
       verbose: opts.verbose,
     });
   } catch (err) {
@@ -1259,8 +1289,9 @@ async function setup(ctx) {
       // still miss this: the prompt hook runs before the context hook
       // records the virtual id).
       const virtualId = virtualIds.get(event.sessionID);
-      const effectiveOpts = virtualId ? { ...opts, autoPreference: preferenceForVirtualId(virtualId) } : opts;
-      const picked = await resolveModel({ taskType, opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(event.sessionID) });
+      const effectiveTaskType = taskTypeForVirtualId(virtualId, taskType);
+      const effectiveOpts = virtualId ? { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) } : opts;
+      const picked = await resolveModel({ taskType: effectiveTaskType, opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(event.sessionID) });
       const key = picked.model;
       const resolved = { picked, virtualId };
       // Terminal "nothing usable" report. This is a failure explanation,
@@ -1477,7 +1508,7 @@ async function setup(ctx) {
     }
     try {
       const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
-      const preference = virtualId ? preferenceForVirtualId(virtualId) : opts.autoPreference;
+      const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
       const where = sessionTask(sessionID);
       const taskType = where
         ? where.taskType
@@ -1494,8 +1525,9 @@ async function setup(ctx) {
         lastMedia.get(sessionID) ??
         (where && where.prev && Array.isArray(where.prev.media) ? where.prev.media : []);
       const tried = triedFor(sessionID) || [];
+      const effectiveTaskType = taskTypeForVirtualId(virtualId, taskType);
       const resolveWithTried = async (skip) => resolveModel({
-        taskType,
+        taskType: effectiveTaskType,
         opts: { ...opts, autoPreference: preference },
         cacheDir,
         media,
@@ -1662,8 +1694,8 @@ async function setup(ctx) {
           } else if (opts.announce === 'off') {
             const { taskType } = await resolveTask({ sessionID: event.sessionID, text, files, agent });
             const picked = await resolveModel({
-              taskType,
-              opts: { ...opts, autoPreference: preferenceForVirtualId(virtualId) },
+              taskType: taskTypeForVirtualId(virtualId, taskType),
+              opts: { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) },
               cacheDir,
               media: lastMedia.get(event.sessionID) ?? collectMedia({ files }),
               capabilitiesFor: liveCapabilitiesFor,
@@ -1757,8 +1789,8 @@ async function setup(ctx) {
         agent: event.agent,
         assistantSnippet,
       });
-      const effectiveOpts = { ...opts, autoPreference: preferenceForVirtualId(virtualId) };
-      const picked = await resolveModel({ taskType, opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(sessionID) });
+      const effectiveOpts = { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) };
+      const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(sessionID) });
       const ref = splitModelRef(picked.model);
       const key = `${ref.providerID}/${ref.id}`;
       const useNote = usageNote(picked.usage ?? null);
@@ -1835,7 +1867,7 @@ async function setup(ctx) {
           const taskType = 'small-model';
           const picked = await resolveModel({
             taskType,
-            opts: { ...opts, autoPreference: preferenceForVirtualId(virtualId) },
+            opts: { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) },
             cacheDir,
             media: mediaReq,
             capabilitiesFor: liveCapabilitiesFor,
@@ -1874,7 +1906,7 @@ async function setup(ctx) {
       if (!virtualSessions.has(sessionID) && !isVirtualRef(sessionModel)) return;
       const virtualId = isVirtualRef(sessionModel) ? sessionModel.id : virtualIds.get(sessionID) || null;
       if (virtualId) virtualIds.set(sessionID, virtualId);
-      const preference = virtualId ? preferenceForVirtualId(virtualId) : opts.autoPreference;
+      const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
       let pick = lastVirtualPick.get(sessionID);
       if (
         !pick ||
@@ -1892,7 +1924,7 @@ async function setup(ctx) {
               assistantSnippet: '',
             });
         const mediaReq = lastMedia.get(sessionID) ?? (where && where.prev && Array.isArray(where.prev.media) ? where.prev.media : []);
-        const picked = await resolveModel({ taskType, opts: { ...opts, autoPreference: preference }, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(sessionID) });
+        const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: { ...opts, autoPreference: preference }, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(sessionID) });
         const ref = splitModelRef(picked.model);
         pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq };
         lastVirtualPick.set(sessionID, pick);
@@ -2086,7 +2118,7 @@ async function setup(ctx) {
         recordModelMiss(cacheDir, missingRef, { source: 'retry' });
         try {
           const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
-          const preference = virtualId ? preferenceForVirtualId(virtualId) : opts.autoPreference;
+          const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
           const picked = await resolveSessionPick(sessionID, {
             preference,
             availability: await currentAvailability({ force: true }),
@@ -2146,7 +2178,7 @@ async function setup(ctx) {
         }
         try {
           const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
-          const preference = virtualId ? preferenceForVirtualId(virtualId) : opts.autoPreference;
+          const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
           const where = sessionTask(sessionID);
           const taskType = where
             ? where.taskType
@@ -2160,7 +2192,7 @@ async function setup(ctx) {
                 })
               ).taskType;
           const picked = await resolveModel({
-            taskType,
+            taskType: taskTypeForVirtualId(virtualId, taskType),
             opts: { ...opts, autoPreference: preference },
             cacheDir,
             media:
@@ -2324,10 +2356,12 @@ module.exports = {
   VIRTUAL_PROVIDER,
   VIRTUAL_FREE,
   VIRTUAL_GO,
+  VIRTUAL_SMALL,
   VIRTUAL_MODELS,
   VIRTUAL_REF,
   isVirtualRef,
   preferenceForVirtualId,
+  taskTypeForVirtualId,
   HEADER_PROVIDER,
   HEADER_MODEL,
   HEADER_ENDPOINT,
