@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-28T23:19:21.103233+00:00",
+  "timestamp": "2026-11-30T04:49:56.830535+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -757,9 +757,9 @@
       "name": "Gemini 4 Argon",
       "class": "zen",
       "free": false,
-      "input_cost": 2.0,
-      "output_cost": 10.0,
-      "blended_cost": 4.0,
+      "input_cost": 4.0,
+      "output_cost": 20.0,
+      "blended_cost": 8.0,
       "context": 1048576,
       "media_in": [
         "text",
@@ -785,9 +785,9 @@
       "name": "Gemini 4 Carbon",
       "class": "zen",
       "free": false,
-      "input_cost": 2.0,
-      "output_cost": 10.0,
-      "blended_cost": 4.0,
+      "input_cost": 4.0,
+      "output_cost": 20.0,
+      "blended_cost": 8.0,
       "context": null,
       "media_in": [
         "text"
@@ -2435,9 +2435,9 @@
       "name": "Gemini 4 Argon",
       "class": "go",
       "free": false,
-      "input_cost": 2.0,
-      "output_cost": 10.0,
-      "blended_cost": 4.0,
+      "input_cost": 4.0,
+      "output_cost": 20.0,
+      "blended_cost": 8.0,
       "context": 1048576,
       "media_in": [
         "text",

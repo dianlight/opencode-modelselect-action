@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-11-28T23:19:21.243403+00:00",
+  "timestamp": "2026-11-30T04:49:56.980201+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -710,9 +710,9 @@
           "provider": "opencode",
           "model": "gemini-4-argon",
           "free": false,
-          "cost": 4.0,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
+          "cost": 8.0,
+          "input_cost": 4.0,
+          "output_cost": 20.0,
           "context": 1048576,
           "media_in": [
             "text",
@@ -732,9 +732,9 @@
           "provider": "opencode-go",
           "model": "gemini-4-argon",
           "free": false,
-          "cost": 4.0,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
+          "cost": 8.0,
+          "input_cost": 4.0,
+          "output_cost": 20.0,
           "context": 1048576,
           "media_in": [
             "text",
@@ -761,9 +761,9 @@
           "provider": "opencode",
           "model": "gemini-4-carbon",
           "free": false,
-          "cost": 4.0,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
+          "cost": 8.0,
+          "input_cost": 4.0,
+          "output_cost": 20.0,
           "context": null,
           "media_in": [
             "text"
