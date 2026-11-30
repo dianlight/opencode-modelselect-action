@@ -10,8 +10,10 @@
  *   (note: `id`, not `modelID`). The session stays on its virtual anchor
  *   for its whole life: `event.model` is never mutated to a real pick
  *   (that would dispatch past the proxy on the wrong driver) and
- *   `ctx.session.switchModel` is never called for routing — the picker
- *   choice IS the route and it never moves.
+ *   `ctx.session.switchModel` is never called for ordinary routing — the
+ *   picker choice IS the route and it never moves. The sole exception is
+ *   the protocol fail-soft: it lands on a real model to rescue that turn
+ *   and records the `auto-*` origin so the NEXT turn returns to it.
  * - Only the `context` (agent loop) hook is routed. `title`/`compaction`/
  *   `generate` requests intentionally keep their own models so cheap
  *   auxiliary calls stay cheap.
@@ -65,11 +67,13 @@
  *   session always stays on its virtual anchor (the
  *   model picker IS the switch) while the `http.request` hook stamps the
  *   resolved pick into routing headers + body per physical attempt. There
- *   are no anchor hops and no leaving virtual mode: every pick, whatever
- *   its provider, flows through the same proxy. Any classified limit on a
- *   virtual session arms the failover cascade without ever moving the
- *   session; each armed retry re-resolves through the same headers, where
- *   the fresh latch and tried history steer to the next candidate.
+ *   are no anchor hops for ordinary routing: every pick, whatever its
+ *   provider, flows through the same proxy. Any classified limit on a
+ *   virtual session arms the failover cascade without moving the session;
+ *   each armed retry re-resolves through the same headers, where the fresh
+ *   latch and tried history steer to the next candidate. The one exception
+ *   is the protocol fail-soft below, which records its `auto-*` origin so
+ *   the next user turn returns to that anchor.
  * - Thinking level: the two virtual models register the six config
  *   think levels (`default|minimal|low|medium|high|xhigh`) as picker
  *   variants, and the per-turn task `think` hint syncs onto the virtual
@@ -104,7 +108,7 @@ const {
 } = require('./shared/continuation');
 const { normalizeOptions, resolveModel, splitModelRef, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
 const { nextCandidate } = require('./shared/core/chain');
-const { readRoutingSync, writeRoutingSync, writeStatus, statusFile } = require('./shared/status');
+const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
 const { resolveHost, sessionMapHit, sessionMapAnyHit, SESSION_MAP_FILE, SESSION_MAP_TTL_MS } = require('./shared/host');
 const { syncRouting } = require('./shared/routing');
 const { createRoutingIo } = require('./shared/routing-io');
@@ -144,8 +148,9 @@ const triedRefs = new Map(); // sessionID -> string[] (refs to skip)
 // provider by design, so the virtual provider IS its own endpoint
 // (live-verified: `opencode` and `opencode-go` use different bases, so no
 // static driver could cover both). Selecting any of them routes every turn
-// but never persists the real pick. The session always stays virtual — there
-// are no anchor hops and no leaving virtual mode anymore.
+// without persisting the real pick; the session stays virtual apart from the
+// one-turn protocol fail-soft, whose recorded origin restores this anchor on
+// the next turn.
 const VIRTUAL_PROVIDER = 'modelselect';
 const VIRTUAL_FREE = 'auto-free-first';
 const VIRTUAL_GO = 'auto-go-first';
@@ -511,6 +516,7 @@ async function setup(ctx) {
   const failoverAttempts = new Map(); // sessionID -> forced retries used in this episode
   const protocolRetry = new Map(); // sessionID -> armedAt: one re-synced retry after a protocol mismatch
   const catalogMissRetry = new Map(); // sessionID|ref -> armedAt: one retry after a runtime catalog miss
+  const autoReturned = new Set(); // sessions switched back to their auto anchor this turn (status marker)
   const virtualSessions = new Set(); // sessions whose current model is a virtual anchor
   const virtualIds = new Map(); // sessionID -> virtual model id (pins the preference)
   const lastVirtualPick = new Map(); // sessionID -> { providerID, id }: last resolved pick, for aux requests
@@ -1369,6 +1375,62 @@ async function setup(ctx) {
     return String(ref ?? '');
   }
 
+  /** Stored auto provenance, or null when this session was never auto-routed. */
+  function activeAutoOrigin(sessionID) {
+    if (!sessionID) return null;
+    const record = readAutoOrigin(cacheDir, sessionID);
+    return record && VIRTUAL_MODELS.includes(record.origin) ? record : null;
+  }
+
+  function sameModelRef(model, refStr) {
+    return Boolean(model && refStr) && refString(model).toLowerCase() === String(refStr).toLowerCase();
+  }
+
+  /** A virtual turn starts a fresh auto episode: its provenance is only the anchor. */
+  function rememberVirtualOrigin(sessionID, virtualId) {
+    if (!sessionID || !VIRTUAL_MODELS.includes(virtualId)) return;
+    writeAutoOrigin(cacheDir, sessionID, {
+      origin: virtualId,
+      concrete: null,
+      failedRef: null,
+      pendingReturn: false,
+    });
+  }
+
+  /** Protocol fail-soft landed on a real ref: remember where to return next turn. */
+  function persistAutoFailSoft(sessionID, virtualId, pick) {
+    if (!sessionID || !VIRTUAL_MODELS.includes(virtualId)) return;
+    const concrete = refString(pick);
+    writeAutoOrigin(cacheDir, sessionID, {
+      origin: virtualId,
+      concrete,
+      failedRef: concrete,
+      pendingReturn: true,
+    });
+  }
+
+  /** An explicit failover inside the same episode updates the current concrete ref. */
+  function updateAutoConcrete(sessionID, pick) {
+    const record = activeAutoOrigin(sessionID);
+    if (!record) return;
+    const concrete = refString(pick);
+    writeAutoOrigin(cacheDir, sessionID, {
+      concrete,
+      failedRef: concrete,
+      pendingReturn: true,
+    });
+  }
+
+  /** Any failed physical attempt on an auto-derived concrete session requests a return. */
+  function noteAutoFailure(sessionID, ref) {
+    const record = activeAutoOrigin(sessionID);
+    if (!record || !record.concrete) return;
+    writeAutoOrigin(cacheDir, sessionID, {
+      failedRef: refString(ref) || record.concrete,
+      pendingReturn: true,
+    });
+  }
+
   /** True when the live inventory is known and does not contain this ref. */
   function inventoryRejects(availability, ref) {
     const keys = availability && availability.models;
@@ -1597,6 +1659,10 @@ async function setup(ctx) {
           return;
         }
         const prev = where && where.prev ? where.prev : {};
+        // Keep auto provenance in sync when this failover moves a session
+        // that originally came from a virtual anchor: the next turn must
+        // compare against the model we actually landed on.
+        updateAutoConcrete(sessionID, pick);
         writeStatus(cacheDir, sessionID, {
           taskType,
           tier: picked.tier,
@@ -1725,12 +1791,60 @@ async function setup(ctx) {
       // free-exhaustion paths consult virtualSessions because their
       // http/retry events carry the virtual ref while the real pick lives
       // in lastVirtualPick.
-      const virtual = isVirtualRef(event.model);
-      const virtualId = virtual ? event.model.id : null;
+      let virtual = isVirtualRef(event.model);
+      let virtualId = virtual ? event.model.id : null;
+      const autoOrigin = sessionID ? activeAutoOrigin(sessionID) : null;
+      if (!virtual && autoOrigin) {
+        if (
+          autoOrigin.pendingReturn &&
+          autoOrigin.concrete &&
+          sameModelRef(event.model, autoOrigin.concrete)
+        ) {
+          // The auto episode fail-softed onto a real model and that model
+          // failed (or hit a limit). Start this new user turn back on the
+          // original auto anchor: the host keeps the anchor, the plugin
+          // re-resolves the chain from scratch for this very turn.
+          let returned = false;
+          try {
+            await ctx.session.switchModel({
+              sessionID,
+              model: { providerID: VIRTUAL_PROVIDER, id: autoOrigin.origin },
+            });
+            returned = true;
+          } catch (returnErr) {
+            if (opts.verbose) console.log(`[modelselect] auto origin restore skipped: ${returnErr?.message ?? returnErr}`);
+          }
+          if (returned) {
+            clearTried(sessionID);
+            failureReasons.delete(sessionID);
+            failoverAttempts.delete(sessionID);
+            failoverArmed.delete(sessionID);
+            fallbackExplained.delete(sessionID);
+            protocolRetry.delete(sessionID);
+            for (const key of catalogMissRetry.keys()) {
+              if (key.startsWith(`${sessionID}|`)) catalogMissRetry.delete(key);
+            }
+            virtualSessions.add(sessionID);
+            virtualIds.set(sessionID, autoOrigin.origin);
+            autoReturned.add(sessionID);
+            clearAutoOrigin(cacheDir, sessionID);
+            virtual = true;
+            virtualId = autoOrigin.origin;
+            if (opts.verbose) console.log(`[modelselect] auto origin restored: ${VIRTUAL_PROVIDER}/${autoOrigin.origin} session=${sessionID}`);
+          } else {
+            clearAutoOrigin(cacheDir, sessionID);
+          }
+        } else if (!sameModelRef(event.model, autoOrigin.concrete)) {
+          // A different real model means the user took over: forget the
+          // auto episode and leave the hands-off choice alone.
+          clearAutoOrigin(cacheDir, sessionID);
+        }
+      }
       if (sessionID) {
         if (virtual) {
           virtualSessions.add(sessionID);
           virtualIds.set(sessionID, virtualId);
+          rememberVirtualOrigin(sessionID, virtualId);
         } else {
           virtualSessions.delete(sessionID);
           virtualIds.delete(sessionID);
@@ -1806,7 +1920,7 @@ async function setup(ctx) {
         goPercent: picked.usage && typeof picked.usage.percent === 'number' ? picked.usage.percent : null,
         goLimited: picked.usage && typeof picked.usage.limited === 'boolean' ? picked.usage.limited : null,
         budgetLimited: picked.usage && typeof picked.usage.budgetLimited === 'boolean' ? picked.usage.budgetLimited : null,
-        source: picked.source,
+        source: `${picked.source}${autoReturned.delete(sessionID) ? '+auto-return' : ''}`,
         suggestOnly: opts.suggestOnly,
         media: picked.media ?? mediaReq,
       });
@@ -2020,6 +2134,9 @@ async function setup(ctx) {
       if (event.kind && event.kind !== 'primary') return;
       const res = event.response;
       if (!res || typeof res.status !== 'number' || res.status < 400) return;
+      // A session that fail-softed off an anchor must return to it on the
+      // next turn if any physical attempt fails — quota or otherwise.
+      noteAutoFailure(event.sessionID, refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick));
       let outcome = classifyFreeFailure(res.status, '');
       if (!outcome.exhausted) {
         // Bodies are one-shot streams: clone before reading, never the
@@ -2074,6 +2191,10 @@ async function setup(ctx) {
   // classified.
   await ctx.session.hook('retry', async (event) => {
     try {
+      // Any retry-hook error on an auto-derived concrete session requests
+      // the next-turn return, including errors that never become an HTTP
+      // response (catalog miss, protocol mismatch, nested provider error).
+      noteAutoFailure(event.sessionID, event.model);
       // A classified failure (free exhaustion, paid quota, rate limit)
       // armed a failover. Re-resolve the whole chain past every ref this
       // session already failed on and force one more attempt on the next
@@ -2230,6 +2351,11 @@ async function setup(ctx) {
             if (opts.verbose) console.log(`[modelselect] protocol fail-soft switch skipped: ${switchErr?.message ?? switchErr}`);
           }
           if (landed) {
+            // Remember the auto anchor and the concrete ref we landed on:
+            // a failure here (or the mismatch itself) returns the NEXT user
+            // turn to `modelselect/<origin>` instead of stranding the
+            // session on a real model.
+            persistAutoFailSoft(sessionID, virtualId, pick);
             // The session now dispatches natively: stop stamping virtual
             // routing headers onto its attempts (the retried dispatch must
             // be a pure real-provider turn).

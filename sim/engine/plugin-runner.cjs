@@ -182,6 +182,24 @@ const fakeCtx = {
     } catch {
       catalogMiss = '';
     }
+    let statusSources = '';
+    try {
+      const cache = path.join(dir, '.opencode', '.modelselect-cache');
+      statusSources = fs.readdirSync(cache)
+        .filter((f) => /^status-.*\.json$/.test(f))
+        .map((f) => {
+          try {
+            const st = JSON.parse(fs.readFileSync(path.join(cache, f), 'utf8'));
+            return String(st.source || '');
+          } catch {
+            return '';
+          }
+        })
+        .filter(Boolean)
+        .join('\n');
+    } catch {
+      statusSources = '';
+    }
     const out = {
       seen: {
         switched: seen.switched,
@@ -201,6 +219,7 @@ const fakeCtx = {
         proxyWireModel: seen.proxyWireBody ? seen.proxyWireBody.model : undefined,
         proxyWireModels: (seen.proxyWireBodies || []).map((b) => (b ? b.model : undefined)),
         catalogMiss,
+        statusSources,
       },
       error: null,
     };

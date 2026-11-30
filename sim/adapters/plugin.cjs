@@ -59,6 +59,12 @@ function verify(scenario, result) {
   if (e.switchedCount !== undefined && (seen.switches || []).length !== e.switchedCount) {
     failures.push(`switchModel called ${(seen.switches || []).length} times, expected ${e.switchedCount}`);
   }
+  if (e.switchTarget !== undefined) {
+    const last = (seen.switches || []).at(-1);
+    if (!last || JSON.stringify(last.model) !== JSON.stringify(e.switchTarget)) {
+      failures.push(`last switch model ${JSON.stringify(last?.model)} != ${JSON.stringify(e.switchTarget)}`);
+    }
+  }
   if (e.syntheticContains && !JSON.stringify(seen.synthetics || []).includes(e.syntheticContains)) {
     failures.push(`no synthetic output contains ${JSON.stringify(e.syntheticContains)}`);
   }
@@ -100,6 +106,9 @@ function verify(scenario, result) {
   }
   if (e.catalogMissRef && !String(seen.catalogMiss || '').includes(e.catalogMissRef)) {
     failures.push(`catalog-miss.json missing ${e.catalogMissRef}`);
+  }
+  if (e.statusSourceContains && !String(seen.statusSources || '').includes(e.statusSourceContains)) {
+    failures.push(`status source missing ${JSON.stringify(e.statusSourceContains)}: ${JSON.stringify(seen.statusSources)}`);
   }
   return failures;
 }

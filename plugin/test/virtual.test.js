@@ -31,7 +31,7 @@ const v2 = require('../src/v2.js');
 const { seedCache, isolateAuth } = require('./helpers');
 const { resolveModel, normalizeOptions } = require('../src/shared/select');
 const { SESSION_MAP_FILE } = require('../src/shared/host');
-const { readRoutingSync } = require('../src/shared/status');
+const { readRoutingSync, readAutoOrigin } = require('../src/shared/status');
 const { isFreeQuotaFresh, markFreeQuota } = require('../src/shared/freequota');
 
 const CACHE = (dir) => path.join(dir, '.opencode', '.modelselect-cache');
@@ -971,6 +971,69 @@ describe('virtual protocol api (config endpoints map)', () => {
       await seen.retry(again);
       assert.deepEqual(again.decision, { retry: false }, 'one shot: no retry loop');
       assert.equal(seen.switches.length, 1, 'one shot: no second switch');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('a failed fail-soft session returns to its auto anchor on the next turn', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': { review: { go: 'opencode/gc', free: 'opencode/muse-spark-1.3-contributor-free' } },
+        endpoints: { 'muse-spark-1.3-contributor-free': 'responses' },
+      });
+      const seen = await setupV2(iso.dir);
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      const mismatch = {
+        sessionID: 's1',
+        model: { ...FREE },
+        error: { type: 'ModelProtocolUnsupported', message: 'Model does not support this protocol.' },
+        attempt: 1,
+        decision: { retry: false },
+      };
+      await seen.retry(mismatch);
+      assert.equal(seen.switches.length, 1, 'precondition: fail-soft landed on the real pick');
+
+      const next = { sessionID: 's1', model: { providerID: 'opencode', id: 'muse-spark-1.3-contributor-free' }, messages: [], agent: 'review' };
+      await seen.context(next);
+      assert.deepEqual(next.model, { providerID: 'opencode', id: 'muse-spark-1.3-contributor-free' }, 'the hook does not mutate the event model');
+      assert.deepEqual(seen.switches, [
+        { sessionID: 's1', model: { providerID: 'opencode', id: 'muse-spark-1.3-contributor-free' } },
+        { sessionID: 's1', model: { providerID: 'modelselect', id: 'auto-free-first' } },
+      ], 'the next turn switches back to the originating auto anchor');
+      const st = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
+      assert.match(st.source, /\+auto-return/, 'status names the return as well as the pick');
+      const provenance = readAutoOrigin(CACHE(iso.dir), 's1');
+      assert.equal(provenance.origin, 'auto-free-first', 'a fresh virtual episode records the anchor');
+      assert.equal(provenance.concrete, null, 'the failed concrete ref is cleared');
+      assert.equal(provenance.pendingReturn, false, 'the return is no longer pending');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('a manual model choice after a fail-soft is respected', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': { review: { go: 'opencode/gc', free: 'opencode/muse-spark-1.3-contributor-free' } },
+        endpoints: { 'muse-spark-1.3-contributor-free': 'responses' },
+      });
+      const seen = await setupV2(iso.dir);
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      await seen.retry({
+        sessionID: 's1',
+        model: { ...FREE },
+        error: { type: 'ModelProtocolUnsupported', message: 'Model does not support this protocol.' },
+        attempt: 1,
+        decision: { retry: false },
+      });
+      assert.equal(seen.switches.length, 1, 'precondition: fail-soft landed');
+
+      await seen.context({ sessionID: 's1', model: { providerID: 'opencode-go', id: 'x' }, messages: [], agent: 'review' });
+      assert.equal(seen.switches.length, 1, 'a manual pick never triggers an auto return');
+      assert.equal(readAutoOrigin(CACHE(iso.dir), 's1'), null, 'auto provenance is forgotten on takeover');
     } finally {
       iso.restore();
     }

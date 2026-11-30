@@ -33,6 +33,11 @@
  *   `media` is the requested non-text modalities detected this turn
  *   (`[]` when text-only), and
  *   `updatedAt` is epoch ms.
+ * - Auto provenance file: `<cacheDir>/auto-origin-<sessionID>.json` records
+ *   the originating `auto-*` anchor when a virtual session fail-softs onto a
+ *   real model, so the next context turn can return it to that anchor.
+ *   Schema: `{ origin, concrete, failedRef, pendingReturn, updatedAt }`.
+ *   It is best-effort like the status file and never blocks a turn.
  *
  * Zero dependencies, Node >= 20.
  */
@@ -61,6 +66,70 @@ function routingSyncFile(cacheDir) {
 
 function statusFile(cacheDir, sessionID) {
   return path.join(String(cacheDir), `status-${sanitizeSessionID(sessionID)}.json`);
+}
+
+function autoOriginFile(cacheDir, sessionID) {
+  return path.join(String(cacheDir), `auto-origin-${sanitizeSessionID(sessionID)}.json`);
+}
+
+/**
+ * Read the per-session auto provenance. Best-effort: anything missing or
+ * malformed is treated as no provenance (a hands-off session). Never throws.
+ */
+function readAutoOrigin(cacheDir, sessionID) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(autoOriginFile(cacheDir, sessionID), 'utf8'));
+    if (!raw || typeof raw.origin !== 'string' || !raw.origin) return null;
+    return {
+      origin: raw.origin,
+      concrete: typeof raw.concrete === 'string' && raw.concrete ? raw.concrete : null,
+      failedRef: typeof raw.failedRef === 'string' && raw.failedRef ? raw.failedRef : null,
+      pendingReturn: Boolean(raw.pendingReturn),
+      updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Write/merge the per-session auto provenance. A patch may change only one
+ * field (e.g. the concrete ref after an explicit failover) without losing
+ * the origin. Best-effort: returns the stored payload or null on failure.
+ */
+function writeAutoOrigin(cacheDir, sessionID, patch = {}) {
+  try {
+    const old = readAutoOrigin(cacheDir, sessionID) || {
+      origin: null,
+      concrete: null,
+      failedRef: null,
+      pendingReturn: false,
+    };
+    const payload = {
+      origin: patch.origin === undefined ? old.origin : (patch.origin || null),
+      concrete: patch.concrete === undefined ? old.concrete : (patch.concrete || null),
+      failedRef: patch.failedRef === undefined ? old.failedRef : (patch.failedRef || null),
+      pendingReturn: patch.pendingReturn === undefined ? Boolean(old.pendingReturn) : Boolean(patch.pendingReturn),
+      updatedAt: Date.now(),
+    };
+    if (!payload.origin) return null;
+    const dir = String(cacheDir);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(autoOriginFile(dir, sessionID), JSON.stringify(payload), 'utf8');
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+/** Forget the session's auto provenance (return completed or user took over). */
+function clearAutoOrigin(cacheDir, sessionID) {
+  try {
+    fs.unlinkSync(autoOriginFile(cacheDir, sessionID));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -136,4 +205,8 @@ module.exports = {
   routingSyncFile,
   writeStatus,
   statusFile,
+  autoOriginFile,
+  readAutoOrigin,
+  writeAutoOrigin,
+  clearAutoOrigin,
 };
