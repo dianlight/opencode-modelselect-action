@@ -455,39 +455,40 @@ the same.
 Zen publishes no free-quota endpoint (upstream
 [anomalyco/opencode#18648](https://github.com/anomalyco/opencode/issues/18648)
 is still open), so exhaustion is detected from the real failed request —
-there is deliberately no probe. When a `primary` model call comes back
-exhausted (402, 429, quota wording, or the transient message “Rate limit
-exceeded. Please try again later.”), the plugin:
+there is deliberately no probe. Failures are classified through a shared
+failover decision table (catalog-miss, protocol-mismatch, rate-limit, quota,
+paid-limit, auth, transport) that decides latch, retry, availability refresh,
+re-resolve, reporting, and terminal behavior.
 
-1. registers a PER-MODEL latch for free models in
+When a `primary` model call comes back with a classified failure, the plugin:
+
+1. registers a PER-MODEL latch when policy requires it in
    `<project>/.opencode/.modelselect-cache/free-quota.json`
    (`{version: 2, models: {"<provider/id>": {at, until, kind, …}}}`) —
-   while fresh for that model, routing sync writes the `go` side of
-   OpenChamber's `routing.json` for the tasks on it (whatever
-   `autoPreference` says) and `resolveModel` picks `go` for them (also
-   for a pinned `tier: "free"` when a token exists). Sibling free models
-   are unaffected and keep routing free. Spent quota uses a 12h window;
-   transient rate limiting uses a 1h window. Paid/external-side limits use a
-    12h window too, so a later prompt does not re-pick a ref that already
-    failed. A legacy model-less entry
-   still reads as a global latch over every free model;
-2. arms a forced retry. Every retry re-resolves the whole provider chain,
+   while fresh for that model, routing sync and `resolveModel` skip it.
+   Spent quota uses a 12h window; transient rate limiting uses a 1h window.
+   Catalog-miss and protocol-mismatch do not write quota latches.
+2. arms a forced retry. Each retry re-resolves the whole provider chain,
    skipping all refs that session already failed on, preferring another
-   provider and then free models, so the cascade walks every available
-   candidate until one works or none is left. A paid-side or
-   external-provider limit arms the same cascade. On a virtual
-   `modelselect/auto-*` session the session never leaves its anchor — each
-   retried attempt is re-pointed through the proxy's routing headers. On a
-   session with an explicitly selected model, the plugin persists the next
-   candidate with `switchModel` before forcing the retry. A single episode
-   is bounded to 12 retries, and a new user prompt resets the history. When
-   no candidate survives, no retry is forced and the error surfaces.
+   provider and then free models. Runtime failover exhausts eligible chain
+   candidates before fallback/terminal. A single episode is bounded by the
+   configured attempt cap; if the cap is reached before exhaustion, the plugin
+   reports degraded exhaustion with attempted/remaining counts and does not
+   silently select `fallbackModel` unless policy allows.
+3. keeps virtual `modelselect/auto-*` sessions on their anchor. Protocol
+   fail-soft may land on a real model for immediate rescue, but the anchor is
+   restored at the next prompt boundary after a successful landed turn, and
+   also restored/retried from a clean episode after a landed failure.
+4. writes status for every resolved pick change (including inline request
+   guard re-resolves and fail-soft outcomes) and emits deduped failover reports.
+
+Same-model provider variants are re-ranked freely when quota/availability
+refresh changes eligibility; no session-sticky variant pinning is applied.
 
 Each window runs from its first detection and never extends; after it
 expires, the next real failure may register again (the "new check").
-Any retry-hook error arms the same cascade — disabled model access, an
-unavailable or removed model, auth rejection, no credits, rate limits and
-quota exhaustion alike. `suggestOnly` still latches + resyncs routing but
+Any retry-hook error arms the same cascade. `suggestOnly` still latches +
+resyncs routing but
 never switches the session. The Work Status view shows a `free exhausted`
 badge while the latch is fresh and one countdown row per freshly latched
 model.

@@ -21,4 +21,5 @@ module.exports = {
   ...require('./catalog'),
   ...require('./chain'),
   ...require('./registry'),
+  ...require('./failover'),
 };

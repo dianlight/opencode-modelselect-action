@@ -191,10 +191,15 @@ function formatFallbackSummary(excluded, fallbackModel, limit = 6) {
  * already failed on (with the classified cause) and the candidate now being
  * tried. Same cap and dedupe shape as the terminal fallback report.
  */
-function formatFailoverSummary(excluded, nextModel, limit = 6) {
+function formatFailoverSummary(excluded, nextModel, limit = 6, meta = {}) {
   const parts = exclusionParts(excluded, limit);
   if (!parts) return '';
-  const tail = nextModel ? `; using ${nextModel}` : '; no candidate left';
+  let tail;
+  if (nextModel) tail = `; using ${nextModel}`;
+  else if (meta.degraded) {
+    const rem = Number.isFinite(meta.remaining) ? String(meta.remaining) : 'unknown';
+    tail = `; degraded exhaustion (attempted ${meta.attempted ?? parts.count}, remaining ${rem})`;
+  } else tail = '; no candidate left';
   return `[modelselect] chain failover — excluded ${parts.count}: ${parts.text}${tail}`;
 }
 
