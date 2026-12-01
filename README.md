@@ -119,6 +119,9 @@ The generated tables live in their own files:
   free and Go pick per task, with LiveBench score and blended cost.
 - [Provider catalog](./docs/providers.md) — every provider the routing model
   knows, its class and the models it serves.
+- [Plugin/extension routing flow](./docs/routing-flow.md) — canonical flow
+  schemas and ownership for `modelselect/auto-free-first` and
+  `modelselect/auto-go-first` sessions.
 
 ## Sponsor
 

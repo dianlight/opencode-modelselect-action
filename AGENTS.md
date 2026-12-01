@@ -81,6 +81,14 @@ To change a model: never edit workflow files. Run `mise run maintenance`, review
 - Multi-line strings in `run: |` blocks must be consistently indented — all content lines must share the same indentation as the first content line; use temp-file patterns (`echo ... > /tmp/file`) instead of inline `--body "..."` for long comment bodies
 - Do not add new workflow files without also adding them to `.github/sync.yml` (see above) — even though the file list is currently empty, the repo list there still drives the cleanup PR job
 
+## Documentation sync
+
+- `docs/routing-flow.md` is the canonical flow schema for plugin/extension routing.
+- Update it in the same change when behavior in `plugin/src/v2.js`, `plugin/src/proxy.js`,
+  `openchamber-modelselect/service/`, or the plugin/extension ownership boundary changes.
+- Keep `AGENTS.md`, `README.md`, plugin/extension README files, and OpenSpec rules aligned
+  with that document.
+
 ## Changelog
 
 When updating `CHANGELOG.md`:
