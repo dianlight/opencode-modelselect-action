@@ -1591,8 +1591,13 @@ async function setup(ctx) {
    */
   async function forceFailoverRetry(event, armed) {
     const sessionID = event.sessionID;
-    const isVirtual = Boolean(
-      sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model)),
+    const autoOrigin = sessionID ? activeAutoOrigin(sessionID) : null;
+    // Protocol fail-soft temporarily dispatches on a concrete ref, but a
+    // model-unavailable failure still belongs to the auto episode. Keep
+    // failover on the virtual anchor instead of letting the terminal error
+    // escape before the next chain candidate is tried.
+    let isVirtual = Boolean(
+      sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model) || autoOrigin),
     );
     if (!sessionID || opts.suggestOnly) {
       event.decision = { retry: true, delay: 0 };
@@ -1615,8 +1620,23 @@ async function setup(ctx) {
       return;
     }
     try {
-      const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
+      const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null) || autoOrigin?.origin || null;
       const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
+      if (isVirtual && virtualId && !virtualSessions.has(sessionID) && !isVirtualRef(event.model)) {
+        try {
+          await ctx.session.switchModel({
+            sessionID,
+            model: { providerID: VIRTUAL_PROVIDER, id: virtualId },
+          });
+          virtualSessions.add(sessionID);
+          virtualIds.set(sessionID, virtualId);
+        } catch (restoreErr) {
+          if (opts.verbose) console.log(`[modelselect] auto anchor restore skipped: ${restoreErr?.message ?? restoreErr}`);
+          // Keep the explicit next-candidate fallback if virtual routing cannot
+          // be restored on this host.
+          isVirtual = false;
+        }
+      }
       const where = sessionTask(sessionID);
       const taskType = where
         ? where.taskType
@@ -2269,8 +2289,13 @@ async function setup(ctx) {
       // is NOT quota (never latch) and never leaves virtual mode.
       if (classifyModelMissing(err)) {
         const sessionID = event.sessionID;
+        const autoOrigin = sessionID ? activeAutoOrigin(sessionID) : null;
+        // Protocol fail-soft dispatches on a real concrete ref, but modelselect
+        // still owns the episode when that ref is absent at runtime. Treat a
+        // pending auto-origin like virtual mode so `Model unavailable` advances
+        // to the next chain candidate instead of surfacing as a terminal error.
         const isVirtual = Boolean(
-          sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model)),
+          sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model) || autoOrigin),
         );
         if (!isVirtual || opts.suggestOnly) return;
         // The error itself often names the exact ref (OpenCode's
@@ -2289,17 +2314,37 @@ async function setup(ctx) {
         recordFailureReason(sessionID, missingRef, 'catalog-miss');
         markTried(sessionID, missingRef);
         recordModelMiss(cacheDir, missingRef, { source: 'retry' });
+        protocolRetry.delete(sessionID);
         try {
-          const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
+          const virtualId =
+            virtualIds.get(sessionID) ||
+            (isVirtualRef(event.model) ? event.model.id : null) ||
+            autoOrigin?.origin ||
+            null;
           const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
+          // Re-resolving a concrete protocol-failsoft session does not route
+          // through the virtual proxy. Return to the auto anchor first; `tried`
+          // (including `missingRef`) keeps the retry on a different candidate.
+          if (virtualId && !virtualSessions.has(sessionID) && !isVirtualRef(event.model)) {
+            try {
+              await ctx.session.switchModel({
+                sessionID,
+                model: { providerID: VIRTUAL_PROVIDER, id: virtualId },
+              });
+              virtualSessions.add(sessionID);
+              virtualIds.set(sessionID, virtualId);
+            } catch (restoreErr) {
+              if (opts.verbose) console.log(`[modelselect] auto anchor restore skipped: ${restoreErr?.message ?? restoreErr}`);
+            }
+          }
           const picked = await resolveSessionPick(sessionID, {
             preference,
             availability: await currentAvailability({ force: true }),
           });
           const nextPick = pickFrom(picked, lastMedia.get(sessionID));
-          if (refString(nextPick) === missingRef) {
+          if (refString(nextPick) === missingRef || (triedFor(sessionID) || []).includes(refString(nextPick))) {
             // No other candidate: retrying would hit the same catalog miss.
-            await emitFailoverReport(event, sessionID, [missingRef], null);
+            await emitFailoverReport(event, sessionID, triedFor(sessionID) || [missingRef], null);
             return;
           }
           lastVirtualPick.set(sessionID, nextPick);
@@ -2352,6 +2397,10 @@ async function setup(ctx) {
         try {
           const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
           const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
+          // Remember the concrete protocol fail-soft target. If that target is
+          // absent at runtime, catalog-miss recovery must not pick it again;
+          // it should continue down `chainAll`. Pure protocol mismatch keeps
+          // its existing one-shot same-model retry behavior.
           const where = sessionTask(sessionID);
           const taskType = where
             ? where.taskType
@@ -2386,6 +2435,7 @@ async function setup(ctx) {
             think: picked.think ?? null,
             media: picked.media ?? lastMedia.get(sessionID) ?? [],
           };
+          markTried(sessionID, `${pick.providerID}/${pick.id}`);
           lastVirtualPick.set(sessionID, pick);
           if (virtualId) await syncVirtualApiFor(pick, virtualId);
           // Fail soft off virtual mode: a re-synced catalog alone cannot

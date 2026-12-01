@@ -95,6 +95,19 @@ different protocol is skipped in favour of a later chain candidate that can
 answer on the wire path already chosen. Candidates that fail upstream are
 latched by `onStatelessFailure` and the proxy retries the next one inside the
 same request; they are not re-resolved from scratch.
+### Model unavailable after protocol fail-soft
+
+A protocol-mismatch retry can land on a concrete provider ref. If the host then
+reports `Model unavailable: provider/model`, that is a runtime catalog miss, not
+a wire-protocol mismatch and not quota exhaustion. Modelselect remembers the
+concrete protocol target in `tried`, clears the one-shot protocol arm, restores
+the `modelselect/auto-*` anchor, refreshes runtime inventory, and re-resolves
+`chainAll`. `tried` refs are skipped, `catalog-miss.json` records the missing
+ref, and the retry uses the next valid chain candidate. If no candidate
+survives, the error surfaces; no quota latch is written. The pending auto-origin
+is still restored on a later prompt. The same applies to the `http.response`
+armed-failover path and the `retry` `classifyModelMissing` path.
+
 ## Failover sequence
 
 ```mermaid

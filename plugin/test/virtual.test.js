@@ -976,6 +976,87 @@ describe('virtual protocol api (config endpoints map)', () => {
     }
   });
 
+  it('model unavailable after protocol fail-soft advances to the next chain candidate', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      const cache = CACHE(iso.dir);
+      seedCache(iso.dir, {
+        'task-types': {
+          review: {
+            go: 'opencode/claude-haiku-5-5',
+            free: 'opencode/free-model',
+            go_ranked: [
+              { model: 'opencode/claude-haiku-5-5', score: 90 },
+              { model: 'opencode-go/claude-haiku-5-5', score: 89 },
+            ],
+          },
+        },
+      });
+      fs.mkdirSync(cache, { recursive: true });
+      fs.writeFileSync(
+        path.join(cache, 'provider-catalog-cache.json'),
+        JSON.stringify({
+          fetchedAt: Date.now(),
+          catalog: {
+            models: [
+              { provider: 'opencode', id: 'claude-haiku-5-5', blended_cost: 0.2, context: 200000 },
+              { provider: 'opencode', id: 'free-model', blended_cost: 0, context: 200000 },
+              { provider: 'opencode-go', id: 'claude-haiku-5-5', blended_cost: 0.2, context: 200000 },
+            ],
+          },
+        }),
+      );
+      const haiku = { id: 'claude-haiku-5-5', modelID: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' };
+      const seen = await setupV2(iso.dir, { tier: 'go', token: 'test-token' }, {
+        catalogModels: {
+          opencode: [{ ...haiku, providerID: 'opencode' }],
+          'opencode-go': [{ ...haiku, providerID: 'opencode-go' }],
+        },
+      });
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+
+      const protocol = {
+        sessionID: 's1',
+        model: { ...FREE },
+        error: { type: 'ModelProtocolUnsupported', message: 'Model does not support this protocol.' },
+        attempt: 1,
+        decision: { retry: false },
+      };
+      await seen.retry(protocol);
+      assert.deepEqual(seen.switches.at(-1), {
+        sessionID: 's1',
+        model: { providerID: 'opencode', id: 'claude-haiku-5-5' },
+      });
+
+      const unavailable = {
+        sessionID: 's1',
+        model: { providerID: 'opencode', id: 'claude-haiku-5-5' },
+        error: new Error('Model unavailable: opencode/claude-haiku-5-5'),
+        attempt: 2,
+        decision: { retry: false },
+      };
+      await seen.retry(unavailable);
+      assert.deepEqual(unavailable.decision, { retry: true, delay: 0 }, 'next candidate is retried, not surfaced');
+      assert.deepEqual(seen.switches.at(-1), {
+        sessionID: 's1',
+        model: { providerID: 'modelselect', id: 'auto-free-first' },
+      }, 'model-unavailable restores the auto anchor before retry');
+
+      const request = new Request('https://example.test/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: 'auto-free-first', messages: [] }),
+      });
+      const routed = { sessionID: 's1', model: { ...FREE }, request, kind: 'primary' };
+      await seen['http.request'](routed);
+      assert.equal(routed.request.headers.get('x-modelselect-provider'), 'opencode-go');
+      assert.equal(routed.request.headers.get('x-modelselect-model'), 'claude-haiku-5-5');
+      assert.equal(JSON.parse(await routed.request.clone().text()).model, 'claude-haiku-5-5');
+    } finally {
+      iso.restore();
+    }
+  });
+
   it('a failed fail-soft session returns to its auto anchor on the next turn', async () => {
     const iso = withIsolation(undefined);
     try {
