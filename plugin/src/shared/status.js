@@ -192,6 +192,7 @@ function writeStatus(cacheDir, sessionID, fields = {}) {
       source: String(fields.source ?? ''),
       suggestOnly: Boolean(fields.suggestOnly ?? false),
       media: Array.isArray(fields.media) ? fields.media.filter((m) => typeof m === 'string' && m) : [],
+      configured: typeof fields.configured === 'boolean' ? fields.configured : null,
       updatedAt: Date.now(),
     };
     fs.writeFileSync(statusFile(dir, sessionID), JSON.stringify(payload), 'utf8');

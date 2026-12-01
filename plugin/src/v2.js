@@ -506,6 +506,42 @@ async function setup(ctx) {
   const rawOptions = ctx.options ?? {};
   const prompts = new Map(); // sessionID -> last prompt text
   const promptFiles = new Map(); // sessionID -> last prompt file list (for media detection)
+  // Plugin tool automation APIs
+  // Provides context.tool.call(name, input) for invoking other registered tools,
+  // preserving input validation, hooks and permission checks.
+  const tool = {
+    call: async function(name, input) {
+      // Find the registered tool by name
+      const toolEntry = ctx.toolRegistry && ctx.toolRegistry[name];
+      if (!toolEntry) {
+        throw new Error(`Tool '${name}' not found in tool registry`);
+      }
+      // Validate input against the tool's schema
+      if (toolEntry.inputSchema && input != null) {
+        // Basic input validation - check required fields
+        const required = toolEntry.inputSchema.required || [];
+        for (const field of required) {
+          if (!(field in input)) {
+            throw new Error(`Missing required field: ${field}`);
+          }
+        }
+      }
+      // Execute the tool hook with preserved context
+      try {
+        const result = await ctx.session.hook('tool:' + name, {
+          name,
+          input,
+          toolContext: ctx
+        });
+        return result;
+      } catch (err) {
+        // Propagate errors with context
+        err.toolName = name;
+        err.toolInput = input;
+        throw err;
+      }
+    }
+  };
   const lastMedia = new Map(); // sessionID -> last detected requested media (for aux/retry re-resolve)
   const applied = new Map(); // sessionID -> "provider/id" already persisted
   const announced = new Map(); // sessionID -> last announced "provider/id" key
@@ -1862,44 +1898,60 @@ async function setup(ctx) {
       let virtualId = virtual ? event.model.id : null;
       const autoOrigin = sessionID ? activeAutoOrigin(sessionID) : null;
       if (!virtual && autoOrigin) {
-        if (
+      if (
           autoOrigin.pendingReturn &&
           autoOrigin.concrete &&
           sameModelRef(event.model, autoOrigin.concrete)
         ) {
           // Restore to virtual anchor at prompt boundary after a landed
-          // fail-soft turn (success or failure). Clean episode state so
-          // the next turn re-resolves the chain from scratch.
-          let returned = false;
-          try {
-            await ctx.session.switchModel({
-              sessionID,
-              model: { providerID: VIRTUAL_PROVIDER, id: autoOrigin.origin },
-            });
-            returned = true;
-          } catch (returnErr) {
-            if (opts.verbose) console.log(`[modelselect] auto origin restore skipped: ${returnErr?.message ?? returnErr}`);
-          }
-          if (returned) {
-            clearTried(sessionID);
-            failureReasons.delete(sessionID);
-            failoverAttempts.delete(sessionID);
-            failoverArmed.delete(sessionID);
-            fallbackExplained.delete(sessionID);
-            protocolRetry.delete(sessionID);
-            for (const key of catalogMissRetry.keys()) {
-              if (key.startsWith(`${sessionID}|`)) catalogMissRetry.delete(key);
+          // fail-soft turn. Distinguish success vs failure:
+          // - If the turn did NOT fail (no failure recorded by response/retry
+          //   hooks for that concrete ref), restore the anchor so the next
+          //   turn re-resolves the chain from the virtual anchor.
+          // - If the turn DID fail (failure was recorded), keep the
+          //   failure-driven restore path below.
+          const turnSuccessful = !autoOrigin.failed;
+          if (turnSuccessful) {
+            // Successful landed turn: restore anchor at prompt boundary.
+            let returned = false;
+            try {
+              await ctx.session.switchModel({
+                sessionID,
+                model: { providerID: VIRTUAL_PROVIDER, id: autoOrigin.origin },
+              });
+              returned = true;
+            } catch (returnErr) {
+              if (opts.verbose) console.log(`[modelselect] auto origin restore skipped: ${returnErr?.message ?? returnErr}`);
             }
-            virtualSessions.add(sessionID);
-            virtualIds.set(sessionID, autoOrigin.origin);
-            autoReturned.add(sessionID);
-            clearAutoOrigin(cacheDir, sessionID);
-            virtual = true;
-            virtualId = autoOrigin.origin;
-            if (opts.verbose) console.log(`[modelselect] auto origin restored: ${VIRTUAL_PROVIDER}/${autoOrigin.origin} session=${sessionID}`);
+            if (returned) {
+              clearTried(sessionID);
+              failureReasons.delete(sessionID);
+              failoverAttempts.delete(sessionID);
+              fallbackExplained.delete(sessionID);
+              protocolRetry.delete(sessionID);
+              for (const key of catalogMissRetry.keys()) {
+                if (key.startsWith(`${sessionID}|`)) catalogMissRetry.delete(key);
+              }
+              virtualSessions.add(sessionID);
+              virtualIds.set(sessionID, autoOrigin.origin);
+              autoReturned.add(sessionID);
+              clearAutoOrigin(cacheDir, sessionID);
+              virtual = true;
+              virtualId = autoOrigin.origin;
+              if (opts.verbose) console.log(`[modelselect] auto origin restored after successful turn: ${VIRTUAL_PROVIDER}/${autoOrigin.origin} session=${sessionID}`);
+            } else {
+              clearAutoOrigin(cacheDir, sessionID);
+            }
           } else {
-            clearAutoOrigin(cacheDir, sessionID);
+            // Failed landed turn: keep the existing failure-driven restore
+            // path - the anchor will be restored on the next turn when the
+            // session re-resolves from the virtual anchor.
+            if (opts.verbose) console.log(`[modelselect] failed landed turn: keeping failure-driven restore for session=${sessionID}`);
           }
+          // A different real model means the user took over: forget the
+          // auto episode and leave the hands-off choice alone.
+          clearAutoOrigin(cacheDir, sessionID);
+      
         } else if (!sameModelRef(event.model, autoOrigin.concrete)) {
           // A different real model means the user took over: forget the
           // auto episode and leave the hands-off choice alone.

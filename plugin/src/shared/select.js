@@ -803,7 +803,7 @@ function mergeExclusions(primary, secondary) {
 }
 
 /** Resolve the final model string for a task-type + tier. Never throws without fallback. */
-async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, catalog, registry: registryIn, availability, tried }) {
+async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, catalog, registry: registryIn, availability, tried, tokenBudget }) {
   const { config, source: source0, stale } = await loadConfig(opts, cacheDir);
   let source = source0;
   // Provider-model v2 task table, in its own file/cache; fail-soft so an
@@ -935,7 +935,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
           preference: opts.autoPreference,
           tier: tier === 'free' ? 'free' : tier === 'go' ? 'go' : null,
           media,
-          contextNeed: 0,
+          contextNeed: tokenBudget || 0,
           maxCost: opts.maxCost,
           providers: Array.isArray(opts.availableProviders) && opts.availableProviders.length > 0 ? opts.availableProviders : null,
         };
