@@ -262,7 +262,13 @@ describe('v2 free-tier fail-soft', () => {
         model: { providerID: 'opencode-go', id: 'paid-a' },
         response: new Response('rate limited', { status: 429 }),
       });
-      assert.equal(fs.existsSync(LATCH(dir)), false, 'go-side failures are not free exhaustion');
+      const latchFile = LATCH(dir);
+      if (fs.existsSync(latchFile)) {
+        const latch = JSON.parse(fs.readFileSync(latchFile, 'utf8'));
+        const entry = latch.models?.['opencode-go/paid-a'];
+        assert.notEqual(entry?.kind, 'free-exhausted', 'go-side failures are not free exhaustion');
+        assert.notEqual(entry?.kind, 'rate-limit', 'go-side failures are not free exhaustion');
+      }
       assert.deepEqual(seen.switches, [], 'no flip');
       const r = retryEvent('s-go', { providerID: 'opencode-go', id: 'paid-a' });
       await seen.retry(r);

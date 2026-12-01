@@ -94,7 +94,6 @@ different protocol is skipped in favour of a later chain candidate that can
 answer on the wire path already chosen. Candidates that fail upstream are
 latched by `onStatelessFailure` and the proxy retries the next one inside the
 same request; they are not re-resolved from scratch.
-
 ## Failover sequence
 
 ```mermaid

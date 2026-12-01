@@ -108,7 +108,7 @@ const {
 } = require('./shared/continuation');
 const { normalizeOptions, resolveModel, splitModelRef, endpointFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
 const { nextCandidate } = require('./shared/core/chain');
-const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
+const { decideFailover } = require('./shared/core/failover');const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
 const { resolveHost, sessionMapHit, sessionMapAnyHit, SESSION_MAP_FILE, SESSION_MAP_TTL_MS } = require('./shared/host');
 const { syncRouting } = require('./shared/routing');
 const { createRoutingIo } = require('./shared/routing-io');
@@ -1405,6 +1405,7 @@ async function setup(ctx) {
       concrete: null,
       failedRef: null,
       pendingReturn: false,
+      failed: false,
     });
   }
 
@@ -1417,6 +1418,7 @@ async function setup(ctx) {
       concrete,
       failedRef: concrete,
       pendingReturn: true,
+      failed: false,
     });
   }
 
@@ -1429,6 +1431,7 @@ async function setup(ctx) {
       concrete,
       failedRef: concrete,
       pendingReturn: true,
+      failed: false,
     });
   }
 
@@ -1439,6 +1442,7 @@ async function setup(ctx) {
     writeAutoOrigin(cacheDir, sessionID, {
       failedRef: refString(ref) || record.concrete,
       pendingReturn: true,
+      failed: true,
     });
   }
 
@@ -1490,6 +1494,27 @@ async function setup(ctx) {
     };
   }
 
+  function writePickStatus(sessionID, picked, { sourceSuffix = '', prev, taskType, media } = {}) {
+    const where = sessionTask(sessionID);
+    const previous = prev || (where && where.prev) || {};
+    writeStatus(cacheDir, sessionID ?? 'default', {
+      taskType: taskType || picked.taskType,
+      tier: picked.tier,
+      model: picked.model,
+      jev: typeof previous.jev === 'string' ? previous.jev : null,
+      goOk: typeof previous.goOk === 'boolean' ? previous.goOk : (picked.goOk ?? null),
+      think: previous.think ?? picked.think ?? null,
+      variant: null,
+      freeExhausted: previous.freeExhausted ?? picked.freeExhausted ?? null,
+      goPercent: picked.usage && typeof picked.usage.percent === 'number' ? picked.usage.percent : (typeof previous.goPercent === 'number' ? previous.goPercent : null),
+      goLimited: picked.usage && typeof picked.usage.limited === 'boolean' ? picked.usage.limited : (typeof previous.goLimited === 'boolean' ? previous.goLimited : null),
+      budgetLimited: picked.usage && typeof picked.usage.budgetLimited === 'boolean' ? picked.usage.budgetLimited : (typeof previous.budgetLimited === 'boolean' ? previous.budgetLimited : null),
+      source: `${picked.source}${sourceSuffix}`,
+      suggestOnly: opts.suggestOnly,
+      media: picked.media ?? media ?? previous.media ?? [],
+    });
+  }
+
   function recordFailureReason(sessionID, ref, reason) {
     if (!sessionID || !ref) return;
     let reasons = failureReasons.get(sessionID);
@@ -1505,11 +1530,11 @@ async function setup(ctx) {
   // Zero model turn via synthetic messages; append to the hook prompt when
   // one is available; last resort a queued prompt. Deduped against the
   // selection-time fallback report so the same line is never printed twice.
-  async function emitFailoverReport(event, sessionID, refs, nextRef) {
+  async function emitFailoverReport(event, sessionID, refs, nextRef, meta = {}) {
     if (!sessionID || !Array.isArray(refs) || refs.length === 0) return;
     const reasons = failureReasons.get(sessionID) || new Map();
     const items = refs.map((ref) => ({ ref, reason: reasons.get(String(ref)) || 'unavailable' }));
-    const line = formatFailoverSummary(items, nextRef);
+    const line = formatFailoverSummary(items, nextRef, 6, meta);
     if (!line || fallbackExplained.get(sessionID) === line) return;
     let emitted = false;
     if (event && appendPromptLine(event, line)) emitted = true;
@@ -1575,8 +1600,18 @@ async function setup(ctx) {
     }
     const attempts = failoverAttempts.get(sessionID) || 0;
     if (attempts >= MAX_FAILOVER_ATTEMPTS) {
-      if (opts.verbose) console.log(`[modelselect] failover exhausted (max attempts) session=${sessionID}`);
-      await emitFailoverReport(event, sessionID, triedFor(sessionID) || [], null);
+      let remaining = 0;
+      try {
+        const virtualIdCap = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
+        const preferenceCap = virtualIdCap ? preferenceForVirtualId(virtualIdCap, opts.autoPreference) : opts.autoPreference;
+        const pickedCap = await resolveSessionPick(sessionID, { preference: preferenceCap, availability: await currentAvailability() });
+        const triedSet = new Set(triedFor(sessionID) || []);
+        remaining = (pickedCap.chainAll || []).filter((r) => !triedSet.has(r)).length;
+      } catch {
+        remaining = 0;
+      }
+      if (opts.verbose) console.log(`[modelselect] failover exhausted (max attempts) session=${sessionID} remaining=${remaining}`);
+      await emitFailoverReport(event, sessionID, triedFor(sessionID) || [], null, { degraded: remaining > 0, attempted: attempts, remaining });
       return;
     }
     try {
@@ -1649,6 +1684,7 @@ async function setup(ctx) {
       if (isVirtual) {
         lastVirtualPick.set(sessionID, pick);
         if (virtualId) await syncVirtualApiFor(pick, virtualId);
+        writePickStatus(sessionID, picked, { sourceSuffix: '+failover', taskType, media });
       } else {
         // Explicit-model session: the runner dispatches natively, so persist
         // the next candidate as the session model before forcing the retry.
@@ -1811,10 +1847,9 @@ async function setup(ctx) {
           autoOrigin.concrete &&
           sameModelRef(event.model, autoOrigin.concrete)
         ) {
-          // The auto episode fail-softed onto a real model and that model
-          // failed (or hit a limit). Start this new user turn back on the
-          // original auto anchor: the host keeps the anchor, the plugin
-          // re-resolves the chain from scratch for this very turn.
+          // Restore to virtual anchor at prompt boundary after a landed
+          // fail-soft turn (success or failure). Clean episode state so
+          // the next turn re-resolves the chain from scratch.
           let returned = false;
           try {
             await ctx.session.switchModel({
@@ -2053,6 +2088,7 @@ async function setup(ctx) {
         const ref = splitModelRef(picked.model);
         pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq };
         lastVirtualPick.set(sessionID, pick);
+        writePickStatus(sessionID, picked, { sourceSuffix: '+reresolve', taskType: taskTypeForVirtualId(virtualId, taskType), media: mediaReq });
       }
       // Catalog-miss guard: a ref absent from the runtime inventory can never
       // dispatch (OpenCode rejects it before any request). Skip it in this
@@ -2071,6 +2107,7 @@ async function setup(ctx) {
           if (refString(nextPick) !== failingRef) {
             pick = nextPick;
             lastVirtualPick.set(sessionID, pick);
+            writePickStatus(sessionID, picked, { sourceSuffix: '+catalog-miss' });
             await emitFailoverReport(event, sessionID, [failingRef], refString(nextPick));
             if (opts.verbose) console.log(`[modelselect] catalog miss ${failingRef} → ${refString(pick)} session=${sessionID}`);
           } else {
@@ -2148,46 +2185,49 @@ async function setup(ctx) {
       // A session that fail-softed off an anchor must return to it on the
       // next turn if any physical attempt fails — quota or otherwise.
       noteAutoFailure(event.sessionID, refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick));
+      let text = '';
       let outcome = classifyFreeFailure(res.status, '');
       if (!outcome.exhausted) {
-        // Bodies are one-shot streams: clone before reading, never the
-        // original response. Only non-obvious statuses need the body.
-        let text = '';
         try {
           text = await res.clone().text();
         } catch {
           // unreadable body -> status-only classification below
         }
-        if (classifyModelMissing(text)) {
-          // A local catalog miss is not quota: record it and take the same
-          // chain-failover path, but never write a free-quota latch.
-          const ref = refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick);
-          recordModelMiss(cacheDir, refString(ref), { source: 'http.response' });
-          armFailover(event.sessionID, ref, 'catalog-miss');
-          return;
-        }
-        outcome = classifyFreeFailure(res.status, text);
-        if (!outcome.exhausted) return;
+      } else {
+        // still may need body for catalog-miss check? quick peek only when cheap
+        try { text = await res.clone().text(); } catch { text = ''; }
       }
-      // event.model is the virtual anchor in real flow — classify the real
-      // pick, so a virtual session latches its failing model instead of
-      // nothing. A real (non-virtual) event model names the failing side
-      // directly and wins (go-side failures must not latch free).
       const ref = refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick);
       const freeSide = isFreeModelRef(ref, readModelTable(cacheDir));
-      if (!freeSide) {
-        // Paid-side / external-provider failure → same full-chain failover
-        // as free exhaustion: remember the ref and arm one retry that
-        // re-resolves past every ref this session already failed on.
-        armFailover(event.sessionID, ref, 'paid-limit');
+      const decision = decideFailover({ status: res.status, bodyText: text, error: null, isFree: freeSide });
+      if (decision.kind === 'catalog-miss') {
+        recordModelMiss(cacheDir, refString(ref), { source: 'http.response' });
+        armFailover(event.sessionID, ref, 'catalog-miss');
         return;
       }
-      await noteFreeExhaustion(
-        event.sessionID,
-        ref,
-        `http ${res.status}`,
-        outcome.rateLimited ? 'rate-limit' : 'exhaustion',
-      );
+      if (decision.kind === 'catalog-miss') { /* handled above */ }
+      if (decision.kind === 'unknown' || decision.kind === 'transport') {
+        // No quota signal: let retry hook classify/arm to avoid false latches.
+        return;
+      }
+      if (freeSide && (decision.kind === 'rate-limit' || decision.kind === 'free-exhausted')) {
+        await noteFreeExhaustion(
+          event.sessionID,
+          ref,
+          `http ${res.status}`,
+          decision.kind === 'rate-limit' ? 'rate-limit' : 'exhaustion',
+        );
+        return;
+      }
+      if (decision.latch) {
+        const failedRef = refString(ref);
+        if (failedRef && failedRef !== '/') {
+          markFreeQuota(cacheDir, { model: failedRef, detail: `http ${res.status}`, kind: decision.latch.kind || 'paid-limit' });
+          await currentAvailability({ force: true });
+          await syncRoutingNow();
+        }
+      }
+      armFailover(event.sessionID, ref, decision.kind === 'rate-limit' ? 'rate-limited' : decision.kind);
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] free-exhaustion check skipped: ${err?.message ?? err}`);
     }
@@ -2397,21 +2437,16 @@ async function setup(ctx) {
         if (opts.verbose) console.log(`[modelselect] protocol mismatch re-synced, retrying session=${sessionID}`);
         return;
       }
-      // Retry-hook errors arrive nested (e.g. `{ type: 'error',
-      // error: { type: 'FreeUsageLimitError', message } }`), so read the
-      // status through the wrapper keys and classify the flattened
-      // haystack — top-level `err?.message` alone misses both the nested
-      // rate-limit text and `Model ... has been deprecated` wording.
       const errStatus =
         err?.status ?? err?.error?.status ?? err?.cause?.status ?? err?.response?.status ?? null;
-      const outcome = classifyFreeFailure(errStatus, mismatchHaystack(err, ''));
       const ref = refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick);
-      // Runtime failover on ANY retry-hook error (disabled access, unavailable
-      // or removed model, auth rejection, no credits, rate limit, …): the
-      // failed ref is remembered and the cascade picks the next candidate,
-      // preferring a different provider. `armFailover` is a no-op when the
-      // session is not virtual or the ref is unknown.
-      if (ref) armFailover(event.sessionID, ref, `error:${err?.type ?? 'error'}`);
+      const freeSide = isFreeModelRef(ref, readModelTable(cacheDir));
+      const decision = decideFailover({ status: errStatus, bodyText: '', error: err, isFree: freeSide, allowRetry: true });
+      const cause = decision.kind === 'rate-limit' ? 'rate-limited'
+        : decision.kind === 'free-exhausted' ? 'exhausted'
+        : decision.kind === 'paid-limit' ? 'paid-limit'
+        : `error:${err?.type ?? decision.kind ?? 'error'}`;
+      if (ref) armFailover(event.sessionID, ref, cause);
       const forceRetryFromArm = async () => {
         const armedAny = failoverArmed.get(event.sessionID);
         if (armedAny === undefined) return;
@@ -2420,37 +2455,24 @@ async function setup(ctx) {
           await forceFailoverRetry(event, armedAny);
         }
       };
-      if (!outcome.exhausted) {
-        await forceRetryFromArm();
-        return;
-      }
-      if (isFreeModelRef(ref, readModelTable(cacheDir))) {
+      if (decision.latch && freeSide && (decision.kind === 'rate-limit' || decision.kind === 'free-exhausted')) {
         await noteFreeExhaustion(
           event.sessionID,
           ref,
           `retry ${err?.type ?? 'error'}`,
-          outcome.rateLimited ? 'rate-limit' : 'exhaustion',
+          decision.kind === 'rate-limit' ? 'rate-limit' : 'exhaustion',
         );
-      } else {
-        // Paid/external refs had only in-session failover memory, which the
-        // next prompt clears — so every later commit-message/title request
-        // walked the same dead ref again. Persist it as a latch so the
-        // resolver skips it until the window expires, then refresh the
-        // cached availability before the forced retry re-resolves.
-        const failedRef =
-          ref && typeof ref === 'object'
-            ? `${String(ref.providerID ?? '').toLowerCase()}/${String(ref.id ?? ref.modelID ?? '')}`
-            : String(ref ?? '');
+      } else if (decision.latch) {
+        const failedRef = refString(ref);
         if (failedRef && failedRef !== '/') {
           markFreeQuota(cacheDir, {
             model: failedRef,
             detail: `retry ${err?.type ?? 'error'}`,
-            kind: 'paid-limit',
+            kind: decision.latch.kind || 'paid-limit',
           });
           await currentAvailability({ force: true });
           await syncRoutingNow();
         }
-        armFailover(event.sessionID, ref, 'paid-limit');
       }
       await forceRetryFromArm();
     } catch {

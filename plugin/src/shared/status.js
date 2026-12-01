@@ -85,6 +85,7 @@ function readAutoOrigin(cacheDir, sessionID) {
       concrete: typeof raw.concrete === 'string' && raw.concrete ? raw.concrete : null,
       failedRef: typeof raw.failedRef === 'string' && raw.failedRef ? raw.failedRef : null,
       pendingReturn: Boolean(raw.pendingReturn),
+      failed: Boolean(raw.failed),
       updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : null,
     };
   } catch {
@@ -104,12 +105,14 @@ function writeAutoOrigin(cacheDir, sessionID, patch = {}) {
       concrete: null,
       failedRef: null,
       pendingReturn: false,
+      failed: false,
     };
     const payload = {
       origin: patch.origin === undefined ? old.origin : (patch.origin || null),
       concrete: patch.concrete === undefined ? old.concrete : (patch.concrete || null),
       failedRef: patch.failedRef === undefined ? old.failedRef : (patch.failedRef || null),
       pendingReturn: patch.pendingReturn === undefined ? Boolean(old.pendingReturn) : Boolean(patch.pendingReturn),
+      failed: patch.failed === undefined ? Boolean(old.failed) : Boolean(patch.failed),
       updatedAt: Date.now(),
     };
     if (!payload.origin) return null;
