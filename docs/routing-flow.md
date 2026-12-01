@@ -1,0 +1,237 @@
+# Plugin/Extension Routing Flow Schemas
+
+Canonical flow documentation for sessions that select `modelselect/auto-free-first`
+or `modelselect/auto-go-first`. Keep this file synchronized with any change to
+the routing, failover, protocol handling, or ownership behavior described here.
+
+## Ownership
+
+- **Plugin** (`plugin/src/v2.js`, `plugin/src/proxy.js`) owns routing and dispatch.
+- **Extension** (`openchamber-modelselect/`) configures, observes, and reports only.
+- The session anchor is chosen in the OpenCode model picker, not in the extension panel.
+- `autoPreference` from the extension panel is a fallback for `auto-small`, non-virtual
+  sessions, and `routing.json`; it does not re-route an anchored session.
+
+## Activity flow
+
+```mermaid
+flowchart TD
+  subgraph Legend["Legend / placement"]
+    L1["OpenCode engine"]:::opencode
+    L2["Plugin routing owner"]:::plugin
+    L3["Extension config/observer"]:::extension
+    L4["OpenChamber UI"]:::openchamber
+  end
+
+  S([Start: session model is auto-free-first or auto-go-first]):::opencode
+  C1{"Session already marked virtual?"}:::plugin
+  Restore{"Auto-origin pending return and concrete pick failed?"}:::plugin
+  Mark(["Mark session virtual; pin free-first or go-first"]):::plugin
+  Skip(["Skip routing; use selected real model"]):::opencode
+  Resolve(["Resolve model from ranked chain"]):::plugin
+  LatchCheck{"Fresh free-quota latch for candidate?"}:::plugin
+  WriteStatus(["Write status-SESSION.json with real pick"]):::plugin
+  Stamp(["http.request stamps x-modelselect-* + body.model"]):::plugin
+  Proxy(["Proxy forwards to Zen/Go base"]):::plugin
+  OkCheck{"HTTP status < 400?"}:::plugin
+  Classify(["Classify failure: rate-limit, paid-limit, catalog miss, protocol"]):::plugin
+  ProtoCheck{"Protocol mismatch?"}:::plugin
+  Failsoft(["switchModel to real pick; persist auto-origin"]):::opencode
+  FreeCheck{"Failing side is free?"}:::plugin
+  ArmedCheck{"Failover armed and within TTL?"}:::plugin
+  Failover(["Force retry; re-resolve past tried refs"]):::plugin
+  Report(["Emit fallback report to session"]):::plugin
+
+  ExtCfg{"Extension routing-sync on?"}:::extension
+  ExtAnswers{"Extension sessionAnswers on?"}:::extension
+  View(["OpenChamber Work Status polls /status"]):::openchamber
+  PickAction(["Session action shows /pick toast"]):::openchamber
+
+  S --> C1
+  C1 -->|Yes| Restore
+  C1 -->|No| Skip
+  Restore -->|Yes| Mark
+  Restore -->|No| Mark
+  Mark --> Resolve
+  Resolve --> LatchCheck
+  LatchCheck -->|Yes| Resolve
+  LatchCheck -->|No| WriteStatus
+  WriteStatus --> Stamp --> Proxy --> OkCheck
+  OkCheck -->|Yes| WriteStatus
+  OkCheck -->|No| Classify --> ProtoCheck
+  ProtoCheck -->|Yes| Failsoft --> Report
+  ProtoCheck -->|No| FreeCheck
+  FreeCheck -->|Yes| ArmedCheck
+  FreeCheck -->|No| ArmedCheck
+  ArmedCheck -->|Yes| Failover --> Resolve
+  ArmedCheck -->|No| Report
+
+  S -.-> ExtCfg
+  S -.-> ExtAnswers
+  WriteStatus -.-> View
+  WriteStatus -.-> PickAction
+
+  classDef opencode fill:#f59e0b,stroke:#92400e,color:#1f1300;
+  classDef plugin fill:#3b82f6,stroke:#1d4ed8,color:#ffffff;
+  classDef extension fill:#22c55e,stroke:#15803d,color:#052e16;
+  classDef openchamber fill:#06b6d4,stroke:#0e7490,color:#083344;
+
+  class S,Skip,Failsoft opencode;
+  class C1,Restore,Mark,Resolve,LatchCheck,WriteStatus,Stamp,Proxy,OkCheck,Classify,ProtoCheck,FreeCheck,ArmedCheck,Failover,Report plugin;
+  class ExtCfg,ExtAnswers extension;
+  class View,PickAction openchamber;
+```
+
+## Failover sequence
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as OpenCode session
+  participant P as Plugin
+  participant C as Chain resolver
+  participant X as Zen/Go upstream
+  participant F as status-SESSION.json
+  participant E as Extension
+
+  rect rgb(219,234,254)
+  Note over U,E: Turn 1 - first failover
+  U->>P: turn on virtual anchor
+  P->>C: resolve candidate
+  C-->>P: opencode/flint-40b-free
+  P->>X: dispatch flint
+  X-->>P: 429 rate-limited
+  P->>C: arm failover; tried=[flint]
+  P->>C: resolve next
+  C-->>P: opencode-go/beam-free
+  P->>X: dispatch beam-free (Go)
+  X-->>P: 200 OK
+  P->>F: write pick + source
+  P-->>U: response
+  E->>F: read status for Work Status
+  Note right of P: excluded 1: flint (rate-limited); using opencode-go/beam-free
+  end
+
+  rect rgb(220,252,231)
+  Note over U,E: Turn 2
+  U->>P: next turn
+  P->>C: resolve; skip latched flint
+  C-->>P: console-openrouter/openrouter/free
+  P->>X: dispatch openrouter/free
+  X-->>P: paid-limit
+  P->>C: arm failover; tried=[flint, openrouter/free]
+  P->>C: resolve next
+  C-->>P: opencode/big-pickle
+  P->>X: dispatch big-pickle
+  X-->>P: 200 OK
+  P->>F: write pick + source
+  Note right of P: excluded 2: flint (rate-limited), openrouter/free (paid-limit); using opencode/big-pickle
+  end
+
+  rect rgb(254,243,199)
+  Note over U,E: Turn 3
+  U->>P: next turn
+  P->>C: resolve; skip latched refs
+  C-->>P: opencode/big-pickle
+  P->>X: dispatch big-pickle
+  X-->>P: paid-limit
+  P->>C: arm failover; tried=[flint, openrouter/free, big-pickle]
+  P->>C: resolve next
+  C-->>P: opencode-go/beam-free
+  P->>X: dispatch beam-free (Go)
+  X-->>P: 200 OK
+  P->>F: write pick + source
+  Note right of P: excluded 3; using opencode-go/beam-free
+  end
+
+  rect rgb(253,230,138)
+  Note over U,E: Turn 4 - last log
+  U->>P: next turn
+  P->>C: resolve; skip latched refs
+  C-->>P: opencode/beam-free
+  P->>X: dispatch beam-free (Zen)
+  X-->>P: 200 OK
+  P->>F: write pick + source
+  Note right of P: same 3 excluded; final provider variant is opencode/beam-free
+  end
+```
+
+## Target flow (proposed: routing-flow-fluid-failover)
+
+Evidence markers:
+- Current gap: protocol fail-soft restore is failure-driven (`plugin/src/v2.js:1796-1843`).
+- Current gap: exhaustive chain not guaranteed by cap (`plugin/src/v2.js:254,1565-1573`).
+- Current gap: `fallbackModel` can be selected by `resolveModel` before runtime
+  exhaustion (`plugin/src/shared/select.js:847,901,1031-1035`).
+- Observed evidence: beam-free variant flipped from Go to Zen with same excluded refs
+  (user logs, turns 3/4, and new logs turns 1/2).
+- Proposed: unified decision table in shared/core; status writes on every resolved pick.
+
+```mermaid
+flowchart TD
+  subgraph Legend["Legend / placement"]
+    L1["OpenCode engine"]:::opencode
+    L2["Plugin routing owner"]:::plugin
+    L3["Extension config/observer"]:::extension
+    L4["OpenChamber UI"]:::openchamber
+    L5["Changed/new in proposal"]:::changed
+  end
+
+  S([Start: session model is auto-free-first or auto-go-first]):::opencode
+  Restore{"Pending auto-origin return or successful fail-soft restore?"}:::plugin
+  Mark(["Mark session virtual; pin free-first or go-first"]):::plugin
+  Resolve(["Resolve model; re-rank same-model variants on refresh"]):::changed
+  LatchCheck{"Fresh latch for candidate? free 12h / rate 1h / paid-limit"}:::changed
+  WriteStatus(["Write status on every resolved pick change"]):::changed
+  Stamp(["http.request stamps x-modelselect-* + body.model"]):::plugin
+  ReqGuard{"Inventory/catalog miss before dispatch?"}:::changed
+  Proxy(["Proxy forwards to Zen/Go base"]):::plugin
+  OkCheck{"Response OK?"}:::plugin
+  RestoreAnchor(["If soft-landed: restore anchor next prompt boundary"]):::changed
+  Classify(["Unified failover decision table"]):::changed
+  ProtoCheck{"Protocol mismatch?"}:::plugin
+  Failsoft(["Re-sync API; try switchModel fail-soft; retry"]):::changed
+  LandedCheck{"Fail-soft landed on real model?"}:::plugin
+  ExhaustCheck{"Eligible chain exhausted?"}:::changed
+  ArmedCheck{"Retry armed, within TTL, attempts left?"}:::plugin
+  Failover(["Record reason; re-resolve past tried refs"]):::changed
+  Terminal(["Terminal/degraded report: no usable candidate"]):::changed
+  Fallback(["Select fallbackModel only if policy allows"]):::changed
+
+  View(["OpenChamber Work Status polls /status"]):::openchamber
+
+  S --> Restore
+  Restore -->|Yes| Mark
+  Restore -->|No| Mark
+  Mark --> Resolve --> LatchCheck
+  LatchCheck -->|Yes| Resolve
+  LatchCheck -->|No| WriteStatus --> Stamp --> ReqGuard
+  ReqGuard -->|Yes, re-resolve no latch| Resolve
+  ReqGuard -->|No| Proxy --> OkCheck
+  OkCheck -->|Yes| RestoreAnchor --> View
+  OkCheck -->|No| Classify --> ProtoCheck
+  ProtoCheck -->|Yes| Failsoft --> LandedCheck
+  LandedCheck -->|Yes| ArmedCheck
+  LandedCheck -->|No, stay virtual| ArmedCheck
+  ProtoCheck -->|No| ArmedCheck
+  ArmedCheck -->|Yes| Failover --> Resolve
+  ArmedCheck -->|No| ExhaustCheck
+  ExhaustCheck -->|Yes, fallback policy| Fallback --> View
+  ExhaustCheck -->|Yes, terminal policy| Terminal --> View
+  ExhaustCheck -->|No| Failover --> Resolve
+
+  classDef opencode fill:#f59e0b,stroke:#92400e,color:#1f1300;
+  classDef plugin fill:#3b82f6,stroke:#1d4ed8,color:#ffffff;
+  classDef extension fill:#22c55e,stroke:#15803d,color:#052e16;
+  classDef openchamber fill:#06b6d4,stroke:#0e7490,color:#083344;
+  classDef changed fill:#ef4444,stroke:#991b1b,color:#ffffff;
+```
+
+## Documentation sync
+
+When changing routing, failover, protocol handling, provider ownership, or the
+plugin/extension boundary, update this document in the same change. Also keep
+`AGENTS.md`, `README.md`, plugin/extension README files, and OpenSpec rules
+aligned with the updated flow. OpenSpec changes that affect this flow must include
+a task to update this document.
+EOF

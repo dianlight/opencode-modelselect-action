@@ -25,6 +25,13 @@ rules:
     - Always state what is out of scope
     - Must include a '## Minimum OpenChamber SDK version' section stating the minimum `@openchamber/sdk` canary and stable versions this change needs
     - Must declare the same minimum under `x-minOpenchamberSdk` (canary and stable) in the change's `.openspec.yaml`
+    - If the change affects plugin/extension routing flow, update `docs/routing-flow.md` in the same change
+  design:
+    - Keep `docs/routing-flow.md` synchronized with any flow, failover, protocol, or ownership change
+  tasks:
+    - Include a task to update `docs/routing-flow.md` whenever routing behavior changes
+  spec:
+    - Reference `docs/routing-flow.md` for plugin/extension ownership and failover behavior when relevant
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
