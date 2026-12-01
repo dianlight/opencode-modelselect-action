@@ -82,6 +82,19 @@ flowchart TD
   class View,PickAction openchamber;
 ```
 
+## Stateless protocol resolution
+
+Stateless callers (OpenChamber Small Model, one-shot title/generate) have no
+session and no routing headers, so the driver uses the virtual provider's
+default `chat/completions` wire path. The proxy cannot switch a protocol
+mid-flight: `resolveStatelessVirtualPick` resolves the `small-model` chain once
+and walks `chainAll` for the first candidate whose endpoint matches the
+incoming path (`chat`, `messages`, `responses`, `google`). A top pick on a
+different protocol is skipped in favour of a later chain candidate that can
+answer on the wire path already chosen. Candidates that fail upstream are
+latched by `onStatelessFailure` and the proxy retries the next one inside the
+same request; they are not re-resolved from scratch.
+
 ## Failover sequence
 
 ```mermaid

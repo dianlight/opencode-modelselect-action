@@ -106,7 +106,7 @@ const {
   lastAssistantSnippet,
   truncate,
 } = require('./shared/continuation');
-const { normalizeOptions, resolveModel, splitModelRef, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
+const { normalizeOptions, resolveModel, splitModelRef, endpointFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
 const { nextCandidate } = require('./shared/core/chain');
 const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
 const { resolveHost, sessionMapHit, sessionMapAnyHit, SESSION_MAP_FILE, SESSION_MAP_TTL_MS } = require('./shared/host');
@@ -756,34 +756,45 @@ async function setup(ctx) {
     const preference = preferenceForVirtualId(virtualId, opts.autoPreference);
     const expected = protocolFromRequestPath(pathname);
     const tried = Array.isArray(triedRefsIn) ? triedRefsIn : [];
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      const picked = await resolveModel({
-        taskType: 'small-model',
-        opts: { ...opts, autoPreference: preference },
-        cacheDir,
-        media: [],
-        capabilitiesFor: liveCapabilitiesFor,
-        catalog,
-        registry,
-        availability: await currentAvailability(),
-        tried: tried.slice(),
-      });
-      const ref = splitModelRef(picked.model);
-      if (!ref) return null;
-      const full = `${ref.providerID}/${ref.id}`;
-      if (ref.providerID === VIRTUAL_PROVIDER || !protocolMatches(picked.endpoint, expected)) {
-        if (tried.includes(full)) return null;
-        tried.push(full);
-        continue;
-      }
+    const picked = await resolveModel({
+      taskType: 'small-model',
+      opts: { ...opts, autoPreference: preference },
+      cacheDir,
+      media: [],
+      capabilitiesFor: liveCapabilitiesFor,
+      catalog,
+      registry,
+      availability: await currentAvailability(),
+      tried: tried.slice(),
+    });
+    // The driver already chose the wire protocol for this stateless request
+    // and the proxy cannot switch it mid-flight. The top pick may speak a
+    // different protocol (e.g. Anthropic `messages` or OpenAI `responses`
+    // while the caller dispatched `chat/completions`), so walk the resolved
+    // chain for the first candidate that speaks the incoming protocol.
+    // `chainAll` is already ranked and filtered (budget, latch, inventory,
+    // tried); real upstream failures are handled by the proxy's own failover
+    // and latch, not by re-resolving here.
+    const config = (await loadConfig(opts, cacheDir)).config;
+    const candidates = Array.isArray(picked.chainAll) && picked.chainAll.length
+      ? picked.chainAll
+      : [picked.model];
+    const done = new Set(tried.map((t) => String(t ?? '').trim()).filter(Boolean));
+    for (const ref of candidates) {
+      const parsed = splitModelRef(ref);
+      if (!parsed) continue;
+      const full = `${parsed.providerID}/${parsed.id}`;
+      if (parsed.providerID === VIRTUAL_PROVIDER || done.has(full)) continue;
+      const endpoint = endpointFor(config, full);
+      if (!protocolMatches(endpoint, expected)) continue;
       if (opts.verbose) {
         console.log(`[modelselect] stateless route ${virtualId} → ${full} (kind=${expected || 'default'})`);
       }
       return {
-        providerID: ref.providerID,
-        id: ref.id,
-        endpoint: picked.endpoint ?? null,
-        endpointPath: picked.endpointPath ?? null,
+        providerID: parsed.providerID,
+        id: parsed.id,
+        endpoint: endpoint ?? null,
+        endpointPath: endpointPathFor(config, full) ?? null,
       };
     }
     return null;
