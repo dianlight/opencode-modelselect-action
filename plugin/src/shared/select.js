@@ -196,8 +196,9 @@ function formatFailoverSummary(excluded, nextModel, limit = 6, meta = {}) {
   if (!parts) return '';
   let tail;
   if (nextModel) tail = `; using ${nextModel}`;
-  else if (meta.degraded && Number.isFinite(meta.remaining)) {
-    tail = `; degraded exhaustion (attempted ${meta.attempted ?? parts.count}, remaining ${meta.remaining})`;
+  else if (meta.degraded) {
+    const rem = Number.isFinite(meta.remaining) ? String(meta.remaining) : 'unknown';
+    tail = `; degraded exhaustion (attempted ${meta.attempted ?? parts.count}, remaining ${rem})`;
   } else tail = '; no candidate left';
   return `[modelselect] chain failover — excluded ${parts.count}: ${parts.text}${tail}`;
 }

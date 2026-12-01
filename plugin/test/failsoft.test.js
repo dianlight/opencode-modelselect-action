@@ -267,6 +267,7 @@ describe('v2 free-tier fail-soft', () => {
         const latch = JSON.parse(fs.readFileSync(latchFile, 'utf8'));
         const entry = latch.models?.['opencode-go/paid-a'];
         assert.notEqual(entry?.kind, 'free-exhausted', 'go-side failures are not free exhaustion');
+        assert.notEqual(entry?.kind, 'exhaustion', 'go-side failures are not free exhaustion');
         assert.notEqual(entry?.kind, 'rate-limit', 'go-side failures are not free exhaustion');
       }
       assert.deepEqual(seen.switches, [], 'no flip');

@@ -1503,7 +1503,7 @@ async function setup(ctx) {
       model: picked.model,
       jev: typeof previous.jev === 'string' ? previous.jev : null,
       goOk: typeof previous.goOk === 'boolean' ? previous.goOk : (picked.goOk ?? null),
-      think: previous.think ?? picked.think ?? null,
+      think: picked.think ?? null,
       variant: null,
       freeExhausted: previous.freeExhausted ?? picked.freeExhausted ?? null,
       goPercent: picked.usage && typeof picked.usage.percent === 'number' ? picked.usage.percent : (typeof previous.goPercent === 'number' ? previous.goPercent : null),
@@ -1600,7 +1600,7 @@ async function setup(ctx) {
     }
     const attempts = failoverAttempts.get(sessionID) || 0;
     if (attempts >= MAX_FAILOVER_ATTEMPTS) {
-      let remaining = 0;
+      let remaining = null;
       try {
         const virtualIdCap = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
         const preferenceCap = virtualIdCap ? preferenceForVirtualId(virtualIdCap, opts.autoPreference) : opts.autoPreference;
@@ -1608,10 +1608,10 @@ async function setup(ctx) {
         const triedSet = new Set(triedFor(sessionID) || []);
         remaining = (pickedCap.chainAll || []).filter((r) => !triedSet.has(r)).length;
       } catch {
-        remaining = 0;
+        remaining = null;
       }
-      if (opts.verbose) console.log(`[modelselect] failover exhausted (max attempts) session=${sessionID} remaining=${remaining}`);
-      await emitFailoverReport(event, sessionID, triedFor(sessionID) || [], null, { degraded: remaining > 0, attempted: attempts, remaining });
+      if (opts.verbose) console.log(`[modelselect] failover exhausted (max attempts) session=${sessionID} remaining=${remaining ?? 'unknown'}`);
+      await emitFailoverReport(event, sessionID, triedFor(sessionID) || [], null, { degraded: remaining === null || remaining > 0, attempted: attempts, remaining });
       return;
     }
     try {
@@ -1716,7 +1716,7 @@ async function setup(ctx) {
           model: picked.model,
           jev: typeof prev.jev === 'string' ? prev.jev : null,
           goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
-          think: prev.think ?? picked.think ?? null,
+          think: picked.think ?? null,
           variant: null,
           freeExhausted: prev.freeExhausted ?? picked.freeExhausted ?? null,
           goPercent: picked.usage && typeof picked.usage.percent === 'number' ? picked.usage.percent : (typeof prev.goPercent === 'number' ? prev.goPercent : null),
@@ -2227,6 +2227,7 @@ async function setup(ctx) {
           await syncRoutingNow();
         }
       }
+      if (decision.kind === 'protocol-mismatch') return;
       armFailover(event.sessionID, ref, decision.kind === 'rate-limit' ? 'rate-limited' : decision.kind);
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] free-exhaustion check skipped: ${err?.message ?? err}`);
@@ -2418,7 +2419,7 @@ async function setup(ctx) {
               model: picked.model,
               jev: typeof prev.jev === 'string' ? prev.jev : null,
               goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
-              think: prev.think ?? picked.think ?? null,
+              think: picked.think ?? null,
               variant: null,
               freeExhausted: prev.freeExhausted ?? picked.freeExhausted ?? null,
               goPercent: picked.usage && typeof picked.usage.percent === 'number' ? picked.usage.percent : (typeof prev.goPercent === 'number' ? prev.goPercent : null),

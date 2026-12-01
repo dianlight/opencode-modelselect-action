@@ -24,8 +24,8 @@ flowchart TD
   end
 
   S([Start: session model is auto-free-first or auto-go-first]):::opencode
-  C1{"Session already marked virtual?"}:::plugin
-  Restore{"Auto-origin pending return and concrete pick failed?"}:::plugin
+  C1{"Selected model is a virtual auto-* anchor?"}:::plugin
+  Restore{"Pending auto-origin return to anchor?"}:::plugin
   Mark(["Mark session virtual; pin free-first or go-first"]):::plugin
   Skip(["Skip routing; use selected real model"]):::opencode
   Resolve(["Resolve model from ranked chain"]):::plugin
@@ -34,6 +34,7 @@ flowchart TD
   Stamp(["http.request stamps x-modelselect-* + body.model"]):::plugin
   Proxy(["Proxy forwards to Zen/Go base"]):::plugin
   OkCheck{"HTTP status < 400?"}:::plugin
+  Done([Turn complete / next prompt]):::opencode
   Classify(["Classify failure: rate-limit, paid-limit, catalog miss, protocol"]):::plugin
   ProtoCheck{"Protocol mismatch?"}:::plugin
   Failsoft(["switchModel to real pick; persist auto-origin"]):::opencode
@@ -57,7 +58,7 @@ flowchart TD
   LatchCheck -->|Yes| Resolve
   LatchCheck -->|No| WriteStatus
   WriteStatus --> Stamp --> Proxy --> OkCheck
-  OkCheck -->|Yes| WriteStatus
+  OkCheck -->|Yes| Done
   OkCheck -->|No| Classify --> ProtoCheck
   ProtoCheck -->|Yes| Failsoft --> Report
   ProtoCheck -->|No| FreeCheck
@@ -76,7 +77,7 @@ flowchart TD
   classDef extension fill:#22c55e,stroke:#15803d,color:#052e16;
   classDef openchamber fill:#06b6d4,stroke:#0e7490,color:#083344;
 
-  class S,Skip,Failsoft opencode;
+  class S,Skip,Failsoft,Done opencode;
   class C1,Restore,Mark,Resolve,LatchCheck,WriteStatus,Stamp,Proxy,OkCheck,Classify,ProtoCheck,FreeCheck,ArmedCheck,Failover,Report plugin;
   class ExtCfg,ExtAnswers extension;
   class View,PickAction openchamber;
@@ -171,7 +172,7 @@ sequenceDiagram
 ## Target flow (proposed: routing-flow-fluid-failover)
 
 Evidence markers:
-- Current gap: protocol fail-soft restore is failure-driven (`plugin/src/v2.js:1796-1843`).
+- Current behavior: a landed protocol fail-soft sets `pendingReturn`; the next prompt restores the anchor after that turn succeeds or fails (`plugin/src/v2.js:1833-1843`, `2398`). Restore is already present at the merge base (`plugin/src/v2.js:1799`).
 - Current gap: exhaustive chain not guaranteed by cap (`plugin/src/v2.js:254,1565-1573`).
 - Current gap: `fallbackModel` can be selected by `resolveModel` before runtime
   exhaustion (`plugin/src/shared/select.js:847,901,1031-1035`).
@@ -204,10 +205,10 @@ flowchart TD
   ProtoCheck{"Protocol mismatch?"}:::plugin
   Failsoft(["Re-sync API; try switchModel fail-soft; retry"]):::changed
   LandedCheck{"Fail-soft landed on real model?"}:::plugin
-  ExhaustCheck{"Eligible chain exhausted?"}:::changed
   ArmedCheck{"Retry armed, within TTL, attempts left?"}:::plugin
+  ExhaustCheck{"Eligible chain exhausted?"}:::changed
   Failover(["Record reason; re-resolve past tried refs"]):::changed
-  Terminal(["Terminal/degraded report: no usable candidate"]):::changed
+  Terminal(["Terminal/degraded report: bound failed or no usable candidate"]):::changed
   Fallback(["Select fallbackModel only if policy allows"]):::changed
 
   View(["OpenChamber Work Status polls /status"]):::openchamber
@@ -226,8 +227,8 @@ flowchart TD
   LandedCheck -->|Yes| ArmedCheck
   LandedCheck -->|No, stay virtual| ArmedCheck
   ProtoCheck -->|No| ArmedCheck
-  ArmedCheck -->|Yes| Failover --> Resolve
-  ArmedCheck -->|No| ExhaustCheck
+  ArmedCheck -->|No, cap/TTL/bound failed| Terminal --> View
+  ArmedCheck -->|Yes| ExhaustCheck
   ExhaustCheck -->|Yes, fallback policy| Fallback --> View
   ExhaustCheck -->|Yes, terminal policy| Terminal --> View
   ExhaustCheck -->|No| Failover --> Resolve
