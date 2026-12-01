@@ -8,6 +8,6 @@
 |----------|-------|--------|---------------|--------------------|
 | `freemodel` | external | 5 | 0 | — |
 | `google` | external | 3 | 2 | $6 |
-| `opencode` | zen | 110 | 11 | $0.0075 |
-| `opencode-go` | go | 37 | 4 | $0.0075 |
-| `openrouter` | external | 11 | 11 | — |
+| `opencode` | zen | 109 | 11 | $0.0075 |
+| `opencode-go` | go | 35 | 2 | $0.0075 |
+| `openrouter` | external | 17 | 11 | $0.625 |

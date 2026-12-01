@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-11-30T04:49:56.980201+00:00",
+  "timestamp": "2026-12-01T12:40:40.514629+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -826,6 +826,28 @@
       ],
       "score": 88.4
     },
+    "gemini-carbon-latest": {
+      "id": "gemini-carbon-latest",
+      "name": "Gemini Carbon Latest",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "~google/gemini-carbon-latest",
+          "free": false,
+          "cost": 4.0,
+          "input_cost": 2.0,
+          "output_cost": 10.0,
+          "context": 1048576,
+          "media_in": [
+            "audio",
+            "pdf",
+            "image",
+            "text",
+            "video"
+          ]
+        }
+      ]
+    },
     "gemini-decision-1": {
       "id": "gemini-decision-1",
       "name": "Gemini Decision 1",
@@ -935,6 +957,28 @@
         }
       ]
     },
+    "gemini-hydrogen-latest": {
+      "id": "gemini-hydrogen-latest",
+      "name": "Gemini Hydrogen Latest",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "~google/gemini-hydrogen-latest",
+          "free": false,
+          "cost": 3.0,
+          "input_cost": 1.5,
+          "output_cost": 7.5,
+          "context": 1048576,
+          "media_in": [
+            "audio",
+            "pdf",
+            "image",
+            "text",
+            "video"
+          ]
+        }
+      ]
+    },
     "gemini-nano-banana-2-1": {
       "id": "gemini-nano-banana-2-1",
       "name": "Nano Banana 2.1",
@@ -949,6 +993,28 @@
           "context": null,
           "media_in": [
             "text"
+          ]
+        }
+      ]
+    },
+    "gemini-neon-latest": {
+      "id": "gemini-neon-latest",
+      "name": "Gemini Neon Latest",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "~google/gemini-neon-latest",
+          "free": false,
+          "cost": 6.0,
+          "input_cost": 3.0,
+          "output_cost": 15.0,
+          "context": 1048576,
+          "media_in": [
+            "audio",
+            "pdf",
+            "image",
+            "text",
+            "video"
           ]
         }
       ]
@@ -2020,27 +2086,6 @@
         }
       ]
     },
-    "hungerg": {
-      "id": "hungerg",
-      "name": "HungerG Free",
-      "variants": [
-        {
-          "provider": "opencode-go",
-          "model": "hungerg-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 1000000,
-          "media_in": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536
-        }
-      ]
-    },
     "hy3": {
       "id": "hy3",
       "name": "Hy3",
@@ -2112,17 +2157,22 @@
         },
         {
           "provider": "opencode-go",
-          "model": "hy4-flash-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
+          "model": "hy4-flash",
+          "free": false,
+          "cost": 0.1228,
+          "input_cost": 0.07,
+          "output_cost": 0.281,
           "context": 1048576,
           "media_in": [
             "text",
             "image"
           ],
-          "output": 65536
+          "output": 65536,
+          "monthly_usage": {
+            "go": 100,
+            "go-plus": 200,
+            "go-teams": 105
+          }
         }
       ],
       "score": 52.0
@@ -2255,52 +2305,6 @@
         }
       ]
     },
-    "kimi-k2-7-code": {
-      "id": "kimi-k2-7-code",
-      "name": "Kimi K2.7 Code",
-      "variants": [
-        {
-          "provider": "opencode",
-          "model": "kimi-k2.7-code",
-          "free": false,
-          "cost": 1.7125,
-          "input_cost": 0.95,
-          "output_cost": 4.0,
-          "context": 262144,
-          "media_in": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 262144,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
-        },
-        {
-          "provider": "opencode-go",
-          "model": "kimi-k2.7-code",
-          "free": false,
-          "cost": 1.7125,
-          "input_cost": 0.95,
-          "output_cost": 4.0,
-          "context": 262144,
-          "media_in": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 262144,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
-        }
-      ]
-    },
     "kimi-k3": {
       "id": "kimi-k3",
       "name": "Kimi K3",
@@ -2395,6 +2399,26 @@
       ],
       "score": 69.4
     },
+    "kimi-pro-latest": {
+      "id": "kimi-pro-latest",
+      "name": "Kimi Pro Latest",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "~moonshotai/kimi-pro-latest",
+          "free": false,
+          "cost": 2.2183,
+          "input_cost": 0.2403,
+          "output_cost": 8.1523,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video"
+          ]
+        }
+      ]
+    },
     "lfm-3-1-7b": {
       "id": "lfm-3-1-7b",
       "name": "LFM3-1.7B (free)",
@@ -2409,6 +2433,25 @@
           "context": 262144,
           "media_in": [
             "text"
+          ]
+        }
+      ]
+    },
+    "ling-3-2-air": {
+      "id": "ling-3-2-air",
+      "name": "Ling 3.2 Air",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "inclusionai/ling-3.2-air",
+          "free": false,
+          "cost": 0.625,
+          "input_cost": 0.5,
+          "output_cost": 1.0,
+          "context": 262144,
+          "media_in": [
+            "text",
+            "image"
           ]
         }
       ]
@@ -3139,18 +3182,18 @@
         }
       ]
     },
-    "step-5-preview": {
-      "id": "step-5-preview",
-      "name": "Step 5 Preview",
+    "step-5": {
+      "id": "step-5",
+      "name": "Step 5",
       "variants": [
         {
           "provider": "opencode-go",
-          "model": "step-5-preview",
+          "model": "step-5",
           "free": false,
           "cost": 1.425,
           "input_cost": 1.0,
           "output_cost": 2.7,
-          "context": 1000000,
+          "context": 1048576,
           "media_in": [
             "text",
             "image",
@@ -3162,6 +3205,20 @@
             "go-plus": 60,
             "go-teams": 20
           }
+        },
+        {
+          "provider": "openrouter",
+          "model": "stepfun/step-5",
+          "free": false,
+          "cost": 1.425,
+          "input_cost": 1.0,
+          "output_cost": 2.7,
+          "context": 1000000,
+          "media_in": [
+            "text",
+            "image",
+            "video"
+          ]
         }
       ],
       "score": 57.9
