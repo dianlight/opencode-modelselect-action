@@ -24,12 +24,12 @@ const steps = models.flatMap((model) => [
     with: { sessionID: 's1', model, decision: { retry: false } },
   },
 ]);
-const shown = models.slice(0, 6).map((m) => `${m.providerID}/${m.id} (paid-limit)`).join(', ');
+const shown = models.map((m) => `${m.providerID}/${m.id} (paid-limit)`).join(', ');
 
 module.exports = {
   id: 'plugin/failover-max-attempts-terminal-report',
   component: 'plugin',
-  title: 'the failover attempt cap reports every rejected candidate instead of stopping silently',
+  title: 'full chain exhaustion reports every rejected candidate instead of stopping at an attempt cap',
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
@@ -56,7 +56,7 @@ module.exports = {
   expect: {
     plugin: {
       switchedCount: 12,
-      syntheticContains: `[modelselect] chain failover — excluded 13: ${shown}, +7 more; no candidate left`,
+      syntheticContains: `[modelselect] chain failover — excluded 13: ${shown}; no candidate left`,
     },
   },
 };

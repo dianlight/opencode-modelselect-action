@@ -28,7 +28,7 @@ const steps = models.flatMap((model) => [
 module.exports = {
   id: 'plugin/exhaustive-chain-cap-degraded',
   component: 'plugin',
-  title: 'cap before chain exhaustion reports degraded exhaustion with remaining count',
+  title: 'no attempt cap before full chain exhaustion; terminal report has no truncated remainder',
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
@@ -54,8 +54,8 @@ module.exports = {
   steps,
   expect: {
     plugin: {
-      switchedCount: 12,
-      syntheticContains: 'degraded exhaustion',
+      switchedCount: 14,
+      syntheticContains: 'no candidate left',
     },
   },
 };

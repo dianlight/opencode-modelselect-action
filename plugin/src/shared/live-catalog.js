@@ -135,7 +135,7 @@ function availabilityFromLive({ inventory, usage, latchData, now } = {}) {
       if (!byProvider.has(slug)) byProvider.set(slug, []);
       byProvider.get(slug).push(m);
       if (m.enabled === false) continue;
-      const id = String(m.id ?? '').trim();
+      const id = String(m.id ?? m.modelID ?? m.model ?? '').trim();
       if (id) models.add(`${slug}/${id}`);
     }
     for (const [slug, list] of byProvider) {

@@ -107,7 +107,7 @@ const {
   truncate,
 } = require('./shared/continuation');
 const { normalizeOptions, resolveModel, splitModelRef, endpointFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
-const { nextCandidate } = require('./shared/core/chain');
+const { nextCandidate, normalizeRef } = require('./shared/core/chain');
 const { decideFailover } = require('./shared/core/failover');const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
 const { resolveHost, sessionMapHit, sessionMapAnyHit, SESSION_MAP_FILE, SESSION_MAP_TTL_MS } = require('./shared/host');
 const { syncRouting } = require('./shared/routing');
@@ -248,10 +248,8 @@ function endpointBaseURLFor(upstreamBaseURL, endpointPath) {
 // Forced-retry arm window: a retry follows its failure within seconds, so
 // an arm older than this (consumed late) is stale and must not fire.
 const FREE_RETRY_TTL_MS = 60 * 1000;
-// Hard ceiling on forced retries within one episode (one user prompt). Each
-// retry advances one chain candidate; this bound keeps a degenerate config
-// from looping even if the host's own attempt cap is generous.
-const MAX_FAILOVER_ATTEMPTS = 12;
+// Forced retries are bounded by chain exhaustion (`tried` + no candidate),
+// not by a fixed attempt count: every available chain candidate gets a turn.
 // Protocol-mismatch arm window: the one-shot fail-soft retry must not stick
 // forever — a retried turn that succeeds leaves its arm behind, and without
 // a TTL that stale arm would swallow the next independent mismatch. Arms
@@ -397,9 +395,11 @@ function triedFor(sessionID) {
 }
 function markTried(sessionID, refStr) {
   if (!sessionID || !refStr) return;
+  const key = normalizeRef(refStr);
+  if (!key) return;
   const list = triedRefs.get(sessionID) || [];
-  if (list.includes(refStr)) return;
-  list.push(refStr);
+  if (list.includes(key)) return;
+  list.push(key);
   triedRefs.set(sessionID, list);
 }
 function clearTried(sessionID) {
@@ -606,6 +606,10 @@ async function setup(ctx) {
       const keys = freshInventoryKeys(cacheDir, nowMs);
       if (keys) value.models = keys;
     }
+    // A ref already observed missing from this runtime is not a fresh chain
+    // candidate on later turns, even when no live inventory snapshot exists.
+    const misses = readCatalogMisses(cacheDir, nowMs);
+    value.catalogMisses = misses;
     availabilityCache.at = nowMs;
     availabilityCache.value = value;
     lastLiveInventory = value && value.providers ? value : null;
@@ -1415,11 +1419,11 @@ async function setup(ctx) {
 
   /** Normalize a Model.Ref / split ref to the `provider/id` key used by tried + inventory. */
   function refString(ref) {
-    const rid = ref && (ref.id ?? ref.modelID);
+    const rid = ref && (ref.id ?? ref.modelID ?? ref.model);
     if (ref && typeof ref === 'object' && rid) {
-      return `${String(ref.providerID ?? '').toLowerCase()}/${String(rid)}`;
+      return normalizeRef(`${String(ref.providerID ?? ref.provider ?? '').trim()}/${String(rid).trim()}`);
     }
-    return String(ref ?? '');
+    return normalizeRef(ref);
   }
 
   /** Stored auto provenance, or null when this session was never auto-routed. */
@@ -1484,10 +1488,22 @@ async function setup(ctx) {
 
   /** True when the live inventory is known and does not contain this ref. */
   function inventoryRejects(availability, ref) {
-    const keys = availability && availability.models;
-    if (!keys || typeof keys.has !== 'function') return false;
     const key = refString(ref).toLowerCase();
-    return Boolean(key) && !keys.has(key);
+    if (!key) return false;
+    const misses = availability && (availability.catalogMisses || availability.catalog_misses);
+    if (Array.isArray(misses) && misses.some((m) => String(m && m.key != null ? m.key : m).trim().toLowerCase() === key)) return true;
+    const latched = availability && availability.latched;
+    const latchedList = Array.isArray(latched) ? latched : (typeof latched?.[Symbol.iterator] === 'function' ? [...latched] : []);
+    if (latchedList.some((k) => String(k ?? '').trim().toLowerCase() === key)) return true;
+    const unavailable = availability && availability.unavailableModels;
+    const unavailableList = Array.isArray(unavailable) ? unavailable : (typeof unavailable?.[Symbol.iterator] === 'function' ? [...unavailable] : []);
+    if (unavailableList.some((k) => String(k ?? '').trim().toLowerCase() === key)) return true;
+    const keys = availability && availability.models;
+    if (!keys) return false;
+    const list = Array.isArray(keys) ? keys : (typeof keys[Symbol.iterator] === 'function' ? [...keys] : []);
+    if (list.length === 0 && typeof keys.has === 'function') return !keys.has(key);
+    const normalizedKeys = new Set(list.map((k) => String(k ?? '').trim().toLowerCase()));
+    return !normalizedKeys.has(key);
   }
 
   /** Re-resolve one pick for a session using its remembered task/media/tried state. */
@@ -1558,7 +1574,7 @@ async function setup(ctx) {
       reasons = new Map();
       failureReasons.set(sessionID, reasons);
     }
-    reasons.set(String(ref), String(reason ?? 'unavailable'));
+    reasons.set(normalizeRef(ref), String(reason ?? 'unavailable'));
   }
 
   // Chat-visible runtime failover report: the refs this episode already
@@ -1567,10 +1583,43 @@ async function setup(ctx) {
   // one is available; last resort a queued prompt. Deduped against the
   // selection-time fallback report so the same line is never printed twice.
   async function emitFailoverReport(event, sessionID, refs, nextRef, meta = {}) {
-    if (!sessionID || !Array.isArray(refs) || refs.length === 0) return;
+    if (!sessionID) return;
     const reasons = failureReasons.get(sessionID) || new Map();
-    const items = refs.map((ref) => ({ ref, reason: reasons.get(String(ref)) || 'unavailable' }));
-    const line = formatFailoverSummary(items, nextRef, 6, meta);
+    const tried = Array.isArray(refs) ? refs : [];
+    const excluded = Array.isArray(meta.excluded) ? meta.excluded : [];
+    const chainAll = Array.isArray(meta.chainAll) ? meta.chainAll : [];
+    const byRef = new Map();
+    const add = (ref, reason) => {
+      const key = normalizeRef(ref && typeof ref === 'object' ? (ref.ref ?? `${ref.provider}/${ref.model}`) : ref);
+      if (!key) return;
+      const knownReason = reasons.get(key) || (ref && ref.reason) || reason || 'unavailable';
+      if (byRef.has(key)) {
+        const prev = byRef.get(key);
+        if ((!prev.reason || prev.reason === 'unavailable') && knownReason) prev.reason = knownReason;
+        return;
+      }
+      byRef.set(key, { ref: key, reason: knownReason });
+    };
+    // Every chain candidate is represented. Selection-time exclusions and
+    // runtime failures override the default `unavailable`, but no item is
+    // dropped or truncated.
+    for (const ref of chainAll) add(ref, 'not in runtime inventory');
+    for (const ref of tried) add(ref, 'unavailable');
+    for (const item of excluded) {
+      if (!item) continue;
+      const key = normalizeRef(item.ref ?? (item.provider && item.model ? `${item.provider}/${item.model}` : item));
+      if (byRef.has(key)) byRef.get(key).reason = item.reason || byRef.get(key).reason;
+      else byRef.set(key, { ref: key, reason: item.reason || 'unavailable' });
+    }
+    // Runtime-tried refs carry a more specific classified cause than a
+    // selection-time `not in runtime inventory` default.
+    for (const ref of tried) {
+      const key = normalizeRef(ref);
+      if (!key || !reasons.has(key) || !byRef.has(key)) continue;
+      byRef.get(key).reason = reasons.get(key);
+    }
+    const items = [...byRef.values()].filter((e) => e.ref);
+    const line = formatFailoverSummary(items, nextRef ? normalizeRef(nextRef) : nextRef, Number.MAX_SAFE_INTEGER, meta);
     if (!line || fallbackExplained.get(sessionID) === line) return;
     let emitted = false;
     if (event && appendPromptLine(event, line)) emitted = true;
@@ -1605,10 +1654,10 @@ async function setup(ctx) {
     // remembered here so the retry hook can move the session to the next
     // chain candidate. The old virtual-only guard left explicitly pinned
     // sessions (CI, `model:` input, manual picker) stuck on a dead model.
-    const rid = ref && (ref.id ?? ref.modelID);
+    const rid = ref && (ref.id ?? ref.modelID ?? ref.model);
     const failingRef = ref && typeof ref === 'object' && rid
-      ? `${String(ref.providerID ?? '').toLowerCase()}/${String(rid)}`
-      : String(ref ?? '');
+      ? normalizeRef(`${String(ref.providerID ?? ref.provider ?? '').trim()}/${String(rid).trim()}`)
+      : normalizeRef(ref);
     if (!failingRef) return;
     recordFailureReason(sessionID, failingRef, cause);
     markTried(sessionID, failingRef);
@@ -1635,26 +1684,8 @@ async function setup(ctx) {
     let isVirtual = Boolean(
       sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model) || autoOrigin),
     );
-    if (!sessionID || opts.suggestOnly) {
-      event.decision = { retry: true, delay: 0 };
-      return;
-    }
+    if (!sessionID || opts.suggestOnly) return;
     const attempts = failoverAttempts.get(sessionID) || 0;
-    if (attempts >= MAX_FAILOVER_ATTEMPTS) {
-      let remaining = null;
-      try {
-        const virtualIdCap = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null);
-        const preferenceCap = virtualIdCap ? preferenceForVirtualId(virtualIdCap, opts.autoPreference) : opts.autoPreference;
-        const pickedCap = await resolveSessionPick(sessionID, { preference: preferenceCap, availability: await currentAvailability() });
-        const triedSet = new Set(triedFor(sessionID) || []);
-        remaining = (pickedCap.chainAll || []).filter((r) => !triedSet.has(r)).length;
-      } catch {
-        remaining = null;
-      }
-      if (opts.verbose) console.log(`[modelselect] failover exhausted (max attempts) session=${sessionID} remaining=${remaining ?? 'unknown'}`);
-      await emitFailoverReport(event, sessionID, triedFor(sessionID) || [], null, { degraded: remaining === null || remaining > 0, attempted: attempts, remaining });
-      return;
-    }
     try {
       const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null) || autoOrigin?.origin || null;
       const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
@@ -1689,7 +1720,9 @@ async function setup(ctx) {
         lastMedia.get(sessionID) ??
         (where && where.prev && Array.isArray(where.prev.media) ? where.prev.media : []);
       const tried = triedFor(sessionID) || [];
+      const triedSet = new Set(tried.map((t) => normalizeRef(t)).filter(Boolean));
       const effectiveTaskType = taskTypeForVirtualId(virtualId, taskType);
+      const availability = await currentAvailability({ force: true });
       const resolveWithTried = async (skip) => resolveModel({
         taskType: effectiveTaskType,
         opts: { ...opts, autoPreference: preference },
@@ -1698,7 +1731,7 @@ async function setup(ctx) {
         capabilitiesFor: liveCapabilitiesFor,
         catalog,
         registry,
-        availability: await currentAvailability(),
+        availability,
         tried: skip,
       });
       let picked = await resolveWithTried(tried);
@@ -1707,26 +1740,52 @@ async function setup(ctx) {
         String(armed.ref ?? '').split('/')[0],
       );
       const next = nextCandidate(ordered.map((ref) => ({ ref })), tried);
-      let chosen = next && next.ref;
+      let chosen = next && normalizeRef(next.ref);
+      let fallbackUsed = false;
+      const chainAll = Array.isArray(picked.chainAll) ? picked.chainAll : [];
+      const excluded = Array.isArray(picked.excluded) ? picked.excluded : [];
+      const reportMeta = () => ({ chainAll, excluded, attempted: attempts });
       if (!chosen) {
-        // No catalog candidate survives: a legacy (no-catalog) pick is the
-        // only remaining option. Try it once; the next failure marks it and
-        // the cascade stops.
-        const r = splitModelRef(picked.model);
-        const legacyRef = `${r.providerID}/${r.id}`;
-        if (tried.includes(legacyRef)) {
+        // No catalog candidate survives. Only now may the configured default
+        // fallback run, and only if it is not already tried/unavailable.
+        const fallbackModel = normalizeRef(opts.fallbackModel || '');
+        const fallbackParts = fallbackModel ? splitModelRef(fallbackModel) : null;
+        const fallbackAvailable = Boolean(
+          fallbackModel &&
+          !triedSet.has(fallbackModel) &&
+          !inventoryRejects(availability, fallbackModel) &&
+          fallbackParts &&
+          fallbackParts.providerID &&
+          fallbackParts.id,
+        );
+        const reportMetaValue = reportMeta();
+        if (fallbackAvailable) {
+          // Emit the complete chain BEFORE dispatching fallbackModel.
+          await emitFailoverReport(event, sessionID, tried, fallbackModel, reportMetaValue);
+          picked = {
+            ...picked,
+            model: fallbackModel,
+            endpoint: null,
+            endpointPath: null,
+            source: `${picked.source}+fallback`,
+            chainAll: [],
+          };
+          chosen = fallbackModel;
+          fallbackUsed = true;
+        } else {
           if (opts.verbose) console.log(`[modelselect] failover exhausted (no candidate left) session=${sessionID}`);
-          await emitFailoverReport(event, sessionID, tried, null);
+          await emitFailoverReport(event, sessionID, tried, null, reportMetaValue);
           return;
         }
-        chosen = legacyRef;
       }
-      // `ordered` may have moved a later chain row to the front (different
-      // provider). Re-resolve with every earlier *chain* row skipped so the
-      // chosen ref is the pick and its endpoint/protocol metadata is correct.
-      const chainIdx = picked.chainAll.indexOf(chosen);
-      if (chainIdx > 0) {
-        picked = await resolveWithTried(tried.concat(picked.chainAll.slice(0, chainIdx)));
+      if (!fallbackUsed) {
+        // `ordered` may have moved a later chain row to the front (different
+        // provider). Re-resolve with every earlier *chain* row skipped so the
+        // chosen ref is the pick and its endpoint/protocol metadata is correct.
+        const chainIdx = chainAll.findIndex((r) => normalizeRef(r) === chosen);
+        if (chainIdx > 0) {
+          picked = await resolveWithTried(tried.concat(chainAll.slice(0, chainIdx)));
+        }
       }
       const ref = splitModelRef(picked.model);
       const pick = {
@@ -1758,7 +1817,7 @@ async function setup(ctx) {
           if (opts.verbose) console.log(`[modelselect] failover switch skipped: ${switchErr?.message ?? switchErr}`);
         }
         if (!landed) {
-          await emitFailoverReport(event, sessionID, tried, null);
+          await emitFailoverReport(event, sessionID, tried, null, reportMeta());
           return;
         }
         const prev = where && where.prev ? where.prev : {};
@@ -1784,16 +1843,16 @@ async function setup(ctx) {
         });
       }
       failoverAttempts.set(sessionID, attempts + 1);
-      await emitFailoverReport(event, sessionID, tried, `${ref.providerID}/${ref.id}`);
+      await emitFailoverReport(event, sessionID, tried, `${ref.providerID}/${ref.id}`, reportMeta());
       event.decision = { retry: true, delay: 0 };
       if (opts.verbose) {
-        console.log(`[modelselect] chain failover ${armed.ref} → ${ref.providerID}/${ref.id} (${attempts + 1}/${MAX_FAILOVER_ATTEMPTS}) session=${sessionID}`);
+        console.log(`[modelselect] chain failover ${armed.ref} → ${ref.providerID}/${ref.id} (${attempts + 1}) session=${sessionID}`);
       }
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] chain failover retry skipped: ${err?.message ?? err}`);
-      // A transient re-resolve failure still retries; the next failure
-      // re-arms and advances to the following candidate.
-      event.decision = { retry: true, delay: 0 };
+      // Never blindly retry the failed ref. With no proven next candidate,
+      // emit the full known chain and leave the original error to surface.
+      await emitFailoverReport(event, sessionID, triedFor(sessionID) || [], null, {});
     }
   }
 
@@ -2327,9 +2386,9 @@ async function setup(ctx) {
       const armed = failoverArmed.get(event.sessionID);
       if (armed !== undefined) {
         failoverArmed.delete(event.sessionID);
-        if (Date.now() - armed.armedAt <= FREE_RETRY_TTL_MS) {
-          await forceFailoverRetry(event, armed);
-        }
+        // A classified failure always gets a chance to advance; stale arms
+        // must not strand the session on the failed ref.
+        await forceFailoverRetry(event, armed);
         return;
       }
       const err = event.error;
@@ -2349,7 +2408,7 @@ async function setup(ctx) {
         const isVirtual = Boolean(
           sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model) || autoOrigin),
         );
-        if (!isVirtual || opts.suggestOnly) return;
+        if (opts.suggestOnly) return;
         // The error itself often names the exact ref (OpenCode's
         // ModelNotFoundError carries providerID/modelID); prefer it over the
         // session's stored pick, which may be stale after a catalog refresh.
@@ -2554,9 +2613,7 @@ async function setup(ctx) {
         const armedAny = failoverArmed.get(event.sessionID);
         if (armedAny === undefined) return;
         failoverArmed.delete(event.sessionID);
-        if (Date.now() - armedAny.armedAt <= FREE_RETRY_TTL_MS) {
-          await forceFailoverRetry(event, armedAny);
-        }
+        await forceFailoverRetry(event, armedAny);
       };
       if (decision.latch && freeSide && (decision.kind === 'rate-limit' || decision.kind === 'free-exhausted')) {
         await noteFreeExhaustion(

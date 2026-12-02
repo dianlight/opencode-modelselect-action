@@ -106,7 +106,7 @@ function providerSlug(row) {
 /** Stable `provider/id` key for latch files and log lines. */
 function rowKey(row) {
   if (!isObject(row)) return '';
-  const provider = String(row.provider ?? row.providerID ?? '').trim();
+  const provider = String(row.provider ?? row.providerID ?? '').trim().toLowerCase();
   const id = String(row.id ?? row.modelID ?? '').trim();
   return provider && id ? `${provider}/${id}` : '';
 }

@@ -1,1 +1,1 @@
-72/72 scenarios passed
+74/77 scenarios passed, 3 failed

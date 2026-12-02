@@ -22,6 +22,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { fetchLiveInventory } = require('./live-catalog');
+const { normalizeRef } = require('./core/chain');
 
 const RUNTIME_INVENTORY_BASENAME = 'runtime-inventory.json';
 const RUNTIME_INVENTORY_TTL_MS = 60 * 1000;
@@ -69,8 +70,8 @@ function inventoryKeySet(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.models)) return keys;
   for (const m of snapshot.models) {
     if (!m || m.enabled === false) continue;
-    const provider = String(m.providerID ?? '').trim().toLowerCase();
-    const id = String(m.id ?? '').trim();
+    const provider = String(m.providerID ?? m.provider ?? '').trim().toLowerCase();
+    const id = String(m.id ?? m.modelID ?? m.model ?? '').trim();
     if (provider && id) keys.add(`${provider}/${id}`);
   }
   return keys;
@@ -109,20 +110,20 @@ function readCatalogMisses(cacheDir, now = Date.now()) {
   const out = [];
   for (const [key, value] of Object.entries(misses)) {
     if (!value || !(Number(value.until) > Number(now))) continue;
-    out.push({ key, at: Number(value.at), until: Number(value.until), count: Number(value.count) || 0, source: String(value.source ?? '') });
+    out.push({ key: normalizeRef(key), at: Number(value.at), until: Number(value.until), count: Number(value.count) || 0, source: String(value.source ?? '') });
   }
   return out;
 }
 
 function modelMissFresh(cacheDir, ref, now = Date.now()) {
-  const key = String(ref ?? '').trim();
+  const key = normalizeRef(ref);
   if (!key) return false;
   return readCatalogMisses(cacheDir, now).some((e) => e.key === key);
 }
 
 /** Record a catalog miss for one ref (window runs from the first detection). */
 function recordModelMiss(cacheDir, ref, { now = Date.now(), source = '' } = {}) {
-  const key = String(ref ?? '').trim();
+  const key = normalizeRef(ref);
   if (!cacheDir || !key) return null;
   const raw = readJson(missFile(cacheDir)) || { version: 1, misses: {} };
   const prev = raw.misses && typeof raw.misses === 'object' && !Array.isArray(raw.misses)

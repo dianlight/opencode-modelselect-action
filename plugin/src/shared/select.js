@@ -28,7 +28,7 @@ const {
 const { isFreeModelString, firstPaidModel, splitModelRefStrict } = require('./core/model-ref');
 const { selectWithinBudget } = require('./core/budget');
 const { entryFor, normalizeThink } = require('./core/lookup');
-const { buildChain, rankedModels, exclusionReason } = require('./core/chain');
+const { buildChain, rankedModels, exclusionReason, refKey, normalizeRef, modelPresent } = require('./core/chain');
 const { indexCatalog, rowsForModel } = require('./core/catalog');
 const { buildV2Chain, taskEntryV2, excludedVariants } = require('./core/registry');
 
@@ -164,12 +164,11 @@ function formatAnnounce({ taskType, tier, model, suggestOnly, jev, usage }) {
 
 /**
  * Chat-visible explanation for a pick that found no usable model. One line
- * per checked candidate with the gate that excluded it (capped so a long
- * ranked list cannot flood the chat), plus the model that will be used
- * instead. Emitted even when `announce=off`: it is a failure report, not a
- * routing announcement.
+ * per checked candidate with the gate that excluded it, plus the model that
+ * will be used instead. No candidate is truncated. Emitted even when
+ * `announce=off`: it is a failure report, not a routing announcement.
  */
-function exclusionParts(excluded, limit = 6) {
+function exclusionParts(excluded, limit = Infinity) {
   const list = Array.isArray(excluded) ? excluded.filter((e) => e && e.ref) : [];
   if (list.length === 0) return null;
   const shown = list.slice(0, Math.max(1, limit));
@@ -179,7 +178,7 @@ function exclusionParts(excluded, limit = 6) {
   return { count: list.length, text: parts.join(', ') };
 }
 
-function formatFallbackSummary(excluded, fallbackModel, limit = 6) {
+function formatFallbackSummary(excluded, fallbackModel, limit = Infinity) {
   const parts = exclusionParts(excluded, limit);
   if (!parts) return '';
   const tail = fallbackModel ? `; using ${fallbackModel}` : '';
@@ -189,9 +188,9 @@ function formatFallbackSummary(excluded, fallbackModel, limit = 6) {
 /**
  * Chat-visible explanation for a runtime failover: the refs this session
  * already failed on (with the classified cause) and the candidate now being
- * tried. Same cap and dedupe shape as the terminal fallback report.
+ * tried. No candidate is truncated. Same dedupe shape as fallback reports.
  */
-function formatFailoverSummary(excluded, nextModel, limit = 6, meta = {}) {
+function formatFailoverSummary(excluded, nextModel, limit = Infinity, meta = {}) {
   const parts = exclusionParts(excluded, limit);
   if (!parts) return '';
   let tail;
@@ -805,6 +804,7 @@ function mergeExclusions(primary, secondary) {
 /** Resolve the final model string for a task-type + tier. Never throws without fallback. */
 async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, catalog, registry: registryIn, availability, tried, tokenBudget }) {
   const { config, source: source0, stale } = await loadConfig(opts, cacheDir);
+  const fallbackModel = normalizeRef(opts.fallbackModel || '');
   let source = source0;
   // Provider-model v2 task table, in its own file/cache; fail-soft so an
   // unreachable v2 config leaves the v1 task entries in charge.
@@ -837,7 +837,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
     usage = null;
   }
   if (!key || !entry) {
-    if (opts.fallbackModel) return { model: opts.fallbackModel, taskType, tier: opts.tier, source: `${source}+fallback`, goOk: null, think: null, freeExhausted, usage, endpoint: endpointFor(config, opts.fallbackModel), endpointPath: endpointPathFor(config, opts.fallbackModel) };
+    if (fallbackModel) return { model: fallbackModel, taskType, tier: opts.tier, source: `${source}+fallback`, goOk: null, think: null, freeExhausted, usage, endpoint: endpointFor(config, fallbackModel), endpointPath: endpointPathFor(config, fallbackModel) };
     throw new Error(`No model configured for task-type='${taskType}'.`);
   }
   let tier = opts.tier;
@@ -900,7 +900,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
     }
   }
   if (!model) {
-    if (opts.fallbackModel) return { model: opts.fallbackModel, taskType: key, tier, source: `${source}+fallback`, goOk, think: normalizeThink(entry.think), freeExhausted, usage, endpoint: endpointFor(config, opts.fallbackModel), endpointPath: endpointPathFor(config, opts.fallbackModel) };
+    if (fallbackModel) return { model: fallbackModel, taskType: key, tier, source: `${source}+fallback`, goOk, think: normalizeThink(entry.think), freeExhausted, usage, endpoint: endpointFor(config, fallbackModel), endpointPath: endpointPathFor(config, fallbackModel) };
     throw new Error(`No '${tier}' model for task-type='${key}'.`);
   }
 
@@ -945,15 +945,15 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
         // those exclusions are the reason it moved.
         exclusions = excludedVariants(v2Args);
         if (Array.isArray(tried) && tried.length > 0) {
-          const done = new Set(tried.map((t) => String(t ?? '').trim()).filter(Boolean));
+          const done = new Set(tried.map((t) => refKey(t)).filter(Boolean));
           chain = (Array.isArray(chain) ? chain : []).filter(
-            (c) => !done.has(String(c.ref ?? `${c.provider}/${c.model}`)),
+            (c) => !done.has(refKey(c.ref ?? `${c.provider}/${c.model}`)),
           );
         }
         if (Array.isArray(chain) && chain.length > 0) {
           sourceV2 = true;
           const first = chain[0];
-          const refStr = `${first.provider}/${first.model}`;
+          const refStr = refKey(`${first.provider}/${first.model}`);
           if (opts.verbose && refStr !== model) {
             console.log(`[modelselect] registry pick ${model} → ${refStr} (${first.class})`);
           }
@@ -994,11 +994,9 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
         providers: Array.isArray(opts.availableProviders) && opts.availableProviders.length > 0 ? opts.availableProviders : null,
       });
       if (Array.isArray(tried) && tried.length > 0) {
-        const done = new Set(
-          tried.map((t) => String(t ?? '').trim()).filter(Boolean),
-        );
+        const done = new Set(tried.map((t) => refKey(t)).filter(Boolean));
         chain = (Array.isArray(chain) ? chain : [])
-          .filter((c) => !done.has(String(c.ref ?? `${c.provider}/${c.model}`)));
+          .filter((c) => !done.has(refKey(c.ref ?? `${c.provider}/${c.model}`)));
       }
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] chain build skipped: ${err?.message ?? err}`);
@@ -1008,8 +1006,8 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   let chainRefs = [];
   if (Array.isArray(chain) && chain.length > 0) {
     const pick = chain[0];
-    chainRefs = [pick.ref];
-    const refStr = `${pick.provider}/${pick.model}`;
+    chainRefs = [refKey(pick.ref ?? `${pick.provider}/${pick.model}`)];
+    const refStr = refKey(`${pick.provider}/${pick.model}`);
     if (refStr !== model) {
       if (opts.verbose) console.log(`[modelselect] chain pick ${model} → ${refStr}`);
       model = refStr;
@@ -1025,16 +1023,16 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
     try {
       budgeted = selectWithinBudget(entry, key, tier, model, opts.maxCost);
     } catch (err) {
-      if (!opts.fallbackModel) throw err;
+      if (!fallbackModel) throw err;
       if (opts.verbose) console.log(`[modelselect] max-cost skipped: ${err.message}`);
       budgeted = null;
     }
     if (budgeted) {
       if (!budgeted.model) {
         const hint = `No '${tier}' model for task-type='${key}' fits max-cost=${opts.maxCost} (${budgeted.hint})`;
-        if (!opts.fallbackModel) throw new Error(`${hint}; raise maxCost or set fallbackModel.`);
+        if (!fallbackModel) throw new Error(`${hint}; raise maxCost or set fallbackModel.`);
         if (opts.verbose) console.log(`[modelselect] ${hint}; using fallbackModel.`);
-        model = opts.fallbackModel;
+        model = fallbackModel;
         source = `${source}+fallback`;
       } else {
         if (budgeted.model !== model && opts.verbose) {
@@ -1050,7 +1048,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   // `fallbackModel` pick is never refined (the user named it; the retry
   // fail-soft still gets its chance on a real failure).
   const requestedMedia = Array.isArray(media) ? media.filter((m) => typeof m === 'string' && m) : [];
-  const isFallback = Boolean(opts.fallbackModel) && model === opts.fallbackModel;
+  const isFallback = Boolean(fallbackModel) && refKey(model) === fallbackModel;
   if (!isFallback && (requestedMedia.length > 0 || !endpointRoutable(config, model))) {
     const refined = refinePickForRoute(entry, tier, model, {
       config,
@@ -1069,7 +1067,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   // failover uses it to pick the next untried candidate and to detect when
   // every candidate is exhausted, without rebuilding the chain here.
   const chainAllRefs = (Array.isArray(chain) ? chain : [])
-    .map((c) => (c ? String(c.ref ?? `${c.provider}/${c.model}`).trim() : ''))
+    .map((c) => (c ? refKey(c.ref ?? `${c.provider}/${c.model}`) : ''))
     .filter(Boolean);
   // A fallback pick is a failure report too: the chain was non-empty, but
   // none of its rows won, so explain the rejected rows in chat as well.
