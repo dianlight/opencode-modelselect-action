@@ -433,7 +433,10 @@ async function startProxy({
             out = JSON.stringify(bodyToSend);
           } catch (err) {
             const reason = [err?.code, err?.message].filter(Boolean).join(': ');
-            const msg = `modelselect proxy: translation failed (${reason || err})`;
+            const shape = sourceBody && typeof sourceBody === 'object'
+              ? `target=${targetProtocol} keys=[${Object.keys(sourceBody).join(',')}] input=${Array.isArray(sourceBody.input) ? 'array' : typeof sourceBody.input}`
+              : `target=${targetProtocol}`;
+            const msg = `modelselect proxy: translation failed (${reason || err}) [${shape}]`;
             if (!stateless) { sendJson(res, 502, { error: { message: msg, code: err?.code || 'ROSETTA_TRANSLATION_ERROR' } }); return; }
             // Translation failure is not a model quota signal; try next candidate.
             lastFailure = { status: 502, headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ error: { message: msg, code: err?.code || 'ROSETTA_TRANSLATION_ERROR' } })), text: msg };

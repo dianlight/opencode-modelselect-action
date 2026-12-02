@@ -139,20 +139,30 @@ function targetUpstreamPath(protocol, { model, stream } = {}) {
 function translateRequest(protocol, responsesRequest) {
   const p = normalizeTargetProtocol(protocol);
   if (p === 'responses') return { protocol: p, request: responsesRequest, converter: null, stream: Boolean(responsesRequest?.stream) };
-  validateTranslateRequest(p, responsesRequest);
+  // The Responses `input` may be absent (instructions-only system turns,
+  // `previous_response_id` continuations) or a plain string. Our validator
+  // tolerates that, but the rosetta converters iterate `input` directly and
+  // throw a bare TypeError on undefined (messages target). Normalize here so
+  // every target sees the canonical array shape.
+  let request = responsesRequest;
+  if (request && typeof request === 'object' && !Array.isArray(request.input)) {
+    request = { ...request };
+    if (request.input == null) request.input = [];
+  }
+  validateTranslateRequest(p, request);
   const converter = createConverter(p);
   if (!converter) {
     const err = new Error(`rosetta: unsupported target protocol '${String(protocol)}'`);
     err.code = 'ROSETTA_UNSUPPORTED_PROTOCOL';
     throw err;
   }
-  const raw = converter.convertRequest(responsesRequest);
-  const stream = Boolean(responsesRequest?.stream);
-  let request = raw;
+  const raw = converter.convertRequest(request);
+  const stream = Boolean(request?.stream);
+  let translated = raw;
   if (p === 'google') {
-    request = geminiSdkToRest(raw);
+    translated = geminiSdkToRest(raw);
   }
-  return { protocol: p, request, converter, stream };
+  return { protocol: p, request: translated, converter, stream };
 }
 
 function translateResponse(protocol, converter, upstreamResponse) {

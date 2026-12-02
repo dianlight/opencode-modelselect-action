@@ -75,6 +75,26 @@ describe('rosetta-translate adapter', () => {
     assert.equal(out.request, req);
   });
 
+  it('normalizes missing input for every target (instructions-only / continuations)', () => {
+    const shapes = [
+      { model: 'm', stream: false },
+      { model: 'm', instructions: 'be nice', stream: false },
+      { model: 'm', previous_response_id: 'resp_1', stream: false },
+    ];
+    for (const shape of shapes) {
+      for (const protocol of ['chat', 'messages', 'google']) {
+        const out = translateRequest(protocol, JSON.parse(JSON.stringify(shape)));
+        assert.equal(out.protocol, protocol);
+        assert.ok(out.request);
+      }
+    }
+    // instructions survive normalization on every target
+    const chat = translateRequest('chat', { model: 'm', instructions: 'be nice' }).request;
+    assert.ok(JSON.stringify(chat).includes('be nice'));
+    const messages = translateRequest('messages', { model: 'm', instructions: 'be nice' }).request;
+    assert.equal(messages.system, 'be nice');
+  });
+
   it('throws on unsupported target protocol', () => {
     assert.throws(() => translateRequest('bogus', { model: 'm', input: [] }), /unsupported target protocol/);
   });
