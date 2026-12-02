@@ -402,7 +402,7 @@ async function main() {
   const configPath = getInput('config-path', { fallback: 'data/model-config.json' });
   const configV2Url = getInput('config-v2-url');
   const configV2Path = getInput('config-v2-path', { fallback: 'data/model-config-v2.json' });
-  const fallbackModel = getInput('fallback-model');
+  let fallbackModel = getInput('fallback-model');
   const maxCostInput = getInput('max-cost');
   const tokenInput = getInput('opencode-token');
   const token = tokenInput || (process.env.OPENCODE_API_KEY ?? '').trim();
@@ -538,9 +538,10 @@ async function main() {
   }
 
   // The escape-hatch fallback must resolve to a model the config actually
-  // serves — a retired model id (dropped from Zen and from the config) must
-  // fail here, loudly, instead of being handed to opencode where it dies
-  // late with an opaque "Model not found".
+  // serves. A retired model id (dropped from Zen and from the config) is
+  // warned and ignored so a stale fallback never fails the whole job — the
+  // task's own ranked chain is used instead. The warning keeps the stale
+  // fallback visible without blocking maintenance auto-fix loops.
   const configuredModels = new Set();
   for (const tv of Object.values(table)) {
     if (!tv || typeof tv !== 'object' || Array.isArray(tv)) continue;
@@ -560,12 +561,13 @@ async function main() {
     }
   }
   if (fallbackModel && !configuredModels.has(fallbackModel)) {
-    fail(
+    warn(
       `Input 'fallback-model' '${fallbackModel}' is not in the model config ` +
         `(${configPath}): it is not a configured go/free or ranked model. ` +
-        'Regenerate data/model-config.json via the maintenance run or pass ' +
-        'a configured model id.',
+        'Ignoring fallback-model and continuing without it. ' +
+        'Regenerate data/model-config.json or pass a configured model id.',
     );
+    fallbackModel = '';
   }
 
   const key = Object.keys(table).find(

@@ -109,26 +109,31 @@ describe('select-model action', () => {
       'TASK-TYPE': 'nope',
       'CONFIG-PATH': 'data/model-config.json',
       'CONFIG-URL': '',
-      'FALLBACK-MODEL': 'opencode/beam-free',
+      'FALLBACK-MODEL': 'opencode/big-pickle',
     });
     assert.equal(exit, 0);
-    assert.equal(outputs.model, 'opencode/beam-free');
+    assert.equal(outputs.model, 'opencode/big-pickle');
     assert.equal(outputs['config-source'], 'local+fallback');
   });
 
-  it('rejects a fallback-model that is not in the config', () => {
-    const { exit, stderr } = run({
-      'TASK-TYPE': 'nope',
+  it('warns and ignores a fallback-model that is not in the config (stale fallback soft-fail)', () => {
+    // A stale/retired fallback must not fail the whole job — the task's own
+    // chain is used when possible. Here the task exists (generic is always
+    // present) so the resolved model comes from the config and the stale
+    // fallback is ignored with a warning (warning is emitted as ::warning:: on stdout).
+    const { exit, outputs } = run({
+      'TASK-TYPE': 'generic',
       'CONFIG-PATH': 'data/model-config.json',
       'CONFIG-URL': '',
       'FALLBACK-MODEL': 'opencode/ghost',
+      TIER: 'free',
     });
-    assert.equal(exit, 1);
-    assert.match(stderr, /fallback-model/);
-    assert.match(stderr, /not in the model config/);
+    assert.equal(exit, 0);
+    assert.notEqual(outputs.model, 'opencode/ghost');
+    assert.ok(outputs.model.length > 0);
   });
 
-  it('rejects a fallback-model that is not in the config', () => {
+  it('ignores a stale fallback and fails with no model when the task-type is missing', () => {
     const { exit, stderr } = run({
       'TASK-TYPE': 'nope',
       'CONFIG-PATH': 'data/model-config.json',
@@ -136,8 +141,7 @@ describe('select-model action', () => {
       'FALLBACK-MODEL': 'opencode/ghost',
     });
     assert.equal(exit, 1);
-    assert.match(stderr, /fallback-model/);
-    assert.match(stderr, /not in the model config/);
+    assert.match(stderr, /No model resolved/);
   });
 
   it('rejects an invalid tier', () => {

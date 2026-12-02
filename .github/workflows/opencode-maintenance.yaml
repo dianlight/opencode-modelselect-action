@@ -372,7 +372,7 @@ jobs:
           task-type: generic
           tier: auto
           auto-preference: free-first
-          fallback-model: opencode/beam-free
+          fallback-model: opencode/big-pickle
           probe-model-access: true
           websearch: "false"
           verbose: true

@@ -28,7 +28,7 @@ retries. No workflow-level wrapper or chain replay is needed.
     task-type: review
     tier: auto
     auto-preference: free-first
-    fallback-model: opencode/beam-free
+    fallback-model: opencode/big-pickle
     prompt: Review the diff and open a PR.
     use_github_token: true
 ```
