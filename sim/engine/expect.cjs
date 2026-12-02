@@ -55,6 +55,8 @@ function check(expectation, result) {
   if (e.stderr && !new RegExp(e.stderr).test(result.stderr || '')) failures.push(`stderr !~ /${e.stderr}/`);
   if (e.stderrNot && new RegExp(e.stderrNot).test(result.stderr || '')) failures.push(`stderr ~ /${e.stderrNot}/`);
   if (e.stdout && !new RegExp(e.stdout).test(result.stdout || '')) failures.push(`stdout !~ /${e.stdout}/`);
+  if (e.stdoutMatches && !new RegExp(e.stdoutMatches).test(String(result.stdout || '').trim())) failures.push(`stdout !~ ${e.stdoutMatches}`);
+  if (e.stdoutNot && new RegExp(e.stdoutNot).test(result.stdout || '')) failures.push(`stdout ~ /${e.stdoutNot}/`);
   for (const [k, v] of Object.entries(e.outputs || {})) {
     if (result.outputs?.[k] !== v) failures.push(`output ${k}=${JSON.stringify(result.outputs?.[k])} != ${JSON.stringify(v)}`);
   }

@@ -37,6 +37,19 @@ npm install @dianlight/opencode-modelselect-plugin
 }
 ```
 
+Canaries — published daily by the `release-plugin-canary` workflow when the
+`plugin/` tree changed — install with the `canary` dist-tag:
+
+```sh
+npm install @dianlight/opencode-modelselect-plugin@canary
+```
+
+or pin a specific canary version:
+
+```sh
+npm install @dianlight/opencode-modelselect-plugin@1.2.0-canary.20261202.1
+```
+
 ### OpenChamber
 
 The plugin belongs in your global OpenCode config
@@ -54,6 +67,16 @@ applies to `OPENCODE_API_KEY`: OpenChamber's server does not inherit your shell
 env, so the plugin reads the key from OpenCode's `auth.json` instead — see
 [Token resolution](#token-resolution). The startup log names the source
 (`token-source=auth.json:opencode`), never the key.
+
+## Releases
+
+Stable releases are published to **GitHub Packages** by the `release-plugin`
+workflow on `plugin-v*` tags (the tag version must match `plugin/package.json`).
+
+Canary releases are published daily by the `release-plugin-canary` workflow
+when the `plugin/` tree changed since the last canary publish: the version
+becomes a prerelease of the stable version (`<stable>-canary.<yyyymmdd>.<seq>`,
+e.g. `1.2.0-canary.20261202.1`) and is published with the `canary` dist-tag.
 
 ## Options
 

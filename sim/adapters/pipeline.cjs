@@ -38,7 +38,27 @@ function runDriver(driver, scenario, ctx) {
   });
 }
 
+function runScript(scenario, ctx) {
+  const cmd = scenario.script?.command || 'node';
+  const args = (scenario.script?.args || []).map((a) => a.replace(/\$\{ROOT\}/g, ROOT).replace(/\$\{WORKDIR\}/g, ctx.world.root));
+  const env = { ...ctx.world.env, ...(scenario.script?.env || {}) };
+  if (ctx.net) env.SIM_NET_ORIGIN = ctx.net.origin;
+  const cwd = scenario.script?.cwd ? scenario.script.cwd.replace(/\$\{ROOT\}/g, ROOT).replace(/\$\{WORKDIR\}/g, ctx.world.root) : ctx.world.root;
+  return new Promise((resolve) => {
+    execFile(cmd, args, { env, cwd }, (err, stdout, stderr) => {
+      resolve({
+        exit: err ? (err.code ?? 1) : 0,
+        stdout: String(stdout || ''),
+        stderr: String(stderr || ''),
+        fsRoot: ctx.world.root,
+        calls: ctx.net ? ctx.net.calls : [],
+      });
+    });
+  });
+}
+
 function run(scenario, ctx) {
+  if (scenario.kind === 'script') return runScript(scenario, ctx);
   const driver = scenario.kind === 'benchmark' ? 'benchmark-driver.py' : 'maintenance-driver.py';
   const payload = { ...scenario };
   delete payload.world;

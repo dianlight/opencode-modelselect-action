@@ -45,6 +45,7 @@ describe('status file helpers', () => {
       assert.deepEqual(raw, payload);
       assert.deepEqual(Object.keys(raw).sort(), [
         'budgetLimited',
+        'configured',
         'freeExhausted',
         'goLimited',
         'goOk',
@@ -72,6 +73,7 @@ describe('status file helpers', () => {
       assert.equal(raw.freeExhausted, null);
       assert.equal(raw.source, 'cache');
       assert.equal(raw.suggestOnly, false);
+      assert.equal(raw.configured, null);
       assert.equal(typeof raw.updatedAt, 'number');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

@@ -1,5 +1,11 @@
-## [Unreleased]
+## [1.3.0] - 2026-12-02
 ### Added
+- The modelselect plugin now publishes a daily **canary** release to npm
+  (GitHub Packages) via the new `release-plugin-canary` workflow: when the
+  `plugin/` tree changed since the last canary publish, it publishes
+  `<stable>-canary.<yyyymmdd>.<seq>` (e.g. `1.2.0-canary.20261202.1`) with the
+  `canary` dist-tag. Stable releases keep coming from `plugin-v*` tags through
+  the tag-driven `release-plugin` workflow.
 - `modelselect/auto-small` is now registered on the `modelselect` provider and
   is the Small Model anchor written by `autoSmallModel`. Stateless Small Model
   / title / generate calls resolve the `small-model` chain through the local

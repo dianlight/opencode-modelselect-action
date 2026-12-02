@@ -16,7 +16,6 @@
  *   reResolve: boolean
  *   report: { level, cause } | null
  *   terminal: boolean
- *   anchorRestore: boolean  // NEW: whether to restore virtual anchor on next turn
  *
  * Nothing here performs effects; callers apply them.
  */
@@ -54,7 +53,6 @@ function decideFailover(input = {}) {
       reResolve: true,
       report: { level: 'info', cause: 'catalog-miss' },
       terminal: false,
-      anchorRestore: false,
     };
   }
 
@@ -68,7 +66,6 @@ function decideFailover(input = {}) {
       reResolve: true,
       report: { level: 'info', cause: 'protocol-mismatch' },
       terminal: false,
-      anchorRestore: false,
     };
   }
 
@@ -82,7 +79,6 @@ function decideFailover(input = {}) {
       reResolve: true,
       report: { level: 'warning', cause: 'auth' },
       terminal: false,
-      anchorRestore: false,
     };
   }
 
@@ -101,7 +97,6 @@ function decideFailover(input = {}) {
         reResolve: true,
         report: { level: 'warning', cause: rateLimited ? 'rate-limit' : 'free-exhausted' },
         terminal: false,
-        anchorRestore: false,
       };
     }
     // paid/external ref failing with quota/rate signal -> paid-limit
@@ -113,7 +108,6 @@ function decideFailover(input = {}) {
       reResolve: true,
       report: { level: 'warning', cause: 'paid-limit' },
       terminal: false,
-      anchorRestore: false,
     };
   }
 
@@ -127,7 +121,6 @@ function decideFailover(input = {}) {
       reResolve: true,
       report: { level: 'warning', cause: 'transport' },
       terminal: false,
-      anchorRestore: false,
     };
   }
 
@@ -140,21 +133,8 @@ function decideFailover(input = {}) {
     reResolve: Boolean(input.allowRetry),
     report: { level: 'info', cause: 'unknown' },
     terminal: !input.allowRetry,
-    anchorRestore: false,
   };
 }
 
-// NEW: Check if a previously landed fail-soft turn was successful (no failure
-// recorded by response/retry hooks for that concrete ref). Returns true when
-// the turn completed successfully and the virtual anchor should be restored.
-function wasTurnSuccessful(recordedFailures, landedRef) {
-  // If there are no recorded failures for this turn, it was successful.
-  if (!recordedFailures || recordedFailures.length === 0) {
-    return true;
-  }
-  // Check if any recorded failure corresponds to the landed ref.
-  return !recordedFailures.some((f) => f.landedRef === landedRef);
-}
-
-module.exports = { decideFailover, wasTurnSuccessful };
+module.exports = { decideFailover };
 module.exports.default = module.exports;

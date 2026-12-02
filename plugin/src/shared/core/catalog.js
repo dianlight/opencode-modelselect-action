@@ -23,10 +23,8 @@
  * account without committing baseURLs, headers, connection ids or org ids.
  */
 
-// Tier/config suffixes that do not change the underlying model.
-// These are now managed via experimental.model_speeds in the model config
-// (OpenCode 2.4.1+). The canonical model id is preserved; tier suffixes
-// are derived from model_speeds at picker time.
+// Tier/config suffixes that do not change the underlying model (mirrors
+// `_canonical_model_base` in scripts/opencode_maintenance.py).
 const VARIANT_SUFFIXES = ['contributor', 'unlimited', 'free'];
 const EFFORT_SUFFIXES = [
   'max-effort',
@@ -60,11 +58,6 @@ function bareModelName(value) {
  * collapse to a stable base. Tier/effort suffixes are stripped with either
  * a `-` or `:` separator so provider aliases like `provider/modello:free`
  * join the same canonical as `opencode/modello-free`.
- * 
- * Suffix stripping uses the canonical VARIANT_SUFFIXES list. For speed-tier
- * information, consumers should use `experimental.model_speeds` from the
- * model config (OpenCode 2.4.1+), which provides the authoritative tier
- * assignment without relying on suffix patterns.
  */
 function canonicalModel(value) {
   let name = bareModelName(value);
