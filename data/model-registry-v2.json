@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-01T12:40:40.514629+00:00",
+  "timestamp": "2026-12-02T19:02:05.570721+00:00",
   "models": {
     "beam": {
       "id": "beam",
-      "name": "Beam Free",
+      "name": "Beam Contributor",
       "variants": [
         {
-          "provider": "opencode",
-          "model": "beam-free",
+          "provider": "opencode-go",
+          "model": "beam-contributor",
           "free": true,
           "cost": 0.0,
           "input_cost": 0.0,
@@ -20,8 +20,8 @@
           "output": 131072
         },
         {
-          "provider": "opencode-go",
-          "model": "beam-free",
+          "provider": "vercel-ai-gateway",
+          "model": "reflection/beam-contributor",
           "free": true,
           "cost": 0.0,
           "input_cost": 0.0,
@@ -29,8 +29,7 @@
           "context": 1048576,
           "media_in": [
             "text"
-          ],
-          "output": 131072
+          ]
         }
       ],
       "score": 56.5
@@ -590,6 +589,18 @@
           "media_in": [
             "text"
           ]
+        },
+        {
+          "provider": "vercel-ai-gateway",
+          "model": "recursive/flint-v1.0",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 262144,
+          "media_in": [
+            "text"
+          ]
         }
       ]
     },
@@ -723,9 +734,9 @@
           ],
           "output": 65536,
           "monthly_usage": {
-            "go": 30,
-            "go-plus": 120,
-            "go-teams": 35
+            "go": 15,
+            "go-plus": 60,
+            "go-teams": 20
           }
         },
         {
@@ -745,9 +756,9 @@
           ],
           "output": 65536,
           "monthly_usage": {
-            "go": 30,
-            "go-plus": 120,
-            "go-teams": 35
+            "go": 15,
+            "go-plus": 60,
+            "go-teams": 20
           }
         }
       ],
@@ -806,47 +817,9 @@
           "media_in": [
             "text"
           ]
-        },
-        {
-          "provider": "google",
-          "model": "gemini-4-neon",
-          "free": false,
-          "cost": 6.0,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ]
         }
       ],
       "score": 88.4
-    },
-    "gemini-carbon-latest": {
-      "id": "gemini-carbon-latest",
-      "name": "Gemini Carbon Latest",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "~google/gemini-carbon-latest",
-          "free": false,
-          "cost": 4.0,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "context": 1048576,
-          "media_in": [
-            "audio",
-            "pdf",
-            "image",
-            "text",
-            "video"
-          ]
-        }
-      ]
     },
     "gemini-decision-1": {
       "id": "gemini-decision-1",
@@ -957,28 +930,6 @@
         }
       ]
     },
-    "gemini-hydrogen-latest": {
-      "id": "gemini-hydrogen-latest",
-      "name": "Gemini Hydrogen Latest",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "~google/gemini-hydrogen-latest",
-          "free": false,
-          "cost": 3.0,
-          "input_cost": 1.5,
-          "output_cost": 7.5,
-          "context": 1048576,
-          "media_in": [
-            "audio",
-            "pdf",
-            "image",
-            "text",
-            "video"
-          ]
-        }
-      ]
-    },
     "gemini-nano-banana-2-1": {
       "id": "gemini-nano-banana-2-1",
       "name": "Nano Banana 2.1",
@@ -993,28 +944,6 @@
           "context": null,
           "media_in": [
             "text"
-          ]
-        }
-      ]
-    },
-    "gemini-neon-latest": {
-      "id": "gemini-neon-latest",
-      "name": "Gemini Neon Latest",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "~google/gemini-neon-latest",
-          "free": false,
-          "cost": 6.0,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "context": 1048576,
-          "media_in": [
-            "audio",
-            "pdf",
-            "image",
-            "text",
-            "video"
           ]
         }
       ]
@@ -1195,6 +1124,24 @@
         }
       ],
       "score": 68.7
+    },
+    "glyph-cluster": {
+      "id": "glyph-cluster",
+      "name": "Glyph Cluster",
+      "variants": [
+        {
+          "provider": "vercel-ai-gateway",
+          "model": "stealth/glyph-cluster",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 256000,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
     },
     "gpt-5": {
       "id": "gpt-5",
@@ -2399,26 +2346,6 @@
       ],
       "score": 69.4
     },
-    "kimi-pro-latest": {
-      "id": "kimi-pro-latest",
-      "name": "Kimi Pro Latest",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "~moonshotai/kimi-pro-latest",
-          "free": false,
-          "cost": 2.2183,
-          "input_cost": 0.2403,
-          "output_cost": 8.1523,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video"
-          ]
-        }
-      ]
-    },
     "lfm-3-1-7b": {
       "id": "lfm-3-1-7b",
       "name": "LFM3-1.7B (free)",
@@ -2433,25 +2360,6 @@
           "context": 262144,
           "media_in": [
             "text"
-          ]
-        }
-      ]
-    },
-    "ling-3-2-air": {
-      "id": "ling-3-2-air",
-      "name": "Ling 3.2 Air",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "inclusionai/ling-3.2-air",
-          "free": false,
-          "cost": 0.625,
-          "input_cost": 0.5,
-          "output_cost": 1.0,
-          "context": 262144,
-          "media_in": [
-            "text",
-            "image"
           ]
         }
       ]
@@ -2843,6 +2751,18 @@
           "media_in": [
             "text"
           ]
+        },
+        {
+          "provider": "vercel-ai-gateway",
+          "model": "nvidia/nemotron-3.5-lightning-free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1000000,
+          "media_in": [
+            "text"
+          ]
         }
       ]
     },
@@ -2922,19 +2842,18 @@
     },
     "particle-1": {
       "id": "particle-1",
-      "name": "Particle-1 (free)",
+      "name": "particle-ai/particle-1:free",
       "variants": [
         {
           "provider": "openrouter",
           "model": "particle-ai/particle-1:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 1048576,
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
           "media_in": [
-            "text",
-            "image"
+            "text"
           ]
         }
       ]
@@ -3205,20 +3124,6 @@
             "go-plus": 60,
             "go-teams": 20
           }
-        },
-        {
-          "provider": "openrouter",
-          "model": "stepfun/step-5",
-          "free": false,
-          "cost": 1.425,
-          "input_cost": 1.0,
-          "output_cost": 2.7,
-          "context": 1000000,
-          "media_in": [
-            "text",
-            "image",
-            "video"
-          ]
         }
       ],
       "score": 57.9
@@ -3278,6 +3183,36 @@
             "go-plus": 40,
             "go-teams": 15
           }
+        }
+      ]
+    },
+    "toolcall": {
+      "id": "toolcall",
+      "name": "Toolcall (free)",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "scaledown/toolcall:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1000000,
+          "media_in": [
+            "text"
+          ]
+        },
+        {
+          "provider": "vercel-ai-gateway",
+          "model": "scaledown/toolcall",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1000000,
+          "media_in": [
+            "text"
+          ]
         }
       ]
     },

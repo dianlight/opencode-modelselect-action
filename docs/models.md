@@ -6,8 +6,8 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-01 12:40 UTC**.
-> LiveBench data: **356 models scored** (41 v2, 315 v1-only).
+> Last updated: **2026-12-02 18:51 UTC**.
+> LiveBench data: **357 models scored** (42 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
 > LiveBench v1 fallback snapshot: **2026_06_25**.
@@ -19,20 +19,20 @@
 | Task Type | Description | Best Zen | Best Free | Best Go |
 |-----------|-------------|----------|-----------|---------|
 | `plan` (Plan) | Planning, architecture decisions, task decomposition | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
-| `issue-triage` (Issue Triage) | Triage, label, categorize, route issues | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/beam-free` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
+| `issue-triage` (Issue Triage) | Triage, label, categorize, route issues | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 | `review` (Review) | Review PRs, pull requests, diffs | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
 | `ui-design` (UI Design) | UI design, components, layouts, mockups | `opencode/claude-opus-5` (83.3, $5/$25) | `opencode/deepseek-v4.1-flash-free` (79.8, Free) | 🏆 `opencode-go/hy4` (84.0, $0.834/$2.501) |
 | `ui-testing` (UI Testing) | Playwright, Cypress, E2E, frontend tests | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
 | `api-testing` (API Testing) | API testing, integration tests, OpenAPI, Postman | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
-| `docs` (Docs) | Documentation, READMEs, changelogs, docstrings | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/beam-free` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
+| `docs` (Docs) | Documentation, READMEs, changelogs, docstrings | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 | `debug` (Debug) | Debugging, reproductions, crash and exception triage | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
 | `refactor` (Refactor) | Refactoring, cleanup, tech-debt reduction | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
 | `security` (Security) | Security review, vulnerabilities, hardening | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
 | `code` (Code) | Code generation, implementation, features | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
 | `mechanical-engineer` (Mechanical Engineer) | Mechanical engineering, calculations, CAD, thermodynamics, materials | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
 | `web-search` (Web Search) | Ricerche approfondite sul web, sintesi multi-fonte | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
-| `generic` (Generic) | General Q&A, explanations, analysis, everything else | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/beam-free` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
-| `small-model` (Small Model) | Lightweight utility tasks: commit messages, session titles/renames, summaries | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/beam-free` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
+| `generic` (Generic) | General Q&A, explanations, analysis, everything else | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
+| `small-model` (Small Model) | Lightweight utility tasks: commit messages, session titles/renames, summaries | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 
 
 ### LiveBench Score Reference
@@ -44,7 +44,7 @@
 
 | Model | Tier | Source | Best For | Overall | Coding | Reasoning | Vision | Instruction Following | In $/1M | Out $/1M | Blended $/1M | Value |
 |-------|------|--------|----------|---------|--------|-----------|--------|----------------------|---------|----------|--------------|-------|
-| `beam-free` | Free | 📋 Fallback | Triage, Docs | 56.5 | 58.0 | 76.0 | 5.0 | 79.6 | Free | Free | Free | — |
+| `beam-contributor` | Go (Paid) | 📋 Fallback | Triage, Docs | 56.5 | 58.0 | 76.0 | 5.0 | 79.6 | Free | Free | Free | — |
 | `big-pickle` | Free | 📋 Fallback | UITest, APITest | 61.5 | 67.0 | 61.5 | 8.0 | 60.0 | Free | Free | Free | — |
 | `claude-haiku-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 75.6 | 91.4 | 82.4 | 60.0 | 75.0 | $0.1 | $0.5 | $0.2 | 378.0 |
 | `deepseek-v4-pro` | Go (Paid) | ✅ LiveBench | Plan, Review | 72.6 | 53.6 | 83.9 | 56.4 | 70.3 | $0.66 | $1.98 | $0.99 | 73.3 |
