@@ -18,7 +18,7 @@ or gone.
 - Let wait checks treat a starting process as pending instead of failed, and treat
   an idle-stopped subagent process as finished for the parent's wait.
 - Keep the agent-owned model rules (`2026-11-26-agent-model-ownership`) and the
-  lead agreement (`lead-model-agreement-before-dispatch-canary`) valid across
+  lead agreement (`lead-model-agreement-before-dispatch`) valid across
   process restarts and model renames.
 
 ## Out of Scope
