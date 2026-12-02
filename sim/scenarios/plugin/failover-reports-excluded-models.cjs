@@ -5,7 +5,7 @@ const now = Date.now();
 module.exports = {
   id: 'plugin/failover-reports-excluded-models',
   component: 'plugin',
-  title: 'a runtime 429 reports the excluded chain candidate in chat before the failover',
+  title: 'a runtime 429 reports the full chain with exclusion reasons in chat before the failover',
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
@@ -62,7 +62,7 @@ module.exports = {
     plugin: {
       decisionRetry: true,
       switchedCount: 1,
-      syntheticContains: 'chain failover — excluded 1: opencode/free-a (rate-limited); using ',
+      syntheticContains: 'opencode/free-a (rate-limited); using opencode-go/paid-a',
     },
   },
 };

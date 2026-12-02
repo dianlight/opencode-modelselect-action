@@ -4,7 +4,10 @@ Auto-select the OpenCode model from project signals, prompt text and agent tag.
 OpenCode v2 only: the package root `/index.js` loads the v2 `{ id, setup }`
 definition (`src/v2.js`); the v1 `server()` entry was removed.
 
-Zero dependencies, Node >= 20. Requires OpenCode v2.
+Node >= 20, requires OpenCode v2. One runtime dependency:
+`@zenmux/rosetta-ai` (pinned, loaded lazily) — only `modelselect/auto-rosetta`
+needs it, and that translation path requires Node >= 22. Everything else in
+the plugin stays dependency-free.
 
 ## Install
 
@@ -348,16 +351,19 @@ session. Detection only feeds that status line — per-turn routing always
 keys off the session's actual model, and the virtual model below
 registers in every host.
 
-## Virtual provider `modelselect` (`auto-free-first` + `auto-go-first` + `auto-small`)
+## Virtual provider `modelselect` (`auto-free-first` + `auto-go-first` + `auto-small` + `auto-rosetta`)
 
 The plugin auto-registers a single `modelselect` provider in every host
 (idempotent remove + add on each catalog replay) with one model per
 auto-preference — `modelselect/auto-free-first` pins free-first,
 `modelselect/auto-go-first` pins go-first — plus
 `modelselect/auto-small`, the anchor autoset writes to the Small Model
-row. `auto-small` inherits the configured free/go preference but always
-resolves the `small-model` task chain. Selecting a session anchor makes
-that session route on every turn — the picker *is* the switch:
+row, and `modelselect/auto-rosetta`, an OpenAI Responses-facing anchor
+that proxy-translates to the selected upstream protocol. `auto-small`
+inherits the configured free/go preference but always resolves the
+`small-model` task chain. `auto-rosetta` inherits the configured free/go
+preference and uses the normal task routing rules. Selecting a session
+anchor makes that session route on every turn — the picker *is* the switch:
 
 - the session stays on its virtual anchor for its whole life:
   `event.model` is never mutated to the real pick and `switchModel` is
@@ -411,6 +417,39 @@ that session route on every turn — the picker *is* the switch:
   (`source` gains `+protocol-failsoft`). The proxy
   preserves the driver's path when forwarding, so protocols keep
   working end to end;
+- `modelselect/auto-rosetta` is an OpenAI Responses-facing virtual model
+  (`@ai-sdk/openai`, endpoint `responses`). The proxy translates Responses
+  requests to the selected upstream protocol and translates responses/stream
+  events back to Responses. Translation is gated to auto-rosetta only; legacy
+  anchors keep existing transport/fail-soft behavior. Canonical flow:
+  `docs/routing-flow.md`.
+
+  Dependency/runtime: `@zenmux/rosetta-ai` is pinned in `plugin/package.json`
+  (`1.0.44`). Rosetta declares `engines.node >=22` while this plugin still
+  advertises `>=20`; the library is loaded lazily, so the plugin itself still
+  starts on Node 20, but auto-rosetta translation needs Node 22+. CI uses
+  Node 26. `npm audit` reports two moderate advisories in the transitive
+  `@stablelib/ed25519` → `standardwebhooks` chain of the converter's SDK deps;
+  the conversion path does not use webhook signature verification.
+
+  Supported target matrix (from `x-modelselect-endpoint`):
+
+  | Target | Upstream path | Representable content parts | Notes |
+  | --- | --- | --- | --- |
+  | `chat` | `/chat/completions` | `input_text`, `output_text`, `input_image`, `input_audio`, `input_file` | Chat Completions / openai-compatible |
+  | `messages` | `/messages` | `input_text`, `output_text`, `input_image` | Anthropic Messages; audio/file parts unsupported |
+  | `google` | `/v1beta/models/<id>:generateContent` | `input_text`, `output_text`, `input_image` | Gemini REST; never uses the native Google baseURL |
+  | `responses` | `/responses` | all (passthrough) | no converter, no rewrite |
+  | anything else | — | — | candidate is skipped for auto-rosetta |
+
+  Known limits: hosted (non-`function`) tools are mapped for `chat`/`messages`
+  but dropped for `google` — use function tools for portable behavior.
+  Any unrepresentable content part fails with `ROSETTA_UNSUPPORTED_FEATURE`
+  instead of being silently truncated. Upstream errors keep their status in a
+  Responses-shaped `error` envelope. A translation failure fails over to the
+  next eligible stateless candidate (explicit `502` when the chain is
+  exhausted); required user content, tool calls/results and terminal errors
+  are never silently dropped.
 - requested media shape the pick: prompt attachments (`files`) and
   non-text message parts (`image`/`file`/audio/video) are detected per
   turn and the resolver prefers the best-ranked model whose live-catalog
@@ -425,7 +464,7 @@ that session route on every turn — the picker *is* the switch:
 - free-tier exhaustion arms the forced retry without moving the session;
   the retried dispatch re-resolves through the same routing headers,
   where the fresh latch prefers go;
-- thinking level: both virtual models register the six config think
+- thinking level: all virtual models register the six config think
   levels (`default`, `minimal`, `low`, `medium`, `high`, `xhigh`) as
   picker variants, and each routed turn syncs the task's `think` hint
   onto the virtual entry (`settings.reasoningEffort` +

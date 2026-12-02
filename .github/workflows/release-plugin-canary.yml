@@ -44,6 +44,10 @@ jobs:
         run: |
           set -euo pipefail
           find plugin -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Install plugin dependencies
+        run: |
+          set -euo pipefail
+          npm ci --prefix plugin --ignore-scripts
       - name: Run plugin tests
         run: |
           set -euo pipefail

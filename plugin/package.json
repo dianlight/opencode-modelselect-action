@@ -29,5 +29,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@zenmux/rosetta-ai": "1.0.44"
   }
 }

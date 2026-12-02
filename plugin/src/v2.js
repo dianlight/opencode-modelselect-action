@@ -131,7 +131,8 @@ const {
 } = require('./shared/runtime-catalog');
 const { classifyModelMissing } = require('./shared/core/free-quota');
 
-const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, safeEndpointBasePath } = require('./proxy');
+const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
+const rosetta = require('./shared/rosetta-translate');
 const { resolveToken } = require('./shared/auth');
 const { refreshUsageLimits, readUsageLimits } = require('./shared/usage');
 
@@ -155,7 +156,8 @@ const VIRTUAL_PROVIDER = 'modelselect';
 const VIRTUAL_FREE = 'auto-free-first';
 const VIRTUAL_GO = 'auto-go-first';
 const VIRTUAL_SMALL = 'auto-small';
-const VIRTUAL_MODELS = [VIRTUAL_FREE, VIRTUAL_GO, VIRTUAL_SMALL];
+const VIRTUAL_ROSETTA = 'auto-rosetta';
+const VIRTUAL_MODELS = [VIRTUAL_FREE, VIRTUAL_GO, VIRTUAL_SMALL, VIRTUAL_ROSETTA];
 const VIRTUAL_REF = `${VIRTUAL_PROVIDER}/${VIRTUAL_FREE}`;
 // The six reasoning-effort levels from config/task-types.yaml, offered as
 // picker variants on both virtual models. `default` carries no overlay (the
@@ -753,6 +755,10 @@ async function setup(ctx) {
     }
     if (!baseURL) return;
     const orgHeaders = ((upstream.get('opencode') || {}).headers) || {};
+    const rosettaEntry = virtualModelEntry(VIRTUAL_ROSETTA, 'Auto Rosetta (OpenAI Responses, proxy-translated to upstream protocol)');
+    // auto-rosetta always presents as OpenAI Responses to OpenCode; the proxy
+    // translates to the selected upstream protocol.
+    rosettaEntry.api = { id: VIRTUAL_ROSETTA, type: 'aisdk', package: '@ai-sdk/openai' };
     editor.add({
       info: {
         id: VIRTUAL_PROVIDER,
@@ -766,6 +772,7 @@ async function setup(ctx) {
         virtualModelEntry(VIRTUAL_FREE, 'Auto free-first (modelselect routes every turn)'),
         virtualModelEntry(VIRTUAL_GO, 'Auto go-first (modelselect routes every turn)'),
         virtualModelEntry(VIRTUAL_SMALL, 'Auto small model (lightweight utility tasks: commit messages, session titles/renames, summaries)'),
+        rosettaEntry,
       ],
     });
     virtualRegistered = true;
@@ -826,9 +833,15 @@ async function setup(ctx) {
       const full = `${parsed.providerID}/${parsed.id}`;
       if (parsed.providerID === VIRTUAL_PROVIDER || done.has(full)) continue;
       const endpoint = endpointFor(config, full);
-      if (!protocolMatches(endpoint, expected)) continue;
+      const isRosetta = String(virtualId ?? '') === VIRTUAL_ROSETTA;
+      if (isRosetta) {
+        // auto-rosetta proxy-translates Responses to the target protocol.
+        if (!rosetta.canTranslateTarget(endpoint ?? 'chat')) continue;
+      } else {
+        if (!protocolMatches(endpoint, expected)) continue;
+      }
       if (opts.verbose) {
-        console.log(`[modelselect] stateless route ${virtualId} → ${full} (kind=${expected || 'default'})`);
+        console.log(`[modelselect] stateless route ${virtualId} → ${full} (kind=${expected || 'default'}${isRosetta ? ',rosetta' : ''})`);
       }
       return {
         providerID: parsed.providerID,
@@ -909,6 +922,7 @@ async function setup(ctx) {
         const wanted = virtualApiWanted.get(m.id) || null;
         const pick0 = wanted || null;
         const real0 = pick0 ? catalogModel(editor, pick0.providerID, pick0.id) : null;
+        const isRosetta = m.id === VIRTUAL_ROSETTA;
         // Live catalog first: a model on a non-default endpoint may
         // carry its own AI SDK package — but only when it is one: some
         // catalog entries carry the host provider id instead
@@ -918,9 +932,11 @@ async function setup(ctx) {
         // Anything but an `@ai-sdk/` package falls back to the map.
         const livePkg = real0 && typeof real0.package === 'string' && real0.package ? real0.package : null;
         const pkg =
-          (livePkg && livePkg.startsWith('@ai-sdk/'))
-            ? livePkg
-            : (wanted && wanted.endpoint ? ENDPOINT_PACKAGES[wanted.endpoint] : undefined);
+          isRosetta
+            ? '@ai-sdk/openai' // auto-rosetta always presents as Responses to OpenCode
+            : (livePkg && livePkg.startsWith('@ai-sdk/'))
+              ? livePkg
+              : (wanted && wanted.endpoint ? ENDPOINT_PACKAGES[wanted.endpoint] : undefined);
         const patched = { ...m };
         if (pkg) {
           // No url: inherits the provider base — the proxy. All
@@ -928,7 +944,9 @@ async function setup(ctx) {
           // preserves the driver's path when forwarding to the real base.
           // Google is the exception (see settings.baseURL below): its
           // `:generateContent` paths live outside the OpenAI base.
-          const api = { id: wanted.id, type: 'aisdk', package: pkg };
+          // auto-rosetta keeps Responses api always; proxy translates upstream.
+          const apiId = wanted ? wanted.id : (isRosetta ? VIRTUAL_ROSETTA : m.id);
+          const api = { id: apiId, type: 'aisdk', package: pkg };
           const same =
             patched.api &&
             patched.api.id === api.id &&
@@ -938,7 +956,7 @@ async function setup(ctx) {
             patched.api = api;
             changed = true;
           }
-        } else if (patched.api) {
+        } else if (patched.api && !isRosetta) {
           delete patched.api; // restore the provider default protocol
           changed = true;
         }
@@ -948,8 +966,10 @@ async function setup(ctx) {
         // the root keeps the `/v1beta` suffix; without it dispatch 404s).
         // Leaving a google pick drops a stale Google root so the next
         // dispatch returns to the proxy base.
+        // auto-rosetta NEVER uses native google dispatch - it stays on the
+        // proxy so the proxy can translate Responses <-> Google.
         const providerBase = pick0 ? (upstream.get(pick0.providerID) || {}).baseURL : null;
-        const wantBase = wanted && wanted.endpoint === 'google' && pick0
+        const wantBase = !isRosetta && wanted && wanted.endpoint === 'google' && pick0
           ? googleRootFor(providerBase, wanted.endpointPath)
           : null;
         const curBase =
@@ -2261,6 +2281,8 @@ async function setup(ctx) {
         else event.request.headers.delete(HEADER_ENDPOINT);
         if (pick.endpointPath) event.request.headers.set(HEADER_ENDPOINT_PATH, pick.endpointPath);
         else event.request.headers.delete(HEADER_ENDPOINT_PATH);
+        if (virtualId) event.request.headers.set(HEADER_VIRTUAL, virtualId);
+        else event.request.headers.delete(HEADER_VIRTUAL);
       } catch {
         return;
       }
@@ -2289,6 +2311,8 @@ async function setup(ctx) {
         else next.headers.delete(HEADER_ENDPOINT);
         if (pick.endpointPath) next.headers.set(HEADER_ENDPOINT_PATH, pick.endpointPath);
         else next.headers.delete(HEADER_ENDPOINT_PATH);
+        if (virtualId) next.headers.set(HEADER_VIRTUAL, virtualId);
+        else next.headers.delete(HEADER_VIRTUAL);
         event.request = next;
       } catch {
         return;
@@ -2676,6 +2700,7 @@ module.exports = {
   VIRTUAL_FREE,
   VIRTUAL_GO,
   VIRTUAL_SMALL,
+  VIRTUAL_ROSETTA,
   VIRTUAL_MODELS,
   VIRTUAL_REF,
   isVirtualRef,

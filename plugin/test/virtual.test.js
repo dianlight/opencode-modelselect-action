@@ -216,11 +216,12 @@ describe('virtual provider registration', () => {
       assert.equal(rec.provider.package, '@opencode/ai/providers/openai-compatible');
       assert.equal(rec.provider.headers['x-opencode-org-id'], 'org-1', 'live org headers carried over');
       const models = [...rec.models.values()];
-      assert.equal(models.length, 3, 'two session anchors plus the Small Model anchor');
+      assert.equal(models.length, 4, 'two session anchors, small anchor, and auto-rosetta');
       const free = rec.models.get('auto-free-first');
       const go = rec.models.get('auto-go-first');
       const small = rec.models.get('auto-small');
-      assert.ok(free && go && small);
+      const rosetta = rec.models.get('auto-rosetta');
+      assert.ok(free && go && small && rosetta);
       assert.equal(free.modelID, 'auto-free-first');
       assert.equal(free.providerID, 'modelselect');
       assert.equal(free.name.length > 0, true);
@@ -230,6 +231,10 @@ describe('virtual provider registration', () => {
       assert.deepEqual(small.variants, EXPECTED_VARIANTS, 'auto-small offers the levels too');
       assert.equal(small.enabled, true);
       assert.deepEqual(small.limit, v2.FALLBACK_VIRTUAL_LIMIT);
+      assert.deepEqual(rosetta.variants, EXPECTED_VARIANTS, 'auto-rosetta offers the levels too');
+      assert.equal(rosetta.enabled, true);
+      assert.deepEqual(rosetta.limit, v2.FALLBACK_VIRTUAL_LIMIT);
+      assert.deepEqual(rosetta.api, { id: 'auto-rosetta', type: 'aisdk', package: '@ai-sdk/openai' }, 'auto-rosetta presents as Responses to OpenCode');
       assert.deepEqual(free.time, { released: 0 });
       assert.deepEqual(free.cost, []);
       assert.equal(free.status, 'active');
@@ -249,11 +254,11 @@ describe('virtual provider registration', () => {
       seedCache(iso.dir, { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
       const seen = await setupV2(iso.dir);
       const rec = () => seen.catalog.get('modelselect');
-      assert.equal(rec().models.size, 3);
+      assert.equal(rec().models.size, 4);
       // The per-turn api sync replays a transform over the catalog.
       const e1 = { sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' };
       await seen.context(e1);
-      assert.equal(rec().models.size, 3, 'still the three virtual models');
+      assert.equal(rec().models.size, 4, 'still the four virtual models');
       assert.equal(seen.added.filter((id) => id === 'modelselect').length, 1, 'registered once');
     } finally {
       iso.restore();
@@ -264,11 +269,14 @@ describe('virtual provider registration', () => {
     assert.equal(v2.preferenceForVirtualId('auto-free-first'), 'free-first');
     assert.equal(v2.preferenceForVirtualId('auto-go-first'), 'go-first');
     assert.equal(v2.preferenceForVirtualId('auto-small', 'go-first'), 'go-first', 'inherits configuration');
+    assert.equal(v2.preferenceForVirtualId('auto-rosetta', 'go-first'), 'go-first', 'auto-rosetta inherits configuration');
     assert.equal(v2.taskTypeForVirtualId('auto-small', 'review'), 'small-model');
     assert.equal(v2.taskTypeForVirtualId('auto-free-first', 'review'), 'review');
+    assert.equal(v2.taskTypeForVirtualId('auto-rosetta', 'review'), 'review', 'auto-rosetta keeps task type');
     assert.ok(v2.isVirtualRef({ providerID: 'modelselect', id: 'auto-free-first' }));
     assert.ok(v2.isVirtualRef({ providerID: 'modelselect', id: 'auto-go-first' }));
     assert.ok(v2.isVirtualRef({ providerID: 'modelselect', id: 'auto-small' }));
+    assert.ok(v2.isVirtualRef({ providerID: 'modelselect', id: 'auto-rosetta' }));
     assert.equal(v2.isVirtualRef({ providerID: 'opencode', id: 'auto' }), false, 'old anchors are not virtual');
     assert.equal(v2.isVirtualRef({ providerID: 'modelselect', id: 'other' }), false);
   });

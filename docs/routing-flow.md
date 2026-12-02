@@ -1,8 +1,9 @@
 # Plugin/Extension Routing Flow Schemas
 
-Canonical flow documentation for sessions that select `modelselect/auto-free-first`
-or `modelselect/auto-go-first`. Keep this file synchronized with any change to
-the routing, failover, protocol handling, or ownership behavior described here.
+Canonical flow documentation for sessions that select `modelselect/auto-free-first`,
+`modelselect/auto-go-first`, or `modelselect/auto-rosetta`. Keep this file synchronized
+with any change to the routing, failover, protocol handling, translation, or ownership
+behavior described here.
 
 ## Ownership
 
@@ -82,6 +83,28 @@ flowchart TD
   class ExtCfg,ExtAnswers extension;
   class View,PickAction openchamber;
 ```
+
+## Auto-rosetta virtual model
+
+`modelselect/auto-rosetta` is a virtual model exposed to OpenCode as OpenAI
+Responses (`api.type=aisdk`, `package=@ai-sdk/openai`, endpoint `responses`).
+It stays on the virtual anchor like the other `auto-*` session models.
+
+Routing ownership is unchanged: the plugin selects the concrete upstream model
+using the normal task/tier/preference/availability/quota/budget/media/failover
+rules. The proxy owns protocol translation for this anchor only.
+
+Translation path (proxy, `plugin/src/proxy.js` + `plugin/src/shared/rosetta-translate.js`):
+
+1. OpenCode sends a Responses-shaped request to the modelselect proxy.
+2. `http.request` stamps `x-modelselect-*` headers including `x-modelselect-virtual:auto-rosetta` and the selected upstream `x-modelselect-endpoint`.
+3. The proxy translates the Responses request to the upstream target protocol via `@zenmux/rosetta-ai` converters, rewrites the upstream path, and forwards it.
+4. The upstream response (JSON or SSE) is translated back to OpenAI Responses and returned to OpenCode.
+5. If translation cannot faithfully represent required semantics, the proxy fails over to the next eligible candidate on stateless paths, or returns an explicit error; it does not silently drop required content, tool calls, or terminal errors.
+
+Supported target protocols: `chat` (OpenAI Chat Completions/openai-compatible), `messages` (Anthropic Messages), `google` (Gemini generateContent REST), and `responses` (passthrough). Unknown/unsupported target endpoints are skipped when resolving candidates for auto-rosetta.
+
+Legacy anchors `auto-free-first`, `auto-go-first`, and `auto-small` keep their existing transport/fail-soft behavior. Auto-rosetta never uses native Google baseURL dispatch; it stays on the proxy so translation can occur.
 
 ## Stateless protocol resolution
 

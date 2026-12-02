@@ -34,12 +34,30 @@ module.exports = {
   options: { tier: 'go', taskType: 'code', fallbackModel: 'opencode/fallback-model' },
   steps: [
     { hook: 'context', with: { sessionID: 's1', agent: 'code', model: VIRTUAL, messages: [] } },
-    { hook: 'retry', with: { sessionID: 's1', model: FAILED, error: new Error('Model unavailable: opencode/claude-haiku-5-5'), attempt: 1, decision: { retry: false } } },
+    {
+      hook: 'http.response',
+      with: {
+        kind: 'primary',
+        sessionID: 's1',
+        model: FAILED,
+        response: { status: 429 },
+      },
+    },
+    {
+      hook: 'retry',
+      with: {
+        sessionID: 's1',
+        model: FAILED,
+        error: { type: 'rate_limit', message: '429 too many requests', status: 429 },
+        attempt: 2,
+        decision: { retry: false },
+      },
+    },
   ],
   expect: {
     plugin: {
       decisionRetry: true,
-      syntheticContains: 'opencode/claude-haiku-5-5 (catalog-miss); using opencode/fallback-model',
+      syntheticContains: 'opencode/claude-haiku-5-5 (rate-limited); using opencode/fallback-model',
     },
   },
 };

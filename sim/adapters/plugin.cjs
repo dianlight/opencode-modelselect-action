@@ -104,6 +104,9 @@ function verify(scenario, result) {
       `proxy wire models ${JSON.stringify(seen.proxyWireModels)} != ${JSON.stringify(e.proxyWireModels)}`,
     );
   }
+  if (e.proxyResponseContains && !String(seen.proxyResponse || '').includes(e.proxyResponseContains)) {
+    failures.push(`proxy response ${JSON.stringify(String(seen.proxyResponse || '').slice(0, 200))} missing ${JSON.stringify(e.proxyResponseContains)}`);
+  }
   if (e.catalogMissRef && !String(seen.catalogMiss || '').includes(e.catalogMissRef)) {
     failures.push(`catalog-miss.json missing ${e.catalogMissRef}`);
   }

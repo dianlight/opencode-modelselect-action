@@ -32,11 +32,13 @@
 
 const http = require('node:http');
 const { classifyFreeFailure, isProtocolMismatch } = require('./shared/core/free-quota');
+const rosetta = require('./shared/rosetta-translate');
 
 const HEADER_PROVIDER = 'x-modelselect-provider';
 const HEADER_MODEL = 'x-modelselect-model';
 const HEADER_ENDPOINT = 'x-modelselect-endpoint';
 const HEADER_ENDPOINT_PATH = 'x-modelselect-endpoint-path';
+const HEADER_VIRTUAL = 'x-modelselect-virtual';
 
 // Hop-by-hop / framing headers that must never be forwarded.
 const SKIP_REQUEST_HEADERS = new Set([
@@ -54,6 +56,7 @@ const SKIP_REQUEST_HEADERS = new Set([
   HEADER_MODEL,
   HEADER_ENDPOINT,
   HEADER_ENDPOINT_PATH,
+  HEADER_VIRTUAL,
 ]);
 
 const SKIP_RESPONSE_HEADERS = new Set(['content-length', 'transfer-encoding', 'connection', 'content-encoding']);
@@ -183,6 +186,134 @@ async function relayStreaming(res, upstreamRes) {
   res.end();
 }
 
+async function* iterateBody(body) {
+  if (!body) return;
+  if (typeof body[Symbol.asyncIterator] === 'function') {
+    for await (const chunk of body) yield chunk;
+    return;
+  }
+  // ReadableStream reader fallback
+  if (typeof body.getReader === 'function') {
+    const reader = body.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) yield value;
+      }
+    } finally {
+      try { reader.releaseLock(); } catch {}
+    }
+    return;
+  }
+}
+
+async function* parseUpstreamSSEStream(protocol, body) {
+  const decoder = new TextDecoder();
+  let buf = '';
+  for await (const chunk of iterateBody(body)) {
+    buf += decoder.decode(chunk, { stream: true });
+    const parsed = rosetta.parseSSE(buf);
+    buf = parsed.rest;
+    for (const ev of parsed.events) {
+      const obj = rosetta.parseUpstreamSSEEvent(protocol, ev);
+      if (obj) yield obj;
+    }
+  }
+  buf += decoder.decode();
+  if (buf.trim()) {
+    const parsed = rosetta.parseSSE(buf + '\n\n');
+    for (const ev of parsed.events) {
+      const obj = rosetta.parseUpstreamSSEEvent(protocol, ev);
+      if (obj) yield obj;
+    }
+  }
+}
+
+async function relayTranslatedStreaming(res, upstreamRes, protocol, converter) {
+  const headers = {};
+  upstreamRes.headers.forEach((v, k) => {
+    if (SKIP_RESPONSE_HEADERS.has(String(k).toLowerCase())) return;
+    headers[k] = v;
+  });
+  headers['content-type'] = 'text/event-stream; charset=utf-8';
+  delete headers['content-length'];
+  res.writeHead(upstreamRes.status, headers);
+  try {
+    const upstreamEvents = parseUpstreamSSEStream(protocol, upstreamRes.body);
+    for await (const outEvent of rosetta.translateStream(protocol, converter, upstreamEvents)) {
+      // Client disconnected: stop consuming upstream instead of translating
+      // into a closed socket.
+      if (res.destroyed || res.writableEnded) break;
+      const sse = rosetta.serializeResponsesEvent(outEvent);
+      if (!sse) continue;
+      if (!res.write(sse)) await new Promise((r) => res.once('drain', r));
+    }
+  } finally {
+    if (!res.writableEnded) res.end();
+  }
+}
+
+/**
+ * A terminal upstream error must never go through a response converter:
+ * rosetta would either throw or emit an empty success shape, hiding the
+ * failure. Preserve status + message in a Responses-shaped error envelope.
+ */
+function upstreamErrorEnvelope(collected) {
+  let message = String(collected?.text ?? '').slice(0, 2000) || `upstream error ${collected?.status ?? 502}`;
+  try {
+    const json = JSON.parse(collected.text);
+    message = json?.error?.message ?? json?.message ?? message;
+  } catch {
+    // keep the raw body as the message
+  }
+  const text = JSON.stringify({
+    error: { message: String(message), type: 'upstream_error', code: 'upstream_error' },
+  });
+  return {
+    status: collected.status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+    body: Buffer.from(text),
+    text,
+  };
+}
+
+async function translateBufferedResponse(collected, protocol, converter) {
+  if (collected.status >= 400) return upstreamErrorEnvelope(collected);
+  const ct = String(collected?.headers?.['content-type'] ?? '').toLowerCase();
+  const isSSE = ct.includes('text/event-stream');
+  if (isSSE) {
+    // Parse buffered SSE, feed through converter, re-serialize as Responses SSE
+    const events = [];
+    const parsed = rosetta.parseSSE(String(collected.text ?? '') + '\n\n');
+    for (const ev of parsed.events) {
+      const obj = rosetta.parseUpstreamSSEEvent(protocol, ev);
+      if (obj) events.push(obj);
+    }
+    async function* gen() { for (const e of events) yield e; }
+    const outEvents = [];
+    for await (const outEvent of rosetta.translateStream(protocol, converter, gen())) outEvents.push(outEvent);
+    const body = outEvents.map(rosetta.serializeResponsesEvent).join('');
+    return {
+      status: collected.status,
+      headers: { ...collected.headers, 'content-type': 'text/event-stream; charset=utf-8' },
+      body: Buffer.from(body),
+      text: body,
+    };
+  }
+  // Non-SSE: assume JSON
+  let json;
+  try { json = JSON.parse(collected.text); } catch { return collected; }
+  const translated = rosetta.translateResponse(protocol, converter, json);
+  const body = Buffer.from(JSON.stringify(translated));
+  return {
+    status: collected.status,
+    headers: { ...collected.headers, 'content-type': 'application/json; charset=utf-8' },
+    body,
+    text: body.toString('utf8'),
+  };
+}
+
 /**
  * Start the proxy. `getUpstream(providerID)` returns
  * `{ baseURL, headers } | null`; `getToken()` returns the bearer token
@@ -204,7 +335,9 @@ async function startProxy({
       const inUrl = new URL(req.url || '/', 'http://127.0.0.1');
       const stampedProvider = String(req.headers[HEADER_PROVIDER] ?? '').trim();
       const stampedModel = String(req.headers[HEADER_MODEL] ?? '').trim();
+      const stampedEndpoint = String(req.headers[HEADER_ENDPOINT] ?? '').trim();
       const stampedEndpointPath = safeEndpointBasePath(req.headers[HEADER_ENDPOINT_PATH]);
+      const stampedVirtual = String(req.headers[HEADER_VIRTUAL] ?? '').trim();
       let parsedBody = null;
       if (raw.length) {
         try {
@@ -231,10 +364,15 @@ async function startProxy({
       }
       const tried = [];
       let lastFailure = null;
+      let lastFailureProtocol = null;
+      let lastFailureConverter = null;
       const attempts = stateless ? MAX_STATELESS_ATTEMPTS : 1;
+      const originalParsedBody = parsedBody && typeof parsedBody === 'object' ? JSON.parse(JSON.stringify(parsedBody)) : null;
+      const isRosettaRequest = stampedVirtual === 'auto-rosetta' || (stateless && virtualId === 'auto-rosetta');
       for (let attempt = 0; attempt < attempts; attempt += 1) {
         let providerID = stampedProvider;
         let model = stampedModel;
+        let endpoint = stampedEndpoint;
         let endpointBasePath = stampedEndpointPath;
         if (stateless) {
           let pick = null;
@@ -247,6 +385,7 @@ async function startProxy({
           if (!pick || !pick.providerID || !pick.id) break;
           providerID = String(pick.providerID);
           model = String(pick.id);
+          endpoint = String(pick.endpoint ?? endpoint ?? '').trim();
           endpointBasePath = safeEndpointBasePath(pick.endpointPath) || endpointBasePath;
           const fullRef = `${providerID}/${model}`;
           if (tried.includes(fullRef)) continue;
@@ -266,15 +405,73 @@ async function startProxy({
           };
           continue;
         }
+        // For auto-rosetta, null/unknown endpoint means the upstream default (chat).
+        const targetProtocol = rosetta.normalizeTargetProtocol(endpoint || (isRosettaRequest ? 'chat' : 'responses'));
+        const translate = isRosettaRequest && targetProtocol !== 'responses';
         let out = raw.length ? raw.toString('utf8') : '';
-        if (out && parsedBody && typeof parsedBody === 'object' && parsedBody.model !== undefined) {
-          parsedBody.model = model;
-          out = JSON.stringify(parsedBody);
+        let requestStream = false;
+        let rosettaConverter = null;
+        if (translate) {
+          const sourceBody = originalParsedBody || parsedBody;
+          if (!sourceBody || typeof sourceBody !== 'object') {
+            const msg = 'modelselect proxy: rosetta translation requires JSON body';
+            if (!stateless) { sendJson(res, 400, { error: { message: msg } }); return; }
+            lastFailure = { status: 400, headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ error: { message: msg } })), text: msg };
+            continue;
+          }
+          try {
+            const reqForTranslate = JSON.parse(JSON.stringify(sourceBody));
+            reqForTranslate.model = model; // upstream model id
+            const translated = rosetta.translateRequest(targetProtocol, reqForTranslate);
+            rosettaConverter = translated.converter;
+            requestStream = Boolean(translated.stream);
+            let bodyToSend = translated.request;
+            if (bodyToSend && typeof bodyToSend === 'object') {
+              // ensure model id in upstream request when applicable
+              if (targetProtocol !== 'google') bodyToSend.model = model;
+            }
+            out = JSON.stringify(bodyToSend);
+          } catch (err) {
+            const reason = [err?.code, err?.message].filter(Boolean).join(': ');
+            const msg = `modelselect proxy: translation failed (${reason || err})`;
+            if (!stateless) { sendJson(res, 502, { error: { message: msg, code: err?.code || 'ROSETTA_TRANSLATION_ERROR' } }); return; }
+            // Translation failure is not a model quota signal; try next candidate.
+            lastFailure = { status: 502, headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ error: { message: msg, code: err?.code || 'ROSETTA_TRANSLATION_ERROR' } })), text: msg };
+            lastFailureProtocol = 'responses';
+            lastFailureConverter = null;
+            continue;
+          }
+        } else {
+          // passthrough: rewrite model id as before (legacy behavior unchanged)
+          if (out && parsedBody && typeof parsedBody === 'object' && parsedBody.model !== undefined) {
+            parsedBody.model = model;
+            out = JSON.stringify(parsedBody);
+          }
         }
-        const upstreamBase = endpointBasePath
+        let upstreamBase = endpointBasePath
           ? `${new URL(up.baseURL).origin}${endpointBasePath}`
           : String(up.baseURL).replace(/\/+$/, '');
-        const target = `${upstreamBase}${upstreamPath(inUrl.pathname)}${inUrl.search}`;
+        let targetPath = upstreamPath(inUrl.pathname);
+        let targetSearch = inUrl.search;
+        if (translate) {
+          const tp = rosetta.targetUpstreamPath(targetProtocol, { model, stream: requestStream });
+          // tp may include query (e.g. ?alt=sse) for google streaming
+          const qIdx = tp.indexOf('?');
+          if (qIdx >= 0) {
+            targetPath = tp.slice(0, qIdx);
+            targetSearch = tp.slice(qIdx);
+          } else {
+            targetPath = tp;
+            targetSearch = '';
+          }
+          // Google translation: ensure the base points at the google root
+          // (endpointBasePath is usually /inference/google; tp already has /v1beta/...)
+          if (targetProtocol === 'google' && !endpointBasePath) {
+            const b = String(up.baseURL ?? '').replace(/\/+$/, '');
+            if (b.endsWith('/openai/v1')) upstreamBase = b.slice(0, -'/openai/v1'.length) + '/google';
+          }
+        }
+        const target = `${upstreamBase}${targetPath}${targetSearch}`;
         const headers = {};
         for (const [k, v] of Object.entries(up.headers || {})) {
           if (v !== undefined) headers[String(k).toLowerCase()] = v;
@@ -324,6 +521,103 @@ async function startProxy({
           }
           continue;
         }
+        if (translate) {
+          // Translation path: always produce Responses-shaped output.
+          if (stateless) {
+            let collected;
+            try {
+              collected = await collectUpstream(upstreamRes);
+            } catch (err) {
+              lastFailure = {
+                status: 502,
+                headers: { 'content-type': 'application/json' },
+                body: Buffer.from(JSON.stringify({ error: { message: `modelselect proxy: ${err?.message ?? err}` } })),
+                text: `stream failure: ${err?.message ?? err}`,
+              };
+              continue;
+            }
+            const verdict = classifyStatelessFailure(collected.status, collected.text);
+            if (verdict.retry) {
+              lastFailure = collected; // keep raw; will be translated if terminal
+              lastFailureProtocol = targetProtocol;
+              lastFailureConverter = rosettaConverter;
+              if (verdict.latch && onStatelessFailure) {
+                try {
+                  await onStatelessFailure({
+                    virtualId,
+                    providerID,
+                    model,
+                    status: collected.status,
+                    bodyText: collected.text,
+                    kind: verdict.kind,
+                  });
+                } catch {}
+              }
+              if (verbose) {
+                console.log(`[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate`);
+              }
+              continue;
+            }
+            try {
+              const translated = await translateBufferedResponse(collected, targetProtocol, rosettaConverter);
+              relayBuffered(res, translated);
+              return;
+            } catch (err) {
+              const msg = `modelselect proxy: response translation failed (${err?.message ?? err})`;
+              lastFailure = { status: 502, headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ error: { message: msg, code: 'ROSETTA_TRANSLATION_ERROR' } })), text: msg };
+              lastFailureProtocol = 'responses';
+              lastFailureConverter = null;
+              if (verbose) console.log(`[modelselect] stateless ${virtualId}: ${providerID}/${model} response translation failed; trying next chain candidate`);
+              continue;
+            }
+          }
+          // Stamped/session: never stream an upstream error through the
+          // converter (it would arrive as an empty success or vanish).
+          if (upstreamRes.status >= 400) {
+            let collected;
+            try {
+              collected = await collectUpstream(upstreamRes);
+            } catch (err) {
+              sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
+              return;
+            }
+            relayBuffered(res, upstreamErrorEnvelope(collected));
+            return;
+          }
+          // Content-type is authoritative: a JSON upstream response is
+          // buffered and converted, never fed to the SSE chunk converter
+          // (which would silently drop its content).
+          const ct = String(upstreamRes.headers.get('content-type') ?? '').toLowerCase();
+          const streamingUpstream = ct.includes('text/event-stream') || (requestStream && !ct);
+          if (streamingUpstream) {
+            try {
+              await relayTranslatedStreaming(res, upstreamRes, targetProtocol, rosettaConverter);
+              return;
+            } catch (err) {
+              if (!res.headersSent) {
+                sendJson(res, 502, { error: { message: `modelselect proxy: stream translation failed (${err?.message ?? err})` } });
+              } else {
+                try { res.end(); } catch {}
+              }
+              return;
+            }
+          }
+          let collected;
+          try {
+            collected = await collectUpstream(upstreamRes);
+          } catch (err) {
+            sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
+            return;
+          }
+          try {
+            const translated = await translateBufferedResponse(collected, targetProtocol, rosettaConverter);
+            relayBuffered(res, translated);
+            return;
+          } catch (err) {
+            sendJson(res, 502, { error: { message: `modelselect proxy: response translation failed (${err?.message ?? err})` } });
+            return;
+          }
+        }
         if (stateless) {
           let collected;
           try {
@@ -370,6 +664,18 @@ async function startProxy({
         return;
       }
       if (stateless && lastFailure) {
+        if (isRosettaRequest && lastFailureProtocol && lastFailureProtocol !== 'responses' && lastFailureConverter) {
+          try {
+            const translated = await translateBufferedResponse(lastFailure, lastFailureProtocol, lastFailureConverter);
+            relayBuffered(res, translated);
+            return;
+          } catch {
+            // Fall back to a Responses-shaped error envelope
+            const msg = lastFailure.text || `upstream error ${lastFailure.status}`;
+            sendJson(res, lastFailure.status || 502, { error: { message: msg, type: 'upstream_error' } });
+            return;
+          }
+        }
         relayBuffered(res, lastFailure);
         return;
       }
@@ -426,6 +732,7 @@ module.exports = {
   HEADER_MODEL,
   HEADER_ENDPOINT,
   HEADER_ENDPOINT_PATH,
+  HEADER_VIRTUAL,
   upstreamPath,
   safeEndpointBasePath,
 };

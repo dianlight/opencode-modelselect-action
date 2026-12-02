@@ -7,7 +7,7 @@ const now = Date.now();
 module.exports = {
   id: 'plugin/failsoft-restore-on-failure',
   component: 'plugin',
-  title: 'failed landed fail-soft turn restores virtual anchor and retries from clean episode',
+  title: 'failed landed fail-soft turn keeps concrete model for failure-driven restore',
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
@@ -59,8 +59,8 @@ module.exports = {
   expect: {
     plugin: {
       decisionRetry: true,
-      switchedCount: 2,
-      switchTarget: VIRTUAL,
+      switchedCount: 1,
+      switchTarget: CONCRETE,
       contextModel: CONCRETE,
     },
   },

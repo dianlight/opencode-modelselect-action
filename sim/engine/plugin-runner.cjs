@@ -94,7 +94,7 @@ const fakeCtx = {
         // stub only answers the proxy's forwarded call.
         const originalFetch = global.fetch;
         const replies = Array.isArray(step.with.responses) ? step.with.responses : null;
-        const upstreamPath = step.with.path || '/v1/chat/completions';
+        const upstreamIntercept = step.with.upstreamPath || step.with.path || '/v1/chat/completions';
         let replyIndex = 0;
         seen.proxyFetches = [];
         seen.allProxyFetches = [];
@@ -105,7 +105,7 @@ const fakeCtx = {
           // those probes consume scripted replies but are not proxy forwards.
           let isUpstream = false;
           try {
-            isUpstream = new URL(fetchRecord.url).pathname.endsWith(upstreamPath);
+            isUpstream = new URL(fetchRecord.url).pathname.endsWith(upstreamIntercept);
           } catch {
             isUpstream = false;
           }
@@ -117,9 +117,12 @@ const fakeCtx = {
             ? (replies[replyIndex] || replies[replies.length - 1] || {})
             : step.with;
           replyIndex += 1;
-          return new Response(reply.response || '{}', {
+          const respBody = reply.response ?? '{}';
+          const ct = reply.headers?.['content-type']
+            || (String(respBody).startsWith('data:') || String(respBody).startsWith('event:') ? 'text/event-stream' : 'application/json');
+          return new Response(respBody, {
             status: reply.status || 200,
-            headers: { 'content-type': 'application/json' },
+            headers: { 'content-type': ct, ...(reply.headers || {}) },
           });
         };
         try {
@@ -218,6 +221,7 @@ const fakeCtx = {
         proxyFetchUrls: (seen.proxyFetches || []).map((f) => f.url),
         proxyWireModel: seen.proxyWireBody ? seen.proxyWireBody.model : undefined,
         proxyWireModels: (seen.proxyWireBodies || []).map((b) => (b ? b.model : undefined)),
+        proxyResponse: seen.proxyResponse,
         catalogMiss,
         statusSources,
       },

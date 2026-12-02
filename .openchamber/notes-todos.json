@@ -2,6 +2,17 @@
   "version": 1,
   "notes": [
     {
+      "id": "faf9078c-eaf7-46fc-93bd-d5caaa2f83be",
+      "body": "`add-auto-rosetta-virtual-model`",
+      "createdAt": 1796234477244,
+      "updatedAt": 1796234477244,
+      "source": "selection",
+      "pinned": false,
+      "origin": {
+        "sessionId": "ses_dc928b3fbffeLY6goDd6FPQGZa"
+      }
+    },
+    {
       "id": "bc302ad9-7354-4466-8cc7-a911b537223f",
       "body": "stay the default with your manual picker choice winning when se",
       "createdAt": 1791368441084,

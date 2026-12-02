@@ -49,7 +49,19 @@ The plugin registers virtual `modelselect` models and routes requests through a 
 
 Additive virtual model registration. No config migration. Rollback by removing `auto-rosetta` registration and translation path; existing anchors unaffected. Update `docs/routing-flow.md` in same change because routing/protocol ownership flow changes.
 
-## Open Questions
+## Resolved questions
 
-- Which `@zenmux/rosetta-ai` version is stable enough to pin for Node 20/CJS plugin runtime, and should it be bundled or installed as dependency?
-- For unsupported Rosetta pair/feature, should default be failover-first or explicit-error-first when no other eligible candidate exists? (default should follow existing failover policy: fail over through eligible chain, explicit terminal error when exhausted.)
+- **Which `@zenmux/rosetta-ai` version, and bundled or installed?** Pinned
+  `1.0.44` as a normal dependency in `plugin/package.json` (CJS `require`
+  works; it is loaded lazily only when a translation is actually requested,
+  so the plugin still starts on Node 20). Rosetta declares `engines.node >=22`,
+  so auto-rosetta translation requires Node 22+; CI and the published plugin
+  run on Node 26. The gap is documented in `plugin/README.md` together with
+  the supported translation matrix. No bundling/vendoring was needed.
+- **Failover-first or explicit-error-first?** Failover-first, following the
+  existing policy: an unsupported endpoint is skipped when resolving a
+  stateless candidate, a translation failure tries the next eligible
+  candidate, and an exhausted chain returns an explicit `502` with
+  `ROSETTA_UNSUPPORTED_FEATURE` / `ROSETTA_UNSUPPORTED_PROTOCOL`. Terminal
+  upstream errors keep their status in a Responses-shaped error envelope.
+  Session (stamped) paths fail explicitly rather than switching models.

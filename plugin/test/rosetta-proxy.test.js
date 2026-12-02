@@ -1,0 +1,267 @@
+'use strict';
+
+/**
+ * Proxy-level auto-rosetta tests. Real HTTP through the real proxy and a stub
+ * upstream: request translation, terminal errors, stream termination, and the
+ * no-body/no-token logging contract.
+ */
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+
+const {
+  startProxy,
+  HEADER_PROVIDER,
+  HEADER_MODEL,
+  HEADER_ENDPOINT,
+  HEADER_VIRTUAL,
+} = require('../src/proxy');
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function startStub(handler) {
+  const seen = { requests: [] };
+  const server = http.createServer(async (req, res) => {
+    const body = await readBody(req);
+    seen.requests.push({ method: req.method, url: req.url, headers: { ...req.headers }, body });
+    await handler(req, res, body, seen);
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      server.unref?.();
+      resolve({ seen, port: server.address().port, close: () => new Promise((r) => server.close(r)) });
+    });
+  });
+}
+
+function startProxyTo(stub, extra = {}) {
+  return startProxy({
+    getUpstream: (providerID) =>
+      providerID === 'opencode'
+        ? { baseURL: `http://127.0.0.1:${stub.port}/v1`, headers: { 'x-opencode-org-id': 'org-1' } }
+        : null,
+    getToken: () => 'tok-secret-123',
+    verbose: false,
+    ...extra,
+  });
+}
+
+const ROSETTA_HEADERS = {
+  'content-type': 'application/json',
+  [HEADER_PROVIDER]: 'opencode',
+  [HEADER_MODEL]: 'real-model',
+  [HEADER_ENDPOINT]: 'chat',
+  [HEADER_VIRTUAL]: 'auto-rosetta',
+};
+
+const RESPONSES_BODY = {
+  model: 'auto-rosetta',
+  input: [{ role: 'user', content: [{ type: 'input_text', text: 'hello world' }] }],
+  stream: false,
+};
+
+async function post(proxy, body = RESPONSES_BODY, extraHeaders = {}) {
+  return fetch(`http://127.0.0.1:${proxy.port}/v1/responses`, {
+    method: 'POST',
+    headers: { ...ROSETTA_HEADERS, ...extraHeaders },
+    body: JSON.stringify(body),
+  });
+}
+
+describe('auto-rosetta proxy translation', () => {
+  it('translates the wire request to chat completions and the response back to Responses', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'chatcmpl-1', object: 'chat.completion', created: 1, model: 'real-model',
+        choices: [{ index: 0, message: { role: 'assistant', content: 'hi there' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1, completion_tokens: 2, total_tokens: 3 },
+      }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy);
+      assert.equal(r.status, 200);
+      const body = JSON.parse(await r.text());
+      assert.equal(body.object, 'response');
+      assert.equal(body.output_text, 'hi there');
+      assert.equal(body.model, 'real-model');
+      const fwd = stub.seen.requests[0];
+      assert.equal(fwd.url, '/v1/chat/completions');
+      assert.equal(JSON.parse(fwd.body).model, 'real-model');
+      assert.equal(JSON.parse(fwd.body).messages[0].content, 'hello world');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('preserves a terminal upstream error as a Responses-shaped envelope', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(429, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'rate limit hit', type: 'rate_limit' } }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy);
+      assert.equal(r.status, 429, 'terminal status is never swallowed');
+      const body = JSON.parse(await r.text());
+      assert.equal(body.error.type, 'upstream_error');
+      assert.equal(body.error.message, 'rate limit hit');
+      assert.equal(body.error.code, 'upstream_error');
+      assert.equal(body.object, undefined, 'not a success-shaped response');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('preserves a terminal error even when the request asked for a stream', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(503, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'upstream unavailable' } }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { ...RESPONSES_BODY, stream: true });
+      assert.equal(r.status, 503);
+      const body = JSON.parse(await r.text());
+      assert.equal(body.error.message, 'upstream unavailable');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('does not feed a JSON upstream response to the SSE converter when a stream was requested', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'chatcmpl-1', object: 'chat.completion', created: 1, model: 'real-model',
+        choices: [{ index: 0, message: { role: 'assistant', content: 'still here' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1, completion_tokens: 2, total_tokens: 3 },
+      }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { ...RESPONSES_BODY, stream: true });
+      assert.equal(r.status, 200);
+      const body = JSON.parse(await r.text());
+      assert.equal(body.output_text, 'still here', 'content is never dropped');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('terminates a translated SSE stream with Responses events (no [DONE] leak)', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { role: 'assistant', content: 'hi' }, finish_reason: null }] }) + '\n\n');
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }) + '\n\n');
+      res.write('data: [DONE]\n\n');
+      res.end();
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { ...RESPONSES_BODY, stream: true });
+      assert.equal(r.status, 200);
+      const text = await r.text();
+      assert.match(text, /event: response\.created/);
+      assert.match(text, /event: response\.completed/);
+      assert.doesNotMatch(text, /\[DONE\]/);
+      assert.doesNotMatch(text, /chat\.completion\.chunk/);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('fails explicitly on unrepresentable content instead of dropping it', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{}');
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, {
+        model: 'auto-rosetta',
+        input: [{ role: 'user', content: [{ type: 'input_text', text: 'keep me' }, { type: 'mystery_part', payload: 'x' }] }],
+        stream: false,
+      });
+      assert.equal(r.status, 502);
+      const body = JSON.parse(await r.text());
+      assert.match(body.error.message, /cannot represent content part/);
+      assert.equal(stub.seen.requests.length, 0, 'never forwards a silently truncated prompt');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('never logs the request body or the token, even in verbose mode', async () => {
+    const logs = [];
+    const originalLog = console.log;
+    console.log = (...args) => logs.push(args.map(String).join(' '));
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'chatcmpl-1', object: 'chat.completion', created: 1, model: 'real-model',
+        choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }));
+    });
+    const proxy = await startProxyTo(stub, { verbose: true });
+    try {
+      const r = await post(proxy);
+      assert.equal(r.status, 200);
+      const joined = logs.join('\n');
+      assert.doesNotMatch(joined, /tok-secret-123/);
+      assert.doesNotMatch(joined, /hello world/);
+      assert.doesNotMatch(joined, /"input"/);
+      assert.ok(joined.includes('real-model'), 'still logs the routing decision');
+    } finally {
+      console.log = originalLog;
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('leaves legacy virtual anchors untranslated', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: 'chatcmpl-1', choices: [] }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          [HEADER_PROVIDER]: 'opencode',
+          [HEADER_MODEL]: 'real-model',
+          [HEADER_ENDPOINT]: 'chat',
+          [HEADER_VIRTUAL]: 'auto-free-first',
+        },
+        body: JSON.stringify({ model: 'auto-free-first', messages: [{ role: 'user', content: 'hi' }] }),
+      });
+      assert.equal(r.status, 200);
+      assert.equal(await r.text(), JSON.stringify({ id: 'chatcmpl-1', choices: [] }));
+      const fwd = stub.seen.requests[0];
+      assert.equal(fwd.url, '/v1/chat/completions');
+      assert.equal(JSON.parse(fwd.body).model, 'real-model');
+      assert.equal(JSON.parse(fwd.body).messages[0].content, 'hi');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+});
