@@ -1057,7 +1057,7 @@ var require_catalog = __commonJS(function(exports, module) {
   function rowKey(row) {
     if (!isObject(row))
       return "";
-    const provider = String(row.provider ?? row.providerID ?? "").trim();
+    const provider = String(row.provider ?? row.providerID ?? "").trim().toLowerCase();
     const id = String(row.id ?? row.modelID ?? "").trim();
     return provider && id ? `${provider}/${id}` : "";
   }
@@ -1154,11 +1154,63 @@ var require_catalog = __commonJS(function(exports, module) {
 
 // ../core/chain.js
 var require_chain = __commonJS(function(exports, module) {
-  var { indexCatalog, rowsForModel, rowKey, classOf } = require_catalog();
+  var { indexCatalog, rowsForModel, classOf } = require_catalog();
   var TIER_CLASSES = {
     free: ["free"],
     paid: ["go-plan", "zen-paid", "external"]
   };
+  function normalizeRef(value) {
+    const s = String(value == null ? "" : value).trim();
+    if (!s)
+      return "";
+    const slash = s.indexOf("/");
+    if (slash <= 0)
+      return s;
+    const provider = s.slice(0, slash).trim().toLowerCase();
+    const model = s.slice(slash + 1).trim();
+    return provider && model ? `${provider}/${model}` : s;
+  }
+  function refKey(value) {
+    if (value && typeof value === "object") {
+      const provider = String(value.provider ?? value.providerID ?? "").trim().toLowerCase();
+      const model = String(value.id ?? value.modelID ?? value.model ?? "").trim();
+      return provider && model ? `${provider}/${model}` : "";
+    }
+    return normalizeRef(value);
+  }
+  function keysIn(list) {
+    const out = new Set;
+    const add = (v) => {
+      const raw = v && typeof v === "object" && (v.key != null || v.ref != null) ? v.key ?? v.ref : v;
+      const key = refKey(raw);
+      if (key)
+        out.add(key);
+    };
+    if (!list)
+      return out;
+    if (typeof list.forEach === "function" && !(typeof list === "string")) {
+      try {
+        list.forEach((a, b) => {
+          add(a);
+          add(b);
+        });
+        return out;
+      } catch {}
+    }
+    if (Array.isArray(list)) {
+      for (const v of list)
+        add(v);
+      return out;
+    }
+    add(list);
+    return out;
+  }
+  function hasKey(list, key) {
+    const wanted = normalizeRef(key);
+    if (!wanted)
+      return false;
+    return keysIn(list).has(wanted);
+  }
   function isAllowedProvider(row, providers) {
     if (!Array.isArray(providers) || providers.length === 0)
       return true;
@@ -1183,28 +1235,27 @@ var require_chain = __commonJS(function(exports, module) {
     return {};
   }
   function latched(availability, row) {
-    const list = availability && availability.latched;
-    if (!list)
-      return false;
-    const key = rowKey(row);
+    const key = refKey(row);
     if (!key)
       return false;
-    if (typeof list.has === "function")
-      return list.has(key);
-    return Array.isArray(list) && list.includes(key);
+    return hasKey(availability && availability.latched, key);
+  }
+  function catalogMiss(availability, row) {
+    const key = refKey(row);
+    if (!key)
+      return false;
+    return hasKey(availability && (availability.catalogMisses || availability.catalog_misses), key);
   }
   function modelPresent(availability, row) {
+    const key = refKey(row);
+    if (!key)
+      return true;
+    if (hasKey(availability && availability.unavailableModels, key))
+      return false;
     const list = availability && availability.models;
     if (!list)
       return true;
-    const key = rowKey(row);
-    if (!key)
-      return true;
-    if (typeof list.has === "function")
-      return list.has(key);
-    if (Array.isArray(list))
-      return list.includes(key);
-    return true;
+    return hasKey(list, key);
   }
   function supportsMedia(row, media) {
     if (!Array.isArray(media) || media.length === 0)
@@ -1248,6 +1299,8 @@ var require_chain = __commonJS(function(exports, module) {
       return "no budget remaining";
     if (!modelPresent(availability, row))
       return "not in runtime inventory";
+    if (catalogMiss(availability, row))
+      return "catalog-miss";
     if (latched(availability, row))
       return "free quota latched";
     if (!supportsMedia(row, media))
@@ -1370,11 +1423,11 @@ var require_chain = __commonJS(function(exports, module) {
   function nextCandidate(chain, tried) {
     if (!Array.isArray(chain))
       return null;
-    const done = new Set((Array.isArray(tried) ? tried : []).map((t) => String(t == null ? "" : t).trim()).filter(Boolean));
+    const done = keysIn(tried);
     for (const row of chain) {
       if (!row)
         continue;
-      const ref = String(row.ref ?? `${row.provider}/${row.model}`);
+      const ref = refKey(row.ref != null ? row.ref : `${row.provider}/${row.model}`);
       if (!done.has(ref))
         return row;
     }
@@ -1392,6 +1445,8 @@ var require_chain = __commonJS(function(exports, module) {
   }
   module.exports = {
     TIER_CLASSES,
+    normalizeRef,
+    refKey,
     buildChain,
     nextCandidate,
     partitionTiers,
