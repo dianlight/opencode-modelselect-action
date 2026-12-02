@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-02T19:02:05.410638+00:00",
+  "timestamp": "2026-12-02T20:50:14.236581+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -3243,6 +3243,24 @@
         "image",
         "text",
         "video"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "openrouter",
+      "id": "openai/gpt-image-1",
+      "canonical": "gpt-image-1",
+      "name": "openai/gpt-image-1",
+      "class": "external",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
       ],
       "media_out": [
         "text"

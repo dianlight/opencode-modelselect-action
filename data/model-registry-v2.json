@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-02T19:02:05.570721+00:00",
+  "timestamp": "2026-12-02T20:50:14.337613+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -1780,6 +1780,24 @@
         {
           "provider": "freemodel",
           "model": "gpt-6-sol",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "gpt-image-1": {
+      "id": "gpt-image-1",
+      "name": "openai/gpt-image-1",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "openai/gpt-image-1",
           "free": false,
           "cost": null,
           "input_cost": null,

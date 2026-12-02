@@ -10,5 +10,5 @@
 | `google` | external | 2 | 2 | — |
 | `opencode` | zen | 108 | 10 | $0.0075 |
 | `opencode-go` | go | 35 | 2 | $0.0075 |
-| `openrouter` | external | 12 | 11 | — |
+| `openrouter` | external | 13 | 11 | — |
 | `vercel-ai-gateway` | external | 5 | 5 | — |
