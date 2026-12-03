@@ -118,6 +118,9 @@ async function setupV2(dir, options = {}, features = {}) {
   const fakeCtx = {
     options: { tier: 'free', taskType: 'review', ...options },
     location: { directory: dir },
+    // Hook-provided responses are a 2.4.4+ surface. Tests opt into a lower
+    // version through `features.appVersion` to exercise the floor.
+    app: { version: features.appVersion ?? '2.4.4' },
     session: {
       async hook(name, cb) {
         seen[name] = cb;
@@ -1750,6 +1753,149 @@ describe('virtual routing headers', () => {
       };
       await seen['http.request'](garbage);
       assert.deepEqual(seen.switches, []);
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('returns a hook-provided response without routing or persisting a pick', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, SAME);
+      const seen = await setupV2(iso.dir);
+
+      const e1 = { sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' };
+      await seen.context(e1);
+      const before = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
+
+      const response = new Response('{"ok":true}', {
+        status: 200,
+        headers: { 'content-type': 'application/json', 'x-hook': 'yes' },
+      });
+      const h = httpEvent('s1', 'modelselect', 'auto-free-first', 'auto-free-first');
+      h.response = response;
+      await seen['http.request'](h);
+
+      assert.equal(h.response, response, 'the hook response is passed through unchanged');
+      assert.equal(h.response.status, 200);
+      assert.equal(await h.response.clone().text(), '{"ok":true}');
+      assert.equal(h.request.headers.get('x-modelselect-provider'), null, 'no proxy stamp on an answered request');
+      assert.equal(h.request.headers.get('x-modelselect-model'), null);
+      assert.equal((await bodyOf(h)).model, 'auto-free-first', 'the request body is untouched');
+      assert.deepEqual(seen.switches, [], 'the anchor never moves');
+
+      const after = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
+      assert.equal(after.model, before.model, 'interception is not persisted as a pick');
+      assert.match(after.source, /\+intercept$/, 'status records the interception');
+      assert.equal(after.updatedAt >= before.updatedAt, true);
+
+      // Next turn still resolves through the same virtual anchor.
+      const e2 = { sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' };
+      await seen.context(e2);
+      const next = httpEvent('s1', 'modelselect', 'auto-free-first', 'auto-free-first');
+      await seen['http.request'](next);
+      assert.deepEqual(headersOf(next), { provider: 'opencode', model: 'fc' });
+      assert.deepEqual(seen.switches, [], 'the next turn stays virtual');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('dedupes interception status writes within a turn', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, SAME);
+      const seen = await setupV2(iso.dir);
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+
+      const first = httpEvent('s1', 'modelselect', 'auto-free-first', 'auto-free-first');
+      first.response = new Response('first', { status: 200 });
+      await seen['http.request'](first);
+      const firstStatus = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      const second = httpEvent('s1', 'modelselect', 'auto-free-first', 'auto-free-first');
+      second.response = new Response('second', { status: 200 });
+      await seen['http.request'](second);
+      const secondStatus = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
+
+      assert.equal(secondStatus.updatedAt, firstStatus.updatedAt, 'the repeated attempt does not rewrite status');
+      assert.match(secondStatus.source, /\+intercept$/, 'no duplicate suffix');
+      assert.doesNotMatch(secondStatus.source, /\+intercept\+intercept/);
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('answers without logging response bodies or credentials', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, SAME);
+      const seen = await setupV2(iso.dir, { verbose: true });
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+
+      const h = httpEvent('s1', 'modelselect', 'auto-free-first', 'auto-free-first');
+      h.response = new Response('SECRET BODY WITH super-secret-token', {
+        status: 200,
+        headers: { authorization: 'Bearer super-secret-token' },
+      });
+      const logs = [];
+      const original = console.log;
+      console.log = (...args) => logs.push(args.map(String).join(' '));
+      try {
+        await seen['http.request'](h);
+      } finally {
+        console.log = original;
+      }
+      const joined = logs.join('\n');
+      assert.ok(logs.some((line) => line.includes('hook response intercept')), 'logs the classification');
+      assert.ok(!joined.includes('SECRET BODY'), 'never logs the response body');
+      assert.ok(!joined.includes('super-secret-token'), 'never logs credentials');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('reports an unusable response without starting routing or transport', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, SAME);
+      const seen = await setupV2(iso.dir, { verbose: true });
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      const h = httpEvent('s1', 'modelselect', 'auto-free-first', 'auto-free-first');
+      h.response = { not: 'a Response' };
+      const logs = [];
+      const original = console.log;
+      console.log = (...args) => logs.push(args.map(String).join(' '));
+      try {
+        await seen['http.request'](h);
+      } finally {
+        console.log = original;
+      }
+      assert.deepEqual(h.response, { not: 'a Response' }, 'the unusable response is left alone');
+      assert.equal(h.request.headers.get('x-modelselect-provider'), null, 'no normal routing');
+      assert.ok(logs.some((line) => line.includes('hook response intercept-error')));
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('leaves normal routing untouched below the 2.4.4 floor', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, SAME);
+      const seen = await setupV2(iso.dir, {}, { appVersion: '2.4.3' });
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+
+      const h = httpEvent('s1', 'modelselect', 'auto-free-first', 'auto-free-first');
+      h.response = new Response('legacy-host', { status: 200 });
+      await seen['http.request'](h);
+
+      assert.deepEqual(headersOf(h), { provider: 'opencode', model: 'fc' }, 'the proxy route still runs');
+      assert.equal((await bodyOf(h)).model, 'fc', 'the pick is still stamped into the body');
+      assert.equal(h.response.status, 200, 'the response field is not touched');
+      const status = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
+      assert.doesNotMatch(status.source, /\+intercept/, 'no interception recorded below the floor');
     } finally {
       iso.restore();
     }

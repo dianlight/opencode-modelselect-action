@@ -56,6 +56,44 @@ function verify(scenario, result) {
   for (const [k, v] of Object.entries(e.headers || {})) {
     if (!String(result.seen.headers?.[k] || '').includes(v)) failures.push(`header ${k}=${JSON.stringify(result.seen.headers?.[k])} does not include ${v}`);
   }
+  const httpSteps = seen.httpSteps || [];
+  const lastHttpStep = httpSteps.length ? httpSteps[httpSteps.length - 1] : null;
+  if (e.httpStepCount !== undefined && httpSteps.length !== e.httpStepCount) {
+    failures.push(`http.request steps ${httpSteps.length} != ${e.httpStepCount}`);
+  }
+  const routingHeaders = lastHttpStep
+    ? Object.keys(lastHttpStep.headers || {}).filter((k) => k.startsWith('x-modelselect-'))
+    : [];
+  if (e.httpStepNoRoutingHeaders && routingHeaders.length) {
+    failures.push(`http.request step should not stamp routing headers, got ${JSON.stringify(routingHeaders)}`);
+  }
+  if (e.httpStepHasRoutingHeaders && !routingHeaders.length) {
+    failures.push('http.request step should stamp routing headers, got none');
+  }
+  if (e.responseStatus !== undefined && lastHttpStep?.responseStatus !== e.responseStatus) {
+    failures.push(`hook response status ${JSON.stringify(lastHttpStep?.responseStatus)} != ${e.responseStatus}`);
+  }
+  if (e.responseBody !== undefined && lastHttpStep?.responseBody !== e.responseBody) {
+    failures.push(`hook response body ${JSON.stringify(lastHttpStep?.responseBody)} != ${JSON.stringify(e.responseBody)}`);
+  }
+  if (e.requestBodyModel !== undefined && lastHttpStep?.requestBodyModel !== e.requestBodyModel) {
+    failures.push(`http.request body model ${JSON.stringify(lastHttpStep?.requestBodyModel)} != ${JSON.stringify(e.requestBodyModel)}`);
+  }
+  if (e.httpStepFetchCount !== undefined && lastHttpStep?.fetchCount !== e.httpStepFetchCount) {
+    failures.push(`http.request fetch count ${JSON.stringify(lastHttpStep?.fetchCount)} != ${e.httpStepFetchCount}`);
+  }
+  if (e.statusUpdatedAtStable) {
+    const values = httpSteps.map((s) => s.statusUpdatedAt);
+    if (values.some((v) => v !== values[0])) {
+      failures.push(`status updatedAt changed across http.request steps: ${JSON.stringify(values)}`);
+    }
+  }
+  if (e.statusSourceNotContains && String(lastHttpStep?.statusSource || '').includes(e.statusSourceNotContains)) {
+    failures.push(`status source ${JSON.stringify(lastHttpStep?.statusSource)} should not contain ${JSON.stringify(e.statusSourceNotContains)}`);
+  }
+  if (e.statusModel !== undefined && lastHttpStep?.statusModel !== e.statusModel) {
+    failures.push(`status model ${JSON.stringify(lastHttpStep?.statusModel)} != ${JSON.stringify(e.statusModel)}`);
+  }
   if (e.switchedCount !== undefined && (seen.switches || []).length !== e.switchedCount) {
     failures.push(`switchModel called ${(seen.switches || []).length} times, expected ${e.switchedCount}`);
   }

@@ -108,7 +108,8 @@ const {
 } = require('./shared/continuation');
 const { normalizeOptions, resolveModel, splitModelRef, endpointFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
 const { nextCandidate, normalizeRef } = require('./shared/core/chain');
-const { decideFailover } = require('./shared/core/failover');const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
+const { decideFailover, decideIntercept } = require('./shared/core/failover');
+const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
 const { resolveHost, sessionMapHit, sessionMapAnyHit, SESSION_MAP_FILE, SESSION_MAP_TTL_MS } = require('./shared/host');
 const { syncRouting } = require('./shared/routing');
 const { createRoutingIo } = require('./shared/routing-io');
@@ -193,6 +194,42 @@ const ENDPOINT_PACKAGES = {
   chat: '@ai-sdk/openai-compatible',
   google: '@ai-sdk/google',
 };
+
+// `session.http.request` gained the response surface in OpenCode 2.4.4. Below
+// that floor (or with no version on the context) the branch is disabled and
+// the normal proxy routing path runs unchanged. The same `ctx.app.version`
+// reaches bundled, external/shared, and standalone servers, so one floor
+// covers every placement.
+const HOOK_RESPONSE_FLOOR = '2.4.4';
+
+function versionAtLeast(version, floor) {
+  const parse = (value) =>
+    String(value ?? '')
+      .trim()
+      .replace(/^v/i, '')
+      .split('-')[0]
+      .split('.')
+      .slice(0, 3)
+      .map((part) => {
+        const n = Number.parseInt(part, 10);
+        return Number.isFinite(n) ? n : 0;
+      });
+  const actual = parse(version);
+  const minimum = parse(floor);
+  for (let i = 0; i < minimum.length; i += 1) {
+    const have = actual[i] ?? 0;
+    if (have !== minimum[i]) return have > minimum[i];
+  }
+  return true;
+}
+
+/** Classify the hook response surface: answer, decline, or unusable. */
+function interceptOutcome(event) {
+  const response = event ? event.response : null;
+  if (response == null) return 'decline';
+  if (typeof response === 'object' && typeof response.status === 'number') return 'answer';
+  return 'error';
+}
 
 // The wire path the driver already chose for a stateless request. The proxy
 // cannot change a protocol mid-flight, so a no-session fallback must resolve
@@ -498,6 +535,14 @@ async function setup(ctx) {
   const opts = normalizeOptions(ctx.options ?? {}, process.env);
   const directory = ctx.location?.directory ?? process.cwd();
   const cacheDir = cacheDirFor(directory);
+  // Hook-provided answers are a 2.4.4+ surface. Unknown version (an older
+  // host or a test harness without `ctx.app`) disables the branch so the
+  // plugin never assumes a response field the server cannot honor.
+  const hookResponseEnabled = versionAtLeast(ctx.app?.version, HOOK_RESPONSE_FLOOR);
+  // One interception report per user turn: repeated physical attempts in the
+  // same turn must not rewrite the status file (dedupe), while the next
+  // prompt clears the signature so a new turn may report again.
+  const interceptStatusSignature = new Map(); // sessionID -> signature
   const routingIo = createRoutingIo(directory);
   const repo = detectRepoSignals(scanRepo(directory));
   const host = resolveHost({
@@ -1682,6 +1727,34 @@ async function setup(ctx) {
     });
   }
 
+  // Hook-response interception is display-only. Keep every field already in
+  // the session status (the current virtual pick, task, tier, quota view)
+  // and only append the `+intercept` source suffix, so Work Status shows the
+  // answered request without persisting a pick, override, or anchor change.
+  // The same turn's repeated physical attempts collapse into one write; the
+  // prompt hook clears the signature for the next turn.
+  function recordInterceptStatus(sessionID, meta = {}) {
+    if (!sessionID) return false;
+    const where = sessionTask(sessionID);
+    const prev = (where && where.prev) || {};
+    const base = String(prev.source || 'config').replace(/\+intercept$/, '');
+    const source = `${base}+intercept`;
+    const signature = `${where?.taskType ?? prev.taskType ?? ''}|${prev.model ?? ''}|${prev.tier ?? ''}|${source}`;
+    if (interceptStatusSignature.get(sessionID) === signature) return false;
+    // Spread the prior payload unchanged (model, tier, task, quota view,
+    // provenance) and only rewrite the source suffix; nothing else changes.
+    const written = writeStatus(cacheDir, sessionID, {
+      ...prev,
+      taskType: where?.taskType ?? prev.taskType ?? null,
+      source,
+      suggestOnly: opts.suggestOnly,
+      media: Array.isArray(prev.media) ? prev.media : [],
+      ...meta,
+    });
+    if (written) interceptStatusSignature.set(sessionID, signature);
+    return Boolean(written);
+  }
+
   function recordFailureReason(sessionID, ref, reason) {
     if (!sessionID || !ref) return;
     let reasons = failureReasons.get(sessionID);
@@ -2007,6 +2080,7 @@ async function setup(ctx) {
         failoverAttempts.delete(event.sessionID);
         failoverArmed.delete(event.sessionID);
         fallbackExplained.delete(event.sessionID);
+        interceptStatusSignature.delete(event.sessionID);
       }
       if (!virtualSessions.has(event.sessionID)) return;
       // v2 event: { sessionID, messageID, prompt: { text, files?, agents? },
@@ -2346,6 +2420,24 @@ async function setup(ctx) {
   async function routeVirtualRequest(event) {
     try {
       const sessionID = event.sessionID;
+      // Response-wins branch (OpenCode >= 2.4.4): another hook already
+      // answered this model request. OpenCode consumes `event.response`;
+      // leave the request, response, body, and transport untouched. Below
+      // the floor the surface is absent, so this branch is skipped and the
+      // normal proxy routing path runs instead. Only classification and the
+      // outcome are logged — never a body or credential.
+      if (hookResponseEnabled && event.response != null) {
+        const decision = decideIntercept({ outcome: interceptOutcome(event) });
+        if (decision.kind === 'intercept') {
+          recordInterceptStatus(sessionID);
+        }
+        if (opts.verbose) {
+          console.log(`[modelselect] hook response ${decision.kind} session=${sessionID || '-'} kind=${event.kind || '-'}`);
+        }
+        // An answered or unusable response must not start upstream
+        // transport; a missing response (decline) never reaches this block.
+        return;
+      }
       if (!sessionID) return;
       const sessionModel = event.model && typeof event.model === 'object' ? event.model : null;
       if (!virtualSessions.has(sessionID) && !isVirtualRef(sessionModel)) return;

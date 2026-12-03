@@ -86,6 +86,12 @@ To change a model: never edit workflow files. Run `mise run maintenance`, review
 - `docs/routing-flow.md` is the canonical flow schema for plugin/extension routing.
 - Update it in the same change when behavior in `plugin/src/v2.js`, `plugin/src/proxy.js`,
   `openchamber-modelselect/service/`, or the plugin/extension ownership boundary changes.
+- Hook-provided answers: `session.http.request` may carry `event.response`. Only on
+  OpenCode `>=2.4.4` (bundled or external server; unknown version disables the branch)
+  a set response is returned unchanged as the model answer with no upstream transport;
+  it is recorded in status (`source` gains `+intercept`, deduped per turn) but never
+  persisted as a pick, override, or anchor, and no bodies/credentials are logged.
+  A missing response runs normal proxy routing and failover. See `docs/routing-flow.md`.
 - Keep `AGENTS.md`, `README.md`, plugin/extension README files, and OpenSpec rules aligned
   with that document.
 

@@ -9,13 +9,18 @@
  * decision object so hook-local classification drift cannot occur.
  *
  *   kind: 'catalog-miss' | 'protocol-mismatch' | 'rate-limit' |
- *         'free-exhausted' | 'paid-limit' | 'auth' | 'transport' | 'unknown'
+ *         'free-exhausted' | 'paid-limit' | 'auth' | 'transport' | 'unknown' |
+ *         'intercept' | 'intercept-declined' | 'intercept-error'
  *   latch: { kind, ttlMs, perModel } | null
  *   retry: boolean
  *   refreshAvailability: boolean
  *   reResolve: boolean
  *   report: { level, cause } | null
  *   terminal: boolean
+ *
+ * `decideIntercept` adds the hook-response outcome to the same table:
+ *   kind: 'intercept' | 'intercept-declined' | 'intercept-error'
+ *   terminal: true only for a hook-provided answer
  *
  * Nothing here performs effects; callers apply them.
  */
@@ -32,6 +37,11 @@ const FREE_QUOTA_TTL_MS = 12 * 60 * 60 * 1000;
 const FREE_RATE_LIMIT_TTL_MS = 60 * 60 * 1000;
 
 function decideFailover(input = {}) {
+  // Hook-response interception is part of the same shared table. When an
+  // explicit `outcome` (answer / decline / error) is supplied, classify it
+  // through `decideIntercept` instead of failure classification.
+  if (input.outcome != null) return decideIntercept(input);
+
   const status = input.status != null ? Number(input.status) : null;
   const bodyText = input.bodyText != null ? String(input.bodyText) : '';
   const error = input.error != null ? input.error : null;
@@ -136,5 +146,51 @@ function decideFailover(input = {}) {
   };
 }
 
-module.exports = { decideFailover };
+/**
+ * Hook-response outcome — the `session.http.request` response branch.
+ *
+ *   answer:   a hook set `event.response`; OpenCode uses it as the model
+ *             answer. Terminal for this request: no dispatch, no retry.
+ *   decline:  no response was set; the normal routing table decides.
+ *   error:    a response field was set but is not a usable Response; do not
+ *             start upstream transport, report the outcome, no retry.
+ *
+ * As with `decideFailover`, this is pure: callers apply the effects.
+ */
+function decideIntercept(input = {}) {
+  const outcome = String(input.outcome ?? '').trim().toLowerCase();
+  if (outcome === 'answer') {
+    return {
+      kind: 'intercept',
+      latch: null,
+      retry: false,
+      refreshAvailability: false,
+      reResolve: false,
+      report: { level: 'info', cause: 'intercept' },
+      terminal: true,
+    };
+  }
+  if (outcome === 'error') {
+    return {
+      kind: 'intercept-error',
+      latch: null,
+      retry: false,
+      refreshAvailability: false,
+      reResolve: false,
+      report: { level: 'warning', cause: 'intercept-error' },
+      terminal: false,
+    };
+  }
+  return {
+    kind: 'intercept-declined',
+    latch: null,
+    retry: false,
+    refreshAvailability: false,
+    reResolve: false,
+    report: null,
+    terminal: false,
+  };
+}
+
+module.exports = { decideFailover, decideIntercept };
 module.exports.default = module.exports;

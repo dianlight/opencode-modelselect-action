@@ -84,6 +84,90 @@ flowchart TD
   class View,PickAction openchamber;
 ```
 
+## Hook-response branch (`session.http.request`, OpenCode >= 2.4.4)
+
+**Current (with `plugin-http-response-intercept-canary` applied).** On every
+model HTTP request the plugin's `session.http.request` hook first checks the
+hook-response surface, gated on the serving OpenCode version:
+
+- **Floor.** The branch is active only when `ctx.app.version >= 2.4.4`, for
+  bundled and external/shared/standalone servers. Below the floor, or with an
+  unknown/missing version, the branch is disabled and the request takes the
+  existing proxy-routing path unchanged.
+- **Answer.** When `event.response` is set (any `Response`, buffered or
+  stream), OpenCode receives it as the model answer for that request. No
+  upstream transport is started for that request, the request body is not
+  rewritten, no `x-modelselect-*` headers are stamped on it, nothing is
+  re-encoded, and the event is otherwise untouched. An unusable response
+  value is left in place; no transport is started. Only classification and
+  outcome are logged — never response bodies, request bodies, or
+  credentials.
+- **Decline.** When `event.response` is not set, normal modelselect routing
+  and failover continue exactly as in the current flow above, including
+  `auto-llm-bridge` / `auto-rosetta` translation and proxy retries.
+- **No persistence.** Interception is for the current request only: it is
+  never written as a model pick, `lastVirtualPick`, override, or routing
+  anchor, and it does not change `event.model`; the next prompt resolves
+  through the same virtual anchor as before.
+- **Status.** The request is recorded in the session status file as
+  `source = <pick-source>+intercept`, keeping the current pick/tier/task
+  values; repeated physical attempts in the same turn are deduped (one
+  write per turn), and the write is display-only best-effort. Failover
+  classification treats the outcome as a shared-table entry
+  (`decideIntercept` in `core/failover.js`: `intercept` terminal answer,
+  `intercept-declined`, `intercept-error`; no retry, no latch, no
+  re-resolve). See `plugin/README.md` and `core/failover.js`.
+
+### Current flow schema
+
+```mermaid
+flowchart TD
+  Req(["Model HTTP request"]):::opencode
+  Hook{"session.http.request hook"}:::plugin
+  Floor{"ctx.app.version >= 2.4.4?"}:::plugin
+  RespCheck{"event.response set?"}:::plugin
+  Answer(["Return event.response unchanged; no upstream transport; no stamping"]):::plugin
+  Normal(["Normal routing + failover (proxy, translation, retries)"]):::plugin
+  Rec(["Record +intercept status; no persisted pick"]):::plugin
+
+  Req --> Hook --> Floor
+  Floor -->|No: disabled| Normal
+  Floor -->|Yes| RespCheck
+  RespCheck -->|No| Normal
+  RespCheck -->|Yes| Answer --> Rec
+
+  classDef opencode fill:#f59e0b,stroke:#92400e,color:#1f1300;
+  classDef plugin fill:#3b82f6,stroke:#1d4ed8,color:#ffffff;
+```
+
+### Target flow schema
+
+```mermaid
+flowchart TD
+  Req(["Model HTTP request"]):::opencode
+  Other(["Other plugins may set event.response"]):::changed
+  Floor{"Serving OpenCode >= 2.4.4 (bundled or external)?"}:::changed
+  RespCheck{"event.response set?"}:::changed
+  Answer(["Hook-provided answer wins for this request only; no upstream transport"]):::changed
+  NoLog(["No body/credential logging; no re-encoding"]):::changed
+  Rec(["Deduped +intercept status; no pick/override/anchor change"]):::changed
+  Normal(["Unchanged proxy routing + failover when no response / below floor"]):::plugin
+  Table(["Shared failover table: intercept / intercept-declined / intercept-error"]):::changed
+
+  Req --> Other --> Floor
+  Floor -->|No| Normal
+  Floor -->|Yes| RespCheck
+  RespCheck -->|No| Normal
+  RespCheck -->|Yes| Answer --> NoLog --> Rec --> Table
+
+  classDef opencode fill:#f59e0b,stroke:#92400e,color:#1f1300;
+  classDef plugin fill:#3b82f6,stroke:#1d4ed8,color:#ffffff;
+  classDef changed fill:#ef4444,stroke:#991b1b,color:#ffffff;
+```
+
+Current applied schema matches the target for this branch; remaining target
+items live in `## Target flow (proposed: routing-flow-fluid-failover)`.
+
 ## Auto-rosetta virtual model
 
 `modelselect/auto-rosetta` is a virtual model exposed to OpenCode as OpenAI
