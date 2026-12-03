@@ -3,7 +3,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { decideFailover } = require('../src/shared/core/failover');
+const { decideFailover, decideIntercept } = require('../src/shared/core/failover');
 
 describe('decideFailover', () => {
   it('classifies catalog-miss without latch', () => {
@@ -55,5 +55,48 @@ describe('decideFailover', () => {
     assert.equal(d.kind, 'transport');
     assert.equal(d.latch, null);
     assert.equal(d.retry, true);
+  });
+});
+
+describe('decideIntercept', () => {
+  it('treats a hook answer as the terminal outcome for the request', () => {
+    const d = decideIntercept({ outcome: 'answer' });
+    assert.equal(d.kind, 'intercept');
+    assert.equal(d.terminal, true);
+    assert.equal(d.retry, false);
+    assert.equal(d.reResolve, false);
+    assert.equal(d.latch, null);
+    assert.deepEqual(d.report, { level: 'info', cause: 'intercept' });
+  });
+
+  it('leaves a declined request to normal routing', () => {
+    const d = decideIntercept({ outcome: 'decline' });
+    assert.equal(d.kind, 'intercept-declined');
+    assert.equal(d.terminal, false);
+    assert.equal(d.retry, false);
+    assert.equal(d.latch, null);
+    assert.equal(d.report, null);
+  });
+
+  it('reports an error outcome without retry or latch', () => {
+    const d = decideIntercept({ outcome: 'error' });
+    assert.equal(d.kind, 'intercept-error');
+    assert.equal(d.terminal, false);
+    assert.equal(d.retry, false);
+    assert.equal(d.latch, null);
+    assert.deepEqual(d.report, { level: 'warning', cause: 'intercept-error' });
+  });
+
+  it('defaults an unknown outcome to decline', () => {
+    const d = decideIntercept({ outcome: 'nonsense' });
+    assert.equal(d.kind, 'intercept-declined');
+  });
+
+  it('is part of the shared failover table via decideFailover', () => {
+    assert.equal(decideFailover({ outcome: 'answer' }).kind, 'intercept');
+    assert.equal(decideFailover({ outcome: 'decline' }).kind, 'intercept-declined');
+    assert.equal(decideFailover({ outcome: 'error' }).kind, 'intercept-error');
+    // Failure classification is untouched when no outcome is supplied.
+    assert.equal(decideFailover({ status: 503, bodyText: 'x' }).kind, 'transport');
   });
 });

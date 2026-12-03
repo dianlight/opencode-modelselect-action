@@ -482,6 +482,19 @@ anchor makes that session route on every turn — the picker *is* the switch:
   resolved pick (resolving one on the spot when no primary turn has run
   yet — the raw virtual entry must never dispatch). Aux hooks never
   mutate the session model either.
+- **Hook-provided answers (OpenCode `>=2.4.4`, bundled or external
+  server).** `session.http.request` may carry `event.response` set by
+  another plugin. Above the floor the plugin treats a set response as
+  the answer for that request: it returns the response unchanged (no
+  body re-encoding), skips upstream transport, and records
+  `source = <pick>+intercept` in the session status without persisting
+  a model pick, override, or anchor change; repeated physical attempts
+  in one turn are deduped and the next turn resolves through the same
+  virtual anchor. With no response set — or below the floor, or an
+  unknown host version — normal proxy routing and failover run exactly
+  as before. Only classification and outcome are logged, never response
+  bodies, request bodies, or credentials. Flow schema and current/target
+  diagrams: `docs/routing-flow.md`.
 
 Each virtual `limit` stays at the large fallback (2M context / 128k
 output): the session stays virtual, so OpenCode compacts off the

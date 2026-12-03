@@ -66,6 +66,10 @@ const editorFor = () => ({
 const fakeCtx = {
   options: { tier: 'free', taskType: 'review', ...(scenario.options || {}) },
   location: { directory: dir },
+  // Hook-provided responses are gated on the serving OpenCode version, the
+  // same field for bundled and external servers. Scenarios opt below the
+  // 2.4.4 floor with `appVersion`.
+  app: { version: scenario.appVersion ?? '2.4.4' },
   session: {
     async hook(name, cb) { seen[name] = cb; },
     async switchModel(input) {
@@ -158,15 +162,68 @@ const fakeCtx = {
         continue;
       }
       if (step.hook === 'http.request') {
-        const headerMap = {};
-        const headers = {
-          set: (k, v) => { headerMap[k] = v; },
-          delete: (k) => { delete headerMap[k]; },
-          get: (k) => headerMap[k],
-          has: (k) => k in headerMap,
+        const rawBody = step.with.requestBody;
+        const body = rawBody === undefined || rawBody === null || rawBody === ''
+          ? undefined
+          : (typeof rawBody === 'string' ? rawBody : JSON.stringify(rawBody));
+        const request = new Request('https://example.test/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body,
+        });
+        const event = {
+          sessionID: step.with.sessionID,
+          model: step.with.model,
+          kind: step.with.kind || 'primary',
+          request,
         };
-        const request = { headers, clone: () => ({ text: async () => step.with.requestBody || '' }) };
-        await seen['http.request']({ sessionID: step.with.sessionID, model: step.with.model, request });
+        if (Object.prototype.hasOwnProperty.call(step.with, 'response')) {
+          const r = step.with.response;
+          event.response = r === null
+            ? null
+            : new Response(r.body ?? '', { status: r.status ?? 200, headers: r.headers || {} });
+        }
+        // Record any fetch the plugin starts during the hook: an answered
+        // request must not reach upstream transport.
+        const fetchCalls = [];
+        const originalFetch = global.fetch;
+        global.fetch = async (...callArgs) => {
+          fetchCalls.push(String(callArgs[0]));
+          return originalFetch(...callArgs);
+        };
+        try {
+          await seen['http.request'](event);
+        } finally {
+          global.fetch = originalFetch;
+        }
+        const headerMap = {};
+        for (const [k, v] of event.request.headers.entries()) headerMap[k] = v;
+        let requestBodyModel;
+        try {
+          requestBodyModel = JSON.parse(await event.request.clone().text()).model;
+        } catch {
+          requestBodyModel = undefined;
+        }
+        const statusName = String(step.with.sessionID ?? 'default').replace(/[^A-Za-z0-9-_]/g, '_').slice(0, 128) || 'default';
+        let status = null;
+        try {
+          status = JSON.parse(fs.readFileSync(path.join(dir, '.opencode', '.modelselect-cache', `status-${statusName}.json`), 'utf8'));
+        } catch {
+          status = null;
+        }
+        seen.httpSteps = seen.httpSteps || [];
+        seen.httpSteps.push({
+          headers: headerMap,
+          requestBodyModel,
+          responseStatus: event.response && typeof event.response.status === 'number' ? event.response.status : null,
+          responseBody: event.response && typeof event.response.clone === 'function'
+            ? await event.response.clone().text()
+            : null,
+          fetchCount: fetchCalls.length,
+          statusUpdatedAt: status ? status.updatedAt : null,
+          statusSource: status ? status.source : null,
+          statusModel: status ? status.model : null,
+        });
         seen.headers = headerMap;
         continue;
       }
@@ -215,6 +272,7 @@ const fakeCtx = {
         promptText: seen.promptText,
         contextModel: seen.contextModel,
         headers: seen.headers,
+        httpSteps: seen.httpSteps,
         decisions: seen.decisions,
         proxyStatus: seen.proxyStatus,
         proxyFetchUrl: seen.proxyFetch ? seen.proxyFetch.url : undefined,
