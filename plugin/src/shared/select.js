@@ -155,11 +155,20 @@ function usageNote(usage) {
   }
 }
 
-function formatAnnounce({ taskType, tier, model, suggestOnly, jev, usage }) {
+function formatAnnounce({ taskType, tier, model, suggestOnly, jev, usage, cost, chainPos, chainLen }) {
   const verb = suggestOnly ? 'would use' : '→';
   const tail = jev ? ` jev=${jev}` : '';
   const note = usageNote(usage);
-  return `[modelselect: task=${taskType} tier=${tier} ${verb} ${model}${tail}${note ? ` (${note})` : ''}]`;
+  let extra = '';
+  try {
+    if (typeof cost === 'number' && Number.isFinite(cost) && cost >= 0) extra += ` $${cost}/1M`;
+  } catch { /* omit price */ }
+  try {
+    if (Number.isFinite(chainPos) && Number.isFinite(chainLen) && chainPos > 0 && chainLen > 0) {
+      extra += ` #${chainPos}/${chainLen}`;
+    }
+  } catch { /* omit chain position */ }
+  return `[modelselect: task=${taskType} tier=${tier} ${verb} ${model}${extra}${tail}${note ? ` (${note})` : ''}]`;
 }
 
 /**
@@ -1069,6 +1078,19 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   const chainAllRefs = (Array.isArray(chain) ? chain : [])
     .map((c) => (c ? refKey(c.ref ?? `${c.provider}/${c.model}`) : ''))
     .filter(Boolean);
+  // Price + chain position for the per-turn chat line: cost comes from the
+  // winning chain row (blended $/1M, null when unknown); position is
+  // (tried + 1) / (tried + remaining) so a failover shows e.g. #20/20.
+  let pickCost = null;
+  try {
+    const want = refKey(model);
+    const row = (Array.isArray(chain) ? chain : []).find((c) => c && refKey(c.ref ?? `${c.provider}/${c.model}`) === want);
+    const rawCost = row ? (row.cost ?? row.blended_cost) : null;
+    if (typeof rawCost === 'number' && Number.isFinite(rawCost) && rawCost >= 0) pickCost = rawCost;
+  } catch { pickCost = null; }
+  const triedCount = Array.isArray(tried) ? tried.length : 0;
+  const chainLen = chainAllRefs.length > 0 ? triedCount + chainAllRefs.length : null;
+  const chainPos = chainAllRefs.length > 0 ? triedCount + 1 : null;
   // A fallback pick is a failure report too: the chain was non-empty, but
   // none of its rows won, so explain the rejected rows in chat as well.
   const fromFallback = isFallback || source.includes('+fallback');
@@ -1087,7 +1109,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
       }),
     );
   }
-  return { model, taskType: key, tier, source, stale: stale ?? false, goOk, think: normalizeThink(entry.think), freeExhausted: freeExhausted || modelLatched, usage, endpoint: endpointFor(config, model), endpointPath: endpointPathFor(config, model), media: requestedMedia, chain: chainRefs, chainAll: chainAllRefs, excluded: reportExclusions ? exclusions : [] };
+  return { model, taskType: key, tier, source, stale: stale ?? false, goOk, think: normalizeThink(entry.think), freeExhausted: freeExhausted || modelLatched, usage, endpoint: endpointFor(config, model), endpointPath: endpointPathFor(config, model), media: requestedMedia, chain: chainRefs, chainAll: chainAllRefs, excluded: reportExclusions ? exclusions : [], cost: pickCost, chainPos, chainLen };
 }
 
 module.exports = {

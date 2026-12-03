@@ -694,6 +694,56 @@ async function setup(ctx) {
     }
   }
 
+  // Auto-rosetta is a different type of virtual: sticky upstream, failover
+  // only. Other auto-* anchors re-resolve every turn (task-based routing);
+  // rosetta keeps its first pick across turns and only switches when that
+  // pick becomes unusable (latch, inventory miss, tried, untranslatable
+  // protocol, or media mismatch). A switch always goes through the normal
+  // failover report path so the chat gets the summary + details of why.
+  function isRosettaVirtualId(virtualId) {
+    return String(virtualId ?? '') === VIRTUAL_ROSETTA;
+  }
+
+  // True when a sticky rosetta pick can still dispatch. Fail-open on unknown
+  // capabilities; fail-closed on latch/inventory/tried/untranslatable.
+  function rosettaPickUsable(pick, { availability, tried, mediaReq } = {}) {
+    try {
+      if (!pick || !pick.providerID || !pick.id) return false;
+      const ref = `${String(pick.providerID).trim()}/${String(pick.id).trim()}`;
+      const key = normalizeRef(ref);
+      if (!key) return false;
+      const triedList = Array.isArray(tried) ? tried : [];
+      if (triedList.includes(key)) return false;
+      if (availability && inventoryRejects(availability, ref)) return false;
+      try {
+        if (
+          isFreeModelRef(pick, readModelTable(cacheDir)) &&
+          isFreeQuotaFresh(cacheDir, Date.now(), ref)
+        ) {
+          return false;
+        }
+      } catch {
+        // latch read failure is fail-open here; inventory check above stands
+      }
+      const endpoint = typeof pick.endpoint === 'string' && pick.endpoint ? pick.endpoint : 'chat';
+      if (!rosetta.canTranslateTarget(endpoint)) return false;
+      const media = Array.isArray(mediaReq) ? mediaReq : [];
+      if (media.length > 0) {
+        const caps = liveCapabilitiesFor(ref);
+        if (Array.isArray(caps)) {
+          const lower = new Set(caps.map((c) => String(c ?? '').toLowerCase()));
+          for (const m of media) {
+            const need = String(m ?? '').toLowerCase();
+            if (need && !lower.has(need)) return false;
+          }
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function upstreamFor(providerID) {
     return upstream.get(providerID) || FALLBACK_UPSTREAM[providerID] || null;
   }
@@ -1366,6 +1416,44 @@ async function setup(ctx) {
       // still miss this: the prompt hook runs before the context hook
       // records the virtual id).
       const virtualId = virtualIds.get(event.sessionID);
+      // Rosetta sticky path: reuse the pinned upstream without re-resolving
+      // so the session does not switch every turn. No fallback summary here:
+      // a switch (with its summary + details) is reported by the failover
+      // path when the sticky pick actually becomes unusable.
+      if (isRosettaVirtualId(virtualId)) {
+        const sticky = lastVirtualPick.get(event.sessionID) || null;
+        const availability = await currentAvailability();
+        if (sticky && rosettaPickUsable(sticky, { availability, tried: triedFor(event.sessionID), mediaReq })) {
+          const key = `${String(sticky.providerID).trim()}/${String(sticky.id).trim()}`;
+          const prev = sessionTask(event.sessionID)?.prev || {};
+          const picked = {
+            model: key,
+            endpoint: sticky.endpoint ?? null,
+            endpointPath: sticky.endpointPath ?? null,
+            think: sticky.think ?? null,
+            taskType,
+            tier: typeof prev.tier === 'string' ? prev.tier : opts.tier,
+            usage: null,
+            excluded: [],
+            chainAll: [],
+            cost: typeof sticky.cost === 'number' ? sticky.cost : null,
+            chainPos: Number.isFinite(sticky.chainPos) ? sticky.chainPos : null,
+            chainLen: Number.isFinite(sticky.chainLen) ? sticky.chainLen : null,
+          };
+          const resolved = { picked, virtualId };
+          if (opts.announce === 'off') return resolved;
+          // Rosetta shows the used upstream every turn (sticky: same key).
+          const line = formatAnnounce({ taskType, tier: picked.tier, model: key, suggestOnly: opts.suggestOnly, jev, usage: null, cost: picked.cost, chainPos: picked.chainPos, chainLen: picked.chainLen });
+          if (!appendPromptLine(event, line)) {
+            console.error(`[modelselect] announce skipped: could not edit prompt for session ${event.sessionID}`);
+            return resolved;
+          }
+          announced.set(event.sessionID, key);
+          return resolved;
+        }
+        // Sticky unusable (or first turn): fall through to a fresh resolve;
+        // the failover report on switch carries the summary + details.
+      }
       const effectiveTaskType = taskTypeForVirtualId(virtualId, taskType);
       const effectiveOpts = virtualId ? { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) } : opts;
       const picked = await resolveModel({ taskType: effectiveTaskType, opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(event.sessionID) });
@@ -1382,7 +1470,8 @@ async function setup(ctx) {
         }
       }
       if (opts.announce === 'off') return resolved;
-      if (!shouldAnnounce(opts.announce, key, applied.get(event.sessionID), announced.get(event.sessionID))) return resolved;
+      const rosettaEveryTurn = isRosettaVirtualId(virtualId);
+      if (!rosettaEveryTurn && !shouldAnnounce(opts.announce, key, applied.get(event.sessionID), announced.get(event.sessionID))) return resolved;
       const line = formatAnnounce({
         taskType: picked.taskType,
         tier: picked.tier,
@@ -1390,6 +1479,9 @@ async function setup(ctx) {
         suggestOnly: opts.suggestOnly,
         jev,
         usage: picked.usage ?? null,
+        cost: typeof picked.cost === 'number' ? picked.cost : null,
+        chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null,
+        chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null,
       });
       if (!appendPromptLine(event, line)) {
         console.error(`[modelselect] announce skipped: could not edit prompt for session ${event.sessionID}`);
@@ -1563,6 +1655,9 @@ async function setup(ctx) {
       endpointPath: picked.endpointPath ?? null,
       think: picked.think ?? null,
       media: picked.media ?? media ?? [],
+      cost: typeof picked.cost === 'number' ? picked.cost : null,
+      chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null,
+      chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null,
     };
   }
 
@@ -2101,10 +2196,49 @@ async function setup(ctx) {
         assistantSnippet,
       });
       const effectiveOpts = { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) };
-      const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(sessionID) });
-      const ref = splitModelRef(picked.model);
-      const key = `${ref.providerID}/${ref.id}`;
-      const useNote = usageNote(picked.usage ?? null);
+      // Rosetta sticky: keep the pinned upstream across turns; only
+      // re-resolve when it becomes unusable. The switch then flows through
+      // the failover report (summary + details in chat).
+      const stickyRosetta = isRosettaVirtualId(virtualId) ? lastVirtualPick.get(sessionID) || null : null;
+      const stickyAvailability = stickyRosetta ? await currentAvailability() : null;
+      const stickyUsable =
+        stickyRosetta &&
+        rosettaPickUsable(stickyRosetta, { availability: stickyAvailability, tried: triedFor(sessionID), mediaReq });
+      let picked;
+      let ref;
+      let key;
+      let useNote = '';
+      if (stickyUsable) {
+        ref = { providerID: stickyRosetta.providerID, id: stickyRosetta.id };
+        key = `${ref.providerID}/${ref.id}`;
+        const prev = sessionTask(sessionID)?.prev || {};
+        picked = {
+          model: key,
+          endpoint: stickyRosetta.endpoint ?? null,
+          endpointPath: stickyRosetta.endpointPath ?? null,
+          think: stickyRosetta.think ?? null,
+          media: stickyRosetta.media ?? mediaReq,
+          taskType,
+          tier: typeof prev.tier === 'string' ? prev.tier : opts.tier,
+          source: `${prev.source ?? 'config'}+rosetta-sticky`,
+          goOk: prev.goOk ?? null,
+          freeExhausted: prev.freeExhausted ?? null,
+          usage: null,
+          cost: typeof stickyRosetta.cost === 'number' ? stickyRosetta.cost : null,
+          chainPos: Number.isFinite(stickyRosetta.chainPos) ? stickyRosetta.chainPos : null,
+          chainLen: Number.isFinite(stickyRosetta.chainLen) ? stickyRosetta.chainLen : null,
+        };
+        useNote = '';
+        if (opts.verbose) {
+          console.log(`[modelselect] rosetta sticky reuse ${key} session=${sessionID}`);
+        }
+      } else {
+        const fresh = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: stickyAvailability || await currentAvailability(), tried: triedFor(sessionID) });
+        picked = fresh;
+        ref = splitModelRef(picked.model);
+        key = `${ref.providerID}/${ref.id}`;
+        useNote = usageNote(picked.usage ?? null);
+      }
       writeStatus(cacheDir, sessionID ?? 'default', {
         taskType: picked.taskType,
         tier: picked.tier,
@@ -2132,7 +2266,7 @@ async function setup(ctx) {
         );
         // Still record the pick: aux requests (title/…) on a virtual
         // session need a dispatchable ref even in trial mode.
-        if (virtual && sessionID) lastVirtualPick.set(sessionID, { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq });
+        if (virtual && sessionID) lastVirtualPick.set(sessionID, { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null });
         return;
       }
       // The session stays on its virtual anchor for its whole life:
@@ -2140,7 +2274,7 @@ async function setup(ctx) {
       // past the proxy on the wrong driver) and nothing is ever persisted.
       // The `http.request` hook stamps the pick into routing headers +
       // body, and the proxy forwards it to the real base.
-      if (virtual && sessionID) lastVirtualPick.set(sessionID, { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq });
+      if (virtual && sessionID) lastVirtualPick.set(sessionID, { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null });
       // Point THIS virtual model's catalog `api` at the pick's protocol
       // before the runner resolves the model (per-model wanted state —
       // the two virtual models route independently).
@@ -2188,7 +2322,7 @@ async function setup(ctx) {
             tried: triedFor(sessionID),
           });
           const ref = splitModelRef(picked.model);
-          pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq };
+          pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null };
           lastVirtualPick.set(sessionID, pick);
         }
         // Aux requests dispatch through the same route machinery — apply
@@ -2237,7 +2371,7 @@ async function setup(ctx) {
         const mediaReq = lastMedia.get(sessionID) ?? (where && where.prev && Array.isArray(where.prev.media) ? where.prev.media : []);
         const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: { ...opts, autoPreference: preference }, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(sessionID) });
         const ref = splitModelRef(picked.model);
-        pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq };
+        pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null };
         lastVirtualPick.set(sessionID, pick);
         writePickStatus(sessionID, picked, { sourceSuffix: '+reresolve', taskType: taskTypeForVirtualId(virtualId, taskType), media: mediaReq });
       }
@@ -2266,6 +2400,30 @@ async function setup(ctx) {
           }
         } catch (err) {
           if (opts.verbose) console.log(`[modelselect] catalog-miss re-resolve skipped: ${err?.message ?? err}`);
+        }
+      }
+      // Rosetta guard: an upstream protocol the proxy cannot translate can
+      // never dispatch. Treat like a catalog miss (stay virtual, report the
+      // switch in chat) rather than letting it fail on the wire.
+      if (isRosettaVirtualId(virtualId) && pick && !rosetta.canTranslateTarget(pick.endpoint ?? 'chat')) {
+        const badRef = refString(pick);
+        if (!(triedFor(sessionID) || []).includes(badRef)) {
+          recordFailureReason(sessionID, badRef, `unsupported target ${pick.endpoint ?? 'unknown'}`);
+          markTried(sessionID, badRef);
+          try {
+            const picked = await resolveSessionPick(sessionID, { preference, availability: await currentAvailability({ force: true }) });
+            const nextPick = pickFrom(picked, pick.media);
+            if (refString(nextPick) !== badRef && rosetta.canTranslateTarget(nextPick.endpoint ?? 'chat')) {
+              pick = nextPick;
+              lastVirtualPick.set(sessionID, pick);
+              writePickStatus(sessionID, picked, { sourceSuffix: '+rosetta-unsupported' });
+              await emitFailoverReport(event, sessionID, [badRef], refString(nextPick));
+            } else {
+              await emitFailoverReport(event, sessionID, [badRef], null);
+            }
+          } catch (err) {
+            if (opts.verbose) console.log(`[modelselect] rosetta unsupported re-resolve skipped: ${err?.message ?? err}`);
+          }
         }
       }
       // Re-assert this virtual model's protocol (covers armed retries,
@@ -2569,10 +2727,37 @@ async function setup(ctx) {
             endpointPath: picked.endpointPath ?? null,
             think: picked.think ?? null,
             media: picked.media ?? lastMedia.get(sessionID) ?? [],
+            cost: typeof picked.cost === 'number' ? picked.cost : null,
+            chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null,
+            chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null,
           };
           markTried(sessionID, `${pick.providerID}/${pick.id}`);
           lastVirtualPick.set(sessionID, pick);
           if (virtualId) await syncVirtualApiFor(pick, virtualId);
+          // Rosetta never leaves its virtual anchor: the proxy translates
+          // Responses to the upstream protocol, so a mismatch is re-synced
+          // and retried through the proxy. No switchModel, no auto-origin
+          // landing — the session stays virtual and only switches upstream
+          // on failover (with its chat report).
+          if (isRosettaVirtualId(virtualId)) {
+            const prev = (where && where.prev) || {};
+            writeStatus(cacheDir, sessionID ?? 'default', {
+              taskType,
+              tier: picked.tier,
+              model: picked.model,
+              jev: typeof prev.jev === 'string' ? prev.jev : null,
+              goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
+              think: picked.think ?? null,
+              variant: null,
+              freeExhausted: prev.freeExhausted ?? picked.freeExhausted ?? null,
+              goPercent: picked.usage && typeof picked.usage.percent === 'number' ? picked.usage.percent : (typeof prev.goPercent === 'number' ? prev.goPercent : null),
+              goLimited: picked.usage && typeof picked.usage.limited === 'boolean' ? picked.usage.limited : (typeof prev.goLimited === 'boolean' ? prev.goLimited : null),
+              budgetLimited: picked.usage && typeof picked.usage.budgetLimited === 'boolean' ? picked.usage.budgetLimited : (typeof prev.budgetLimited === 'boolean' ? prev.budgetLimited : null),
+              source: `${picked.source}+protocol-rosetta-resync`,
+              suggestOnly: opts.suggestOnly,
+              media: picked.media ?? prev.media ?? [],
+            });
+          } else {
           // Fail soft off virtual mode: a re-synced catalog alone cannot
           // save the retry while the session stays pinned to the virtual
           // chat route — persist the real pick (best-effort; a host
@@ -2615,6 +2800,7 @@ async function setup(ctx) {
               media: picked.media ?? prev.media ?? [],
             });
           }
+          } // end non-rosetta fail-soft (rosetta stays virtual above)
         } catch {
           // re-sync is best-effort; the retry below still gets its chance
         }

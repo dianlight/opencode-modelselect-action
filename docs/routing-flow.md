@@ -88,11 +88,25 @@ flowchart TD
 
 `modelselect/auto-rosetta` is a virtual model exposed to OpenCode as OpenAI
 Responses (`api.type=aisdk`, `package=@ai-sdk/openai`, endpoint `responses`).
-It stays on the virtual anchor like the other `auto-*` session models.
+It is a different type of virtual: sticky upstream, failover only.
 
-Routing ownership is unchanged: the plugin selects the concrete upstream model
-using the normal task/tier/preference/availability/quota/budget/media/failover
-rules. The proxy owns protocol translation for this anchor only.
+First turn resolves the concrete upstream with the normal
+task/tier/preference/availability/quota/budget/media/failover rules (plus the
+translatable-protocol filter below) and pins it. Later turns reuse that pinned
+upstream as long as it stays usable (in runtime inventory, not freshly latched,
+not in this episode's `tried`, translatable protocol, media-compatible). The
+session never switches upstream every turn and never leaves its virtual anchor
+on protocol mismatch — the proxy re-syncs and retries through the proxy.
+
+A switch happens only when the pinned pick becomes unusable. That switch goes
+through the normal failover report path, so the chat gets the summary + details
+of why (`chain failover — excluded N: <ref> (<reason>), …; using <next>` or the
+terminal `no candidate left` line). The prompt-time fallback summary is
+suppressed while the sticky pick is reused.
+
+Every turn the chat shows the used upstream:
+`[modelselect: task=… tier=… → <provider>/<model> $<cost>/1M #<pos>/<len>]`
+(`$…/1M` blended price when known, `#pos/len` chain position when known).
 
 Translation path (proxy, `plugin/src/proxy.js` + `plugin/src/shared/rosetta-translate.js`):
 
