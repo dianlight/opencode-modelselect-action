@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-02T20:50:14.337613+00:00",
+  "timestamp": "2026-12-03T12:55:06.896982+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -593,11 +593,11 @@
         {
           "provider": "vercel-ai-gateway",
           "model": "recursive/flint-v1.0",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 262144,
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
           "media_in": [
             "text"
           ]
@@ -1120,6 +1120,33 @@
             "go": 60,
             "go-plus": 180,
             "go-teams": 65
+          }
+        }
+      ],
+      "score": 68.7
+    },
+    "glm-5-4": {
+      "id": "glm-5-4",
+      "name": "GLM-5.4",
+      "variants": [
+        {
+          "provider": "opencode-go",
+          "model": "glm-5.4",
+          "free": false,
+          "cost": 2.15,
+          "input_cost": 1.4,
+          "output_cost": 4.4,
+          "context": 1000000,
+          "media_in": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": 131072,
+          "monthly_usage": {
+            "go": 15,
+            "go-plus": 60,
+            "go-teams": 20
           }
         }
       ],
@@ -3133,8 +3160,7 @@
           "context": 1048576,
           "media_in": [
             "text",
-            "image",
-            "video"
+            "image"
           ],
           "output": 65536,
           "monthly_usage": {

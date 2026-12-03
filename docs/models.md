@@ -6,8 +6,8 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-02 20:50 UTC**.
-> LiveBench data: **357 models scored** (42 v2, 315 v1-only).
+> Last updated: **2026-12-03 12:54 UTC**.
+> LiveBench data: **358 models scored** (43 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
 > LiveBench v1 fallback snapshot: **2026_06_25**.
@@ -56,6 +56,7 @@
 | `gemini-embedding-2` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.2 | $0 | $0.15 | — |
 | `glm-5.3` | Go (Paid) | ✅ LiveBench | Plan, Review | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | $1.4 | $4.4 | $2.15 | 32.0 |
 | `glm-5.3-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 64.7 | 70.9 | 77.6 | 73.7 | — | $0.15 | $0.5 | $0.2375 | 272.4 |
+| `glm-5.4` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 71.1 | 74.5 | 85.2 | 74.2 | — | $1.4 | $4.4 | $2.15 | 33.1 |
 | `gpt-5.6-luna` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | $0.2 | $1.2 | $0.45 | 175.1 |
 | `gpt-6-luna` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.7 | 70.8 | 81.8 | 76.1 | — | $0.1 | $0.5 | $0.2 | 318.5 |
 | `gpt-6-luna-decision` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.7 | 70.8 | 81.8 | 76.1 | — | $0.1 | $0 | $0.075 | 849.3 |
