@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-03T12:55:06.896982+00:00",
+  "timestamp": "2026-12-03T22:35:19.211897+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -2607,7 +2607,7 @@
             "image",
             "video"
           ],
-          "output": 512000,
+          "output": 524288,
           "monthly_usage": {
             "go": 20,
             "go-plus": 80,
@@ -2616,6 +2616,32 @@
         }
       ],
       "score": 67.5
+    },
+    "minimax-m4": {
+      "id": "minimax-m4",
+      "name": "MiniMax M4",
+      "variants": [
+        {
+          "provider": "opencode-go",
+          "model": "minimax-m4",
+          "free": false,
+          "cost": 1.375,
+          "input_cost": 0.8,
+          "output_cost": 3.1,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": 262144,
+          "monthly_usage": {
+            "go": 15,
+            "go-plus": 60,
+            "go-teams": 20
+          }
+        }
+      ]
     },
     "mistral-embed": {
       "id": "mistral-embed",

@@ -2,6 +2,10 @@
   "stale_fallback": [],
   "missing_scores": [
     {
+      "model": "minimax-m4",
+      "tier": "Go (Paid)"
+    },
+    {
       "model": "seaglass-alpha-free",
       "tier": "Free"
     }

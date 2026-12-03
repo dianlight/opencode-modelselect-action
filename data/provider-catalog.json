@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-03T12:55:06.729968+00:00",
+  "timestamp": "2026-12-03T22:35:19.086974+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -2940,11 +2940,37 @@
       "media_out": [
         "text"
       ],
-      "output": 512000,
+      "output": 524288,
       "monthly_usage": {
         "go": 20,
         "go-plus": 80,
         "go-teams": 25
+      }
+    },
+    {
+      "provider": "opencode-go",
+      "id": "minimax-m4",
+      "canonical": "minimax-m4",
+      "name": "MiniMax M4",
+      "class": "go",
+      "free": false,
+      "input_cost": 0.8,
+      "output_cost": 3.1,
+      "blended_cost": 1.375,
+      "context": 1048576,
+      "media_in": [
+        "text",
+        "image",
+        "video"
+      ],
+      "media_out": [
+        "text"
+      ],
+      "output": 262144,
+      "monthly_usage": {
+        "go": 15,
+        "go-plus": 60,
+        "go-teams": 20
       }
     },
     {

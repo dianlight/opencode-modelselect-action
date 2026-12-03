@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-03 12:54 UTC**.
+> Last updated: **2026-12-03 22:35 UTC**.
 > LiveBench data: **358 models scored** (43 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
@@ -78,6 +78,7 @@
 | `mimo-v2.6-pro` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 69.9 | 64.5 | 79.6 | 74.3 | — | $0.435 | $0.87 | $0.5437 | 128.6 |
 | `minimax-m3` | Go (Paid) | ✅ LiveBench | Plan, Review | 67.5 | 51.7 | 76.7 | 50.2 | 66.9 | $0.3 | $1.2 | $0.525 | 128.6 |
 | `minimax-m3.1-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 68.2 | 68.8 | 82.9 | 71.2 | — | $0.15 | $0.6 | $0.2625 | 259.8 |
+| `minimax-m4` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.8 | $3.1 | $1.375 | — |
 | `muse-spark-1.2-contributor` | Go (Paid) | 📋 Fallback | Plan, Review | 66.0 | 59.3 | 83.0 | 55.0 | 74.0 | $0.1 | $0.2 | $0.125 | 528.0 |
 | `muse-spark-1.3-contributor` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.0 | 84.4 | 89.7 | 74.8 | — | $0.1 | $0.2 | $0.125 | 560.0 |
 | `nemotron-3.5-lightning-free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
