@@ -317,6 +317,34 @@ describe('status service', () => {
       assert.equal(after.body.pluginConfig.entry.options.token, undefined);
     });
 
+    it('never returns token or jevToken from a POST /config response', async () => {
+      // Self-contained: store a secret first, then make a no-op save with
+      // blank drafts — the stored secrets must not travel back to the panel.
+      const snapshot = await service.get('/config', q());
+      const base = Object.assign({}, snapshot.body.pluginConfig.entry.options, {
+        tokenDraft: 'POSTSECRET',
+        jevTokenDraft: 'POSTJEVSECRET',
+      });
+      const stored = await service.post('/config', q(), { kind: 'plugin', values: base });
+      assert.equal(stored.status, 200);
+
+      const values = Object.assign({}, base, { tokenDraft: '', jevTokenDraft: '' });
+      const res = await service.post('/config', q(), { kind: 'plugin', values });
+      assert.equal(res.status, 200);
+      assert.equal(res.body.ok, true);
+      const options = res.body.entry.options;
+      assert.equal('token' in options, false, 'the stored token never leaves the service');
+      assert.equal('jevToken' in options, false, 'the stored jevToken never leaves the service');
+      assert.equal(JSON.stringify(res.body).includes('POSTSECRET'), false,
+        'no secret material anywhere in the save response');
+      assert.equal(JSON.stringify(res.body).includes('POSTJEVSECRET'), false,
+        'no secret material anywhere in the save response');
+
+      const config = readConfigFile(globalConfigPath(fixture));
+      assert.equal(config.plugins[1].options.token, 'POSTSECRET', 'the stored secret survived the save');
+      assert.equal(config.plugins[1].options.jevToken, 'POSTJEVSECRET', 'the stored secret survived the save');
+    });
+
     it('converts a string plugin entry in place', async () => {
       const fixture2 = makeFixture({
         pluginConfig: JSON.stringify({ plugins: ['some-other-plugin', '@dianlight/opencode-modelselect-plugin'] }),

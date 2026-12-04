@@ -4241,7 +4241,7 @@ async function handleConfigSave(directory, body) {
         entry: {
           form: saved.entry.form,
           package: saved.entry.package,
-          options: saved.entry.options
+          options: publicOptions(saved.entry.options)
         },
         reload: reload.ok ? { ok: true, port: reload.port } : { ok: false, error: reload.error }
       }
