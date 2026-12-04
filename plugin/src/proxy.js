@@ -62,7 +62,12 @@ const SKIP_REQUEST_HEADERS = new Set([
 const SKIP_RESPONSE_HEADERS = new Set(['content-length', 'transfer-encoding', 'connection', 'content-encoding']);
 
 const MAX_BODY_BYTES = 50 * 1024 * 1024;
-const MAX_STATELESS_ATTEMPTS = 8;
+// Runaway guard for a stateless failover walk. The real bound is the chain
+// the resolver returns (one ranked list, walked to exhaustion): the Small
+// Model must succeed whenever ANY model in that chain can answer, so a fixed
+// count below the chain length — the old hard-coded 8 against a 15-id
+// `small-model` chain — silently dropped candidates that could have replied.
+const STATELESS_ATTEMPTS_GUARD = 32;
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -353,7 +358,12 @@ async function startProxy({
       let lastFailure = null;
       let lastFailureProtocol = null;
       let lastFailureConverter = null;
-      const attempts = stateless ? MAX_STATELESS_ATTEMPTS : 1;
+      let attempts = stateless ? STATELESS_ATTEMPTS_GUARD : 1;
+      // Stateless calls resolve the ranked chain ONCE and walk it in order;
+      // `statelessAt` is the cursor. Legacy resolvers that return a bare pick
+      // (no `chain`) are treated as a one-element chain.
+      let statelessChain = null;
+      let statelessAt = 0;
       const originalParsedBody = parsedBody && typeof parsedBody === 'object' ? JSON.parse(JSON.stringify(parsedBody)) : null;
       const isRosettaRequest = stampedVirtual === 'auto-rosetta' || (stateless && virtualId === 'auto-rosetta');
       for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -362,20 +372,43 @@ async function startProxy({
         let endpoint = stampedEndpoint;
         let endpointBasePath = stampedEndpointPath;
         if (stateless) {
-          let pick = null;
-          try {
-            pick = await resolveFallback({ virtualId, body: parsedBody, pathname: inUrl.pathname, tried });
-          } catch (err) {
-            sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
-            return;
+          if (!statelessChain) {
+            let resolved = null;
+            try {
+              resolved = await resolveFallback({ virtualId, body: parsedBody, pathname: inUrl.pathname, tried });
+            } catch (err) {
+              sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
+              return;
+            }
+            if (!resolved) break;
+            const ranked = Array.isArray(resolved.chain)
+              ? resolved.chain.filter((c) => c && c.providerID && c.id)
+              : null;
+            statelessChain = ranked && ranked.length
+              ? ranked
+              : (resolved.providerID && resolved.id ? [resolved] : null);
+            if (!statelessChain) break;
+            // The bound comes from the chain itself, capped by the guard.
+            attempts = Math.min(statelessChain.length, STATELESS_ATTEMPTS_GUARD);
+            statelessAt = 0;
           }
-          if (!pick || !pick.providerID || !pick.id) break;
+          let pick = null;
+          let fullRef = '';
+          while (statelessAt < statelessChain.length) {
+            const candidate = statelessChain[statelessAt];
+            statelessAt += 1;
+            if (!candidate || !candidate.providerID || !candidate.id) continue;
+            const ref = `${candidate.providerID}/${candidate.id}`;
+            if (tried.includes(ref)) continue;
+            pick = candidate;
+            fullRef = ref;
+            break;
+          }
+          if (!pick) break;
           providerID = String(pick.providerID);
           model = String(pick.id);
           endpoint = String(pick.endpoint ?? endpoint ?? '').trim();
           endpointBasePath = safeEndpointBasePath(pick.endpointPath) || endpointBasePath;
-          const fullRef = `${providerID}/${model}`;
-          if (tried.includes(fullRef)) continue;
           tried.push(fullRef);
         }
         const up = getUpstream ? getUpstream(providerID) : null;

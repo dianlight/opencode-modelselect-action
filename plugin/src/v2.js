@@ -1055,7 +1055,9 @@ async function setup(ctx) {
   // for every virtual anchor, including `auto-small`. The incoming wire path
   // is fixed by the driver, so incompatible protocols are skipped while the
   // shared `tried` list keeps the proxy from re-picking a failed candidate
-  // inside the same request.
+  // inside the same request. Returns the RANKED list of compatible candidates
+  // once; the proxy walks it to exhaustion inside this one request, so the
+  // whole chain gets its chance instead of a fixed number of attempts.
   async function resolveStatelessVirtualPick({ virtualId, body, pathname, tried: triedRefsIn }) {
     const preference = preferenceForVirtualId(virtualId, opts.autoPreference);
     const expected = protocolFromRequestPath(pathname);
@@ -1084,30 +1086,33 @@ async function setup(ctx) {
       ? picked.chainAll
       : [picked.model];
     const done = new Set(tried.map((t) => String(t ?? '').trim()).filter(Boolean));
+    const isRosetta = String(virtualId ?? '') === VIRTUAL_ROSETTA;
+    const chain = [];
     for (const ref of candidates) {
       const parsed = splitModelRef(ref);
       if (!parsed) continue;
       const full = `${parsed.providerID}/${parsed.id}`;
       if (parsed.providerID === VIRTUAL_PROVIDER || done.has(full)) continue;
       const endpoint = endpointFor(config, full);
-      const isRosetta = String(virtualId ?? '') === VIRTUAL_ROSETTA;
       if (isRosetta) {
         // auto-rosetta proxy-translates Responses to the target protocol.
         if (!rosetta.canTranslateTarget(endpoint ?? 'chat')) continue;
       } else {
         if (!protocolMatches(endpoint, expected)) continue;
       }
-      if (opts.verbose) {
-        console.log(`[modelselect] stateless route ${virtualId} → ${full} (kind=${expected || 'default'}${isRosetta ? ',rosetta' : ''})`);
-      }
-      return {
+      chain.push({
         providerID: parsed.providerID,
         id: parsed.id,
         endpoint: endpoint ?? null,
         endpointPath: endpointPathFor(config, full) ?? null,
-      };
+      });
     }
-    return null;
+    if (!chain.length) return null;
+    if (opts.verbose) {
+      const head = chain[0];
+      console.log(`[modelselect] stateless route ${virtualId} → ${head.providerID}/${head.id} (kind=${expected || 'default'}${isRosetta ? ',rosetta' : ''}, chain=${chain.length})`);
+    }
+    return { ...chain[0], chain };
   }
 
   // A stateless call has no retry hook to classify its failure, so the proxy

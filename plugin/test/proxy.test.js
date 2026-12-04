@@ -151,7 +151,7 @@ describe('modelselect proxy', () => {
     ];
     const failures = [];
     const proxy = await startProxyTo(stub, {
-      resolveFallback: async ({ tried }) => picks[tried.length] || null,
+      resolveFallback: async () => ({ chain: picks }),
       isVirtualModel: (id) => id === 'auto-small',
       onStatelessFailure: async (args) => failures.push(args),
     });
@@ -196,12 +196,12 @@ describe('modelselect proxy', () => {
     });
     const failures = [];
     const proxy = await startProxyTo(stub, {
-      resolveFallback: async ({ tried }) =>
-        tried.length === 0
-          ? { providerID: 'opencode', id: 'go-auth-failure', endpointPath: null }
-          : tried.length === 1
-            ? { providerID: 'opencode', id: 'free-live', endpointPath: null }
-            : null,
+      resolveFallback: async () => ({
+        chain: [
+          { providerID: 'opencode', id: 'go-auth-failure', endpointPath: null },
+          { providerID: 'opencode', id: 'free-live', endpointPath: null },
+        ],
+      }),
       isVirtualModel: (id) => id === 'auto-small',
       onStatelessFailure: async (args) => failures.push(args),
     });
@@ -214,6 +214,50 @@ describe('modelselect proxy', () => {
       assert.equal(r.status, 200);
       assert.equal(stub.seen.requests.length, 2);
       assert.equal(failures.length, 0, 'auth is not a model exhaustion');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('walks the whole small-model chain: the 9th candidate answers', async () => {
+    // `data/model-config-v2.json::small-model.models` carries 15 ids. The old
+    // fixed bound of 8 attempts dropped everything past the 8th candidate, so
+    // a chain whose only working model sits at position 9 failed even though
+    // it could answer — the Small Model must succeed whenever ANY model in
+    // the chain can respond.
+    const stub = await startStub(async (_req, res, _body, seen) => {
+      if (seen.requests.length < 9) {
+        res.writeHead(429, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: 'Rate limit exceeded. Please try again later.' } }));
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    const chain = Array.from({ length: 15 }, (_, i) => ({
+      providerID: 'opencode',
+      id: `small-${i + 1}`,
+      endpointPath: null,
+    }));
+    const failures = [];
+    const proxy = await startProxyTo(stub, {
+      resolveFallback: async () => ({ chain }),
+      isVirtualModel: (id) => id === 'auto-small',
+      onStatelessFailure: async (args) => failures.push(args),
+    });
+    try {
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: 'auto-small', prompt: 'name this session' }),
+      });
+      assert.equal(r.status, 200, 'the walk is bounded by the chain, not by a fixed count');
+      assert.deepEqual(await r.json(), { ok: true });
+      assert.equal(stub.seen.requests.length, 9, 'eight dead candidates then the working one');
+      assert.equal(JSON.parse(stub.seen.requests[8].body).model, 'small-9');
+      assert.equal(failures.length, 8, 'every dead candidate was reported');
+      assert.deepEqual(failures.map((f) => f.model), chain.slice(0, 8).map((c) => c.id));
     } finally {
       await proxy.close();
       await stub.close();
