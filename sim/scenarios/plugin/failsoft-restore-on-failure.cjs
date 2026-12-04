@@ -55,6 +55,9 @@ module.exports = {
     },
     // Next prompt on concrete model should restore anchor.
     { hook: 'context', with: { sessionID: 's1', agent: 'review', model: CONCRETE, messages: [] } },
+    // The failed turn must not erase the provenance: that record is what a
+    // later turn (or a failover arm) uses to return to the auto anchor.
+    { probe: 'afterFailedTurn', probeSession: 's1' },
   ],
   expect: {
     plugin: {
@@ -62,6 +65,16 @@ module.exports = {
       switchedCount: 1,
       switchTarget: CONCRETE,
       contextModel: CONCRETE,
+      virtualApiProbes: {
+        afterFailedTurn: {
+          provenance: {
+            origin: 'auto-free-first',
+            concrete: 'opencode/muse-spark-1.3-contributor-free',
+            pendingReturn: true,
+            failed: true,
+          },
+        },
+      },
     },
   },
 };

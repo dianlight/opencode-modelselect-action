@@ -2389,19 +2389,20 @@ async function setup(ctx) {
               virtual = true;
               virtualId = autoOrigin.origin;
               if (opts.verbose) console.log(`[modelselect] auto origin restored after successful turn: ${VIRTUAL_PROVIDER}/${autoOrigin.origin} session=${sessionID}`);
-            } else {
-              clearAutoOrigin(cacheDir, sessionID);
             }
+            // A restore that did not switch keeps the provenance: the session
+            // is still mid-episode and a later turn must be able to return to
+            // modelselect/<origin>.
           } else {
             // Failed landed turn: keep the existing failure-driven restore
             // path - the anchor will be restored on the next turn when the
-            // session re-resolves from the virtual anchor.
+            // session re-resolves from the virtual anchor. Provenance has to
+            // SURVIVE this branch: erasing it here is what left failed
+            // fail-soft sessions stranded on the concrete pick.
             if (opts.verbose) console.log(`[modelselect] failed landed turn: keeping failure-driven restore for session=${sessionID}`);
           }
-          // A different real model means the user took over: forget the
-          // auto episode and leave the hands-off choice alone.
-          clearAutoOrigin(cacheDir, sessionID);
-      
+          // Cleared only on a genuine return (above) or a user takeover
+          // (below) — never on a failed fail-soft turn.
         } else if (!sameModelRef(event.model, autoOrigin.concrete)) {
           // A different real model means the user took over: forget the
           // auto episode and leave the hands-off choice alone.

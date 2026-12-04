@@ -1189,6 +1189,57 @@ describe('virtual protocol api (config endpoints map)', () => {
     }
   });
 
+  it('a failed fail-soft turn keeps its provenance until a real return or takeover', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': { review: { go: 'opencode/gc', free: 'opencode/muse-spark-1.3-contributor-free' } },
+        endpoints: { 'muse-spark-1.3-contributor-free': 'responses' },
+      });
+      const seen = await setupV2(iso.dir);
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      await seen.retry({
+        sessionID: 's1',
+        model: { ...FREE },
+        error: { type: 'ModelProtocolUnsupported', message: 'Model does not support this protocol.' },
+        attempt: 1,
+        decision: { retry: false },
+      });
+      assert.equal(seen.switches.length, 1, 'precondition: fail-soft landed on the real pick');
+      const concrete = { providerID: 'opencode', id: 'muse-spark-1.3-contributor-free' };
+
+      // The landed turn then fails (quota/5xx). Failover could not restore
+      // the anchor during that turn, so the provenance is what lets a LATER
+      // turn return to modelselect/auto-free-first.
+      await seen['http.response']({
+        sessionID: 's1',
+        kind: 'primary',
+        model: { ...concrete },
+        response: new Response('', { status: 500 }),
+      });
+      const failed = readAutoOrigin(CACHE(iso.dir), 's1');
+      assert.equal(failed?.failed, true, 'precondition: the landed turn is recorded as failed');
+      assert.equal(failed?.pendingReturn, true, 'precondition: the return is still pending');
+
+      const next = { sessionID: 's1', model: { ...concrete }, messages: [], agent: 'review' };
+      await seen.context(next);
+      assert.equal(seen.switches.length, 1, 'a failed turn is not restored at the prompt boundary');
+      const provenance = readAutoOrigin(CACHE(iso.dir), 's1');
+      assert.ok(provenance, 'provenance survives a failed fail-soft turn');
+      assert.equal(provenance.origin, 'auto-free-first', 'the anchor is still known');
+      assert.equal(provenance.concrete, 'opencode/muse-spark-1.3-contributor-free', 'the landed pick is still known');
+      assert.equal(provenance.failed, true, 'the failure is still recorded');
+      assert.equal(provenance.pendingReturn, true, 'the return is still pending');
+
+      // A genuine takeover is what finally forgets the episode.
+      await seen.context({ sessionID: 's1', model: { providerID: 'opencode-go', id: 'x' }, messages: [], agent: 'review' });
+      assert.equal(seen.switches.length, 1, 'takeover never switches');
+      assert.equal(readAutoOrigin(CACHE(iso.dir), 's1'), null, 'a takeover forgets the provenance');
+    } finally {
+      iso.restore();
+    }
+  });
+
   it('a manual model choice after a fail-soft is respected', async () => {
     const iso = withIsolation(undefined);
     try {

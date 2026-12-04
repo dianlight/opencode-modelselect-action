@@ -210,6 +210,35 @@ Supported target protocols: `chat` (OpenAI Chat Completions/openai-compatible), 
 
 Legacy anchors `auto-free-first`, `auto-go-first`, and `auto-small` keep their existing transport/fail-soft behavior. Auto-rosetta never uses native Google baseURL dispatch; it stays on the proxy so translation can occur.
 
+## Virtual dispatch serialization
+
+The virtual catalog entry is process-global: one `modelselect/<anchor>` model per
+virtual id, whose `api` (URL path, body serializer, stream decoder) is rewritten
+to the current pick's endpoint on every sync. Two sessions anchored on the same
+virtual id with different wire protocols would therefore overwrite each other:
+the loser resolves its route against the winner's protocol, gets
+`ModelProtocolUnsupported`, and fail-softs off its own anchor for nothing.
+
+`syncVirtualApiFor` takes a **per-virtual-id async mutex** and keeps the hold
+until that session's next `http.request` — the point where the runner has
+already resolved the route (URL + body + decoder) for the attempt. The
+serialized window is `resolve → sync → dispatch`, exclusive per virtual id:
+
+- The lock is **re-entrant per session**: prompt, context, aux (title /
+  compaction / generate) and `http.request` belong to one turn and never block
+  themselves; a session that already holds a different virtual id's lock
+  releases it first.
+- The holder releases on its own `http.request` (in `finally`, once the route
+  is fixed), with an `http.response` backstop for a turn that never reaches the
+  request hook, and on plugin `cleanup`.
+- A hold that never dispatches (cancelled turn) is stolen after 15 s, so a
+  wedged session can only slow a peer, never stop it.
+
+Serializing the write is what keeps each session's dispatch on its own
+protocol. Presenting one uniform protocol to OpenCode and translating in the
+local proxy instead would change the dispatch contract for chat/messages/google
+picks and is deliberately avoided; only `auto-rosetta` translates.
+
 ## Stateless protocol resolution
 
 Stateless callers (OpenChamber Small Model, one-shot title/generate) have no
@@ -223,7 +252,12 @@ answer on the wire path already chosen. Candidates that fail upstream are
 latched by `onStatelessFailure` and the proxy retries the next one inside the
 same request; they are not re-resolved from scratch. Catalog misses (including
 `Model unavailable: provider/model`) and bare 5xx transport errors are the
-exceptions: the next candidate is tried without a quota latch.
+exceptions: the next candidate is tried without a quota latch. The walk is
+bounded by the ranked chain itself — the resolver returns the whole
+protocol-compatible chain once and the proxy consumes it in order, with a
+32-attempt runaway guard for a resolver that never reports exhaustion — never
+by a fixed attempt count, so every candidate that can answer gets its chance
+(the Small Model contract). Session-scoped requests stay at one attempt.
 ### Model unavailable after protocol fail-soft
 
 A protocol-mismatch retry can land on a concrete provider ref. If the host then
@@ -329,7 +363,7 @@ sequenceDiagram
 ## Target flow (proposed: routing-flow-fluid-failover)
 
 Evidence markers:
-- Current behavior: a landed protocol fail-soft sets `pendingReturn`; the next prompt restores the anchor after that turn succeeds or fails (`plugin/src/v2.js:1833-1843`, `2398`). Restore is already present at the merge base (`plugin/src/v2.js:1799`).
+- Current behavior: a landed protocol fail-soft sets `pendingReturn`; the next prompt restores the anchor when that landed turn recorded no failure. A landed turn that DID fail keeps its provenance (`origin`, `concrete`, `failed`) so a later turn — or a failover arm — can still return to `modelselect/<origin>`; only a genuine return or a user takeover clears it.
 - Current gap: exhaustive chain not guaranteed by cap (`plugin/src/v2.js:254,1565-1573`).
 - Current gap: `fallbackModel` can be selected by `resolveModel` before runtime
   exhaustion (`plugin/src/shared/select.js:847,901,1031-1035`).

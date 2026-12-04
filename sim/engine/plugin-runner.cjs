@@ -12,10 +12,12 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { seedCache, isolateAuth } = require('../../plugin/test/helpers');
+const { readAutoOrigin } = require('../../plugin/src/shared/status');
 const v2 = require('../../plugin/src/v2');
 
 const scenario = require(process.argv[2]);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sim-plugin-'));
+const cachePath = path.join(dir, '.opencode', '.modelselect-cache');
 
 for (const [rel, value] of Object.entries(scenario.seed?.files || {})) {
   const p = path.join(dir, rel);
@@ -122,6 +124,20 @@ const fakeCtx = {
         continue;
       }
       if (step.probe) {
+        if (step.probeSession) {
+          const prov = readAutoOrigin(cachePath, step.probeSession);
+          virtualApiProbes[step.probe] = {
+            provenance: prov
+              ? {
+                origin: prov.origin,
+                concrete: prov.concrete,
+                pendingReturn: prov.pendingReturn,
+                failed: prov.failed,
+              }
+              : null,
+          };
+          continue;
+        }
         const rec = providers.get('modelselect');
         const entry = rec && rec.models.get(step.probeModel || 'auto-free-first');
         const api = entry && entry.api;
