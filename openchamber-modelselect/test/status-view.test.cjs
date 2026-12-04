@@ -214,14 +214,14 @@ describe('status view', () => {
       }
     })));
     const rows = rowsById(view);
-    const gpt = rows['budget-r-prod-monthly-r-gpt-5'];
+    const gpt = rows['budget-0'];
     assert.ok(gpt, 'gpt-5 budget row present');
     assert.equal(gpt.label, 'prod-monthly — gpt-5');
     assert.equal(gpt.value, '$12.34 / $50.00');
     assert.equal(gpt.content.kind, 'bar');
     assert.equal(gpt.content.value, 25);
     assert.equal(gpt.content.tone, 'success');
-    const deep = rows['budget-r-research-r-deep-research'];
+    const deep = rows['budget-2'];
     assert.ok(deep, 'no-cap budget row present');
     assert.equal(deep.value, '— / no cap');
     assert.equal(deep.content, undefined, 'no percent -> no bar');
@@ -247,6 +247,43 @@ describe('status view', () => {
     assert.equal(routerControl(view).value, 'on', 'header control survives the cap');
     assert.equal(view.rows.some((r) => r.id === 'router'), false, 'no router row spends the budget');
     assert.equal(new Set(view.rows.map((r) => r.id)).size, view.rows.length, 'row ids stay unique');
+  });
+
+  it('keeps budget row ids schema-valid and unique for long or colliding names', () => {
+    // Before the fix these ids came from `idOf(budget.id) + '-' + idOf(name)`:
+    // up to 84 chars (over the host's 40-char cap) and duplicated whenever an
+    // empty budget id or a truncated model name repeated — either way
+    // guestStatusViewSchema rejects the whole answer and the section blanks.
+    const longName = 'model-' + 'x'.repeat(200);
+    const longBudget = 'budget-' + 'y'.repeat(200);
+    const view = validate(buildView(snapshot({
+      usage: {
+        budgets: [
+          { id: '', models: [
+            { name: 'gpt-5', spent: 1, limit: 10, percent: 10, resetsAt: null },
+            { name: 'gpt-5', spent: 2, limit: 10, percent: 20, resetsAt: null }
+          ] },
+          { id: longBudget, models: [
+            { name: longName, spent: 3, limit: 10, percent: 30, resetsAt: null }
+          ] },
+          { id: longBudget, models: [
+            { name: longName, spent: 4, limit: 10, percent: 40, resetsAt: null }
+          ] }
+        ]
+      },
+      freeQuota: null
+    })));
+    const budgets = view.rows.filter((r) => r.id.startsWith('budget-'));
+    assert.equal(budgets.length, 4, 'one row per model');
+    assert.equal(new Set(view.rows.map((r) => r.id)).size, view.rows.length, 'row ids stay unique');
+    for (const row of budgets) {
+      assert.match(row.id, /^[a-z][a-z0-9-]{0,39}$/, row.id + ' matches the host id pattern');
+    }
+    // The human text is not lost: it lives in label/tooltip instead of the id.
+    assert.equal(budgets[0].label, 'gpt-5');
+    assert.equal(budgets[2].label.length <= 60, true, 'long label is clamped, not dropped');
+    assert.match(budgets[2].tooltip, /^budget-yyy/);
+    assert.match(budgets[2].value, /^\$3\.00 \/ \$10\.00$/);
   });
 
   it('lists fresh free-tier latches with a live countdown and drops expired ones', () => {

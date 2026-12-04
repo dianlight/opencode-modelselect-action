@@ -204,25 +204,27 @@ async function touchSessionMap(cacheDir, sessionIDs) {
   if (Date.now() - last < SESSION_MAP_TOUCH_MS) return;
   mapAt.set(cacheDir, Date.now());
   const file = path.join(cacheDir, SESSION_MAP_FILE);
-  const stored = await store.readJsonFile(file);
-  const sessions = stored && typeof stored.sessions === 'object' && stored.sessions ? stored.sessions : {};
-  const now = Date.now();
-  let changed = false;
-  Object.keys(sessions).forEach((id) => {
-    const seen = sessions[id];
-    if (typeof seen !== 'number' || !Number.isFinite(seen) || now - seen > SESSION_MAP_TTL_MS) {
-      delete sessions[id];
+  return store.withFileQueue(file, async () => {
+    const stored = await store.readJsonFile(file);
+    const sessions = stored && typeof stored.sessions === 'object' && stored.sessions ? stored.sessions : {};
+    const now = Date.now();
+    let changed = false;
+    Object.keys(sessions).forEach((id) => {
+      const seen = sessions[id];
+      if (typeof seen !== 'number' || !Number.isFinite(seen) || now - seen > SESSION_MAP_TTL_MS) {
+        delete sessions[id];
+        changed = true;
+      }
+    });
+    const keys = sessionIDs.length ? sessionIDs : [HOST_EVIDENCE_KEY];
+    keys.forEach((id) => {
+      if (sessions[id] === now) return;
+      sessions[id] = now;
       changed = true;
-    }
+    });
+    if (!changed) return;
+    await store.writeJsonAtomic(file, { version: 1, sessions: sessions });
   });
-  const keys = sessionIDs.length ? sessionIDs : [HOST_EVIDENCE_KEY];
-  keys.forEach((id) => {
-    if (sessions[id] === now) return;
-    sessions[id] = now;
-    changed = true;
-  });
-  if (!changed) return;
-  await store.writeJsonAtomic(file, { version: 1, sessions: sessions });
 }
 
 /** One maintenance pass over every project this process has been asked about. */

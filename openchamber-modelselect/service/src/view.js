@@ -188,8 +188,16 @@ function budgetTone(pct) {
   return 'success';
 }
 
-/** One per-model budget row: label, value, bar, tooltip. */
-function budgetRow(b, m, now) {
+/**
+ * One per-model budget row: label, value, bar, tooltip.
+ *
+ * The id is index-based, never derived from the data: `idOf` truncates, so a
+ * long budget id or model name overran the host's 40-char row-id cap and two
+ * rows could truncate onto the same id — `guestStatusViewSchema` rejects the
+ * whole answer on an oversized or duplicated id, blanking the section. The
+ * budget id and model name stay in `label`/`tooltip`, where there is room.
+ */
+function budgetRow(b, m, now, index) {
   const name = m.name || m.modelID || m.providerID || 'model';
   const rowLabel = (b.id ? b.id + ' — ' : '') + name;
   const pct = m.percent !== null ? Math.max(0, Math.min(100, Math.round(m.percent))) : null;
@@ -197,7 +205,7 @@ function budgetRow(b, m, now) {
     ? ' — resets in ' + formatCountdown(m.resetsAt - now) : '';
   const tooltip = cut(rowLabel + ': ' + budgetValue(m) + resets, TEXT_MAX);
   const row = {
-    id: 'budget-' + idOf(b.id || 'budget') + '-' + idOf(name),
+    id: 'budget-' + index,
     label: label(rowLabel),
     value: value(budgetValue(m)),
     valueTone: budgetTone(pct),
@@ -214,11 +222,13 @@ function budgetRows(usage, rows, now) {
   try {
     const budgets = usage && usage.budgets;
     if (!Array.isArray(budgets)) return;
+    let index = 0;
     for (const b of budgets) {
       if (!b || typeof b !== 'object' || !Array.isArray(b.models)) continue;
       for (const m of b.models) {
         if (rows.length >= ROWS_MAX) return;
-        rows.push(line(budgetRow(b, m, now)));
+        rows.push(line(budgetRow(b, m, now, index)));
+        index += 1;
       }
     }
   } catch (e) { /* never break the view */ }

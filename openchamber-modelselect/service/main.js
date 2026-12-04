@@ -1758,6 +1758,7 @@ __export(exports_store, {
   sessionDeliveryFile: () => sessionDeliveryFile,
   setPluginOption: () => setPluginOption,
   storedPluginOptions: () => storedPluginOptions,
+  withFileQueue: () => withFileQueue,
   writeJsonAt: () => writeJsonAt,
   writeJsonAtomic: () => writeJsonAtomic,
   writeRoutingSync: () => writeRoutingSync,
@@ -2276,14 +2277,14 @@ function budgetTone(pct) {
     return "warning";
   return "success";
 }
-function budgetRow(b, m, now) {
+function budgetRow(b, m, now, index) {
   const name = m.name || m.modelID || m.providerID || "model";
   const rowLabel = (b.id ? b.id + " — " : "") + name;
   const pct = m.percent !== null ? Math.max(0, Math.min(100, Math.round(m.percent))) : null;
   const resets = typeof m.resetsAt === "number" && m.resetsAt > 0 ? " — resets in " + formatCountdown(m.resetsAt - now) : "";
   const tooltip = cut(rowLabel + ": " + budgetValue(m) + resets, TEXT_MAX);
   const row = {
-    id: "budget-" + idOf(b.id || "budget") + "-" + idOf(name),
+    id: "budget-" + index,
     label: label(rowLabel),
     value: value(budgetValue(m)),
     valueTone: budgetTone(pct),
@@ -2299,13 +2300,15 @@ function budgetRows(usage, rows, now) {
     const budgets = usage && usage.budgets;
     if (!Array.isArray(budgets))
       return;
+    let index = 0;
     for (const b of budgets) {
       if (!b || typeof b !== "object" || !Array.isArray(b.models))
         continue;
       for (const m of b.models) {
         if (rows.length >= ROWS_MAX)
           return;
-        rows.push(line(budgetRow(b, m, now)));
+        rows.push(line(budgetRow(b, m, now, index)));
+        index += 1;
       }
     }
   } catch (e) {}
@@ -3183,6 +3186,7 @@ var import_routing2 = __toESM(require_routing(), 1);
 import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 var { parseJsonLenient } = import_routing2.default;
 var CACHE_REL = ".opencode/.modelselect-cache";
 var SESSION_MAP_FILE = "openchamber-sessions.json";
@@ -3219,9 +3223,28 @@ async function readJsonFile(file) {
 function readJsonAt(directory, logical) {
   return readJsonFile(resolveLogicalPath(directory, logical));
 }
+function tempPathFor(file) {
+  return file + "." + process.pid + "." + randomUUID() + ".tmp";
+}
+var fileQueues = new Map;
+function globalConfigQueueKey() {
+  return resolveLogicalPath(null, PLUGIN_CONFIG_PATH);
+}
+function withFileQueue(file, job) {
+  const key = path.resolve(file);
+  const tail = fileQueues.get(key) || Promise.resolve();
+  const run = tail.then(job);
+  const next = run.then(() => {}, () => {});
+  fileQueues.set(key, next);
+  next.then(() => {
+    if (fileQueues.get(key) === next)
+      fileQueues.delete(key);
+  });
+  return run;
+}
 async function writeJsonAtomic(file, value) {
   await fsp.mkdir(path.dirname(file), { recursive: true });
-  const tmp = file + "." + process.pid + ".tmp";
+  const tmp = tempPathFor(file);
   await fsp.writeFile(tmp, JSON.stringify(value, null, 2) + `
 `);
   await fsp.rename(tmp, file);
@@ -3475,7 +3498,7 @@ function addEntryToJsonc(raw) {
 }
 async function writeTextAtomic(file, text) {
   await fsp.mkdir(path.dirname(file), { recursive: true });
-  const tmp = file + "." + process.pid + ".tmp";
+  const tmp = tempPathFor(file);
   await fsp.writeFile(tmp, text);
   await fsp.rename(tmp, file);
 }
@@ -3574,59 +3597,68 @@ function buildPluginOptions(base, v) {
     next.jevToken = v.jevTokenDraft;
   return next;
 }
-async function savePluginOptions(directory, values) {
-  const current = await readPluginConfig();
-  if (!current.parseOk) {
-    throw new Error("The global OpenCode config is not valid JSON — nothing was written. Fix the file first.");
-  }
-  if (current.entry.form === "missing") {
-    throw new Error("No modelselect entry in the global OpenCode config.");
-  }
-  const nextOptions = buildPluginOptions(current.entry.options, values);
-  const text = replaceOptionsInJsonc(current.raw, current.entry.package, current.entry.form, nextOptions);
-  await writeTextAtomic(current.file, text);
-  return { entry: findPluginEntry(parseJsonLenient(text)), options: nextOptions };
+function savePluginOptions(directory, values) {
+  return withFileQueue(globalConfigQueueKey(), async () => {
+    const current = await readPluginConfig();
+    if (!current.parseOk) {
+      throw new Error("The global OpenCode config is not valid JSON — nothing was written. Fix the file first.");
+    }
+    if (current.entry.form === "missing") {
+      throw new Error("No modelselect entry in the global OpenCode config.");
+    }
+    const nextOptions = buildPluginOptions(current.entry.options, values);
+    const text = replaceOptionsInJsonc(current.raw, current.entry.package, current.entry.form, nextOptions);
+    await writeTextAtomic(current.file, text);
+    return { entry: findPluginEntry(parseJsonLenient(text)), options: nextOptions };
+  });
 }
-async function addPluginEntry() {
-  const current = await readPluginConfig();
-  if (!current.parseOk) {
-    throw new Error("The global OpenCode config is not valid JSON — nothing was written. Fix the file first.");
-  }
-  if (current.entry.form !== "missing")
-    return { entry: current.entry, added: false };
-  const text = addEntryToJsonc(current.raw || `{
+function addPluginEntry() {
+  return withFileQueue(globalConfigQueueKey(), async () => {
+    const current = await readPluginConfig();
+    if (!current.parseOk) {
+      throw new Error("The global OpenCode config is not valid JSON — nothing was written. Fix the file first.");
+    }
+    if (current.entry.form !== "missing")
+      return { entry: current.entry, added: false };
+    const text = addEntryToJsonc(current.raw || `{
   "plugins": []
 }
 `);
-  await writeTextAtomic(current.file, text);
-  return { entry: findPluginEntry(parseJsonLenient(text)), added: true };
+    await writeTextAtomic(current.file, text);
+    return { entry: findPluginEntry(parseJsonLenient(text)), added: true };
+  });
 }
-async function setPluginOption(name, value) {
-  const current = await readPluginConfig();
-  if (!current.parseOk)
-    throw new Error("The global OpenCode config is not valid JSON.");
-  if (current.entry.form === "missing")
-    throw new Error("No modelselect entry in the global OpenCode config.");
-  const next = shallowCopy(current.entry.options);
-  next[name] = value;
-  const text = replaceOptionsInJsonc(current.raw, current.entry.package, current.entry.form, next);
-  await writeTextAtomic(current.file, text);
-  return next;
+function setPluginOption(name, value) {
+  return withFileQueue(globalConfigQueueKey(), async () => {
+    const current = await readPluginConfig();
+    if (!current.parseOk)
+      throw new Error("The global OpenCode config is not valid JSON.");
+    if (current.entry.form === "missing")
+      throw new Error("No modelselect entry in the global OpenCode config.");
+    const next = shallowCopy(current.entry.options);
+    next[name] = value;
+    const text = replaceOptionsInJsonc(current.raw, current.entry.package, current.entry.form, next);
+    await writeTextAtomic(current.file, text);
+    return next;
+  });
 }
 async function readExtensionConfig() {
   const data = await readJsonAt(null, MODELSELECT_CONFIG_PATH);
   return data && typeof data === "object" && !Array.isArray(data) ? data : {};
 }
-async function saveExtensionConfig(directory, values) {
-  const current = await readJsonAt(null, MODELSELECT_CONFIG_PATH);
-  const next = current && typeof current === "object" && !Array.isArray(current) ? shallowCopy(current) : {};
-  next.autoSmallModel = Boolean(values.autoSmallModel);
-  next.autoWalkthroughModel = Boolean(values.autoWalkthroughModel);
-  next.smallModelTask = str3(values.smallModelTask) || "small-model";
-  next.walkthroughModelTask = str3(values.walkthroughModelTask) || "review";
-  next.sessionAnswers = values.sessionAnswers === true;
-  await writeJsonAt(null, MODELSELECT_CONFIG_PATH, next);
-  return next;
+function saveExtensionConfig(directory, values) {
+  const file = resolveLogicalPath(null, MODELSELECT_CONFIG_PATH);
+  return withFileQueue(file, async () => {
+    const current = await readJsonAt(null, MODELSELECT_CONFIG_PATH);
+    const next = current && typeof current === "object" && !Array.isArray(current) ? shallowCopy(current) : {};
+    next.autoSmallModel = Boolean(values.autoSmallModel);
+    next.autoWalkthroughModel = Boolean(values.autoWalkthroughModel);
+    next.smallModelTask = str3(values.smallModelTask) || "small-model";
+    next.walkthroughModelTask = str3(values.walkthroughModelTask) || "review";
+    next.sessionAnswers = values.sessionAnswers === true;
+    await writeJsonAt(null, MODELSELECT_CONFIG_PATH, next);
+    return next;
+  });
 }
 async function sessionAnswersEnabled() {
   const config = await readExtensionConfig();
@@ -3696,13 +3728,15 @@ async function readRoutingSync(directory) {
   const data = await readJsonAt(directory, path.join(CACHE_REL, ROUTING_SYNC_FILE));
   return !(data && data.sync === false);
 }
-async function writeRoutingSync(directory, on) {
+function writeRoutingSync(directory, on) {
   const file = path.join(cacheDirOf(directory), ROUTING_SYNC_FILE);
-  const current = await readJsonFile(file);
-  const next = current && typeof current === "object" && !Array.isArray(current) ? shallowCopy(current) : {};
-  next.sync = Boolean(on);
-  await writeJsonAtomic(file, next);
-  return next;
+  return withFileQueue(file, async () => {
+    const current = await readJsonFile(file);
+    const next = current && typeof current === "object" && !Array.isArray(current) ? shallowCopy(current) : {};
+    next.sync = Boolean(on);
+    await writeJsonAtomic(file, next);
+    return next;
+  });
 }
 async function readCatalog(directory) {
   const data = await readJsonAt(directory, path.join(CACHE_REL, "model-config-cache.json"));
@@ -3865,27 +3899,29 @@ async function touchSessionMap(cacheDir, sessionIDs) {
     return;
   mapAt.set(cacheDir, Date.now());
   const file = path2.join(cacheDir, SESSION_MAP_FILE2);
-  const stored = await readJsonFile(file);
-  const sessions = stored && typeof stored.sessions === "object" && stored.sessions ? stored.sessions : {};
-  const now = Date.now();
-  let changed = false;
-  Object.keys(sessions).forEach((id) => {
-    const seen = sessions[id];
-    if (typeof seen !== "number" || !Number.isFinite(seen) || now - seen > SESSION_MAP_TTL_MS) {
-      delete sessions[id];
+  return withFileQueue(file, async () => {
+    const stored = await readJsonFile(file);
+    const sessions = stored && typeof stored.sessions === "object" && stored.sessions ? stored.sessions : {};
+    const now = Date.now();
+    let changed = false;
+    Object.keys(sessions).forEach((id) => {
+      const seen = sessions[id];
+      if (typeof seen !== "number" || !Number.isFinite(seen) || now - seen > SESSION_MAP_TTL_MS) {
+        delete sessions[id];
+        changed = true;
+      }
+    });
+    const keys = sessionIDs.length ? sessionIDs : [HOST_EVIDENCE_KEY];
+    keys.forEach((id) => {
+      if (sessions[id] === now)
+        return;
+      sessions[id] = now;
       changed = true;
-    }
-  });
-  const keys = sessionIDs.length ? sessionIDs : [HOST_EVIDENCE_KEY];
-  keys.forEach((id) => {
-    if (sessions[id] === now)
+    });
+    if (!changed)
       return;
-    sessions[id] = now;
-    changed = true;
+    await writeJsonAtomic(file, { version: 1, sessions });
   });
-  if (!changed)
-    return;
-  await writeJsonAtomic(file, { version: 1, sessions });
 }
 async function maintain() {
   for (const directory of Array.from(seenDirectories)) {

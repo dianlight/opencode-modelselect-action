@@ -22,6 +22,7 @@
 import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import routingShared from '../../../core/routing.js';
 
 const { parseJsonLenient } = routingShared;
@@ -69,10 +70,47 @@ export function readJsonAt(directory, logical) {
   return readJsonFile(resolveLogicalPath(directory, logical));
 }
 
+/**
+ * A temp name unique to this write, not just to this process: two concurrent
+ * writers sharing `file.<pid>.tmp` race — one renames the other's temp away
+ * (ENOENT) or interleaves bytes into it, so the rename lands a torn document.
+ */
+function tempPathFor(file) {
+  return file + '.' + process.pid + '.' + randomUUID() + '.tmp';
+}
+
+/**
+ * Per-file write queue. A read-modify-write (panel save, routing switch,
+ * session-map stamping) reads the file, merges its change and writes it back;
+ * two of those interleaving lets the second write clobber the first one's
+ * change. `withFileQueue` chains each job on that file's tail, so a job's read
+ * happens after the previous job's rename. The tail never rejects, so one
+ * failed write cannot wedge the file for every later writer. Jobs must not
+ * re-enter the queue for the same file (the tail only settles when they do).
+ */
+const fileQueues = new Map();
+
+/** One queue for the global config: its writers discover their file by reading. */
+function globalConfigQueueKey() {
+  return resolveLogicalPath(null, PLUGIN_CONFIG_PATH);
+}
+
+export function withFileQueue(file, job) {
+  const key = path.resolve(file);
+  const tail = fileQueues.get(key) || Promise.resolve();
+  const run = tail.then(job);
+  const next = run.then(() => {}, () => {});
+  fileQueues.set(key, next);
+  next.then(() => {
+    if (fileQueues.get(key) === next) fileQueues.delete(key);
+  });
+  return run;
+}
+
 /** Write through a sibling temp file so a reader never sees half a document. */
 export async function writeJsonAtomic(file, value) {
   await fsp.mkdir(path.dirname(file), { recursive: true });
-  const tmp = file + '.' + process.pid + '.tmp';
+  const tmp = tempPathFor(file);
   await fsp.writeFile(tmp, JSON.stringify(value, null, 2) + '\n');
   await fsp.rename(tmp, file);
 }
@@ -302,7 +340,7 @@ function addEntryToJsonc(raw) {
 
 async function writeTextAtomic(file, text) {
   await fsp.mkdir(path.dirname(file), { recursive: true });
-  const tmp = file + '.' + process.pid + '.tmp';
+  const tmp = tempPathFor(file);
   await fsp.writeFile(tmp, text);
   await fsp.rename(tmp, file);
 }
@@ -397,46 +435,56 @@ export function buildPluginOptions(base, v) {
  * Read-modify-write the global config with the panel's plugin values. Only the
  * plugin entry's options object is replaced; comments and all other settings
  * in the JSONC file survive untouched.
+ *
+ * All three global-config writers share one queue: they pick their file by
+ * reading first, so they must serialize on the logical config, not on the
+ * path the read happened to land on.
  */
-export async function savePluginOptions(directory, values) {
-  const current = await readPluginConfig();
-  if (!current.parseOk) {
-    throw new Error('The global OpenCode config is not valid JSON — nothing was written. Fix the file first.');
-  }
-  if (current.entry.form === 'missing') {
-    throw new Error('No modelselect entry in the global OpenCode config.');
-  }
-  const nextOptions = buildPluginOptions(current.entry.options, values);
-  const text = replaceOptionsInJsonc(current.raw, current.entry.package, current.entry.form, nextOptions);
-  await writeTextAtomic(current.file, text);
-  return { entry: findPluginEntry(parseJsonLenient(text)), options: nextOptions };
+export function savePluginOptions(directory, values) {
+  return withFileQueue(globalConfigQueueKey(), async () => {
+    const current = await readPluginConfig();
+    if (!current.parseOk) {
+      throw new Error('The global OpenCode config is not valid JSON — nothing was written. Fix the file first.');
+    }
+    if (current.entry.form === 'missing') {
+      throw new Error('No modelselect entry in the global OpenCode config.');
+    }
+    const nextOptions = buildPluginOptions(current.entry.options, values);
+    const text = replaceOptionsInJsonc(current.raw, current.entry.package, current.entry.form, nextOptions);
+    await writeTextAtomic(current.file, text);
+    return { entry: findPluginEntry(parseJsonLenient(text)), options: nextOptions };
+  });
 }
 
 /**
  * Append a bare `{ package, options: {} }` entry to the global config's
  * `plugins` array. Idempotent: an existing entry is left alone.
  */
-export async function addPluginEntry() {
-  const current = await readPluginConfig();
-  if (!current.parseOk) {
-    throw new Error('The global OpenCode config is not valid JSON — nothing was written. Fix the file first.');
-  }
-  if (current.entry.form !== 'missing') return { entry: current.entry, added: false };
-  const text = addEntryToJsonc(current.raw || '{\n  "plugins": []\n}\n');
-  await writeTextAtomic(current.file, text);
-  return { entry: findPluginEntry(parseJsonLenient(text)), added: true };
+export function addPluginEntry() {
+  return withFileQueue(globalConfigQueueKey(), async () => {
+    const current = await readPluginConfig();
+    if (!current.parseOk) {
+      throw new Error('The global OpenCode config is not valid JSON — nothing was written. Fix the file first.');
+    }
+    if (current.entry.form !== 'missing') return { entry: current.entry, added: false };
+    const text = addEntryToJsonc(current.raw || '{\n  "plugins": []\n}\n');
+    await writeTextAtomic(current.file, text);
+    return { entry: findPluginEntry(parseJsonLenient(text)), added: true };
+  });
 }
 
 /** Write one plugin option (`tier`) without touching anything else. */
-export async function setPluginOption(name, value) {
-  const current = await readPluginConfig();
-  if (!current.parseOk) throw new Error('The global OpenCode config is not valid JSON.');
-  if (current.entry.form === 'missing') throw new Error('No modelselect entry in the global OpenCode config.');
-  const next = shallowCopy(current.entry.options);
-  next[name] = value;
-  const text = replaceOptionsInJsonc(current.raw, current.entry.package, current.entry.form, next);
-  await writeTextAtomic(current.file, text);
-  return next;
+export function setPluginOption(name, value) {
+  return withFileQueue(globalConfigQueueKey(), async () => {
+    const current = await readPluginConfig();
+    if (!current.parseOk) throw new Error('The global OpenCode config is not valid JSON.');
+    if (current.entry.form === 'missing') throw new Error('No modelselect entry in the global OpenCode config.');
+    const next = shallowCopy(current.entry.options);
+    next[name] = value;
+    const text = replaceOptionsInJsonc(current.raw, current.entry.package, current.entry.form, next);
+    await writeTextAtomic(current.file, text);
+    return next;
+  });
 }
 
 // --- external extension config ----------------------------------------------
@@ -446,18 +494,21 @@ export async function readExtensionConfig() {
   return (data && typeof data === 'object' && !Array.isArray(data)) ? data : {};
 }
 
-export async function saveExtensionConfig(directory, values) {
-  const current = await readJsonAt(null, MODELSELECT_CONFIG_PATH);
-  const next = (current && typeof current === 'object' && !Array.isArray(current))
-    ? shallowCopy(current)
-    : {};
-  next.autoSmallModel = Boolean(values.autoSmallModel);
-  next.autoWalkthroughModel = Boolean(values.autoWalkthroughModel);
-  next.smallModelTask = str(values.smallModelTask) || 'small-model';
-  next.walkthroughModelTask = str(values.walkthroughModelTask) || 'review';
-  next.sessionAnswers = values.sessionAnswers === true;
-  await writeJsonAt(null, MODELSELECT_CONFIG_PATH, next);
-  return next;
+export function saveExtensionConfig(directory, values) {
+  const file = resolveLogicalPath(null, MODELSELECT_CONFIG_PATH);
+  return withFileQueue(file, async () => {
+    const current = await readJsonAt(null, MODELSELECT_CONFIG_PATH);
+    const next = (current && typeof current === 'object' && !Array.isArray(current))
+      ? shallowCopy(current)
+      : {};
+    next.autoSmallModel = Boolean(values.autoSmallModel);
+    next.autoWalkthroughModel = Boolean(values.autoWalkthroughModel);
+    next.smallModelTask = str(values.smallModelTask) || 'small-model';
+    next.walkthroughModelTask = str(values.walkthroughModelTask) || 'review';
+    next.sessionAnswers = values.sessionAnswers === true;
+    await writeJsonAt(null, MODELSELECT_CONFIG_PATH, next);
+    return next;
+  });
 }
 
 /**
@@ -549,15 +600,17 @@ export async function readRoutingSync(directory) {
   return !(data && data.sync === false);
 }
 
-export async function writeRoutingSync(directory, on) {
+export function writeRoutingSync(directory, on) {
   const file = path.join(cacheDirOf(directory), ROUTING_SYNC_FILE);
-  const current = await readJsonFile(file);
-  const next = (current && typeof current === 'object' && !Array.isArray(current))
-    ? shallowCopy(current)
-    : {};
-  next.sync = Boolean(on);
-  await writeJsonAtomic(file, next);
-  return next;
+  return withFileQueue(file, async () => {
+    const current = await readJsonFile(file);
+    const next = (current && typeof current === 'object' && !Array.isArray(current))
+      ? shallowCopy(current)
+      : {};
+    next.sync = Boolean(on);
+    await writeJsonAtomic(file, next);
+    return next;
+  });
 }
 
 /**
