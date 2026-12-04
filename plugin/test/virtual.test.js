@@ -406,6 +406,10 @@ describe('thinking levels (task default, manual variant wins)', () => {
 
       // Unknown variant ids normalize to null for display (the host fails the
       // dispatch itself with VariantUnavailable — nothing to record here).
+      // s1's turn dispatches first: that ends its hold on the shared
+      // `auto-free-first` catalog entry, so s2's turn can re-point it (see
+      // the virtual dispatch mutex in v2.js).
+      await seen['http.request'](httpEvent('s1', { ...FREE }, 'f/b'));
       const e2 = { sessionID: 's2', model: { ...FREE, variant: 'banana' }, messages: [], agent: 'review' };
       await seen.context(e2);
       const st2 = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s2.json'), 'utf8'));
@@ -901,6 +905,86 @@ describe('virtual protocol api (config endpoints map)', () => {
       assert.equal(st.model, 'opencode/plain-free', 're-resolve picks the unmapped model');
       const entry = seen.catalog.get('modelselect').models.get('auto-free-first');
       assert.equal(entry.api, undefined, 'provider default restored');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('two concurrent sessions on one virtual id keep their own wire protocol', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': { review: { go: 'opencode/gc', free: 'opencode/muse-spark-1.3-contributor-free' } },
+        endpoints: { 'muse-spark-1.3-contributor-free': 'responses' },
+      });
+      const seen = await setupV2(iso.dir);
+
+      // s1's turn resolves a Responses pick and points the shared catalog
+      // entry at it. That hold is released only by s1's own dispatch.
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      const entryOf = () => seen.catalog.get('modelselect').models.get('auto-free-first');
+      assert.deepEqual(
+        entryOf().api,
+        { id: 'muse-spark-1.3-contributor-free', type: 'aisdk', package: '@ai-sdk/openai' },
+        'precondition: the entry carries s1 Responses',
+      );
+
+      // s2 starts its own turn on the SAME anchor, resolving a pick that
+      // speaks chat. Its sync must not re-point the entry while s1's route
+      // is still being resolved — that is the cross-session interference.
+      seedCache(iso.dir, {
+        'task-types': { review: { go: 'opencode/gc', free: 'opencode/plain-free' } },
+        endpoints: { 'plain-free': 'chat' },
+      });
+      let s2Settled = false;
+      const s2Turn = seen
+        .context({ sessionID: 's2', model: { ...FREE }, messages: [], agent: 'review' })
+        .then(() => {
+          s2Settled = true;
+        });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.equal(s2Settled, false, 's2 waits for s1 to dispatch');
+      assert.deepEqual(
+        entryOf().api,
+        { id: 'muse-spark-1.3-contributor-free', type: 'aisdk', package: '@ai-sdk/openai' },
+        's1 dispatches on its own protocol, not on the winner of a write race',
+      );
+
+      // s1 dispatches: the request it built carries s1's endpoint + model.
+      const h1 = {
+        sessionID: 's1',
+        model: { ...FREE },
+        kind: 'primary',
+        request: new Request('https://opencode.ai/inference/openai/v1/responses', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ model: 'auto-free-first', input: [] }),
+        }),
+      };
+      await seen['http.request'](h1);
+      assert.equal(h1.request.headers.get('x-modelselect-endpoint'), 'responses');
+      assert.equal(JSON.parse(await h1.request.text()).model, 'muse-spark-1.3-contributor-free');
+
+      // Only now may s2 re-point the entry, and its own dispatch follows.
+      await s2Turn;
+      assert.deepEqual(
+        entryOf().api,
+        { id: 'plain-free', type: 'aisdk', package: '@ai-sdk/openai-compatible' },
+        's2 took over after s1 dispatched',
+      );
+      const h2 = {
+        sessionID: 's2',
+        model: { ...FREE },
+        kind: 'primary',
+        request: new Request('https://opencode.ai/inference/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ model: 'auto-free-first', messages: [] }),
+        }),
+      };
+      await seen['http.request'](h2);
+      assert.equal(h2.request.headers.get('x-modelselect-endpoint'), 'chat');
+      assert.equal(JSON.parse(await h2.request.text()).model, 'plain-free');
     } finally {
       iso.restore();
     }

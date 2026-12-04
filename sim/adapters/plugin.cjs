@@ -160,6 +160,12 @@ function verify(scenario, result) {
   if (e.statusSourceContains && !String(seen.statusSources || '').includes(e.statusSourceContains)) {
     failures.push(`status source missing ${JSON.stringify(e.statusSourceContains)}: ${JSON.stringify(seen.statusSources)}`);
   }
+  if (e.virtualApiProbes !== undefined
+    && JSON.stringify(seen.virtualApiProbes || {}) !== JSON.stringify(e.virtualApiProbes)) {
+    failures.push(
+      `virtual api probes ${JSON.stringify(seen.virtualApiProbes || {})} != ${JSON.stringify(e.virtualApiProbes)}`,
+    );
+  }
   return failures;
 }
 

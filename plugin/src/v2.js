@@ -936,10 +936,112 @@ async function setup(ctx) {
   let virtualRegistered = false;
   // Desired wire protocol per virtual model (see ENDPOINT_PACKAGES);
   // absent = provider default (chat). Applied by applyVirtualApi on every
-  // catalog materialize. The catalog is process-global: concurrent virtual
-  // sessions overwrite each other's wanted state — accepted (serialized
-  // turns, the norm, are exact).
+  // catalog materialize. The catalog is process-global, so the wanted state
+  // alone cannot tell two sessions apart — see the dispatch mutex below.
   const virtualApiWanted = new Map(); // virtual model id -> { providerID, id, endpoint }
+
+  // Cross-session dispatch mutex. The catalog entry's `api` (URL path, body
+  // serializer, stream decoder) is process-global per virtual id, so two
+  // sessions on `auto-free-first` with different wire protocols (chat vs
+  // responses) overwrite each other's wanted state: the loser resolves its
+  // route against the winner's protocol, gets ModelProtocolUnsupported and
+  // fail-softs off its own anchor for no reason. `virtualApiWanted` is
+  // therefore written only under this per-virtual-id lock, and the lock is
+  // KEPT until that session's next `http.request` — the point where the
+  // runner has already resolved the route — so the whole
+  // [resolve → syncVirtualApiFor → dispatch] window is exclusive per
+  // virtual id. Re-entrant per session (prompt → context → aux → request
+  // are one turn), so a session never blocks on itself. A holder that never
+  // dispatches (cancelled turn, aborted hook) is stolen after
+  // VIRTUAL_DISPATCH_TTL_MS: a leaked hold must slow a peer down, never
+  // wedge it.
+  const VIRTUAL_DISPATCH_TTL_MS = 15000;
+  const virtualDispatchLocks = new Map(); // virtual id -> { holder, since, waiters }
+  const heldVirtualDispatch = new Map(); // session id -> virtual id it holds
+
+  /** Take the virtual id's dispatch lock for this session (re-entrant). */
+  async function acquireVirtualDispatch(virtualId, sessionID) {
+    if (!virtualId || !sessionID) return;
+    const key = String(virtualId);
+    const held = heldVirtualDispatch.get(sessionID);
+    if (held) {
+      if (held === key) return; // same turn already holds it
+      releaseVirtualDispatch(sessionID); // anchor changed mid-turn
+    }
+    let entry = virtualDispatchLocks.get(key);
+    if (!entry) {
+      entry = { holder: null, since: 0, waiters: [] };
+      virtualDispatchLocks.set(key, entry);
+    }
+    if (!entry.holder) {
+      entry.holder = sessionID;
+      entry.since = Date.now();
+      heldVirtualDispatch.set(sessionID, key);
+      return;
+    }
+    if (entry.holder === sessionID) {
+      heldVirtualDispatch.set(sessionID, key);
+      return;
+    }
+    await new Promise((resolve) => {
+      let timer = null;
+      const take = () => {
+        const idx = entry.waiters.indexOf(take);
+        if (idx >= 0) entry.waiters.splice(idx, 1);
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        entry.holder = sessionID;
+        entry.since = Date.now();
+        heldVirtualDispatch.set(sessionID, key);
+        resolve();
+      };
+      const tryTake = () => {
+        if (!entry.holder || entry.holder === sessionID || Date.now() - entry.since > VIRTUAL_DISPATCH_TTL_MS) {
+          take();
+          return;
+        }
+        timer = setTimeout(tryTake, 250);
+      };
+      entry.waiters.push(take);
+      tryTake();
+    });
+  }
+
+  /** Drop this session's hold (if any) and hand the lock to the next waiter. */
+  function releaseVirtualDispatch(sessionID) {
+    if (!sessionID) return;
+    const key = heldVirtualDispatch.get(sessionID);
+    if (!key) return;
+    heldVirtualDispatch.delete(sessionID);
+    const entry = virtualDispatchLocks.get(key);
+    if (!entry || entry.holder !== sessionID) return;
+    entry.holder = null;
+    entry.since = 0;
+    const next = entry.waiters.shift();
+    if (next) next();
+  }
+
+  /** Unload: no session may keep a peer waiting on a dead plugin instance. */
+  function releaseAllVirtualDispatch() {
+    const entries = [...virtualDispatchLocks.values()];
+    for (const entry of entries) {
+      entry.holder = null;
+      const waiters = entry.waiters.splice(0, entry.waiters.length);
+      for (const wake of waiters) {
+        try {
+          wake();
+        } catch {
+          // a waiter that already resolved is a no-op
+        }
+      }
+    }
+    // Waiters re-register their own hold as they wake; drop it again — the
+    // instance is going away and nothing may outlive it.
+    virtualDispatchLocks.clear();
+    heldVirtualDispatch.clear();
+  }
   // Desired task-think default per virtual model (see THINK_VARIANTS):
   // reasoningEffort/reasoning_effort for a concrete level, absent for
   // `default`/null (no effort forced — upstream default applies). A manual
@@ -1248,9 +1350,17 @@ async function setup(ctx) {
   // attempt (the routing hook re-assert below only covers retries / next
   // attempts). Best-effort: without a usable SDK hook the proxy still
   // forwards on the driver's default route.
-  async function syncVirtualApiFor(pick, virtualId) {
+  //
+  // The write is taken under the per-virtual-id dispatch mutex and the hold
+  // is kept past this call until the session's next `http.request`: the
+  // wanted state and the materialized entry are process-global, so a peer
+  // session must not re-point them while this session's route is still being
+  // resolved (see the mutex block above). `sessionID` is optional — a caller
+  // without one writes without a hold (nothing to serialize against).
+  async function syncVirtualApiFor(pick, virtualId, sessionID) {
     try {
       if (!pick || !pick.id || !virtualId) return;
+      if (sessionID) await acquireVirtualDispatch(virtualId, sessionID);
       let endpoint = typeof pick.endpoint === 'string' ? pick.endpoint : null;
       let endpointPath = typeof pick.endpointPath === 'string' ? pick.endpointPath : null;
       if (!endpoint) {
@@ -2067,7 +2177,7 @@ async function setup(ctx) {
       };
       if (isVirtual) {
         lastVirtualPick.set(sessionID, pick);
-        if (virtualId) await syncVirtualApiFor(pick, virtualId);
+        if (virtualId) await syncVirtualApiFor(pick, virtualId, sessionID);
         writePickStatus(sessionID, picked, { sourceSuffix: '+failover', taskType, media });
       } else {
         // Explicit-model session: the runner dispatches natively, so persist
@@ -2211,7 +2321,7 @@ async function setup(ctx) {
             const ref = splitModelRef(picked.model);
             pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null };
           }
-          if (pick && virtualId) await syncVirtualApiFor(pick, virtualId);
+          if (pick && virtualId) await syncVirtualApiFor(pick, virtualId, event.sessionID);
         } catch {
           // best-effort: the context hook syncs again before dispatch
         }
@@ -2439,7 +2549,7 @@ async function setup(ctx) {
       // Point THIS virtual model's catalog `api` at the pick's protocol
       // before the runner resolves the model (per-model wanted state —
       // the two virtual models route independently).
-      await syncVirtualApiFor({ providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null }, virtualId);
+      await syncVirtualApiFor({ providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null }, virtualId, sessionID);
       if (opts.verbose) {
         console.log(
           `[modelselect] task=${picked.taskType} tier=${picked.tier} model=${key} jev=${jev} (virtual ${VIRTUAL_PROVIDER}/${virtualId})`,
@@ -2488,7 +2598,7 @@ async function setup(ctx) {
         }
         // Aux requests dispatch through the same route machinery — apply
         // the pick's protocol before the runner resolves the model.
-        await syncVirtualApiFor(pick, virtualId);
+        await syncVirtualApiFor(pick, virtualId, sessionID);
       } catch {
         // never break the session
       }
@@ -2505,8 +2615,8 @@ async function setup(ctx) {
   // picks flow through the same proxy whatever their provider — sessions
   // never leave virtual mode. Non-virtual sessions are untouched.
   async function routeVirtualRequest(event) {
+    const sessionID = event && event.sessionID;
     try {
-      const sessionID = event.sessionID;
       // Response-wins branch (OpenCode >= 2.4.4): another hook already
       // answered this model request. OpenCode consumes `event.response`;
       // leave the request, response, body, and transport untouched. Below
@@ -2608,7 +2718,7 @@ async function setup(ctx) {
       // Re-assert this virtual model's protocol (covers armed retries,
       // which do not re-run the context hook, and picks stored without
       // an endpoint).
-      if (virtualId) await syncVirtualApiFor(pick, virtualId);
+      if (virtualId) await syncVirtualApiFor(pick, virtualId, sessionID);
       // Headers first: the proxy refuses to forward blind, so routing
       // metadata must land even when the body can't be rewritten.
       try {
@@ -2659,6 +2769,11 @@ async function setup(ctx) {
       }
     } catch {
       // never break the session
+    } finally {
+      // The runner has already resolved this attempt's route (URL + body +
+      // decoder) by the time the hook runs, so the session's dispatch hold
+      // has done its job: hand the virtual id's lock to any waiting peer.
+      releaseVirtualDispatch(sessionID);
     }
   }
   await ctx.session.hook('http.request', routeVirtualRequest);
@@ -2672,6 +2787,11 @@ async function setup(ctx) {
   await ctx.session.hook('http.response', async (event) => {
     try {
       if (event.kind && event.kind !== 'primary') return;
+      // Backstop: this session's attempt already went out, so a hold it still
+      // carries (a turn aborted between its sync and its dispatch) must not
+      // keep a peer session waiting on the virtual id's lock. Normally the
+      // `http.request` hook above already released it.
+      releaseVirtualDispatch(event.sessionID);
       const res = event.response;
       if (!res || typeof res.status !== 'number' || res.status < 400) return;
       // A session that fail-softed off an anchor must return to it on the
@@ -2820,7 +2940,7 @@ async function setup(ctx) {
             return;
           }
           lastVirtualPick.set(sessionID, nextPick);
-          if (virtualId) await syncVirtualApiFor(nextPick, virtualId);
+          if (virtualId) await syncVirtualApiFor(nextPick, virtualId, sessionID);
           await emitFailoverReport(event, sessionID, [missingRef], refString(nextPick));
           event.decision = { retry: true, delay: 0 };
           if (opts.verbose) console.log(`[modelselect] catalog miss retry ${missingRef} → ${refString(nextPick)} session=${sessionID}`);
@@ -2912,7 +3032,7 @@ async function setup(ctx) {
           };
           markTried(sessionID, `${pick.providerID}/${pick.id}`);
           lastVirtualPick.set(sessionID, pick);
-          if (virtualId) await syncVirtualApiFor(pick, virtualId);
+          if (virtualId) await syncVirtualApiFor(pick, virtualId, sessionID);
           // Rosetta never leaves its virtual anchor: the proxy translates
           // Responses to the upstream protocol, so a mismatch is re-synced
           // and retried through the proxy. No switchModel, no auto-origin
@@ -3033,6 +3153,7 @@ async function setup(ctx) {
   // The port is exposed for the sim harness so it can exercise the real
   // stateless route through the real HTTP proxy.
   const cleanup = async () => {
+    releaseAllVirtualDispatch();
     for (const reg of registrations) {
       try {
         await reg.dispose?.();

@@ -91,7 +91,50 @@ const fakeCtx = {
 (async () => {
   try {
     const cleanup = await v2.setup(fakeCtx);
+    // Concurrency bookkeeping for `start` / `delay` / `probe` / `awaitPending`
+    // steps (see below): a hook launched with `start` may legitimately block
+    // on the plugin's per-virtual-id dispatch mutex, so the runner must be
+    // able to observe it mid-flight instead of awaiting it inline.
+    const pending = [];
+    let pendingStarts = 0;
+    const virtualApiProbes = {};
     for (const step of scenario.steps || []) {
+      if (step.start) {
+        const startedHook = seen[step.hook];
+        if (!startedHook) throw new Error(`no hook registered for step ${step.hook}`);
+        const startedEv = structuredClone(step.with);
+        pendingStarts += 1;
+        pending.push(
+          Promise.resolve()
+            .then(() => startedHook(startedEv))
+            .finally(() => {
+              pendingStarts -= 1;
+              if (step.hook === 'context') seen.contextModel = startedEv.model;
+              if (step.hook === 'retry') seen.decisions.push(startedEv.decision ?? null);
+            }),
+        );
+        continue;
+      }
+      if (step.delay !== undefined) {
+        await new Promise((resolve) => {
+          setTimeout(resolve, step.delay);
+        });
+        continue;
+      }
+      if (step.probe) {
+        const rec = providers.get('modelselect');
+        const entry = rec && rec.models.get(step.probeModel || 'auto-free-first');
+        const api = entry && entry.api;
+        virtualApiProbes[step.probe] = {
+          pendingStarts,
+          api: api ? { id: api.id, type: api.type, package: api.package } : null,
+        };
+        continue;
+      }
+      if (step.awaitPending) {
+        await Promise.all(pending.splice(0, pending.length));
+        continue;
+      }
       if (step.hook === 'proxy.request') {
         // Exercise the real proxy over HTTP with the upstream replayed from
         // the scenario. `originalFetch` drives the loopback request; the
@@ -274,6 +317,7 @@ const fakeCtx = {
         headers: seen.headers,
         httpSteps: seen.httpSteps,
         decisions: seen.decisions,
+        virtualApiProbes,
         proxyStatus: seen.proxyStatus,
         proxyFetchUrl: seen.proxyFetch ? seen.proxyFetch.url : undefined,
         proxyFetchUrls: (seen.proxyFetches || []).map((f) => f.url),
