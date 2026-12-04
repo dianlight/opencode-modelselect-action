@@ -185,7 +185,10 @@ on protocol mismatch — the proxy re-syncs and retries through the proxy.
 A switch happens only when the pinned pick becomes unusable. That switch goes
 through the normal failover report path, so the chat gets the summary + details
 of why (`chain failover — excluded N: <ref> (<reason>), …; using <next>` or the
-terminal `no candidate left` line). The prompt-time fallback summary is
+terminal `no candidate left` line). `<next>` (the model now being used) is never
+itself listed as excluded; usable chain candidates that were not tried are shown
+as `not tried`, and `not in runtime inventory` means the runtime genuinely lacks
+that ref. The prompt-time fallback summary is
 suppressed while the sticky pick is reused.
 
 Every turn the chat shows the used upstream:

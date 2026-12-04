@@ -95,6 +95,9 @@ module.exports = {
       decisionRetry: true,
       catalogMissRef: 'opencode/claude-haiku-5-5',
       syntheticContains: `opencode/claude-haiku-5-5 (catalog-miss); using ${NEXT.providerID}/${NEXT.id}`,
+      // The model now being used is not also listed as excluded, and a
+      // `not in runtime inventory` reason is never invented for it.
+      syntheticNotContains: `${NEXT.providerID}/${NEXT.id} (not in runtime inventory)`,
     },
   },
 };

@@ -106,6 +106,9 @@ function verify(scenario, result) {
   if (e.syntheticContains && !JSON.stringify(seen.synthetics || []).includes(e.syntheticContains)) {
     failures.push(`no synthetic output contains ${JSON.stringify(e.syntheticContains)}`);
   }
+  if (e.syntheticNotContains && JSON.stringify(seen.synthetics || []).includes(e.syntheticNotContains)) {
+    failures.push(`synthetic output contains ${JSON.stringify(e.syntheticNotContains)}`);
+  }
   if (e.addedIncludes && !(seen.added || []).includes(e.addedIncludes)) {
     failures.push(`provider registration missing ${e.addedIncludes} (added: ${JSON.stringify(seen.added)})`);
   }

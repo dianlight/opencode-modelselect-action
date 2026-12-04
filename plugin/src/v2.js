@@ -1788,10 +1788,17 @@ async function setup(ctx) {
       }
       byRef.set(key, { ref: key, reason: knownReason });
     };
-    // Every chain candidate is represented. Selection-time exclusions and
-    // runtime failures override the default `unavailable`, but no item is
-    // dropped or truncated.
-    for (const ref of chainAll) add(ref, 'not in runtime inventory');
+    // Every *remaining* chain candidate is represented as `not tried`.
+    // The candidate being used is not an exclusion, and `not tried` is
+    // not the `not in runtime inventory` gate. Selection-time exclusions
+    // and runtime failures override the default, but no item is dropped
+    // or truncated.
+    const usedKey = nextRef ? refString(nextRef) : '';
+    for (const ref of chainAll) {
+      const key = refString(ref);
+      if (!key || key === usedKey) continue;
+      add(ref, 'not tried');
+    }
     for (const ref of tried) add(ref, 'unavailable');
     for (const item of excluded) {
       if (!item) continue;
@@ -1800,13 +1807,13 @@ async function setup(ctx) {
       else byRef.set(key, { ref: key, reason: item.reason || 'unavailable' });
     }
     // Runtime-tried refs carry a more specific classified cause than a
-    // selection-time `not in runtime inventory` default.
+    // selection-time `not tried` default.
     for (const ref of tried) {
       const key = normalizeRef(ref);
       if (!key || !reasons.has(key) || !byRef.has(key)) continue;
       byRef.get(key).reason = reasons.get(key);
     }
-    const items = [...byRef.values()].filter((e) => e.ref);
+    const items = [...byRef.values()].filter((e) => e.ref && e.ref !== usedKey);
     const line = formatFailoverSummary(items, nextRef ? normalizeRef(nextRef) : nextRef, Number.MAX_SAFE_INTEGER, meta);
     if (!line || fallbackExplained.get(sessionID) === line) return;
     let emitted = false;
