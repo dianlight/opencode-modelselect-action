@@ -1477,14 +1477,16 @@ def fetch_opencode_models() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
     print("-> Fetching OpenCode model catalogs...")
 
     zen_data = fetch_json(ZEN_URL)
-    if not zen_data:
+    if not isinstance(zen_data, dict) or not zen_data:
         print("  x Failed to fetch Zen models")
         return [], []
     all_zen = _model_rows(zen_data.get("data"), "Zen")
 
     go_data = fetch_json(GO_URL)
-    go_models = _model_rows(go_data.get("data"), "Go") if go_data else []
-    if not go_data:
+    if isinstance(go_data, dict) and go_data:
+        go_models = _model_rows(go_data.get("data"), "Go")
+    else:
+        go_models = []
         print("  x Failed to fetch Go models")
 
     # Native API prices are authoritative: every catalog row carries

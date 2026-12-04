@@ -1447,6 +1447,13 @@ class MalformedPayloadTest(unittest.TestCase):
         self.assertEqual(free_models, [])
         self.assertEqual(go_models, [])
 
+    def test_fetch_opencode_models_rejects_non_dict_payload(self):
+        # The sim driver hands fetch_json's result straight through, so a
+        # raw list/string payload must degrade here too, not crash on .get.
+        free_models, go_models = self._run_fetch(["not", "an", "object"], "also wrong")
+        self.assertEqual(free_models, [])
+        self.assertEqual(go_models, [])
+
 
 if __name__ == "__main__":
     unittest.main()
