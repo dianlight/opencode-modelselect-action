@@ -59,6 +59,31 @@ class RunBatteryMockedTest(unittest.TestCase):
         self.assertTrue(results["t"]["passed"])
 
 
+class ChatShapeTest(unittest.TestCase):
+    """A non-object JSON payload must be reported, not crash on `.get`."""
+
+    class FakeResp:
+        def __init__(self, body: bytes):
+            self._body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return self._body
+
+    def test_non_object_response_returns_error(self):
+        for body in (b'["stray", "list"]', b'"just a string"', b"42"):
+            with self.subTest(body=body), patch.object(b, "urlopen", return_value=self.FakeResp(body)):
+                content, err, usage = b._chat("m", [], None)
+                self.assertIsNone(content)
+                self.assertEqual(err, "unexpected response shape")
+                self.assertIsNone(usage)
+
+
 class CacheRoundTripTest(unittest.TestCase):
     def test_save_and_load(self, tmp_path=None):
         import tempfile

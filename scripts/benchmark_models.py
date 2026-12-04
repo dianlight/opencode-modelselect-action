@@ -96,6 +96,10 @@ def _chat(
             data = json.loads(resp.read().decode())
     except (URLError, HTTPError, TimeoutError, json.JSONDecodeError) as e:
         return None, str(e), None
+    if not isinstance(data, dict):
+        # A proxy/gateway can answer with a JSON array or scalar — report it
+        # instead of crashing on `data.get(...)`.
+        return None, "unexpected response shape", None
     choices = data.get("choices") or []
     if not choices:
         return None, "no choices returned", data.get("usage")

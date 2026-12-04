@@ -843,10 +843,6 @@ class SmallModelTaskTypeTest(unittest.TestCase):
         self.assertIn("instruction_following", tts["small-model"]["relevant_subscores"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TaskTypesJsonTest(unittest.TestCase):
     def test_writes_labels_and_descriptions(self):
         import json
@@ -1386,3 +1382,71 @@ class ModelConfigIdResolutionTest(unittest.TestCase):
             self.assertNotIn("code", v1["task-types"])
             self.assertNotIn("code", v2["task-types-v2"])
             self.assertNotIn("zz-ghost", json.dumps(v2))
+
+
+class MalformedPayloadTest(unittest.TestCase):
+    """Shape guards: bad upstream JSON degrades to empty, never crashes."""
+
+    class _FakeResp:
+        def __init__(self, body: bytes):
+            self._body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return self._body
+
+    def test_fetch_json_rejects_non_object_payload(self):
+        with patch.object(m, "urlopen", return_value=self._FakeResp(b'["a", "b"]')):
+            self.assertIsNone(m.fetch_json("http://x"))
+        with patch.object(m, "urlopen", return_value=self._FakeResp(b'"just a string"')):
+            self.assertIsNone(m.fetch_json("http://x"))
+
+    def test_fetch_json_accepts_object_payload(self):
+        with patch.object(m, "urlopen", return_value=self._FakeResp(b'{"data": []}')):
+            self.assertEqual(m.fetch_json("http://x"), {"data": []})
+
+    def _run_fetch(self, zen_payload, go_payload):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            zen_path = Path(tmp) / "zen.json"
+            go_path = Path(tmp) / "go.json"
+            with (
+                patch.object(m, "fetch_json", side_effect=[zen_payload, go_payload]),
+                patch.object(m, "fetch_zen_pricing", return_value=None),
+                patch.object(m, "load_json", return_value={}),
+                patch.object(m, "ZEN_MODELS_PATH", zen_path),
+                patch.object(m, "GO_MODELS_PATH", go_path),
+            ):
+                return m.fetch_opencode_models()
+
+    def test_fetch_opencode_models_skips_malformed_rows(self):
+        zen = {
+            "data": [
+                {"id": "good-free"},
+                "not-a-row",
+                {"name": "missing-id"},
+                {"id": ""},
+                {"id": "   "},
+                {"id": 42},
+                {"id": "also-good-free"},
+            ]
+        }
+        go = {"data": "not-a-list"}
+        free_models, go_models = self._run_fetch(zen, go)
+        self.assertEqual([mrow["id"] for mrow in free_models], ["good-free", "also-good-free"])
+        self.assertEqual(go_models, [])
+
+    def test_fetch_opencode_models_rejects_non_list_data(self):
+        free_models, go_models = self._run_fetch({"data": {"oops": True}}, {"data": [1, 2]})
+        self.assertEqual(free_models, [])
+        self.assertEqual(go_models, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

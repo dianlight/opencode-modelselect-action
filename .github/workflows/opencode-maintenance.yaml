@@ -97,7 +97,10 @@ jobs:
       # ── Commit README.md and data changes ────────────────────────────────
       # data/model-config.json is committed here on purpose: the freshly
       # computed models immediately become the new selection target.
+      # Gated on the maintenance step's outcome: a failed run must not commit
+      # a half-written README/data tree.
       - name: Commit changes
+        if: steps.maintenance.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -125,7 +128,13 @@ jobs:
               git reset --hard "origin/${GITHUB_REF_NAME}"
               python scripts/opencode_maintenance.py
               git add README.md data/ docs/ 2>/dev/null || true
-              git commit -m "📝 docs: update model recommendations, audit results and model config"
+              # The regenerated tree may already match the remote tip — a
+              # `git commit` with nothing staged would fail the whole step.
+              if git diff --cached --quiet; then
+                echo "ℹ Regenerated changes already on origin/${GITHUB_REF_NAME} — nothing to commit"
+              else
+                git commit -m "📝 docs: update model recommendations, audit results and model config"
+              fi
             fi
             git push origin "HEAD:${GITHUB_REF_NAME}"
             echo "✓ Changes committed and pushed"
@@ -136,10 +145,11 @@ jobs:
       # fresh (assigned) report issue and then immediately runs OpenCode to
       # research scores and open the fix PR. TASKS drives both steps below.
       # Gated off `push`: push runs are workflow self-tests and must not reach
-      # the OpenCode agent step.
+      # the OpenCode agent step. Gated on the maintenance outcome too: a failed
+      # run leaves no trustworthy coverage_issues.json to report from.
       - name: Detect coverage issues
         id: coverage
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && steps.maintenance.outcome == 'success'
         run: |
           # Check coverage issues
           STALE=$(python3 -c "import json; d=json.load(open('data/coverage_issues.json')); print(len(d.get('stale_fallback',[])))" 2>/dev/null || echo "0")

@@ -294,16 +294,25 @@ def _add_model_prefix(
 def fetch_json(
     url: str, timeout: int = 15, headers: dict[str, str] | None = None
 ) -> dict[str, Any] | None:
-    """Fetch JSON from URL with timeout and optional extra headers."""
+    """Fetch JSON from URL with timeout and optional extra headers.
+
+    Only object payloads are accepted: every caller reads keys off the
+    result, so a list/string/number payload is treated as a failed fetch
+    instead of crashing the run later with an AttributeError.
+    """
     try:
         req_headers = {"User-Agent": "opencode-maintenance/1.0"}
         req_headers.update(headers or {})
         req = Request(url, headers=req_headers)
         with urlopen(req, timeout=timeout) as resp:
-            return json.load(resp)
+            data = json.load(resp)
     except (URLError, HTTPError, json.JSONDecodeError, TimeoutError) as e:
         print(f"  x Failed to fetch {url}: {e}")
         return None
+    if not isinstance(data, dict):
+        print(f"  x Unexpected JSON shape from {url}: got {type(data).__name__}, want object")
+        return None
+    return data
 
 
 def fetch_text(url: str, timeout: int = 15) -> str | None:
@@ -1421,6 +1430,35 @@ def _task_ranked(
 
 # --- Model Fetching ---
 
+def _model_rows(raw: Any, label: str, *, quiet: bool = False) -> list[dict[str, Any]]:
+    """Keep only usable model rows from a catalog payload.
+
+    Rows must be objects with a non-empty string `id`: later passes index
+    pricing and endpoints by `m["id"]`, so a malformed row would abort the
+    whole maintenance run with a KeyError/AttributeError. `quiet` silences
+    the not-a-list report for optional sources (e.g. a previously saved
+    catalog) where an absent payload is normal.
+    """
+    if not isinstance(raw, list):
+        if not quiet:
+            print(f"  x {label} catalog: data is not a list — using 0 models")
+        return []
+    rows: list[dict[str, Any]] = []
+    skipped = 0
+    for row in raw:
+        if not isinstance(row, dict):
+            skipped += 1
+            continue
+        mid = row.get("id")
+        if not isinstance(mid, str) or not mid.strip():
+            skipped += 1
+            continue
+        rows.append(row)
+    if skipped and not quiet:
+        print(f"  w {label} catalog: skipped {skipped} malformed row(s)")
+    return rows
+
+
 def fetch_opencode_models() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Fetch Zen (free) and Go (paid) model catalogs.
 
@@ -1442,10 +1480,10 @@ def fetch_opencode_models() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
     if not zen_data:
         print("  x Failed to fetch Zen models")
         return [], []
-    all_zen = zen_data.get("data", [])
+    all_zen = _model_rows(zen_data.get("data"), "Zen")
 
     go_data = fetch_json(GO_URL)
-    go_models = go_data.get("data", []) if go_data else []
+    go_models = _model_rows(go_data.get("data"), "Go") if go_data else []
     if not go_data:
         print("  x Failed to fetch Go models")
 
@@ -1468,14 +1506,17 @@ def fetch_opencode_models() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
     go_endpoints: dict[str, str] = {}
     if zen_fetched is None:
         prev = load_json(ZEN_MODELS_PATH) if ZEN_MODELS_PATH.exists() else {}
+        if not isinstance(prev, dict):
+            prev = {}
+        prev_all = _model_rows(prev.get("all"), "Zen (saved)", quiet=True)
         doc_pricing = {
             m["id"]: m["pricing"]
-            for m in prev.get("all", [])
+            for m in prev_all
             if m.get("pricing")
         }
         endpoints = {
             m["id"]: m["endpoint"]
-            for m in prev.get("all", [])
+            for m in prev_all
             if m.get("endpoint")
         }
         print("  w Zen pricing: reusing previously fetched prices/endpoints")
@@ -1484,14 +1525,17 @@ def fetch_opencode_models() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
         fetched_go = fetch_go_pricing()
         if fetched_go is None:
             prev_go = load_json(GO_MODELS_PATH) if GO_MODELS_PATH.exists() else {}
+            if not isinstance(prev_go, dict):
+                prev_go = {}
+            prev_go_rows = _model_rows(prev_go.get("data"), "Go (saved)", quiet=True)
             go_doc_pricing = {
                 m["id"]: m["pricing"]
-                for m in prev_go.get("data", [])
+                for m in prev_go_rows
                 if m.get("pricing")
             }
             go_endpoints = {
                 m["id"]: m["endpoint"]
-                for m in prev_go.get("data", [])
+                for m in prev_go_rows
                 if m.get("endpoint")
             }
             if go_doc_pricing:
