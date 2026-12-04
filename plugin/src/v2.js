@@ -1844,47 +1844,47 @@ async function setup(ctx) {
     if (!sessionID) return;
     const reasons = reasonsFor(sessionID);
     const tried = Array.isArray(refs) ? refs : [];
-    const excluded = Array.isArray(meta.excluded) ? meta.excluded : [];
+    const gateExcluded = Array.isArray(meta.excluded) ? meta.excluded : [];
     const chainAll = Array.isArray(meta.chainAll) ? meta.chainAll : [];
-    const byRef = new Map();
-    const add = (ref, reason) => {
-      const key = normalizeRef(ref && typeof ref === 'object' ? (ref.ref ?? `${ref.provider}/${ref.model}`) : ref);
-      if (!key) return;
-      const knownReason = reasons.get(key) || (ref && ref.reason) || reason || 'unavailable';
-      if (byRef.has(key)) {
-        const prev = byRef.get(key);
-        if ((!prev.reason || prev.reason === 'unavailable') && knownReason) prev.reason = knownReason;
-        return;
-      }
-      byRef.set(key, { ref: key, reason: knownReason });
-    };
-    // Every *remaining* chain candidate is represented as `not tried`.
-    // The candidate being used is not an exclusion, and `not tried` is
-    // not the `not in runtime inventory` gate. Selection-time exclusions
-    // and runtime failures override the default, but no item is dropped
-    // or truncated.
+    // Three classes stay separate: refs this session actually tried (with a
+    // classified cause), still-usable chain candidates that were not tried,
+    // and selection-time gate exclusions (the repeated variants).
     const usedKey = nextRef ? refString(nextRef) : '';
+    const items = [];
+    const excluded = [];
+    const notTried = [];
+    const blocked = new Set();
+    for (const ref of tried) {
+      const key = refString(ref);
+      if (!key || key === usedKey || blocked.has(key)) continue;
+      blocked.add(key);
+      items.push({ ref: key, reason: reasons.get(key) || (ref && ref.reason) || 'unavailable' });
+    }
+    for (const item of gateExcluded) {
+      if (!item) continue;
+      const raw = item.ref ?? (item.provider && item.model ? `${item.provider}/${item.model}` : item);
+      const key = refString(raw);
+      if (!key || key === usedKey) continue;
+      if (blocked.has(key)) {
+        const failed = items.find((e) => e.ref === key);
+        if (failed && failed.reason === 'unavailable') failed.reason = item.reason || 'unavailable';
+        continue;
+      }
+      blocked.add(key);
+      excluded.push({ ref: key, reason: item.reason || reasons.get(key) || 'unavailable' });
+    }
     for (const ref of chainAll) {
       const key = refString(ref);
-      if (!key || key === usedKey) continue;
-      add(ref, 'not tried');
+      if (!key || key === usedKey || blocked.has(key)) continue;
+      blocked.add(key);
+      notTried.push({ ref: key });
     }
-    for (const ref of tried) add(ref, 'unavailable');
-    for (const item of excluded) {
-      if (!item) continue;
-      const key = normalizeRef(item.ref ?? (item.provider && item.model ? `${item.provider}/${item.model}` : item));
-      if (byRef.has(key)) byRef.get(key).reason = item.reason || byRef.get(key).reason;
-      else byRef.set(key, { ref: key, reason: item.reason || 'unavailable' });
-    }
-    // Runtime-tried refs carry a more specific classified cause than a
-    // selection-time `not tried` default.
-    for (const ref of tried) {
-      const key = normalizeRef(ref);
-      if (!key || !reasons.has(key) || !byRef.has(key)) continue;
-      byRef.get(key).reason = reasons.get(key);
-    }
-    const items = [...byRef.values()].filter((e) => e.ref && e.ref !== usedKey);
-    const line = formatFailoverSummary(items, nextRef ? normalizeRef(nextRef) : nextRef, Number.MAX_SAFE_INTEGER, meta);
+    const line = formatFailoverSummary(
+      { items, excluded, notTried },
+      nextRef ? normalizeRef(nextRef) : nextRef,
+      meta.fullDetail ? Infinity : 2,
+      meta,
+    );
     const signature = reportSignature(
       sessionID,
       tried.map((ref) => ({ ref, reason: reasons.get(normalizeRef(ref)) || 'unavailable' })),

@@ -96,3 +96,33 @@ test('terminal chain failover report is not truncated and includes every skipped
   assert.match(line, /opencode-go\/m19 \(error:19\)/);
   assert.match(line, /no candidate left/);
 });
+
+test('failover report separates blocked refs, gate exclusions and untried candidates', () => {
+  const line = formatFailoverSummary(
+    {
+      items: [
+        { ref: 'opencode/a', reason: 'catalog-miss' },
+        { ref: 'opencode/b', reason: 'paid-limit' },
+      ],
+      excluded: Array.from({ length: 4 }, (_, i) => ({ ref: `opencode/v${i}`, reason: 'not in runtime inventory' })),
+      notTried: ['opencode-go/fallback'],
+    },
+    'opencode/free',
+  );
+  assert.equal(
+    line,
+    '[modelselect] chain failover — excluded 6: opencode/a (catalog-miss), opencode/b (paid-limit), '
+      + 'opencode/v0 (not in runtime inventory), opencode/v1 (not in runtime inventory), +2 more (same reason); '
+      + 'using opencode/free; not tried 1: opencode-go/fallback',
+  );
+  assert.ok(!line.includes('opencode-go/fallback (not in runtime inventory)'));
+});
+
+test('full-detail failover report keeps every gate exclusion (status/doctor path)', () => {
+  const excluded = Array.from({ length: 20 }, (_, i) => ({ ref: `opencode/v${i}`, reason: 'not in runtime inventory' }));
+  const line = formatFailoverSummary({ items: [{ ref: 'opencode/a', reason: 'catalog-miss' }], excluded, notTried: [] }, null, Infinity);
+  assert.match(line, /excluded 21:/);
+  assert.match(line, /opencode\/v19 \(not in runtime inventory\)/);
+  assert.ok(!line.includes('more (same reason)'));
+  assert.match(line, /no candidate left/);
+});

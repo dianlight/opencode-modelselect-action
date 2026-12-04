@@ -183,12 +183,15 @@ session never switches upstream every turn and never leaves its virtual anchor
 on protocol mismatch — the proxy re-syncs and retries through the proxy.
 
 A switch happens only when the pinned pick becomes unusable. That switch goes
-through the normal failover report path, so the chat gets the summary + details
-of why (`chain failover — excluded N: <ref> (<reason>), …; using <next>` or the
-terminal `no candidate left` line). `<next>` (the model now being used) is never
-itself listed as excluded; usable chain candidates that were not tried are shown
-as `not tried`, and `not in runtime inventory` means the runtime genuinely lacks
-that ref. The prompt-time fallback summary is
+through the normal failover report path, so the chat gets a compact explanation
+of why: `chain failover — excluded N: <ref> (<reason>), …; using <next>` for
+refs actually blocked this session, followed by `not tried M: <ref>, …` for
+still-usable chain candidates. Selection-time gate exclusions (for example
+`not in runtime inventory` variants) join the blocked refs, and a long run with
+the same reason collapses to `+K more (same reason)`; full detail remains
+available through status/doctor. `<next>` (the model now being used) is never
+itself listed as excluded, and usable chain candidates that were not tried are
+never labelled `not in runtime inventory`. The prompt-time fallback summary is
 suppressed while the sticky pick is reused.
 
 Every turn the chat shows the used upstream:

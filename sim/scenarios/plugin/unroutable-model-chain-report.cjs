@@ -8,7 +8,7 @@ const now = Date.now();
 module.exports = {
   id: 'plugin/unroutable-model-chain-report',
   component: 'plugin',
-  title: 'opencode/claude-haiku-5-5 unavailable without runtime inventory advances and reports the full chain',
+  title: 'opencode/claude-haiku-5-5 unavailable without runtime inventory advances and reports blocked refs and untried candidates separately',
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
@@ -94,10 +94,10 @@ module.exports = {
     plugin: {
       decisionRetry: true,
       catalogMissRef: 'opencode/claude-haiku-5-5',
-      syntheticContains: `opencode/claude-haiku-5-5 (catalog-miss); using ${NEXT.providerID}/${NEXT.id}`,
+      syntheticContains: `excluded 1: opencode/claude-haiku-5-5 (catalog-miss); using ${NEXT.providerID}/${NEXT.id}`,
       // The model now being used is not also listed as excluded, and a
       // `not in runtime inventory` reason is never invented for it.
-      syntheticNotContains: `${NEXT.providerID}/${NEXT.id} (not in runtime inventory)`,
+      syntheticNotContains: 'not in runtime inventory',
     },
   },
 };

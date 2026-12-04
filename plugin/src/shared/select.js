@@ -195,20 +195,72 @@ function formatFallbackSummary(excluded, fallbackModel, limit = Infinity) {
 }
 
 /**
- * Chat-visible explanation for a runtime failover: the refs this session
- * already failed on (with the classified cause) and the candidate now being
- * tried. No candidate is truncated. Same dedupe shape as fallback reports.
+ * Chat-sized view of selection-time gates: distinct reasons keep every ref,
+ * a repeated reason keeps `limit` examples plus `+K more (same reason)`.
+ * `limit = Infinity` is the opt-in full-detail path (status/doctor).
  */
-function formatFailoverSummary(excluded, nextModel, limit = Infinity, meta = {}) {
-  const parts = exclusionParts(excluded, limit);
-  if (!parts) return '';
-  let tail;
-  if (nextModel) tail = `; using ${nextModel}`;
+function groupedExclusionParts(excluded, limit = 2) {
+  const list = Array.isArray(excluded) ? excluded.filter((e) => e && e.ref) : [];
+  if (list.length === 0) return null;
+  const byReason = new Map();
+  for (const item of list) {
+    const reason = item.reason || 'unavailable';
+    if (!byReason.has(reason)) byReason.set(reason, []);
+    byReason.get(reason).push(item);
+  }
+  const cap = Number.isFinite(limit) ? Math.max(1, limit) : Infinity;
+  const parts = [];
+  for (const [reason, group] of byReason) {
+    const shown = group.slice(0, cap);
+    for (const item of shown) parts.push(`${item.ref} (${reason})`);
+    const extra = group.length - shown.length;
+    if (extra > 0) parts.push(`+${extra} more (same reason)`);
+  }
+  return { count: list.length, text: parts.join(', ') };
+}
+
+function candidateParts(refs, limit = 2) {
+  const list = (Array.isArray(refs) ? refs : [])
+    .map((r) => (r && typeof r === 'object' ? r.ref : r))
+    .filter(Boolean);
+  if (list.length === 0) return null;
+  const cap = Number.isFinite(limit) ? Math.max(1, limit) : Infinity;
+  const shown = list.slice(0, cap);
+  const extra = list.length - shown.length;
+  if (extra > 0) shown.push(`+${extra} more`);
+  return { count: list.length, text: shown.join(', ') };
+}
+
+/**
+ * Chat-visible failover report: refs actually blocked this session (with
+ * their classified cause), selection-time gate exclusions (capped when a
+ * reason repeats), and usable chain candidates that were not tried — each
+ * in its own labelled group. Legacy array input is treated as tried refs.
+ * Full detail for status/doctor callers: pass `limit = Infinity` or
+ * `meta.fullDetail`. Dedupe stays in the caller, via `reportSignature`.
+ */
+function formatFailoverSummary(report, nextModel, limit = 2, meta = {}) {
+  const data = Array.isArray(report) ? { items: report } : (report && typeof report === 'object' ? report : {});
+  const seen = new Set();
+  const unique = (list) => (Array.isArray(list) ? list : []).filter((e) => {
+    if (!e || !e.ref || seen.has(e.ref)) return false;
+    seen.add(e.ref);
+    return true;
+  });
+  const tried = exclusionParts(unique(data.items), Infinity);
+  const gates = groupedExclusionParts(unique(data.excluded), limit);
+  if (!tried && !gates) return '';
+  const count = (tried?.count ?? 0) + (gates?.count ?? 0);
+  const text = [tried && tried.text, gates && gates.text].filter(Boolean).join(', ');
+  let line = `[modelselect] chain failover — excluded ${count}: ${text}`;
+  if (nextModel) line += `; using ${nextModel}`;
   else if (meta.degraded) {
     const rem = Number.isFinite(meta.remaining) ? String(meta.remaining) : 'unknown';
-    tail = `; degraded exhaustion (attempted ${meta.attempted ?? parts.count}, remaining ${rem})`;
-  } else tail = '; no candidate left';
-  return `[modelselect] chain failover — excluded ${parts.count}: ${parts.text}${tail}`;
+    line += `; degraded exhaustion (attempted ${meta.attempted ?? count}, remaining ${rem})`;
+  } else line += '; no candidate left';
+  const notTried = candidateParts(data.notTried, limit);
+  if (notTried) line += `; not tried ${notTried.count}: ${notTried.text}`;
+  return line;
 }
 
 /**
