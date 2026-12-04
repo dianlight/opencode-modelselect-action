@@ -1209,6 +1209,64 @@ def catalog_index(catalog: dict[str, Any] | None) -> dict[str, Any]:
     return {"by_ref": by_ref, "by_canonical": by_canonical}
 
 
+def _resolvable_model_sets(
+    index: dict[str, Any] | None,
+    registry: dict[str, Any] | None,
+) -> tuple[set[str], set[str]]:
+    """Refs and canonical ids present in this run's catalog index and registry.
+
+    Matching mirrors `core/model-ref.js` (`normModelName`) and
+    `core/registry.js` (`modelEntry`): refs are compared lowercased, canonical
+    ids drop the provider prefix and tier/effort suffixes. An id outside these
+    sets is skipped silently by `core/chain.js::rowsForModel` and
+    `core/registry.js::modelEntry` at runtime, so maintenance must not publish
+    it in a routing config.
+    """
+    refs: set[str] = set()
+    canonical: set[str] = set()
+    for ref in (index or {}).get("by_ref") or {}:
+        refs.add(str(ref).lower())
+        canonical.add(_canonical_catalog_key(str(ref)))
+    for key in (index or {}).get("by_canonical") or {}:
+        canonical.add(_canonical_catalog_key(str(key)))
+    models = (registry or {}).get("models") or {}
+    if isinstance(models, list):
+        models = {
+            str((entry or {}).get("id") or (entry or {}).get("model") or ""): entry
+            for entry in models
+            if isinstance(entry, dict)
+        }
+    if isinstance(models, dict):
+        for key, entry in models.items():
+            canonical.add(_canonical_catalog_key(str(key)))
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("id"):
+                canonical.add(_canonical_catalog_key(str(entry["id"])))
+            for variant in entry.get("variants") or []:
+                if not isinstance(variant, dict):
+                    continue
+                provider = str(variant.get("provider") or "")
+                model = str(variant.get("model") or "")
+                if provider and model:
+                    refs.add(f"{provider}/{model}".lower())
+                if model:
+                    canonical.add(_canonical_catalog_key(model))
+    return refs, canonical
+
+
+def _model_resolves(
+    model: Any,
+    refs: set[str],
+    canonical: set[str],
+) -> bool:
+    """True when a model id resolves in this run's inventory (case-insensitive)."""
+    raw = str(model or "").strip()
+    if not raw:
+        return False
+    return raw.lower() in refs or _canonical_catalog_key(raw) in canonical
+
+
 def write_provider_catalog(catalog: dict[str, Any]) -> bool:
     """Write data/provider-catalog.json; True when the content changed."""
     if PROVIDER_CATALOG_PATH.exists():
@@ -1911,6 +1969,7 @@ def generate_model_config(
     cost_blend: tuple[float, float] | None = None,
     capabilities: dict[str, dict[str, Any]] | None = None,
     catalog: dict[str, Any] | None = None,
+    registry: dict[str, Any] | None = None,
 ) -> bool:
     """Compute the central model config and write it directly.
 
@@ -1927,6 +1986,12 @@ def generate_model_config(
     choice and failover are resolved at runtime by `core/chain.js`, so the
     config stays valid for any account/key.
 
+    Every task id is verified against this run's catalog index / v2 registry
+    before publication: ids the runtime cannot resolve are dropped, and a task
+    with no remaining id is omitted entirely. Hard-coded hint ids are never
+    published — they are not scored in this run and are a common source of
+    "not in runtime inventory" cascades.
+
     The same run publishes the v2 layer in its own file
     (data/model-config-v2.json): top-level `schema_version` plus
     `task-types-v2.<task>.models` (the full ordered list of scored, routable
@@ -1941,6 +2006,7 @@ def generate_model_config(
     task_map_v2: dict[str, Any] = {}
     blend = cost_blend or DEFAULT_COST_BLEND
     index = catalog_index(catalog)
+    refs, canonical = _resolvable_model_sets(index, registry)
     free_ids = [m["id"] for m in free_models]
     tier_go_ids = [m["id"] for m in go_models]
     # Routing chains only admit dispatchable wire protocols (mirrors the
@@ -1962,9 +2028,11 @@ def generate_model_config(
         name = tt["name"]
         priority = tt.get("priority", "overall")
         think = str(tt.get("think") or "").strip().lower()
+        # Never publish hard-coded hint ids: they are unscored in this run and
+        # are a common source of "not in runtime inventory" cascades.
         best_free, best_go = get_best_models_for_task(
             name, free_models, go_models, livebench, task_types,
-            price_lookup, blend, threshold_pct,
+            price_lookup, blend, threshold_pct, allow_defaults=False,
         )
         best_free, best_go = apply_free_first_rule(
             best_free, best_go, livebench, priority, threshold_pct,
@@ -1980,10 +2048,34 @@ def generate_model_config(
             engine="opencode", tt=tt, capabilities=capabilities,
             routable=routable_ids,
         )
-        ranked = _task_ranked(go_ranked, free_ranked, index)
+        # Only publish ids this run's catalog index / v2 registry can resolve;
+        # chain.js and registry.js skip unknown ids silently at runtime.
+        go_ranked = [
+            r for r in go_ranked
+            if _model_resolves(r.get("model"), refs, canonical)
+        ]
+        free_ranked = [
+            r for r in free_ranked
+            if _model_resolves(r.get("model"), refs, canonical)
+        ]
+        ranked = [
+            r for r in _task_ranked(go_ranked, free_ranked, index)
+            if _model_resolves(r.get("model"), refs, canonical)
+        ]
+        go_ref = _add_model_prefix(best_go, go_ids) if best_go else None
+        free_ref = _add_model_prefix(best_free, go_ids) if best_free else None
+        if go_ref and not _model_resolves(go_ref, refs, canonical):
+            print(f"  w {name}: go pick {go_ref} not in this run's inventory — omitted")
+            go_ref = None
+        if free_ref and not _model_resolves(free_ref, refs, canonical):
+            print(f"  w {name}: free pick {free_ref} not in this run's inventory — omitted")
+            free_ref = None
+        if not (go_ref or free_ref or ranked):
+            print(f"  w {name}: no scored model resolves in this run's inventory — omitting task")
+            continue
         task_map[name] = {
-            "go": _add_model_prefix(best_go, go_ids) if best_go else None,
-            "free": _add_model_prefix(best_free, go_ids) if best_free else None,
+            "go": go_ref,
+            "free": free_ref,
             # Reasoning-effort hint (default|minimal|low|medium|high|xhigh)
             # for the plugin status file and the OpenChamber Work Status
             # view. Invalid or missing values publish as null (rendered
@@ -2007,10 +2099,14 @@ def generate_model_config(
         # winner is unchanged and failover has every remaining candidate.
         # `model` is kept as the first entry for backward compat with older
         # caches/clients.
-        models_v2 = [r["model"] for r in (ranked or [])]
+        models_v2 = [
+            r["model"] for r in ranked
+            if isinstance(r.get("model"), str)
+            and _model_resolves(r["model"], refs, canonical)
+        ]
         if not models_v2:
             fallback_v2 = _canonical_catalog_key(best_go or best_free or "")
-            if fallback_v2:
+            if _model_resolves(fallback_v2, refs, canonical):
                 models_v2 = [fallback_v2]
         if models_v2:
             task_map_v2[name] = {
@@ -2707,6 +2803,7 @@ def get_best_models_for_task(
     price_lookup: dict[str, dict[str, Any]] | None = None,
     cost_blend: tuple[float, float] | None = None,
     threshold_pct: float | None = None,
+    allow_defaults: bool = True,
 ) -> tuple[Any, Any]:
     """Find best free and best paid model for a task type.
 
@@ -2715,6 +2812,9 @@ def get_best_models_for_task(
     `threshold_pct` of the tier's top LiveBench score (unknown costs sort
     last, ties break on higher score). Without pricing context this falls back
     to pure best-score selection.
+
+    `allow_defaults=False` suppresses the hard-coded hint ids entirely (used
+    by config publishing, where unscored hints would be phantom ids).
     """
     tt = next((t for t in task_types if t["name"] == task_type), None)
     if not tt:
@@ -2753,7 +2853,7 @@ def get_best_models_for_task(
     }
 
     if not scored:
-        return defaults.get(task_type, (None, None))
+        return defaults.get(task_type, (None, None)) if allow_defaults else (None, None)
 
     # Sort by score descending
     scored.sort(key=lambda x: x[2], reverse=True)
@@ -2778,7 +2878,7 @@ def get_best_models_for_task(
 
     # If no scored free/go found, try config defaults
     if not best_free and not best_go:
-        return defaults.get(task_type, (None, None))
+        return defaults.get(task_type, (None, None)) if allow_defaults else (None, None)
 
     return best_free, best_go
 
@@ -3819,7 +3919,7 @@ def main() -> None:
     # `config_updated` reports whether the models actually changed this run.
     config_updated = generate_model_config(
         free_models, go_models, livebench, task_types, threshold_pct, go_ids,
-        price_lookup, cost_blend, capability_map, catalog,
+        price_lookup, cost_blend, capability_map, catalog, registry,
     )
 
     # 6b. Publish the task-type definitions for the plugin's Jev refinement

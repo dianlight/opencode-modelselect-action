@@ -899,21 +899,39 @@ class ModelConfigThinkTest(unittest.TestCase):
     def _generate(self, task_types, tmp):
         import json
 
+        free_models = [
+            {"id": "f-a"},
+            {"id": "claude-haiku-5-5", "endpoint": "https://opencode.ai/inference/anthropic/v1/messages"},
+        ]
+        go_models = [
+            {"id": "g-a"},
+            {"id": "gemini-4-argon", "endpoint": "https://opencode.ai/inference/google/v1beta/models/gemini-4-argon"},
+        ]
+        livebench = {"models": {
+            "f-a": {"overall": 90.0},
+            "claude-haiku-5-5": {"overall": 80.0},
+            "g-a": {"overall": 95.0},
+            "gemini-4-argon": {"overall": 70.0},
+        }}
+        catalog = {"models": [
+            {"provider": "opencode", "id": mid, "canonical": mid, "blended_cost": 0}
+            for mid in ("f-a", "claude-haiku-5-5")
+        ] + [
+            {"provider": "opencode-go", "id": mid, "canonical": mid, "blended_cost": 1}
+            for mid in ("g-a", "gemini-4-argon")
+        ]}
+        registry = m.build_model_registry(catalog, livebench)
         with patch.object(m, "MODEL_CONFIG_PATH", Path(tmp) / "model-config.json"), \
              patch.object(m, "MODEL_CONFIG_V2_PATH", Path(tmp) / "model-config-v2.json"):
             m.generate_model_config(
-                free_models=[
-                    {"id": "f-a"},
-                    {"id": "claude-haiku-5-5", "endpoint": "https://opencode.ai/inference/anthropic/v1/messages"},
-                ],
-                go_models=[
-                    {"id": "g-a"},
-                    {"id": "gemini-4-argon", "endpoint": "https://opencode.ai/inference/google/v1beta/models/gemini-4-argon"},
-                ],
-                livebench={"models": {}},
+                free_models=free_models,
+                go_models=go_models,
+                livebench=livebench,
                 task_types=task_types,
                 threshold_pct=5,
                 go_ids={"g-a"},
+                catalog=catalog,
+                registry=registry,
             )
             return json.loads((Path(tmp) / "model-config.json").read_text())
 
@@ -1264,3 +1282,107 @@ class ModelRoutabilityTest(unittest.TestCase):
         self.assertIsNotNone(block, "plugin FALLBACK_ENDPOINTS not found")
         js_map = dict(re.findall(r"'([^']+)': '([^']+)'", block.group(1)))
         self.assertEqual(js_map, m.FALLBACK_ENDPOINTS)
+
+
+class ModelConfigIdResolutionTest(unittest.TestCase):
+    """Every published task id must resolve in the run's catalog/registry."""
+
+    def setUp(self):
+        self._saved = m._FALLBACK_CACHE
+        m._FALLBACK_CACHE = {}
+
+    def tearDown(self):
+        m._FALLBACK_CACHE = self._saved
+
+    def _generate(self, tmp, free, go, livebench, catalog, task_types):
+        registry = m.build_model_registry(catalog, livebench)
+        v1_path = Path(tmp) / "model-config.json"
+        v2_path = Path(tmp) / "model-config-v2.json"
+        with patch.object(m, "MODEL_CONFIG_PATH", v1_path), \
+             patch.object(m, "MODEL_CONFIG_V2_PATH", v2_path):
+            m.generate_model_config(
+                free, go, livebench, task_types, 5, {x["id"] for x in go},
+                catalog=catalog, registry=registry,
+            )
+            return (
+                json.loads(v1_path.read_text()),
+                json.loads(v2_path.read_text()),
+                registry,
+            )
+
+    def test_every_emitted_id_resolves_in_passed_inventory(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = {"models": [
+                {"provider": "opencode", "id": "zz-inv-free", "canonical": "zz-inv",
+                 "class": "free", "blended_cost": 0},
+            ]}
+            livebench = {"models": {
+                "zz-inv-free": {"overall": 90.0},
+                "zz-ghost-free": {"overall": 95.0},  # scored, absent from catalog
+            }}
+            v1, v2, registry = self._generate(
+                tmp,
+                [
+                    {"id": "zz-inv-free",
+                     "endpoint": "https://opencode.ai/inference/openai/v1/chat/completions"},
+                    {"id": "zz-ghost-free"},
+                ],
+                [], livebench, catalog,
+                [{"name": "code", "priority": "overall"}],
+            )
+            refs, canonical = m._resolvable_model_sets(m.catalog_index(catalog), registry)
+
+            def allowed(model):
+                self.assertTrue(m._model_resolves(model, refs, canonical), model)
+
+            for entry in v1["task-types"].values():
+                for key in ("go", "free"):
+                    if entry[key]:
+                        allowed(entry[key])
+                for key in ("go_ranked", "free_ranked", "ranked"):
+                    for row in entry[key]:
+                        allowed(row["model"])
+            for entry in v2["task-types-v2"].values():
+                for model in [entry["model"], *entry["models"]]:
+                    allowed(model)
+            dumped = json.dumps(v1["task-types"]) + json.dumps(v2)
+            self.assertNotIn("zz-ghost", dumped)
+            self.assertIn("zz-inv", dumped)
+
+    def test_hardcoded_defaults_are_never_published(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = {"models": [
+                {"provider": "opencode", "id": "nemotron-3-ultra-free",
+                 "canonical": "nemotron-3-ultra", "class": "free", "blended_cost": 0},
+                {"provider": "opencode-go", "id": "deepseek-v4-pro",
+                 "canonical": "deepseek-v4-pro", "class": "go-plan", "blended_cost": 1},
+            ]}
+            v1, v2, _ = self._generate(
+                tmp,
+                [{"id": "zz-unscored-free"}], [{"id": "zz-unscored-go"}],
+                {"models": {}}, catalog, [{"name": "review"}],
+            )
+            self.assertNotIn("review", v1["task-types"])
+            self.assertNotIn("review", v2["task-types-v2"])
+            dumped = json.dumps(v1["task-types"]) + json.dumps(v2)
+            self.assertNotIn("nemotron-3-ultra-free", dumped)
+            self.assertNotIn("deepseek-v4-pro", dumped)
+
+    def test_unroutable_fallback_v2_is_not_published(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            free = [{"id": "zz-ghost",
+                     "endpoint": "https://opencode.ai/inference/openai/v1/chat/completions"}]
+            livebench = {"models": {"zz-ghost": {"overall": 91.0}}}
+            v1, v2, _ = self._generate(
+                tmp, free, [], livebench, {"models": []},
+                [{"name": "code", "priority": "overall"}],
+            )
+            self.assertNotIn("code", v1["task-types"])
+            self.assertNotIn("code", v2["task-types-v2"])
+            self.assertNotIn("zz-ghost", json.dumps(v2))
