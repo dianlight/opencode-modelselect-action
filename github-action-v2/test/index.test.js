@@ -275,4 +275,46 @@ describe('opencode + modelselect v2 action', () => {
     assert.match(r.stderr, /Input 'websearch'/);
     assert.equal(readConfig(r.dir, '.config/opencode/opencode.json'), null);
   });
+
+  it('selects the free tier without a token when tier is left empty', () => {
+    // The yml default is now empty: with no tier and no token the v1
+    // selector must fall back to free instead of hard-failing on tier auto.
+    const r = run({ 'INPUT_TASK-TYPE': 'auto', 'OPENCODE_API_KEY': '', 'INPUT_OPENCODE-TOKEN': '' });
+    assert.equal(r.exit, 0, r.stderr);
+    assert.equal(r.outputs.model, 'opencode/free-model');
+  });
+
+  it('forwards jev-token into the plugin options', () => {
+    const r = run({ 'INPUT_TIER': 'free', 'INPUT_JEV-TOKEN': 'jev-secret' });
+    assert.equal(r.exit, 0, r.stderr);
+    const cfg = readConfig(r.dir, '.config/opencode/opencode.json');
+    const entry = cfg.plugins.find((p) => p.package === r.outputs['plugin-source']);
+    assert.equal(entry.options.jevToken, 'jev-secret');
+  });
+
+  it('rejects an output value with a newline instead of corrupting GITHUB_OUTPUT', () => {
+    const r = run({ 'INPUT_MODEL': 'opencode/free-model\nEVIL=1', 'INPUT_TIER': 'free' });
+    assert.equal(r.exit, 1);
+    assert.match(r.stderr, /must not contain a newline/);
+    assert.equal(r.outputs.model, undefined);
+  });
+
+  it('root action-v2.yml declares the same input set as the canonical action', () => {
+    const inputNames = (file) => {
+      const names = [];
+      let inInputs = false;
+      for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+        if (/^inputs:\s*$/.test(line)) { inInputs = true; continue; }
+        if (inInputs && /^[A-Za-z]/.test(line)) break;
+        if (!inInputs) continue;
+        const m = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
+        if (m) names.push(m[1]);
+      }
+      return names;
+    };
+    const canonical = inputNames(path.join(__dirname, '..', 'action.yml'));
+    const shim = inputNames(path.join(__dirname, '..', '..', 'action-v2.yml'));
+    assert.ok(canonical.length > 30, `canonical inputs parsed (${canonical.length})`);
+    assert.deepEqual(shim, canonical);
+  });
 });

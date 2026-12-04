@@ -477,4 +477,16 @@ describe('select-model auto tier', () => {
     assert.equal(exit, 1);
     assert.match(stderr, /auto-preference/);
   });
+
+  it('rejects a newline-bearing model id instead of corrupting GITHUB_OUTPUT', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'select-model-'));
+    const configPath = path.join(dir, 'model-config.json');
+    fs.writeFileSync(configPath, JSON.stringify({
+      'task-types': { 'pr-review': { go: 'opencode-go/model-a', free: 'opencode/bad\nINJECTED=1' } },
+    }));
+    const { exit, stderr } = run(localInputs(configPath, { TIER: 'free' }));
+    fs.rmSync(dir, { recursive: true, force: true });
+    assert.equal(exit, 1);
+    assert.match(stderr, /must not contain a newline/);
+  });
 });

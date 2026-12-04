@@ -60,7 +60,7 @@ Modelselect/plugin inputs (all forwarded as plugin options):
 | `task-type` | `auto` | Pin a task type, or `auto` for heuristics. |
 | `default-task-type` | `generic` | Used when heuristics find no signal. |
 | `agent-task-map` | `""` | JSON object mapping agents to task types. |
-| `tier` | `auto` | `go`, `free` or `auto`. |
+| `tier` | `""` | `go`, `free` or `auto`. Empty keeps the routing default: `auto` with a token, `free` without one. |
 | `auto-preference` | `free-first` | Probe/order preference for `tier: auto`. |
 | `fallback-model` | `""` | Used when the plugin resolves no model. |
 | `max-cost` | `""` | Blended $/1M budget cap. |

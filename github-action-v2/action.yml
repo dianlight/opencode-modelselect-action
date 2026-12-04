@@ -68,9 +68,11 @@ inputs:
     required: false
     default: ""
   tier:
-    description: go, free or auto (plugin selection).
+    description: >-
+      go, free or auto (plugin selection). Empty keeps the routing default:
+      auto when a token is available, free without one.
     required: false
-    default: auto
+    default: ""
   auto-preference:
     description: free-first or go-first for tier auto.
     required: false

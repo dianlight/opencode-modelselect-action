@@ -125,8 +125,16 @@ function excludedV1Candidates({ entry, catalog, tier, providers, maxCost }) {
 }
 
 function writeOutputs(outputs) {
+  const lines = Object.entries(outputs).map(([k, v]) => {
+    const value = v ?? '';
+    // A CR/LF would break the `name=value` line format and could inject
+    // extra outputs from a corrupt value — reject it instead.
+    if (/[\r\n]/.test(String(k)) || /[\r\n]/.test(String(value))) {
+      fail(`Output '${k}' must not contain a newline.`);
+    }
+    return `${k}=${value}`;
+  });
   const target = process.env.GITHUB_OUTPUT;
-  const lines = Object.entries(outputs).map(([k, v]) => `${k}=${v ?? ''}`);
   if (!target) {
     // Local testing without the Actions runner: print to stdout.
     for (const line of lines) console.log(line);

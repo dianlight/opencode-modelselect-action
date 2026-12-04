@@ -40,8 +40,16 @@ function notice(message) {
 }
 
 function writeOutputs(outputs) {
+  const lines = Object.entries(outputs).map(([k, v]) => {
+    const value = v ?? '';
+    // A CR/LF would break the `name=value` line format and could inject
+    // extra outputs from a corrupt value — reject it instead.
+    if (/[\r\n]/.test(String(k)) || /[\r\n]/.test(String(value))) {
+      fail(`Output '${k}' must not contain a newline.`);
+    }
+    return `${k}=${value}`;
+  });
   const target = process.env.GITHUB_OUTPUT;
-  const lines = Object.entries(outputs).map(([k, v]) => `${k}=${v ?? ''}`);
   if (!target) {
     for (const line of lines) console.log(line);
     return;
@@ -109,6 +117,7 @@ function pluginOptions() {
   setIf(getInput('announce'), options, 'announce');
   setIf(getInput('jev-model'), options, 'jevModel');
   setIf(getInput('jev-endpoint'), options, 'jevEndpoint');
+  setIf(getInput('jev-token'), options, 'jevToken');
   setIf(getInput('openchamber'), options, 'openchamber');
   setIf(getInput('small-model-task'), options, 'smallModelTask');
   if (getInput('history-chars') !== '') options.historyChars = numberInput('history-chars', 2000);
@@ -165,7 +174,11 @@ function preselectModel() {
     'opencode-token': 'OPENCODE-TOKEN',
   };
   env['INPUT_TASK-TYPE'] = getInput('task-type') || 'auto';
-  env['INPUT_TIER'] = getInput('tier') || 'auto';
+  // Empty tier keeps the v1 default: probe live quota when a token is
+  // available, else free. Forcing 'auto' here hard-failed every no-token
+  // CI run at the selector's token gate.
+  const token = (getInput('opencode-token') || process.env.OPENCODE_API_KEY || '').trim();
+  env['INPUT_TIER'] = getInput('tier') || (token ? 'auto' : 'free');
   for (const [input, key] of Object.entries(forwarded)) {
     const value = getInput(input);
     if (value) env[`INPUT_${key}`] = value;
