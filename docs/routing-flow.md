@@ -218,7 +218,9 @@ incoming path (`chat`, `messages`, `responses`, `google`). A top pick on a
 different protocol is skipped in favour of a later chain candidate that can
 answer on the wire path already chosen. Candidates that fail upstream are
 latched by `onStatelessFailure` and the proxy retries the next one inside the
-same request; they are not re-resolved from scratch.
+same request; they are not re-resolved from scratch. Catalog misses (including
+`Model unavailable: provider/model`) and bare 5xx transport errors are the
+exceptions: the next candidate is tried without a quota latch.
 ### Model unavailable after protocol fail-soft
 
 A protocol-mismatch retry can land on a concrete provider ref. If the host then

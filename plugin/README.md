@@ -376,7 +376,7 @@ anchor makes that session route on every turn — the picker *is* the switch:
 - `modelselect/auto-small` is the default Small Model target when
   `autoSmallModel` is enabled. Stateless Small Model / title / generate
   calls have no session headers, so the proxy resolves the `small-model`
-  chain itself: a dead candidate is classified and latched, then the
+  chain itself: a dead candidate is classified (and latched only for a real limit), then the
   next candidate is tried inside the same request. The caller sees the
   first working response, not the host's generic "Small Model could not
   complete this action" error;

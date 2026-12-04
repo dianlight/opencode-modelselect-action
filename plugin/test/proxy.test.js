@@ -10,7 +10,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 
-const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT_PATH } = require('../src/proxy');
+const { startProxy, classifyStatelessFailure, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT_PATH } = require('../src/proxy');
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -321,5 +321,40 @@ describe('modelselect proxy', () => {
       await proxy.close();
       await stub.close();
     }
+  });
+});
+
+describe('classifyStatelessFailure (stateless proxy)', () => {
+  it('does not latch a catalog miss even with "Model unavailable: <provider>/<model>" wording', () => {
+    const verdict = classifyStatelessFailure(
+      404,
+      JSON.stringify({ error: { message: 'Model unavailable: opencode/foo' } }),
+    );
+    assert.deepEqual(verdict, { retry: true, latch: false });
+  });
+
+  it('does not latch a transient 5xx without quota wording', () => {
+    const verdict = classifyStatelessFailure(
+      503,
+      JSON.stringify({ error: { message: 'Service Unavailable' } }),
+    );
+    assert.deepEqual(verdict, { retry: true, latch: false });
+  });
+
+  it('still latches a genuine rate limit', () => {
+    const verdict = classifyStatelessFailure(
+      429,
+      JSON.stringify({ error: { message: 'Rate limit exceeded. Please try again later.' } }),
+    );
+    assert.deepEqual(verdict, { retry: true, latch: true, kind: 'rate-limit' });
+  });
+
+  it('still latches an upstream "Model is unavailable." exhaustion', () => {
+    const verdict = classifyStatelessFailure(
+      503,
+      JSON.stringify({ error: { message: 'Upstream request failed: Model is unavailable.' } }),
+    );
+    assert.equal(verdict.latch, true);
+    assert.equal(verdict.kind, 'exhaustion');
   });
 });

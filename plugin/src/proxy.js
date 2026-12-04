@@ -31,7 +31,7 @@
  */
 
 const http = require('node:http');
-const { classifyFreeFailure, isProtocolMismatch } = require('./shared/core/free-quota');
+const { classifyModelMissing, classifyFreeFailure, isProtocolMismatch } = require('./shared/core/free-quota');
 const rosetta = require('./shared/rosetta-translate');
 
 const HEADER_PROVIDER = 'x-modelselect-provider';
@@ -109,12 +109,6 @@ function sendJson(res, status, obj) {
   res.end(text);
 }
 
-// A model absent from the runtime's catalog can never answer this request.
-// It is a routing miss, not an exhausted model: retry another candidate but
-// do not latch this one for hours.
-const MODEL_MISSING_RE =
-  /modelnotfounderror|model\s+not\s+found|no\s+such\s+model|model\s+.*?does\s+not\s+exist/i;
-
 /**
  * Decide whether a stateless upstream response means "this chain candidate
  * cannot answer". The proxy retries broadly — including auth/permission
@@ -127,22 +121,15 @@ function classifyStatelessFailure(status, bodyText) {
   const s = Number(status);
   const text = String(bodyText ?? '');
   const classified = classifyFreeFailure(s, text);
-  if (isProtocolMismatch(null, text) || MODEL_MISSING_RE.test(text)) {
+  if (isProtocolMismatch(null, text) || classifyModelMissing(null, text)) {
     return { retry: true, latch: false };
   }
   if (s === 400 && !classified.exhausted) return { retry: false, latch: false };
   // Some providers answer HTTP 200 with an error envelope. Only treat it as
   // a model failure when it is clearly an error object, never a payload with
-  // an innocuous `error: null` field.
+  // an innocuous "error: null" field.
   const embeddedError = s >= 200 && s < 300 && /"error"\s*:\s*\{/.test(text);
-  if (
-    classified.exhausted ||
-    classified.rateLimited ||
-    embeddedError ||
-    s === 402 ||
-    s === 429 ||
-    (Number.isFinite(s) && s >= 500)
-  ) {
+  if (embeddedError || classified.exhausted || classified.rateLimited || s === 402 || s === 429) {
     return {
       retry: true,
       latch: true,
