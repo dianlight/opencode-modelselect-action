@@ -975,8 +975,11 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   let chain = null;
   let sourceV2 = false;
   // Kept for the terminal fallback report: every candidate the chain
-  // rejected, with the exact gate that rejected it.
+  // rejected, with the exact gate that rejected it. Computed lazily below —
+  // a successful pick never reports it, and building the rejected pool is
+  // the expensive part of the v2 path.
   let exclusions = [];
+  let v2ReportArgs = null;
   const v2Task = taskEntryV2(configV2, taskType);
   if (v2Task) {
     let registry = registryIn || null;
@@ -1001,10 +1004,9 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
           providers: Array.isArray(opts.availableProviders) && opts.availableProviders.length > 0 ? opts.availableProviders : null,
         };
         chain = buildV2Chain(v2Args);
-        // Keep the rejected pool for both terminal and fallback reports: a
-        // non-empty chain can still end on fallbackModel (budget/route), and
-        // those exclusions are the reason it moved.
-        exclusions = excludedVariants(v2Args);
+        // Remember the args for the report below: the rejected pool is only
+        // built when this pick actually needs to explain itself.
+        v2ReportArgs = v2Args;
         if (Array.isArray(tried) && tried.length > 0) {
           const done = new Set(tried.map((t) => refKey(t)).filter(Boolean));
           chain = (Array.isArray(chain) ? chain : []).filter(
@@ -1147,19 +1149,31 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   // none of its rows won, so explain the rejected rows in chat as well.
   const fromFallback = isFallback || source.includes('+fallback');
   const reportExclusions = chainAllRefs.length === 0 || fromFallback;
-  if (!sourceV2 && reportExclusions) {
-    exclusions = mergeExclusions(
-      exclusions,
-      excludedV1Candidates({
-        entry,
-        catalog,
-        tier,
-        availability: availability || null,
-        media: requestedMedia,
-        maxCost: opts.maxCost,
-        providers: Array.isArray(opts.availableProviders) && opts.availableProviders.length > 0 ? opts.availableProviders : null,
-      }),
-    );
+  if (reportExclusions) {
+    // Deferred from the v2 branch above: only a terminal/fallback report
+    // needs the rejected pool (a non-empty chain can still end on
+    // fallbackModel — budget/route — and those exclusions are why it moved).
+    if (v2ReportArgs) {
+      try {
+        exclusions = excludedVariants(v2ReportArgs);
+      } catch {
+        exclusions = [];
+      }
+    }
+    if (!sourceV2) {
+      exclusions = mergeExclusions(
+        exclusions,
+        excludedV1Candidates({
+          entry,
+          catalog,
+          tier,
+          availability: availability || null,
+          media: requestedMedia,
+          maxCost: opts.maxCost,
+          providers: Array.isArray(opts.availableProviders) && opts.availableProviders.length > 0 ? opts.availableProviders : null,
+        }),
+      );
+    }
   }
   return { model, taskType: key, tier, source, stale: stale ?? false, goOk, think: normalizeThink(entry.think), freeExhausted: freeExhausted || modelLatched, usage, endpoint: endpointFor(config, model), endpointPath: endpointPathFor(config, model), media: requestedMedia, chain: chainRefs, chainAll: chainAllRefs, excluded: reportExclusions ? exclusions : [], cost: pickCost, chainPos, chainLen };
 }

@@ -1178,7 +1178,8 @@ var require_chain = __commonJS(function(exports, module) {
     }
     return normalizeRef(value);
   }
-  function keysIn(list) {
+  var KEYS_IN_CACHE = new WeakMap;
+  function keysInUncached(list) {
     const out = new Set;
     const add = (v) => {
       const raw = v && typeof v === "object" && (v.key != null || v.ref != null) ? v.key ?? v.ref : v;
@@ -1204,6 +1205,17 @@ var require_chain = __commonJS(function(exports, module) {
     }
     add(list);
     return out;
+  }
+  function keysIn(list) {
+    if (list && typeof list === "object") {
+      const cached = KEYS_IN_CACHE.get(list);
+      if (cached)
+        return cached;
+      const built = keysInUncached(list);
+      KEYS_IN_CACHE.set(list, built);
+      return built;
+    }
+    return keysInUncached(list);
   }
   function hasKey(list, key) {
     const wanted = normalizeRef(key);
@@ -1736,6 +1748,7 @@ __export(exports_store, {
   lastProject: () => lastProject,
   listStatuses: () => listStatuses,
   newestStatus: () => newestStatus,
+  pruneStaleSessionFiles: () => pruneStaleSessionFiles,
   readCatalog: () => readCatalog,
   readConfigV2: () => readConfigV2,
   readExtensionConfig: () => readExtensionConfig,
@@ -3664,7 +3677,9 @@ async function sessionAnswersEnabled() {
   const config = await readExtensionConfig();
   return config.sessionAnswers === true;
 }
-async function listStatuses(cacheDir) {
+var STATUS_SCAN_TTL_MS = 1000;
+var statusScans = new Map;
+async function scanStatuses(cacheDir) {
   let names;
   try {
     names = await fsp.readdir(cacheDir);
@@ -3689,6 +3704,44 @@ async function listStatuses(cacheDir) {
     } catch (e) {}
   }
   return out;
+}
+async function listStatuses(cacheDir) {
+  const now = Date.now();
+  let entry = statusScans.get(cacheDir);
+  if (!entry || now - entry.at >= STATUS_SCAN_TTL_MS) {
+    entry = { at: now, promise: scanStatuses(cacheDir) };
+    statusScans.set(cacheDir, entry);
+    entry.promise.catch(() => {
+      if (statusScans.get(cacheDir) === entry)
+        statusScans.delete(cacheDir);
+    });
+  }
+  return entry.promise;
+}
+var SESSION_FILE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+async function pruneStaleSessionFiles(cacheDir, ttlMs = SESSION_FILE_TTL_MS) {
+  let names;
+  try {
+    names = await fsp.readdir(cacheDir);
+  } catch (e) {
+    return 0;
+  }
+  const cutoff = Date.now() - ttlMs;
+  let removed = 0;
+  for (const name of names) {
+    if (!/^(status|delivery)-.+\.json$/.test(name))
+      continue;
+    const file = path.join(cacheDir, name);
+    try {
+      const data = parseJsonLenient(await fsp.readFile(file, "utf8"));
+      const at = data && typeof data === "object" && !Array.isArray(data) && typeof data.updatedAt === "number" && Number.isFinite(data.updatedAt) ? data.updatedAt : (await fsp.stat(file)).mtimeMs;
+      if (at >= cutoff)
+        continue;
+      await fsp.unlink(file);
+      removed += 1;
+    } catch (e) {}
+  }
+  return removed;
 }
 function newestStatus(statuses) {
   let newest = null;
@@ -3928,8 +3981,10 @@ async function maintain() {
     try {
       const syncOn = await readRoutingSync(directory);
       await maybeSyncRouting(directory, syncOn);
-      const statuses = await listStatuses(cacheDirOf(directory));
-      await touchSessionMap(cacheDirOf(directory), statuses.map((s) => s.sessionID));
+      const cacheDir = cacheDirOf(directory);
+      await pruneStaleSessionFiles(cacheDir);
+      const statuses = await listStatuses(cacheDir);
+      await touchSessionMap(cacheDir, statuses.map((s) => s.sessionID));
     } catch (e) {}
   }
 }

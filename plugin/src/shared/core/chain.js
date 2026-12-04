@@ -61,7 +61,14 @@ function refKey(value) {
   return normalizeRef(value);
 }
 
-function keysIn(list) {
+// Normalized key Sets are rebuilt by every membership probe, but the same
+// availability/inventory lists are probed once per candidate row. Cache the
+// Set per list object (WeakMap — entries die with their list). Callers
+// replace these lists wholesale (currentAvailability rebuilds them), never
+// mutate them in place, so a cached Set cannot go stale.
+const KEYS_IN_CACHE = new WeakMap();
+
+function keysInUncached(list) {
   const out = new Set();
   const add = (v) => {
     const raw = v && typeof v === 'object' && (v.key != null || v.ref != null) ? (v.key ?? v.ref) : v;
@@ -79,6 +86,18 @@ function keysIn(list) {
   if (Array.isArray(list)) { for (const v of list) add(v); return out; }
   add(list);
   return out;
+}
+
+function keysIn(list) {
+  // Only objects can key a WeakMap; primitives are cheap to normalize.
+  if (list && typeof list === 'object') {
+    const cached = KEYS_IN_CACHE.get(list);
+    if (cached) return cached;
+    const built = keysInUncached(list);
+    KEYS_IN_CACHE.set(list, built);
+    return built;
+  }
+  return keysInUncached(list);
 }
 
 function hasKey(list, key) {

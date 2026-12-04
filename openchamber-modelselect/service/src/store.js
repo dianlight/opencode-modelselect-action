@@ -523,8 +523,18 @@ export async function sessionAnswersEnabled() {
 
 // --- project cache ----------------------------------------------------------
 
-/** Every readable status file, with its age source (`updatedAt`, else mtime). */
-export async function listStatuses(cacheDir) {
+/**
+ * The host section polls `GET /status` every 2s and each poll scans the
+ * `status-*.json` files twice (view + session-map touch). One scan per
+ * cacheDir is shared for this bound, and concurrent callers join the same
+ * in-flight scan. Kept shorter than the poll interval: a file written at any
+ * moment is visible by the next poll, so fresh picks behave exactly as
+ * without the cache.
+ */
+const STATUS_SCAN_TTL_MS = 1000;
+const statusScans = new Map(); // cacheDir -> { at, promise }
+
+async function scanStatuses(cacheDir) {
   let names;
   try {
     names = await fsp.readdir(cacheDir);
@@ -551,6 +561,58 @@ export async function listStatuses(cacheDir) {
     }
   }
   return out;
+}
+
+/** Every readable status file, with its age source (`updatedAt`, else mtime). */
+export async function listStatuses(cacheDir) {
+  const now = Date.now();
+  let entry = statusScans.get(cacheDir);
+  if (!entry || now - entry.at >= STATUS_SCAN_TTL_MS) {
+    entry = { at: now, promise: scanStatuses(cacheDir) };
+    statusScans.set(cacheDir, entry);
+    // A rejected scan must not stick: drop it so the next call retries.
+    entry.promise.catch(() => {
+      if (statusScans.get(cacheDir) === entry) statusScans.delete(cacheDir);
+    });
+  }
+  return entry.promise;
+}
+
+/**
+ * Drop session files whose age (the file's own `updatedAt`, else its mtime)
+ * exceeds `ttlMs`. One session is one file and a dead session never comes
+ * back, so without this the cache dir grows forever. Runs from the service
+ * maintenance pass; fresh files are never touched. The bound matches the
+ * session-map TTL in `main.js` (30 days).
+ */
+const SESSION_FILE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+export async function pruneStaleSessionFiles(cacheDir, ttlMs = SESSION_FILE_TTL_MS) {
+  let names;
+  try {
+    names = await fsp.readdir(cacheDir);
+  } catch (e) {
+    return 0;
+  }
+  const cutoff = Date.now() - ttlMs;
+  let removed = 0;
+  for (const name of names) {
+    if (!/^(status|delivery)-.+\.json$/.test(name)) continue;
+    const file = path.join(cacheDir, name);
+    try {
+      const data = parseJsonLenient(await fsp.readFile(file, 'utf8'));
+      const at = data && typeof data === 'object' && !Array.isArray(data)
+        && typeof data.updatedAt === 'number' && Number.isFinite(data.updatedAt)
+        ? data.updatedAt
+        : (await fsp.stat(file)).mtimeMs;
+      if (at >= cutoff) continue;
+      await fsp.unlink(file);
+      removed += 1;
+    } catch (e) {
+      // unreadable or racing writer: leave it for the next pass
+    }
+  }
+  return removed;
 }
 
 export function newestStatus(statuses) {

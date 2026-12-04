@@ -233,8 +233,12 @@ async function maintain() {
     try {
       const syncOn = await store.readRoutingSync(directory);
       await maybeSyncRouting(directory, syncOn);
-      const statuses = await store.listStatuses(store.cacheDirOf(directory));
-      await touchSessionMap(store.cacheDirOf(directory), statuses.map((s) => s.sessionID));
+      const cacheDir = store.cacheDirOf(directory);
+      // Prune first so this pass's status scan and session-map stamp never
+      // resurrect a file the prune just dropped.
+      await store.pruneStaleSessionFiles(cacheDir);
+      const statuses = await store.listStatuses(cacheDir);
+      await touchSessionMap(cacheDir, statuses.map((s) => s.sessionID));
     } catch (e) {
       // silent: maintenance must never break a read
     }
