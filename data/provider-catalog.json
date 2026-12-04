@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-03T22:35:19.086974+00:00",
+  "timestamp": "2026-12-04T11:52:15.564016+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -2957,11 +2957,11 @@
       "input_cost": 0.8,
       "output_cost": 3.1,
       "blended_cost": 1.375,
-      "context": 1048576,
+      "context": 1000000,
       "media_in": [
         "text",
         "image",
-        "video"
+        "pdf"
       ],
       "media_out": [
         "text"
@@ -3169,7 +3169,8 @@
       "context": 1048576,
       "media_in": [
         "text",
-        "image"
+        "image",
+        "video"
       ],
       "media_out": [
         "text"
@@ -3226,13 +3227,13 @@
       "provider": "openrouter",
       "id": "recursive/flint-v1.0:free",
       "canonical": "flint-v1-0",
-      "name": "Flint (free)",
-      "class": "free",
-      "free": true,
-      "input_cost": 0.0,
-      "output_cost": 0.0,
-      "blended_cost": 0.0,
-      "context": 262144,
+      "name": "recursive/flint-v1.0:free",
+      "class": "external",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
       "media_in": [
         "text"
       ],
@@ -3416,15 +3417,16 @@
       "provider": "openrouter",
       "id": "particle-ai/particle-1:free",
       "canonical": "particle-1",
-      "name": "particle-ai/particle-1:free",
-      "class": "external",
-      "free": false,
-      "input_cost": null,
-      "output_cost": null,
-      "blended_cost": null,
-      "context": null,
+      "name": "Particle-1 (free)",
+      "class": "free",
+      "free": true,
+      "input_cost": 0.0,
+      "output_cost": 0.0,
+      "blended_cost": 0.0,
+      "context": 1048576,
       "media_in": [
-        "text"
+        "text",
+        "image"
       ],
       "media_out": [
         "text"
