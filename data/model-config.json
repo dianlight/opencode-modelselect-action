@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-02T19:02:07.770243+00:00",
+  "timestamp": "2026-12-04T22:48:33.487612+00:00",
   "livebench_snapshot": "2026-11-06",
   "task-types": {
     "plan": {
@@ -7538,6 +7538,7 @@
     "nemotron-3.5-lightning-free": "chat",
     "hy4-flash-free": "chat",
     "seaglass-alpha-free": "chat",
+    "subq-savant-1.4-free": "chat",
     "deepseek-v4.1-flash": "chat",
     "deepseek-v4-pro": "chat",
     "glm-5.3": "chat",
@@ -7568,6 +7569,7 @@
     "opencode/nemotron-3.5-lightning-free": "/inference/openai/v1",
     "opencode/hy4-flash-free": "/inference/openai/v1",
     "opencode/seaglass-alpha-free": "/inference/openai/v1",
+    "opencode/subq-savant-1.4-free": "/inference/openai/v1",
     "opencode-go/deepseek-v4.1-flash": "/inference/openai/v1",
     "opencode-go/deepseek-v4-pro": "/inference/openai/v1",
     "opencode-go/glm-5.3": "/inference/openai/v1",

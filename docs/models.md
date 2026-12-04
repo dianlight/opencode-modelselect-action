@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-04 11:52 UTC**.
+> Last updated: **2026-12-04 22:48 UTC**.
 > LiveBench data: **360 models scored** (45 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
@@ -90,4 +90,5 @@
 | `qwen4-max` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 76.6 | 69.8 | 92.2 | 79.1 | — | $1.5 | $4.5 | $2.25 | 34.0 |
 | `seaglass-alpha-free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `step-5` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 57.9 | 67.6 | 83.8 | 70.8 | — | $1 | $2.7 | $1.425 | 40.6 |
+| `subq-savant-1.4-free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `text-embedding-3-small` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.02 | $0 | $0.015 | — |

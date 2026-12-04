@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-04T11:52:15.564016+00:00",
+  "timestamp": "2026-12-04T22:48:30.753534+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -2194,6 +2194,27 @@
         "text"
       ],
       "output": 131072
+    },
+    {
+      "provider": "opencode",
+      "id": "subq-savant-1.4-free",
+      "canonical": "subq-savant-1-4",
+      "name": "SubQ Savant 1.4 Free",
+      "class": "free",
+      "free": true,
+      "input_cost": 0.0,
+      "output_cost": 0.0,
+      "blended_cost": 0.0,
+      "context": 4194304,
+      "media_in": [
+        "text",
+        "image",
+        "pdf"
+      ],
+      "media_out": [
+        "text"
+      ],
+      "output": 4194304
     },
     {
       "provider": "opencode",

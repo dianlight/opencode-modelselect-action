@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-04T11:52:15.688481+00:00",
+  "timestamp": "2026-12-04T22:48:30.933327+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -3200,6 +3200,27 @@
         }
       ],
       "score": 57.9
+    },
+    "subq-savant-1-4": {
+      "id": "subq-savant-1-4",
+      "name": "SubQ Savant 1.4 Free",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "subq-savant-1.4-free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 4194304,
+          "media_in": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": 4194304
+        }
+      ]
     },
     "text-embedding-3-large": {
       "id": "text-embedding-3-large",
