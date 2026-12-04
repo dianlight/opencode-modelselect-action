@@ -128,6 +128,12 @@ function verify(scenario, result) {
   if (e.decisionRetry !== undefined && retried !== e.decisionRetry) {
     failures.push(`retry decision ${retried} != ${e.decisionRetry} (decisions: ${JSON.stringify(seen.decisions)})`);
   }
+  if (e.decisionRetryCount !== undefined) {
+    const n = (seen.decisions || []).filter((d) => d && d.retry === true).length;
+    if (n !== e.decisionRetryCount) {
+      failures.push(`retry decisions ${n} != ${e.decisionRetryCount} (decisions: ${JSON.stringify(seen.decisions)})`);
+    }
+  }
   if (e.proxyStatus !== undefined && seen.proxyStatus !== e.proxyStatus) {
     failures.push(`proxy status ${seen.proxyStatus} != ${e.proxyStatus}`);
   }

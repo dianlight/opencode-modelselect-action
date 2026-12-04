@@ -107,7 +107,7 @@ const {
   truncate,
 } = require('./shared/continuation');
 const { normalizeOptions, resolveModel, splitModelRef, endpointFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
-const { nextCandidate, normalizeRef } = require('./shared/core/chain');
+const { nextCandidate, normalizeRef, hasKey } = require('./shared/core/chain');
 const { decideFailover, decideIntercept } = require('./shared/core/failover');
 const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
 const { resolveHost, sessionMapHit, sessionMapAnyHit, SESSION_MAP_FILE, SESSION_MAP_TTL_MS } = require('./shared/host');
@@ -1711,24 +1711,23 @@ async function setup(ctx) {
     });
   }
 
-  /** True when the live inventory is known and does not contain this ref. */
+  /**
+   * True when the live inventory is known and does not contain this ref.
+   * Membership goes through the core's `hasKey` — provider case folded, model
+   * id exact — so this gate, `modelPresent` and the runtime-catalog miss
+   * ledger (`normalizeRef`) all agree. Lowercasing the whole ref here used to
+   * make v2 more permissive than the core on mixed-case model ids.
+   */
   function inventoryRejects(availability, ref) {
-    const key = refString(ref).toLowerCase();
+    const key = refString(ref);
     if (!key) return false;
     const misses = availability && (availability.catalogMisses || availability.catalog_misses);
-    if (Array.isArray(misses) && misses.some((m) => String(m && m.key != null ? m.key : m).trim().toLowerCase() === key)) return true;
-    const latched = availability && availability.latched;
-    const latchedList = Array.isArray(latched) ? latched : (typeof latched?.[Symbol.iterator] === 'function' ? [...latched] : []);
-    if (latchedList.some((k) => String(k ?? '').trim().toLowerCase() === key)) return true;
-    const unavailable = availability && availability.unavailableModels;
-    const unavailableList = Array.isArray(unavailable) ? unavailable : (typeof unavailable?.[Symbol.iterator] === 'function' ? [...unavailable] : []);
-    if (unavailableList.some((k) => String(k ?? '').trim().toLowerCase() === key)) return true;
+    if (hasKey(misses, key)) return true;
+    if (hasKey(availability && availability.latched, key)) return true;
+    if (hasKey(availability && availability.unavailableModels, key)) return true;
     const keys = availability && availability.models;
-    if (!keys) return false;
-    const list = Array.isArray(keys) ? keys : (typeof keys[Symbol.iterator] === 'function' ? [...keys] : []);
-    if (list.length === 0 && typeof keys.has === 'function') return !keys.has(key);
-    const normalizedKeys = new Set(list.map((k) => String(k ?? '').trim().toLowerCase()));
-    return !normalizedKeys.has(key);
+    if (!keys) return false; // absent inventory: fail open
+    return !hasKey(keys, key);
   }
 
   /** Re-resolve one pick for a session using its remembered task/media/tried state. */
@@ -2163,6 +2162,12 @@ async function setup(ctx) {
         failoverAttempts.delete(event.sessionID);
         failoverArmed.delete(event.sessionID);
         interceptStatusSignature.delete(event.sessionID);
+        // The retry arms belong to the episode too: a stale arm from the
+        // previous prompt must not swallow a fresh miss on this one.
+        protocolRetry.delete(event.sessionID);
+        for (const key of catalogMissRetry.keys()) {
+          if (key.startsWith(`${event.sessionID}|`)) catalogMissRetry.delete(key);
+        }
       }
       if (!virtualSessions.has(event.sessionID)) return;
       // v2 event: { sessionID, messageID, prompt: { text, files?, agents? },

@@ -370,6 +370,7 @@ module.exports = {
   // layers reject a candidate for exactly the same reasons.
   isAllowedProvider,
   providerState,
+  hasKey,
   latched,
   modelPresent,
   supportsMedia,
