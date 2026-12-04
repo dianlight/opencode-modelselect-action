@@ -2,9 +2,12 @@ name: Release Plugin Canary
 
 # Daily canary release for the modelselect plugin: publishes a prerelease of
 # the plugin version (e.g. 1.2.0-canary.20261202.1) to the npm registry (GitHub
-# Packages) under the `canary` dist-tag, but only when the plugin/ tree changed
-# since the last canary publish. Stable releases keep the tag-driven path in
-# release-plugin.yml (`plugin-v*` tags publish `latest`).
+# Packages) under the `canary` dist-tag, but ONLY when there are changes from
+# the previous release. "Previous release" = most recently created tag of any
+# kind: stable `plugin-v*` (publishes `latest`) or canary `plugin-canary-v*`.
+# Changes = the published plugin/ tree differs (content, not timestamps); see
+# scripts/canary_change_gate.js. No-change runs skip publishing. Stable
+# releases keep the tag-driven path in release-plugin.yml.
 
 on:
   schedule:
@@ -35,6 +38,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -60,28 +65,11 @@ jobs:
           set -euo pipefail
           VERSION="$(node scripts/plugin_canary_version.js)"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-      - name: Check plugin changes since last canary
+      - name: Check changes since previous release
         id: gate
-        env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          LAST_CANARY="$(npm view @dianlight/opencode-modelselect-plugin dist-tags.canary version 2>/dev/null || true)"
-          SINCE="1970-01-01T00:00:00Z"
-          if [ -n "$LAST_CANARY" ]; then
-            LAST_TIME_ISO="$(npm view @dianlight/opencode-modelselect-plugin time --json | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>{const t=JSON.parse(d||"{}");process.stdout.write(t[process.argv[1]]||"");});' "$LAST_CANARY")"
-            if [ -n "$LAST_TIME_ISO" ]; then
-              SINCE="$(node -p "new Date(process.argv[1]).toISOString().replace(/[.]\d{3}Z$/, 'Z')" "$LAST_TIME_ISO")"
-            fi
-          fi
-          CHANGED="$(gh api --method GET "repos/${{ github.repository }}/commits?path=plugin&since=${SINCE}&per_page=1" --jq 'length')"
-          echo "changed=${CHANGED}" >> "$GITHUB_OUTPUT"
-          if [ "${CHANGED}" -eq 0 ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
+          node scripts/canary_change_gate.js
       - name: Publish canary
         if: steps.gate.outputs.skip != 'true'
         env:
@@ -91,6 +79,18 @@ jobs:
           set -euo pipefail
           node -e "const fs=require('fs');const p='plugin/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version=process.env.CANARY_VERSION;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n');"
           npm publish ./plugin --tag canary
+      - name: Tag canary release
+        if: success() && steps.gate.outputs.skip != 'true'
+        env:
+          CANARY_VERSION: ${{ steps.canary.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CANARY_TAG: plugin-canary-v${{ steps.canary.outputs.version }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          TAG_OBJ="$(gh api "repos/${GH_REPO}/git/tags" -f tag="${CANARY_TAG}" -f message="canary ${CANARY_VERSION}" -f object="${SOURCE_SHA}" -f type=commit --jq .sha)"
+          gh api "repos/${GH_REPO}/git/refs" -f ref="refs/tags/${CANARY_TAG}" -f sha="${TAG_OBJ}"
       - name: Canary summary
         if: always()
         env:
