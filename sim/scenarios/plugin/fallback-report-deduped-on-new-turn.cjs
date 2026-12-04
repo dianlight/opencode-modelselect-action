@@ -5,9 +5,9 @@ const VIRTUAL = { providerID: 'modelselect', id: 'auto-free-first' };
 const REPORT = 'no usable model — checked 1: opencode/free-a (over maxCost $0.2); using opencode/cheap-fallback';
 
 module.exports = {
-  id: 'plugin/fallback-report-repeats-on-new-turn',
+  id: 'plugin/fallback-report-deduped-on-new-turn',
   component: 'plugin',
-  title: 'a new prompt can report the same fallback exclusions again',
+  title: 'an unchanged fallback exclusion report is not re-printed on a new prompt',
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
@@ -49,8 +49,7 @@ module.exports = {
   ],
   expect: {
     plugin: {
-      promptTextContains: REPORT,
-      promptTextNot: 'task=code tier=',
+      promptTextNot: REPORT,
     },
   },
 };

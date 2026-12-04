@@ -131,6 +131,7 @@ const {
   recordModelMiss,
 } = require('./shared/runtime-catalog');
 const { classifyModelMissing } = require('./shared/core/free-quota');
+const { readFailedRefs, readFailedRefKeys, recordFailedRef } = require('./shared/failed-refs');
 
 const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
 const rosetta = require('./shared/rosetta-translate');
@@ -423,16 +424,15 @@ function refForFailure(sessionID, eventModel, virtualSessions, lastVirtualPick) 
   return eventModel;
 }
 
-// Chain failover bookkeeping (F4): the refs a session already failed on and
-// must skip when the chain re-resolves. The history lives for the whole
-// episode (one user prompt) so the cascade can walk every candidate without
-// re-picking a model that already failed.
-function triedFor(sessionID) {
+// In-memory chain failover bookkeeping (F4): refs failed on during this
+// episode. A new prompt clears this map; the persisted ledger (see
+// failed-refs.js) survives and is merged by the setup-scoped `triedFor`.
+function triedInMemory(sessionID) {
   const list = triedRefs.get(sessionID);
   if (Array.isArray(list) && list.length) return list;
   return null;
 }
-function markTried(sessionID, refStr) {
+function markTriedInMemory(sessionID, refStr) {
   if (!sessionID || !refStr) return;
   const key = normalizeRef(refStr);
   if (!key) return;
@@ -592,7 +592,7 @@ async function setup(ctx) {
   const lastMedia = new Map(); // sessionID -> last detected requested media (for aux/retry re-resolve)
   const applied = new Map(); // sessionID -> "provider/id" already persisted
   const announced = new Map(); // sessionID -> last announced "provider/id" key
-  const fallbackExplained = new Map(); // sessionID -> last fallback summary line
+  const fallbackExplained = new Map(); // sessionID -> last report signature (failure state, not rendered line)
   const failureReasons = new Map(); // sessionID -> Map<ref, classified cause> for this failover episode
   const history = new Map(); // sessionID -> { task, prompt } last substantive turn
   const failoverArmed = new Map(); // sessionID -> { armedAt, ref }: pending forced retry after a classified failure
@@ -607,6 +607,53 @@ async function setup(ctx) {
   const liveCaps = new Map(); // "provider/bare" + bare -> live catalog input capabilities (media filter)
   const registrations = []; // provider/command transform registrations (disposed on cleanup)
   let proxy = null; // localhost forwarder; sessions dispatch through it, it forwards to Zen/Go
+
+  // The persisted part of a session's failover history. `triedFor` is what
+  // every selection path uses: the current episode's in-memory refs plus the
+  // fresh ledger entries. A new prompt only clears the in-memory half.
+  function failedRefKeys(sessionID) {
+    return sessionID ? readFailedRefKeys(cacheDir, sessionID) : [];
+  }
+  function triedFor(sessionID) {
+    if (!sessionID) return [];
+    return [...new Set([...failedRefKeys(sessionID), ...(triedInMemory(sessionID) || [])])];
+  }
+  function markTried(sessionID, refStr) {
+    if (!sessionID || !refStr) return;
+    const key = normalizeRef(refStr);
+    if (!key) return;
+    markTriedInMemory(sessionID, key);
+    // No reason here: a classified cause recorded just before must survive.
+    recordFailedRef(cacheDir, sessionID, key, null);
+  }
+  function reasonsFor(sessionID) {
+    const merged = new Map();
+    if (sessionID) {
+      for (const entry of readFailedRefs(cacheDir, sessionID)) {
+        merged.set(entry.ref, entry.reason);
+      }
+    }
+    const current = failureReasons.get(sessionID);
+    if (current) {
+      for (const [key, value] of current) merged.set(normalizeRef(key), String(value));
+    }
+    return merged;
+  }
+  // Episode signature for chat reports: the failure state, not the rendered
+  // line. Identical state across prompts must not re-print the same report.
+  function reportSignature(sessionID, entries, nextRef) {
+    const parts = [];
+    for (const entry of Array.isArray(entries) ? entries : []) {
+      const ref = entry && typeof entry === 'object'
+        ? (entry.ref ?? `${entry.provider ?? entry.providerID ?? ''}/${entry.model ?? entry.id ?? ''}`)
+        : entry;
+      const key = normalizeRef(ref);
+      if (!key) continue;
+      const reason = entry && typeof entry === 'object' ? String(entry.reason ?? '') : '';
+      parts.push(`${key}:${reason}`);
+    }
+    return `${String(sessionID || '')}|${parts.sort().join(',')}|${normalizeRef(nextRef) || ''}`;
+  }
 
   // Key-agnostic provider catalog (`data/provider-catalog.json`) + live
   // availability (local `/api/model` inventory + Go spend/latches) — the
@@ -633,34 +680,47 @@ async function setup(ctx) {
   // captureUpstream so console/external providers captured here get the
   // same baseURL/headers treatment as the engine providers.
   let lastLiveInventory = null;
-  async function currentAvailability({ force = false } = {}) {
+  async function currentAvailability({ force = false, sessionID } = {}) {
     const nowMs = Date.now();
     const cached = availabilityCache.value;
-    if (!force && cached && nowMs - availabilityCache.at < AVAIL_TTL_MS) return cached;
-    const value = await liveAvailability({
-      env: process.env,
-      token: opts.token,
-      usageUrl: opts.usageUrl,
-      cacheDir,
-      usage: readUsageLimits(cacheDir),
-      writeSnapshot: false,
-    });
-    // A live inventory answers most calls. When the local server does not
-    // answer /api/model, fall back to the persisted snapshot so a recently
-    // observed catalog miss is not immediately forgotten. Absent either way
-    // means no `models` set and the chain fails open.
-    if (value && !value.models) {
-      const keys = freshInventoryKeys(cacheDir, nowMs);
-      if (keys) value.models = keys;
+    let base;
+    if (!force && cached && nowMs - availabilityCache.at < AVAIL_TTL_MS) {
+      base = cached;
+    } else {
+      base = await liveAvailability({
+        env: process.env,
+        token: opts.token,
+        usageUrl: opts.usageUrl,
+        cacheDir,
+        usage: readUsageLimits(cacheDir),
+        writeSnapshot: false,
+      });
+      // A live inventory answers most calls. When the local server does not
+      // answer /api/model, fall back to the persisted snapshot so a recently
+      // observed catalog miss is not immediately forgotten. Absent either way
+      // means no `models` set and the chain fails open.
+      if (base && !base.models) {
+        const keys = freshInventoryKeys(cacheDir, nowMs);
+        if (keys) base.models = keys;
+      }
+      // A ref already observed missing from this runtime is not a fresh chain
+      // candidate on later turns, even when no live inventory snapshot exists.
+      base.catalogMisses = readCatalogMisses(cacheDir, nowMs);
+      availabilityCache.at = nowMs;
+      availabilityCache.value = base;
     }
-    // A ref already observed missing from this runtime is not a fresh chain
-    // candidate on later turns, even when no live inventory snapshot exists.
-    const misses = readCatalogMisses(cacheDir, nowMs);
-    value.catalogMisses = misses;
-    availabilityCache.at = nowMs;
-    availabilityCache.value = value;
-    lastLiveInventory = value && value.providers ? value : null;
-    return value;
+    lastLiveInventory = base && base.providers ? base : null;
+    // Per-session failed refs are a selection-time gate, not just a retry
+    // hook detail: merging them into `latched` makes both chain builders skip
+    // them on the very first resolve of a new prompt. The 60s cache keeps the
+    // live part shared; the ledger is always read fresh.
+    const failed = sessionID ? readFailedRefKeys(cacheDir, sessionID, nowMs) : [];
+    if (!failed.length) return base;
+    const view = { ...base };
+    const latched = new Set(Array.isArray(base.latched) ? base.latched.map((k) => normalizeRef(k)).filter(Boolean) : []);
+    for (const ref of failed) latched.add(ref);
+    view.latched = [...latched];
+    return view;
   }
 
   // Warm the persisted inventory at setup so the first turn already has a
@@ -1467,7 +1527,7 @@ async function setup(ctx) {
       // path when the sticky pick actually becomes unusable.
       if (isRosettaVirtualId(virtualId)) {
         const sticky = lastVirtualPick.get(event.sessionID) || null;
-        const availability = await currentAvailability();
+        const availability = await currentAvailability({ sessionID: event.sessionID });
         if (sticky && rosettaPickUsable(sticky, { availability, tried: triedFor(event.sessionID), mediaReq })) {
           const key = `${String(sticky.providerID).trim()}/${String(sticky.id).trim()}`;
           const prev = sessionTask(event.sessionID)?.prev || {};
@@ -1501,16 +1561,24 @@ async function setup(ctx) {
       }
       const effectiveTaskType = taskTypeForVirtualId(virtualId, taskType);
       const effectiveOpts = virtualId ? { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) } : opts;
-      const picked = await resolveModel({ taskType: effectiveTaskType, opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(event.sessionID) });
+      const picked = await resolveModel({ taskType: effectiveTaskType, opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability({ sessionID: event.sessionID }), tried: triedFor(event.sessionID) });
       const key = picked.model;
       const resolved = { picked, virtualId };
       // Terminal "nothing usable" report. This is a failure explanation,
       // not a routing announcement, so it also fires with announce=off.
       // Deduped by line: only re-report when the checked set changes.
       if (Array.isArray(picked.excluded) && picked.excluded.length > 0) {
-        const line = formatFallbackSummary(picked.excluded, key);
-        if (line && fallbackExplained.get(event.sessionID) !== line) {
-          if (appendPromptLine(event, line)) fallbackExplained.set(event.sessionID, line);
+        // Ledger reasons are more specific than the generic availability gate
+        // that excluded a ref; keep the printed cause stable across prompts.
+        const reasons = reasonsFor(event.sessionID);
+        const excluded = picked.excluded.map((item) => {
+          const known = reasons.get(normalizeRef(item.ref));
+          return known ? { ...item, reason: known } : item;
+        });
+        const line = formatFallbackSummary(excluded, key);
+        const signature = reportSignature(event.sessionID, excluded, key);
+        if (line && fallbackExplained.get(event.sessionID) !== signature) {
+          if (appendPromptLine(event, line)) fallbackExplained.set(event.sessionID, signature);
           else console.error(`[modelselect] fallback report skipped: could not edit prompt for session ${event.sessionID}`);
         }
       }
@@ -1685,7 +1753,7 @@ async function setup(ctx) {
       capabilitiesFor: liveCapabilitiesFor,
       catalog,
       registry,
-      availability: availability || await currentAvailability(),
+      availability: availability || await currentAvailability({ sessionID }),
       tried: tried || triedFor(sessionID) || [],
     });
   }
@@ -1762,7 +1830,9 @@ async function setup(ctx) {
       reasons = new Map();
       failureReasons.set(sessionID, reasons);
     }
-    reasons.set(normalizeRef(ref), String(reason ?? 'unavailable'));
+    const key = normalizeRef(ref);
+    reasons.set(key, String(reason ?? 'unavailable'));
+    recordFailedRef(cacheDir, sessionID, key, reason);
   }
 
   // Chat-visible runtime failover report: the refs this episode already
@@ -1772,7 +1842,7 @@ async function setup(ctx) {
   // selection-time fallback report so the same line is never printed twice.
   async function emitFailoverReport(event, sessionID, refs, nextRef, meta = {}) {
     if (!sessionID) return;
-    const reasons = failureReasons.get(sessionID) || new Map();
+    const reasons = reasonsFor(sessionID);
     const tried = Array.isArray(refs) ? refs : [];
     const excluded = Array.isArray(meta.excluded) ? meta.excluded : [];
     const chainAll = Array.isArray(meta.chainAll) ? meta.chainAll : [];
@@ -1815,7 +1885,12 @@ async function setup(ctx) {
     }
     const items = [...byRef.values()].filter((e) => e.ref && e.ref !== usedKey);
     const line = formatFailoverSummary(items, nextRef ? normalizeRef(nextRef) : nextRef, Number.MAX_SAFE_INTEGER, meta);
-    if (!line || fallbackExplained.get(sessionID) === line) return;
+    const signature = reportSignature(
+      sessionID,
+      tried.map((ref) => ({ ref, reason: reasons.get(normalizeRef(ref)) || 'unavailable' })),
+      nextRef,
+    );
+    if (!line || fallbackExplained.get(sessionID) === signature) return;
     let emitted = false;
     if (event && appendPromptLine(event, line)) emitted = true;
     if (!emitted && typeof ctx.session?.synthetic === 'function') {
@@ -1834,7 +1909,7 @@ async function setup(ctx) {
         if (opts.verbose) console.log(`[modelselect] failover prompt skipped: ${err?.message ?? err}`);
       }
     }
-    if (emitted) fallbackExplained.set(sessionID, line);
+    if (emitted) fallbackExplained.set(sessionID, signature);
   }
 
   // A classified failure: remember the ref (so the cascade never re-picks
@@ -1917,7 +1992,7 @@ async function setup(ctx) {
       const tried = triedFor(sessionID) || [];
       const triedSet = new Set(tried.map((t) => normalizeRef(t)).filter(Boolean));
       const effectiveTaskType = taskTypeForVirtualId(virtualId, taskType);
-      const availability = await currentAvailability({ force: true });
+      const availability = await currentAvailability({ force: true, sessionID });
       const resolveWithTried = async (skip) => resolveModel({
         taskType: effectiveTaskType,
         opts: { ...opts, autoPreference: preference },
@@ -2078,15 +2153,15 @@ async function setup(ctx) {
       // miss this (the prompt hook runs before the context hook marks
       // the session); the announce then lands on the next turn instead.
       await syncRoutingNow();
-      // A new user prompt starts a fresh failover episode for virtual AND
-      // explicit-model sessions: clear the tried history and attempt count
-      // so a later turn can retry every candidate again from scratch.
+      // A new user prompt starts a fresh failover episode in memory: clear
+      // the attempt count and arms. The persisted failed-ref ledger is NOT
+      // cleared here — only its short TTL expires those exclusions — so the
+      // same broken models are not re-walked on every prompt.
       if (event.sessionID) {
         clearTried(event.sessionID);
         failureReasons.delete(event.sessionID);
         failoverAttempts.delete(event.sessionID);
         failoverArmed.delete(event.sessionID);
-        fallbackExplained.delete(event.sessionID);
         interceptStatusSignature.delete(event.sessionID);
       }
       if (!virtualSessions.has(event.sessionID)) return;
@@ -2125,8 +2200,8 @@ async function setup(ctx) {
               capabilitiesFor: liveCapabilitiesFor,
               catalog,
               registry,
-              availability: await currentAvailability(),
-              tried: triedFor(sessionID),
+              availability: await currentAvailability({ sessionID: event.sessionID }),
+              tried: triedFor(event.sessionID),
             });
             const ref = splitModelRef(picked.model);
             pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null };
@@ -2281,7 +2356,7 @@ async function setup(ctx) {
       // re-resolve when it becomes unusable. The switch then flows through
       // the failover report (summary + details in chat).
       const stickyRosetta = isRosettaVirtualId(virtualId) ? lastVirtualPick.get(sessionID) || null : null;
-      const stickyAvailability = stickyRosetta ? await currentAvailability() : null;
+      const stickyAvailability = stickyRosetta ? await currentAvailability({ sessionID }) : null;
       const stickyUsable =
         stickyRosetta &&
         rosettaPickUsable(stickyRosetta, { availability: stickyAvailability, tried: triedFor(sessionID), mediaReq });
@@ -2314,7 +2389,7 @@ async function setup(ctx) {
           console.log(`[modelselect] rosetta sticky reuse ${key} session=${sessionID}`);
         }
       } else {
-        const fresh = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: stickyAvailability || await currentAvailability(), tried: triedFor(sessionID) });
+        const fresh = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: stickyAvailability || await currentAvailability({ sessionID }), tried: triedFor(sessionID) });
         picked = fresh;
         ref = splitModelRef(picked.model);
         key = `${ref.providerID}/${ref.id}`;
@@ -2399,7 +2474,7 @@ async function setup(ctx) {
             capabilitiesFor: liveCapabilitiesFor,
             catalog,
             registry,
-            availability: await currentAvailability(),
+            availability: await currentAvailability({ sessionID }),
             tried: triedFor(sessionID),
           });
           const ref = splitModelRef(picked.model);
@@ -2468,7 +2543,7 @@ async function setup(ctx) {
               assistantSnippet: '',
             });
         const mediaReq = lastMedia.get(sessionID) ?? (where && where.prev && Array.isArray(where.prev.media) ? where.prev.media : []);
-        const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: { ...opts, autoPreference: preference }, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability(), tried: triedFor(sessionID) });
+        const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: { ...opts, autoPreference: preference }, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability({ sessionID }), tried: triedFor(sessionID) });
         const ref = splitModelRef(picked.model);
         pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null };
         lastVirtualPick.set(sessionID, pick);
@@ -2479,14 +2554,14 @@ async function setup(ctx) {
       // session's tried history and resolve the next chain candidate. This is
       // not a quota latch and the session stays virtual. Without an inventory
       // answer the check is a no-op and behavior is unchanged.
-      const liveAvailabilityNow = await currentAvailability();
+      const liveAvailabilityNow = await currentAvailability({ sessionID });
       const failingRef = refString(pick);
       if (inventoryRejects(liveAvailabilityNow, failingRef) && !(triedFor(sessionID) || []).includes(failingRef)) {
         recordFailureReason(sessionID, failingRef, 'catalog-miss');
         markTried(sessionID, failingRef);
         recordModelMiss(cacheDir, failingRef, { source: 'http.request' });
         try {
-          const picked = await resolveSessionPick(sessionID, { preference, availability: await currentAvailability({ force: true }) });
+          const picked = await resolveSessionPick(sessionID, { preference, availability: await currentAvailability({ force: true, sessionID }) });
           const nextPick = pickFrom(picked, pick.media);
           if (refString(nextPick) !== failingRef) {
             pick = nextPick;
@@ -2510,7 +2585,7 @@ async function setup(ctx) {
           recordFailureReason(sessionID, badRef, `unsupported target ${pick.endpoint ?? 'unknown'}`);
           markTried(sessionID, badRef);
           try {
-            const picked = await resolveSessionPick(sessionID, { preference, availability: await currentAvailability({ force: true }) });
+            const picked = await resolveSessionPick(sessionID, { preference, availability: await currentAvailability({ force: true, sessionID }) });
             const nextPick = pickFrom(picked, pick.media);
             if (refString(nextPick) !== badRef && rosetta.canTranslateTarget(nextPick.endpoint ?? 'chat')) {
               pick = nextPick;
@@ -2731,7 +2806,7 @@ async function setup(ctx) {
           }
           const picked = await resolveSessionPick(sessionID, {
             preference,
-            availability: await currentAvailability({ force: true }),
+            availability: await currentAvailability({ force: true, sessionID }),
           });
           const nextPick = pickFrom(picked, lastMedia.get(sessionID));
           if (refString(nextPick) === missingRef || (triedFor(sessionID) || []).includes(refString(nextPick))) {
@@ -2815,7 +2890,7 @@ async function setup(ctx) {
             capabilitiesFor: liveCapabilitiesFor,
             catalog,
             registry,
-            availability: await currentAvailability(),
+            availability: await currentAvailability({ sessionID }),
             tried: triedFor(sessionID),
           });
           const ref = splitModelRef(picked.model);

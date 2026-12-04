@@ -234,6 +234,21 @@ survives, the error surfaces; no quota latch is written. The pending auto-origin
 is still restored on a later prompt. The same applies to the `http.response`
 armed-failover path and the `retry` `classifyModelMissing` path.
 
+### Failed-ref ledger across prompts
+
+An episode's `tried` refs are cleared at every new prompt, but a persisted
+per-session ledger (`<cacheDir>/failed-refs.json`, 12-minute TTL, 50 refs per
+session, 200 sessions) survives so the same ranked chain is not re-walked and
+the same exclusion report is not re-printed on every turn. `markTried` and
+`recordFailureReason` write the ledger; `currentAvailability` merges fresh
+entries into `availability.latched` so both chain builders skip them on the
+first resolve of a new prompt. The ledger is best-effort (fail-open on read or
+write) and is pruned on every read/write; only the TTL expires an entry, so a
+recovered model can be retried within the same sitting. `free-quota.json` and
+`catalog-miss.json` keep their longer windows. Chat failure reports dedupe by
+episode signature (session + sorted tried refs + reasons + next ref) instead
+of the rendered line; the HTTP interception signature still resets per prompt.
+
 ## Failover sequence
 
 ```mermaid
