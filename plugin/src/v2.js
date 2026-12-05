@@ -1207,7 +1207,11 @@ async function setup(ctx) {
           // Google is the exception (see settings.baseURL below): its
           // `:generateContent` paths live outside the OpenAI base.
           // auto-rosetta keeps Responses api always; proxy translates upstream.
-          const apiId = wanted ? wanted.id : (isRosetta ? VIRTUAL_ROSETTA : m.id);
+          // Auto-rosetta keeps its stable virtual id on the wire: it always
+          // dispatches to the proxy (which rewrites body.model to the pick),
+          // so `api.id` must never be rewritten to a concrete model. Otherwise
+          // the host can re-resolve + persist the session on the concrete ref.
+          const apiId = isRosetta ? VIRTUAL_ROSETTA : (wanted ? wanted.id : m.id);
           const api = { id: apiId, type: 'aisdk', package: pkg };
           const same =
             patched.api &&
@@ -2046,6 +2050,18 @@ async function setup(ctx) {
     recordFailureReason(sessionID, failingRef, cause);
     markTried(sessionID, failingRef);
     failoverArmed.set(sessionID, { armedAt: Date.now(), ref: failingRef });
+    // Remember the virtual anchor BEFORE any retry can consult it. On turn 1
+    // a retry can fire before the `context` hook has populated the virtual
+    // session; a rosetta session must still be recognized as virtual so
+    // `forceFailoverRetry` never takes the explicit-model switch branch.
+    // Never clobber existing fail-soft provenance (`noteAutoFailure` may
+    // already have written concrete/pendingReturn/failed) — only fill in a
+    // missing record.
+    const originVirtualId = virtualIds.get(sessionID) || null;
+    if (originVirtualId && VIRTUAL_MODELS.includes(originVirtualId)) {
+      virtualSessions.add(sessionID);
+      if (!activeAutoOrigin(sessionID)) rememberVirtualOrigin(sessionID, originVirtualId);
+    }
     if (opts.verbose) {
       console.log(`[modelselect] failover armed after ${failingRef} (${cause}) session=${sessionID}`);
     }
@@ -2065,13 +2081,28 @@ async function setup(ctx) {
     // model-unavailable failure still belongs to the auto episode. Keep
     // failover on the virtual anchor instead of letting the terminal error
     // escape before the next chain candidate is tried.
-    let isVirtual = Boolean(
-      sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model) || autoOrigin),
-    );
     if (!sessionID || opts.suggestOnly) return;
     const attempts = failoverAttempts.get(sessionID) || 0;
     try {
       const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null) || autoOrigin?.origin || null;
+      // Auto-rosetta can NEVER take the explicit-model (non-virtual) branch:
+      // it always re-resolves the pinned upstream THROUGH THE PROXY. Its
+      // session is always considered virtual, even when `event.model` is
+      // momentarily a concrete ref or the virtual session set hasn't been
+      // populated yet on turn 1. SwitchModel is never called to move a
+      // rosetta session to a real model. (Protocol fail-soft has its own
+      // rosetta guard; failover needs it too.)
+      const rosetta = isRosettaVirtualId(virtualId);
+      // Make retry-time `isVirtual` robust on turn 1: a rosetta session is
+      // virtual regardless of ordering, and the anchor is remembered before
+      // any arm can consult it.
+      let isVirtual =
+        rosetta || Boolean(sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model) || autoOrigin));
+      if (rosetta && sessionID) {
+        virtualSessions.add(sessionID);
+        virtualIds.set(sessionID, virtualId);
+        if (!activeAutoOrigin(sessionID)) rememberVirtualOrigin(sessionID, virtualId);
+      }
       const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
       if (isVirtual && virtualId && !virtualSessions.has(sessionID) && !isVirtualRef(event.model)) {
         try {
@@ -2084,8 +2115,9 @@ async function setup(ctx) {
         } catch (restoreErr) {
           if (opts.verbose) console.log(`[modelselect] auto anchor restore skipped: ${restoreErr?.message ?? restoreErr}`);
           // Keep the explicit next-candidate fallback if virtual routing cannot
-          // be restored on this host.
-          isVirtual = false;
+          // be restored on this host — but never for rosetta, which stays
+          // virtual and re-resolves through the proxy.
+          if (!rosetta) isVirtual = false;
         }
       }
       const where = sessionTask(sessionID);
@@ -2403,9 +2435,11 @@ async function setup(ctx) {
           }
           // Cleared only on a genuine return (above) or a user takeover
           // (below) — never on a failed fail-soft turn.
-        } else if (!sameModelRef(event.model, autoOrigin.concrete)) {
+        } else if (!sameModelRef(event.model, autoOrigin.concrete) && !isRosettaVirtualId(autoOrigin.origin)) {
           // A different real model means the user took over: forget the
-          // auto episode and leave the hands-off choice alone.
+          // auto episode and leave the hands-off choice alone. Never clear a
+          // rosetta anchor: a concrete event.model here means WE switched
+          // off it and provenance is exactly what must restore it.
           clearAutoOrigin(cacheDir, sessionID);
         }
       }

@@ -253,7 +253,17 @@ function formatFailoverSummary(report, nextModel, limit = 2, meta = {}) {
   const count = (tried?.count ?? 0) + (gates?.count ?? 0);
   const text = [tried && tried.text, gates && gates.text].filter(Boolean).join(', ');
   let line = `[modelselect] chain failover — excluded ${count}: ${text}`;
-  if (nextModel) line += `; using ${nextModel}`;
+  // Never claim `using X` when X is itself in the excluded set. That is the
+  // resolver handing back a ref the same gate (e.g. runtime inventory) just
+  // rejected — which then catalog-misses and re-arms failover. Treat it as
+  // no usable next candidate instead of printing a self-contradiction.
+  const normalizedNext = nextModel ? normalizeRef(nextModel) : null;
+  const nextExcluded = Boolean(
+    normalizedNext &&
+      [...(data.items || []), ...(data.excluded || [])].some((e) => e && normalizeRef(e.ref) === normalizedNext),
+  );
+  if (nextModel && !nextExcluded) line += `; using ${nextModel}`;
+  else if (nextModel && nextExcluded) line += '; no usable candidate left';
   else if (meta.degraded) {
     const rem = Number.isFinite(meta.remaining) ? String(meta.remaining) : 'unknown';
     line += `; degraded exhaustion (attempted ${meta.attempted ?? count}, remaining ${rem})`;
@@ -1142,6 +1152,29 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
     const rawCost = row ? (row.cost ?? row.blended_cost) : null;
     if (typeof rawCost === 'number' && Number.isFinite(rawCost) && rawCost >= 0) pickCost = rawCost;
   } catch { pickCost = null; }
+  // Upstream-inventory match (non-breaking half): when no usable chain row
+  // picked AND `model` is itself inventory-rejected, prefer an
+  // inventory-present explicit `fallbackModel`. We do NOT throw here:
+  // `http.request`'s `inventoryRejects` + `recordModelMiss` + catalog-miss
+  // retry own the catalog-miss recovery, and `resolveModel` historically
+  // returns an unusable tier ref for them to filter. The non-contradictory
+  // reporting lives in `formatFailoverSummary`. No live inventory fails open.
+  if (!isFallback && fallbackModel && (chainAllRefs.length === 0)) {
+    try {
+      const mref = splitModelRefStrict(model);
+      const mrow = mref ? { providerID: mref.providerID, id: mref.id } : { ref: model };
+      if (!modelPresent(availability || null, mrow)) {
+        const fref = splitModelRefStrict(fallbackModel);
+        const frow = fref ? { providerID: fref.providerID, id: fref.id } : { ref: fallbackModel };
+        if (modelPresent(availability || null, frow)) {
+          model = fallbackModel;
+          source = `${source}+fallback`;
+        }
+      }
+    } catch {
+      // never let a malformed ref break routing; fail open
+    }
+  }
   const triedCount = Array.isArray(tried) ? tried.length : 0;
   const chainLen = chainAllRefs.length > 0 ? triedCount + chainAllRefs.length : null;
   const chainPos = chainAllRefs.length > 0 ? triedCount + 1 : null;

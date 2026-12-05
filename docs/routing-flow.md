@@ -210,6 +210,8 @@ Supported target protocols: `chat` (OpenAI Chat Completions/openai-compatible), 
 
 Legacy anchors `auto-free-first`, `auto-go-first`, and `auto-small` keep their existing transport/fail-soft behavior. Auto-rosetta never uses native Google baseURL dispatch; it stays on the proxy so translation can occur.
 
+Auto-rosetta hardening (session model is always `modelselect/auto-rosetta`): unlike protocol fail-soft for the other anchors, **failover for `auto-rosetta` never calls `ctx.session.switchModel`.** `forceFailoverRetry` treats a rosetta session as always virtual (`isRosettaVirtualId` → `isVirtual`, robust on turn 1 even if `event.model` is momentarily concrete or the virtual session set isn't populated yet), never falls into the explicit-model concrete switch branch, restores/keeps `modelselect/auto-rosetta`, and never deletes the `auto-origin` provenance. The virtual model's `api.id` is **not** rewritten to the concrete pick (always `auto-rosetta`; baseURL stays the proxy; `body.model` is rewritten per attempt to the upstream), so a host cannot re-resolve + persist the session on a concrete model. The chat failover report never prints `; using X` when `X` is itself in the excluded set (`formatFailoverSummary` → `no usable candidate left`), and a concrete model that the runtime inventory rejects isn't reported as the live pick.
+
 ## Virtual dispatch serialization
 
 The virtual catalog entry is process-global: one `modelselect/<anchor>` model per
