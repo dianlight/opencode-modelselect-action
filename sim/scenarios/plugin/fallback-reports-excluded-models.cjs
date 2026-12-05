@@ -77,8 +77,9 @@ module.exports = {
   ],
   expect: {
     plugin: {
-      promptTextContains: 'no usable model — checked 3',
-      promptTextNot: 'task=code tier=',
+      syntheticContains: 'no usable model — checked 3',
+      syntheticTextNot: 'task=code tier=',
+      promptTextNot: '[modelselect',
       noSwitch: true,
     },
   },

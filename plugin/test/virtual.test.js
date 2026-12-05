@@ -770,11 +770,14 @@ describe('virtual routing', () => {
       const e = { sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' };
       await seen.context(e);
 
-      // Next prompt: session is marked virtual -> announces.
+      // Next prompt: session is marked virtual -> announces, through the
+      // synthetic chat message (no model turn), not the prompt text.
       const p2 = { sessionID: 's1', prompt: { text: 'review this diff again' } };
       await seen.prompt(p2);
-      assert.match(p2.prompt.text, /\[modelselect: task=review tier=free/);
-      assert.match(p2.prompt.text, /f\/b/);
+      assert.equal(p2.prompt.text, 'review this diff again', 'announce never rides the prompt when synthetic works');
+      const announce = seen.synthetics.map((s) => s.text || '').join('\n');
+      assert.match(announce, /\[modelselect: task=review tier=free/);
+      assert.match(announce, /f\/b/);
     } finally {
       iso.restore();
     }

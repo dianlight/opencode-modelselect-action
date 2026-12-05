@@ -50,6 +50,16 @@ function verify(scenario, result) {
   if (e.promptTextNot && (result.seen.promptText || '').includes(e.promptTextNot)) {
     failures.push(`prompt text should not contain ${JSON.stringify(e.promptTextNot)}`);
   }
+  const syntheticText = (seen.synthetics || []).map((s) => s.text || '').join('\n');
+  if (e.syntheticContains && !syntheticText.includes(e.syntheticContains)) {
+    failures.push(`synthetic text ${JSON.stringify(syntheticText)} missing ${JSON.stringify(e.syntheticContains)}`);
+  }
+  if (e.syntheticTextNot && syntheticText.includes(e.syntheticTextNot)) {
+    failures.push(`synthetic text should not contain ${JSON.stringify(e.syntheticTextNot)}`);
+  }
+  if (e.syntheticCount !== undefined && (seen.synthetics || []).length !== e.syntheticCount) {
+    failures.push(`synthetic messages ${(seen.synthetics || []).length} != ${e.syntheticCount}`);
+  }
   if (e.contextModel && JSON.stringify(result.seen.contextModel) !== JSON.stringify(e.contextModel)) {
     failures.push(`context event model mutated: ${JSON.stringify(result.seen.contextModel)} != ${JSON.stringify(e.contextModel)}`);
   }

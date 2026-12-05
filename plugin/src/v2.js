@@ -18,10 +18,10 @@
  *   `generate` requests intentionally keep their own models so cheap
  *   auxiliary calls stay cheap.
  * - The chat-visible announce line (`announce` option, default `switch`)
- *   is appended to `event.prompt.text` in the `prompt` hook (v2
- *   `PromptInput.Prompt = { text, files?, agents?, skills? }`): v2 has no
- *   zero-token visible channel (`context` edits never render), so the
- *   terse line persists+renders (~15 tokens/turn). The prompt hook event
+ *   is delivered in the `prompt` hook through `ctx.session.synthetic` (a
+ *   chat message with no model turn); the prompt text is only the fallback
+ *   when the host rejects synthetic messages (v2 `PromptInput.Prompt =
+ *   { text, files?, agents?, skills? }`). The prompt hook event
  *   carries no `agent` field — the agent tag is read from prompt mentions.
  * - Routing switch = the virtual model; router sync = its own toggle: both
  *   hooks first sync OpenChamber's `routing.json` (shared
@@ -1617,9 +1617,10 @@ async function setup(ctx) {
     return { taskType, jev, continued: r.continued };
   }
 
-  // Append the terse pick line to the prompt text. v2 shape first
-  // (`prompt.text`), then the legacy string / `{ parts }` / `{ content }`
-  // forms; returns false when nothing could be edited (e.g. frozen).
+  // Fallback delivery for a terse [modelselect] line: append it to the
+  // prompt text. v2 shape first (`prompt.text`), then the legacy string /
+  // `{ parts }` / `{ content }` forms; returns false when nothing could be
+  // edited (e.g. frozen).
   function appendPromptLine(event, line) {
     const p = event.prompt;
     if (p && typeof p === 'object' && typeof p.text === 'string') {
@@ -1655,14 +1656,39 @@ async function setup(ctx) {
     return false;
   }
 
-  // Chat-visible pick line. v2 has no zero-token visible channel:
-  // context-hook edits never render, so the terse line is appended here in
-  // the prompt hook (it persists+renders, ~15 tokens/turn). The second
-  // resolve in the context hook is ~free (24h config cache + 5min quota
-  // cache). `switch` (default) emits only when the pick differs from the
-  // previously applied pick (applied) and the last announced pick (covers
-  // suggestOnly, where applied never moves); first turn counts as a switch.
-  // Never throws — failures only log.
+  // Deliver a chat-visible [modelselect] line without a model turn. The
+  // synthetic message is the chat response channel (renders in the chat,
+  // costs no tokens); the prompt append is the fallback for hosts that
+  // reject synthetic messages, and a queued prompt is the last resort.
+  // Returns whether the line was delivered. Never throws.
+  async function emitChatLine(sessionID, line, event) {
+    if (sessionID && typeof ctx.session?.synthetic === 'function') {
+      try {
+        await ctx.session.synthetic({ sessionID, text: line });
+        return true;
+      } catch (err) {
+        if (opts.verbose) console.log(`[modelselect] synthetic skipped: ${err?.message ?? err}`);
+      }
+    }
+    if (event && appendPromptLine(event, line)) return true;
+    if (sessionID && typeof ctx.session?.prompt === 'function') {
+      try {
+        await ctx.session.prompt({ sessionID, text: line, delivery: 'queue' });
+        return true;
+      } catch (err) {
+        console.error(`[modelselect] chat line skipped: ${err?.message ?? err}`);
+      }
+    }
+    return false;
+  }
+
+  // Chat-visible pick line, delivered through `emitChatLine` (synthetic
+  // message first: the chat response, no model turn). The second resolve in
+  // the context hook is ~free (24h config cache + 5min quota cache).
+  // `switch` (default) emits only when the pick differs from the previously
+  // applied pick (applied) and the last announced pick (covers suggestOnly,
+  // where applied never moves); first turn counts as a switch. Never
+  // throws — failures only log.
   async function maybeAnnounce(event, text, { files = [], agent = undefined, media } = {}) {
     // Returns the resolved pick (`{ picked, virtualId }`) when the turn
     // resolved one — even when deduped to silence — so the prompt-hook
@@ -1705,8 +1731,8 @@ async function setup(ctx) {
           if (opts.announce === 'off') return resolved;
           // Rosetta shows the used upstream every turn (sticky: same key).
           const line = formatAnnounce({ taskType, tier: picked.tier, model: key, suggestOnly: opts.suggestOnly, jev, usage: null, cost: picked.cost, chainPos: picked.chainPos, chainLen: picked.chainLen });
-          if (!appendPromptLine(event, line)) {
-            console.error(`[modelselect] announce skipped: could not edit prompt for session ${event.sessionID}`);
+          if (!(await emitChatLine(event.sessionID, line, event))) {
+            console.error(`[modelselect] announce skipped: could not deliver for session ${event.sessionID}`);
             return resolved;
           }
           announced.set(event.sessionID, key);
@@ -1734,8 +1760,8 @@ async function setup(ctx) {
         const line = formatFallbackSummary(excluded, key);
         const signature = reportSignature(event.sessionID, excluded, key);
         if (line && fallbackExplained.get(event.sessionID) !== signature) {
-          if (appendPromptLine(event, line)) fallbackExplained.set(event.sessionID, signature);
-          else console.error(`[modelselect] fallback report skipped: could not edit prompt for session ${event.sessionID}`);
+          if (await emitChatLine(event.sessionID, line, event)) fallbackExplained.set(event.sessionID, signature);
+          else console.error(`[modelselect] fallback report skipped: could not deliver for session ${event.sessionID}`);
         }
       }
       if (opts.announce === 'off') return resolved;
@@ -1752,8 +1778,8 @@ async function setup(ctx) {
         chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null,
         chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null,
       });
-      if (!appendPromptLine(event, line)) {
-        console.error(`[modelselect] announce skipped: could not edit prompt for session ${event.sessionID}`);
+      if (!(await emitChatLine(event.sessionID, line, event))) {
+        console.error(`[modelselect] announce skipped: could not deliver for session ${event.sessionID}`);
         return resolved;
       }
       announced.set(event.sessionID, key);
@@ -1992,8 +2018,8 @@ async function setup(ctx) {
 
   // Chat-visible runtime failover report: the refs this episode already
   // failed on (with their classified cause) and the candidate now tried.
-  // Zero model turn via synthetic messages; append to the hook prompt when
-  // one is available; last resort a queued prompt. Deduped against the
+  // Delivered by `emitChatLine`: zero model turn via a synthetic message,
+  // prompt append only when the host rejects it. Deduped against the
   // selection-time fallback report so the same line is never printed twice.
   async function emitFailoverReport(event, sessionID, refs, nextRef, meta = {}) {
     if (!sessionID) return;
@@ -2046,24 +2072,7 @@ async function setup(ctx) {
       nextRef,
     );
     if (!line || fallbackExplained.get(sessionID) === signature) return;
-    let emitted = false;
-    if (event && appendPromptLine(event, line)) emitted = true;
-    if (!emitted && typeof ctx.session?.synthetic === 'function') {
-      try {
-        await ctx.session.synthetic({ sessionID, text: line });
-        emitted = true;
-      } catch (err) {
-        if (opts.verbose) console.log(`[modelselect] failover synthetic skipped: ${err?.message ?? err}`);
-      }
-    }
-    if (!emitted && typeof ctx.session?.prompt === 'function') {
-      try {
-        await ctx.session.prompt({ sessionID, text: line, delivery: 'queue' });
-        emitted = true;
-      } catch (err) {
-        if (opts.verbose) console.log(`[modelselect] failover prompt skipped: ${err?.message ?? err}`);
-      }
-    }
+    const emitted = await emitChatLine(sessionID, line, event);
     if (emitted) fallbackExplained.set(sessionID, signature);
   }
 

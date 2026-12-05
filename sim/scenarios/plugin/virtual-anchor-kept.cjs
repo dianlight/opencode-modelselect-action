@@ -23,7 +23,7 @@ module.exports = {
     plugin: {
       contextModel: VIRTUAL,
       noSwitch: true,
-      promptTextContains: 'task=review tier=free → f/b',
+      syntheticContains: 'task=review tier=free → f/b',
     },
   },
 };

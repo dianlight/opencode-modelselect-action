@@ -19,5 +19,5 @@ module.exports = {
     { hook: 'context', with: { sessionID: 's1', agent: 'review', model: VIRTUAL, messages: [] } },
     { hook: 'prompt', with: { sessionID: 's1', prompt: 'review this diff' } },
   ],
-  expect: { plugin: { promptTextContains: 'task=docs', promptTextNot: 'task=review' } },
+  expect: { plugin: { syntheticContains: 'task=docs', syntheticTextNot: 'task=review' } },
 };

@@ -49,8 +49,9 @@ module.exports = {
   ],
   expect: {
     plugin: {
-      promptTextContains: 'no usable model — checked 1: opencode/free-a (over maxCost $0.2); using opencode/cheap-fallback',
-      promptTextNot: 'task=code tier=',
+      syntheticContains: 'no usable model — checked 1: opencode/free-a (over maxCost $0.2); using opencode/cheap-fallback',
+      syntheticTextNot: 'task=code tier=',
+      promptTextNot: '[modelselect',
     },
   },
 };

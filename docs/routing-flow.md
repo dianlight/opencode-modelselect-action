@@ -191,7 +191,7 @@ still-usable chain candidates. Selection-time gate exclusions (for example
 the same reason collapses to `+K more (same reason)`; full detail remains
 available through status/doctor. `<next>` (the model now being used) is never
 itself listed as excluded, and usable chain candidates that were not tried are
-never labelled `not in runtime inventory`. The prompt-time fallback summary is
+never labelled `not in runtime inventory`. The selection-time fallback summary is
 suppressed while the sticky pick is reused.
 
 Every turn the chat shows the used upstream:

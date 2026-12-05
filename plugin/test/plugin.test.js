@@ -485,7 +485,7 @@ describe('v2 prompt shape (PromptInput.Prompt)', () => {
   // next turn — hence context-before-prompt here).
   const VIRTUAL = { providerID: 'modelselect', id: 'auto-free-first' };
 
-  it('appends the announce line to prompt.text', async () => {
+  it('appends the announce line to prompt.text when synthetic is unavailable', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-v2-shape-'));
     seedCache(dir, { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
     try {

@@ -48,7 +48,7 @@ module.exports = {
   ],
   expect: {
     plugin: {
-      promptTextContains: '$0/1M #1/2',
+      syntheticContains: '$0/1M #1/2',
       noSwitch: true,
     },
   },

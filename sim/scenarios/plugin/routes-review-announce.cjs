@@ -20,6 +20,6 @@ module.exports = {
     { hook: 'prompt', with: { sessionID: 's1', prompt: 'review this diff' } },
   ],
   expect: {
-    plugin: { promptTextContains: 'task=review tier=free → f/b', noSwitch: true },
+    plugin: { syntheticContains: 'task=review tier=free → f/b', promptTextNot: '[modelselect', noSwitch: true },
   },
 };

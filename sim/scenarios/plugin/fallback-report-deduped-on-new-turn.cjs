@@ -49,7 +49,8 @@ module.exports = {
   ],
   expect: {
     plugin: {
-      promptTextNot: REPORT,
+      syntheticContains: REPORT,
+      syntheticCount: 1,
     },
   },
 };
