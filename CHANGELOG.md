@@ -1,3 +1,27 @@
+## [Unreleased]
+### Fixed
+- **`auto-rosetta` session-model stickiness hardened.** Failover for a
+  `modelselect/auto-rosetta` session can no longer move it to a concrete
+  model: `forceFailoverRetry` treats a rosetta session as always virtual
+  (robust on turn 1), never calls `ctx.session.switchModel` to a concrete ref,
+  restores `modelselect/auto-rosetta`, never rewrites `api.id` to the pick
+  (stays `auto-rosetta` on the proxy), and never clears `auto-origin`.
+  (Protocol fail-soft for the other anchors is unchanged.)
+- **Upstream-inventory match.** The `chain failover` report no longer prints
+  `; using X` when `X` is itself in the excluded set (`no usable candidate
+  left`); a concrete model rejected by the runtime inventory isn't reported
+  as the live pick. (`resolveModel` still returns it for `http.request`
+  `inventoryRejects` catalog-miss recovery.)
+- **`auto-rosetta` `block429`.** A stamped rosetta request whose concrete
+  upstream returns HTTP 429 is no longer relayed to OpenCode as
+  `provider.quota`/429. The proxy latches the concrete model + notifies
+  inside itself and returns a retryable modelselect error (503
+  `modelselect_upstream_quota`), so modelselect's `retry` hook drives chain
+  failover; any host usage-limit notification can only follow chain
+  failover, not precede it. (Stateless rosetta already walks the chain
+  inside the proxy. Non-rosetta / non-429 / `upstream_error` relay is
+  unchanged.)
+
 ## [1.3.0] - 2026-12-02
 ### Added
 - The modelselect plugin now publishes a daily **canary** release to npm

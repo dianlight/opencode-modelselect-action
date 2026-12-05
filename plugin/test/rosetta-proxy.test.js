@@ -104,7 +104,7 @@ describe('auto-rosetta proxy translation', () => {
     }
   });
 
-  it('preserves a terminal upstream error as a Responses-shaped envelope', async () => {
+  it('auto-rosetta block429: a concrete upstream 429 is not forwarded; managed inside proxy', async () => {
     const stub = await startStub(async (_req, res) => {
       res.writeHead(429, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { message: 'rate limit hit', type: 'rate_limit' } }));
@@ -112,11 +112,13 @@ describe('auto-rosetta proxy translation', () => {
     const proxy = await startProxyTo(stub);
     try {
       const r = await post(proxy);
-      assert.equal(r.status, 429, 'terminal status is never swallowed');
+      // Not provider.quota / 429 relayed; retryable modelselect error so
+      // modelselect's retry hook drives chain failover.
+      assert.equal(r.status, 503, 'upstream 429 blocked; not forwarded to host');
       const body = JSON.parse(await r.text());
-      assert.equal(body.error.type, 'upstream_error');
-      assert.equal(body.error.message, 'rate limit hit');
-      assert.equal(body.error.code, 'upstream_error');
+      assert.equal(body.error.type, 'modelselect_upstream_quota');
+      assert.equal(body.error.code, 'modelselect_upstream_quota');
+      assert.notEqual(body.error.code, 'upstream_error');
       assert.equal(body.object, undefined, 'not a success-shaped response');
     } finally {
       await proxy.close();
