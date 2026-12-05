@@ -539,6 +539,43 @@ async function setup(ctx) {
   // host or a test harness without `ctx.app`) disables the branch so the
   // plugin never assumes a response field the server cannot honor.
   const hookResponseEnabled = versionAtLeast(ctx.app?.version, HOOK_RESPONSE_FLOOR);
+
+  // Diagnostic: log every session-model rewrite this plugin requests, with
+  // the full call args and a stack, so we can see WHICH caller moves a
+  // session off `modelselect/auto-rosetta` — and conversely, if this never
+  // fires while `session_v2.model` changes, the rewrite is NOT modelselect
+  // (it's the host/OpenChamber re-applying session model, or `api.id`
+  // re-resolution). Gated by `verbose`. Wraps `ctx.session.switchModel`
+  // once, before any hook registration; a host without it is a no-op.
+  // NOTE: this can only observe modelselect's own calls; it cannot see a
+  // host-internal switch — absence of a log line is itself the signal.
+  if (opts.verbose && ctx.session && typeof ctx.session.switchModel === 'function') {
+    try {
+      const innerSwitchModel = ctx.session.switchModel.bind(ctx.session);
+      ctx.session.switchModel = async (...args) => {
+        try {
+          const payload = args[0];
+          console.log(
+            '[modelselect] switchModel called',
+            JSON.stringify({
+              sessionID: payload && payload.sessionID != null ? payload.sessionID : null,
+              model: payload && payload.model ? payload.model : null,
+              providerID: (payload ? (payload.providerID ?? (payload.model && payload.model.providerID)) : null) ?? null,
+              id: (payload ? (payload.id ?? (payload.model && (payload.model.id ?? payload.model.modelID))) : null) ?? null,
+            }),
+          );
+          const stack = new Error('switchModel call site').stack;
+          if (stack) console.log(`[modelselect] switchModel caller\n${stack}`);
+        } catch {
+          // logging must never break the turn
+        }
+        return innerSwitchModel(...args);
+      };
+    } catch {
+      // never break setup
+    }
+  }
+
   // One interception report per user turn: repeated physical attempts in the
   // same turn must not rewrite the status file (dedupe), while the next
   // prompt clears the signature so a new turn may report again.

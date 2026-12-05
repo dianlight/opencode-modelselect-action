@@ -604,6 +604,42 @@ async function startProxy({
               sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
               return;
             }
+            // Auto-rosetta `block429`: a concrete upstream usage-limit (429)
+            // is NOT forwarded to the host as a provider-quota error. It is
+            // managed inside the proxy: latch the concrete model + notify,
+            // record the failure, and return a retryable modelselect error
+            // (503, not `provider.quota`/429) so modelselect's own retry
+            // hook drives chain failover. The host's usage-limit toast can
+            // then only follow `forceFailoverRetry`, not precede it.
+            if (isRosettaRequest && upstreamRes.status === 429) {
+              const verdict = classifyStatelessFailure(collected.status, collected.text);
+              if (onStatelessFailure) {
+                try {
+                  await onStatelessFailure({
+                    virtualId: stampedVirtual,
+                    providerID,
+                    model,
+                    status: collected.status,
+                    bodyText: collected.text,
+                    kind: verdict.kind ?? 'paid-limit',
+                  });
+                } catch {
+                  // a latch is an optimization; never break the request
+                }
+              }
+              lastFailure = collected;
+              if (verbose) {
+                console.log(`[modelselect] proxy rosetta block429 ${providerID}/${model} (429); managing failover inside proxy; not forwarding usage-limit`);
+              }
+              sendJson(res, 503, {
+                error: {
+                  message: `modelselect proxy: upstream usage limit on ${providerID}/${model}; failing over inside proxy (not forwarding 429)`,
+                  type: 'modelselect_upstream_quota',
+                  code: 'modelselect_upstream_quota',
+                },
+              });
+              return;
+            }
             relayBuffered(res, upstreamErrorEnvelope(collected));
             return;
           }
