@@ -1465,6 +1465,7 @@ var require_chain = __commonJS(function(exports, module) {
     rankedModels,
     isAllowedProvider,
     providerState,
+    hasKey,
     latched,
     modelPresent,
     supportsMedia,
