@@ -35,6 +35,10 @@
     {
       "model": "subq-savant-1.4-free",
       "tier": "Free"
+    },
+    {
+      "model": "tinsel-alpha-free",
+      "tier": "Free"
     }
   ],
   "missing_prices": [],
