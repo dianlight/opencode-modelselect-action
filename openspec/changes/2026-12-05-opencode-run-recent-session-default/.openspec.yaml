@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2026-12-05
+skip_specs: true
+
+x-minOpenchamberSdk:
+  canary: "unknown"
+  stable: "unknown"
+x-minOpenCode: ">=2.4.5"
