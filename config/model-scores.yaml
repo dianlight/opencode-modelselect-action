@@ -209,13 +209,15 @@ model_scores:
     overall: 62.9             # BenchLM overall 62.88 (#47/993)
     reasoning: 86.0           # GPQA-D 91.7, AA-LCR 79.7, HLE 35.9 (HF card + AA, dual-corroborated)
     vision: 60.0              # multimodal text+image (Qwen); MMMU-Pro 79.8, MathVision 90.6, CharXiv 90.6, AA-MMMU-Pro 79.8 (dual-corroborated)
-# Missing-score models SKIPPED per Secondary Source Protocol (audit 2026-12-05):
+# Missing-score models SKIPPED per Secondary Source Protocol (audit 2026-12-06):
 #   seaglass-alpha-free, subq-savant-1.4-free, tinsel-alpha-free
-# All three are free-tier reasoning models absent from data/livebench.json. No protocol
-# source publishes scores: benchlm.ai/models/<slug>[-free] and
-# artificialanalysis.ai/models/<slug>[-free] return 404, and the HuggingFace API model
-# search returns no relevant repo. Without two agreeing LiveBench-scale sources no value
-# may be inserted; re-evaluate once a source publishes data.
+# All three are free-tier reasoning models absent from data/livebench.json. Re-researched
+# 2026-12-06: benchlm.ai/models/<slug>[-free] and artificialanalysis.ai/models/<slug>[-free]
+# return 404, the BenchLM model directory lists none of the three (Subquadratic's only
+# listed model is "SubQ Snap 1.1", unranked), and the HuggingFace API model search returns
+# no relevant repo (subquadratic/subq-savant-1.4 is gated/401 with no eval results).
+# Without two agreeing LiveBench-scale sources no value may be inserted; re-evaluate once
+# a source publishes data.
 #   seaglass-alpha-free  - stealth release 2026-11-26, text-only, free for a limited time
 #   subq-savant-1.4-free - Subquadratic long-context reasoning model, beta 2026-12-04
 #   tinsel-alpha-free    - stealth release 2026-12-04, free for a limited time
