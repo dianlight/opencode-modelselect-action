@@ -6,7 +6,7 @@
 
 The extension SHALL declare `contributes.providerAccounts` and SHALL use
 `providerAccounts.list` and `providerAccounts.activate` only on hosts with
-`@openchamber/sdk` `2.8.3-canary.20261204.47` or newer, stable `>=2.8.3`.
+`@openchamber/sdk` `2.9.0` or newer (canary `2.8.3-canary.20261204.47`).
 
 #### Scenario: Host below the floor
 

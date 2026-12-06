@@ -31,8 +31,9 @@ flow adds a plugin-answer branch before upstream transport.
   `auto-llm-bridge` and `auto-rosetta` translation paths.
 - Both response and stream responses are passed through unchanged; the plugin
   does not re-encode bodies.
-- Canary floor gating: below OpenCode `2.4.4` the hook surface is absent, so the
-  feature is disabled rather than degraded.
+- Floor gating: below OpenCode `2.4.4` the hook surface is absent, so the
+  feature is disabled rather than degraded; at or above the floor the branch
+  applies on bundled and external servers.
 
 ## Risks / Trade-offs
 
@@ -42,9 +43,9 @@ flow adds a plugin-answer branch before upstream transport.
 
 ## Migration Plan
 
-Apply at the declared canary floor, add sim scenarios, update
-`docs/routing-flow.md` in the same change, verify `npm run sim`, then archive
-once the stable SDK floor ships.
+Apply at the declared floor, add sim scenarios, update `docs/routing-flow.md` in
+the same change, verify `npm run sim`; the stable SDK floor (`>=2.9.0`, carrying
+OpenCode `2.4.4`) has shipped, so the change is ready to archive.
 
 ## Open Questions
 

@@ -2,7 +2,8 @@
 
 ## Context
 
-OpenChamber `2.8.3-canary.20261204.47` adds `contributes.providerAccounts` and the service calls `providerAccounts.list()` and `providerAccounts.activate({ providerId, accountId, expectedActiveAccountId? })`. The host projects OpenCode credentials down to an account `id`, `label`, `plan`, and `active` flag; no secret reaches the extension. `activate` returns `{ status: 'activated' | 'stale', provider }`. Host limit failover uses the same write queue as extension switches, so the conditional guard is what keeps two writers from flipping the same provider back and forth. See `docs/routing-flow.md` for the current routing and failover ownership.
+OpenChamber `2.8.3-canary.20261204.47` adds `contributes.providerAccounts` and the service calls `providerAccounts.list()` and `providerAccounts.activate({ providerId, accountId, expectedActiveAccountId? })`. The host projects OpenCode credentials down to an account `id`, `label`, `plan`, and `active` flag; no secret reaches the extension. `activate` returns `{ status: 'activated' | 'stale', provider }`. Host limit failover uses the same write queue as extension switches, so the conditional guard is what keeps two writers from flipping the same provider back and forth. Stable OpenChamber `2.9.0` and newer carry this capability. See
+`docs/routing-flow.md` for the current routing and failover ownership.
 
 ## Goals / Non-Goals
 

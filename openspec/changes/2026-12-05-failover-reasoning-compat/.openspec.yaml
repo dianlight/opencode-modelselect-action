@@ -3,6 +3,6 @@ created: 2026-12-05
 skip_specs: true
 
 x-minOpenchamberSdk:
-  canary: "unknown"
-  stable: "unknown"
+  canary: "2.9.1-canary.20261205.48"
+  stable: ">=2.9.0"
 x-minOpenCode: ">=2.4.5"

@@ -46,11 +46,12 @@ through an external OpenCode instance, not only the bundled one.
 
 - `plugin/src/v2.js`, `plugin/src/proxy.js`, shared routing helpers.
 - `docs/routing-flow.md`, `plugin/README.md`, `AGENTS.md`, sim scenarios.
-- Canary-gated: the hook response surface is new in OpenCode `2.4.4` and is not
-  bundled by stable OpenChamber `2.8.2` (OpenCode `2.4.3`).
+- Stable-gated: the hook response surface is new in OpenCode `2.4.4`, which is
+  bundled by OpenChamber stable `2.9.0` (released 2026-12-05, OpenCode `2.4.4`).
 
 ## Minimum OpenChamber SDK version
 
 - Canary: `@openchamber/sdk` `>=2.8.3-canary.0`.
-- Stable: `@openchamber/sdk` `>=2.8.3` (not yet released at proposal time).
+- Stable: `@openchamber/sdk` `>=2.9.0` (released 2026-12-05, carries OpenCode
+  `2.4.4`).
 - Minimum OpenCode: `>=2.4.4`, whether the server is bundled or external.

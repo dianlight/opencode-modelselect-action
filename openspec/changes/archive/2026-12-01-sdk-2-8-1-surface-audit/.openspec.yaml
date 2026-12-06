@@ -5,3 +5,5 @@ skip_specs: false
 x-minOpenchamberSdk:
   canary: "2.8.1-canary.20261126.32"
   stable: ">=2.8.1"
+x-status: outdated
+x-supersededBy: 2026-12-06-sdk-2-9-surface-audit

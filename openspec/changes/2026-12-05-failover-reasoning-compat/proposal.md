@@ -14,8 +14,7 @@ a routed turn.
 ## What Changes
 
 - Declare the OpenCode floor `>=2.4.5` for bundled and external servers; the
-  OpenChamber SDK floors are unknown because no canary or stable build observed
-  yet carries OpenCode 2.4.5.
+  OpenChamber SDK floor is canary `2.9.1-canary.20261205.48`, stable `>=2.9.0`.
 - Carry signature-less thinking across a failover step when the replacement
   candidate accepts it, and strip it on the OpenCode-style retry when the
   candidate rejects it.
@@ -27,9 +26,9 @@ a routed turn.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: unknown (no canary build observed carrying OpenCode 2.4.5).
-- Stable: unknown (no stable release observed carrying OpenCode 2.4.5).
-- Minimum OpenCode: `>=2.4.5`, bundled or external.
+- Canary: `@openchamber/sdk` `2.9.1-canary.20261205.48`.
+- Stable: OpenChamber `>=2.9.0` (released 2026-12-05).
+- Minimum OpenCode: `>=2.4.5`, bundled or external (released 2026-12-04).
 
 ## Capabilities
 

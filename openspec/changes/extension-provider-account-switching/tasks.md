@@ -2,7 +2,7 @@
 
 ## 1. SDK and manifest baseline
 
-- [ ] 1.1 Bump `@openchamber/sdk` in `openchamber-modelselect/package.json` and root to `2.8.3-canary.20261204.47`, raise `engines.openchamber`, add `contributes.providerAccounts`, and verify `bun run check` validates the manifest on new and old hosts.
+- [ ] 1.1 Bump `@openchamber/sdk` in `openchamber-modelselect/package.json` and root to `2.9.0`, raise `engines.openchamber`, add `contributes.providerAccounts`, and verify `bun run check` validates the manifest on new and old hosts.
 - [ ] 1.2 Add a sim scenario for a host without `providerAccounts` and verify no account calls are attempted and quota rows stay unchanged.
 
 ## 2. Account listing and display

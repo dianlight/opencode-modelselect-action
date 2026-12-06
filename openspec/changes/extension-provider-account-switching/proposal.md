@@ -6,7 +6,7 @@ Modelselect shows Zen/Go quota and chooses between free and paid tiers, but a pr
 
 ## What Changes
 
-- Declare `contributes.providerAccounts` in the extension manifest and raise the `engines.openchamber` floor to the canary build that ships it, stable later.
+- Declare `contributes.providerAccounts` in the extension manifest and raise the `engines.openchamber` floor to the stable build that ships it.
 - List each connected provider's accounts (`id`, `label`, `plan`, `active`) in the service and show the active account beside its quota row, without reading keys or tokens.
 - On a quota or rate-limit transition, activate the next account only when `expectedActiveAccountId` still matches; a `stale` result means the host already moved the account, so the service re-reads and does not retry.
 - Fold the failover queue's free-to-paid transition into the same path: when a free candidate exhausts and the task escalates to its paid variant, the account decision and the tier transition go through one write queue, and a refused or stale switch leaves normal failover in charge.
@@ -22,7 +22,8 @@ Modelselect shows Zen/Go quota and chooses between free and paid tiers, but a pr
 ## Minimum OpenChamber SDK version
 
 - Canary: `@openchamber/sdk` `2.8.3-canary.20261204.47`.
-- Stable: OpenChamber `>=2.8.3`.
+- Stable: OpenChamber `>=2.9.0` (released 2026-12-05, carries the capability
+  from canary `2.8.3-canary.20261204.47`).
 
 ## Capabilities
 

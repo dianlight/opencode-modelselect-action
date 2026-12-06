@@ -86,7 +86,7 @@ flowchart TD
 
 ## Hook-response branch (`session.http.request`, OpenCode >= 2.4.4)
 
-**Current (with `plugin-http-response-intercept-canary` applied).** On every
+**Current (with `2026-12-04-plugin-http-response-intercept` applied).** On every
 model HTTP request the plugin's `session.http.request` hook first checks the
 hook-response surface, gated on the serving OpenCode version:
 
