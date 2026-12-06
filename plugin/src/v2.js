@@ -122,14 +122,16 @@ const {
   mismatchHaystack,
   readModelTable,
 } = require('./shared/freequota');
-const { liveAvailability } = require('./shared/live-catalog');
+const { liveAvailability, normalizeInventory } = require('./shared/live-catalog');
 const {
   freshInventoryKeys,
   inventoryKeySet,
   refreshRuntimeInventory,
+  writeRuntimeInventory,
   readCatalogMisses,
   recordModelMiss,
 } = require('./shared/runtime-catalog');
+const { canonicalProviderID, canonicalRef } = require('./shared/provider-slug');
 const { classifyModelMissing } = require('./shared/core/free-quota');
 const { readFailedRefs, readFailedRefKeys, recordFailedRef } = require('./shared/failed-refs');
 
@@ -717,6 +719,12 @@ async function setup(ctx) {
   // captureUpstream so console/external providers captured here get the
   // same baseURL/headers treatment as the engine providers.
   let lastLiveInventory = null;
+  // In-process runtime inventory (`ctx.model.list()`): the plugin runs
+  // inside the server, so this answers what the runtime actually serves
+  // even when the HTTP /api/model probe cannot authenticate (password-
+  // protected server on a dynamic port). Feeds the snapshot file the chain
+  // gates read, and the availability fallback when HTTP stays silent.
+  let ctxInventory = null;
   async function currentAvailability({ force = false, sessionID } = {}) {
     const nowMs = Date.now();
     const cached = availabilityCache.value;
@@ -740,6 +748,20 @@ async function setup(ctx) {
         const keys = freshInventoryKeys(cacheDir, nowMs);
         if (keys) base.models = keys;
       }
+      // HTTP could not answer (or left providers empty): the in-process
+      // registry is the inventory of record. Merged only into the gaps so a
+      // working HTTP inventory keeps precedence.
+      if (base && (!base.models || !Object.keys(base.providers || {}).length)) {
+        try {
+          const ci = await ensureCtxInventory(nowMs);
+          if (ci) {
+            if (!base.models) base.models = ci.keys;
+            if (!Object.keys(base.providers || {}).length) base.providers = { ...ci.providers };
+          }
+        } catch {
+          // fail open — the chain keeps its previous behavior
+        }
+      }
       // A ref already observed missing from this runtime is not a fresh chain
       // candidate on later turns, even when no live inventory snapshot exists.
       base.catalogMisses = readCatalogMisses(cacheDir, nowMs);
@@ -755,15 +777,63 @@ async function setup(ctx) {
     if (!failed.length) return base;
     const view = { ...base };
     const latched = new Set(Array.isArray(base.latched) ? base.latched.map((k) => normalizeRef(k)).filter(Boolean) : []);
-    for (const ref of failed) latched.add(ref);
+    for (const ref of failed) latched.add(canonicalRef(ref) || ref);
     view.latched = [...latched];
     return view;
+  }
+
+  /**
+   * Refresh the in-process inventory snapshot from `ctx.model.list()`.
+   * Returns `{ at, providers, keys }` or null (no ctx, empty list, write
+   * failure — all fail open). Never throws.
+   */
+  async function refreshCtxInventory(nowMs = Date.now()) {
+    try {
+      if (!ctx || !ctx.model || typeof ctx.model.list !== 'function') return null;
+      const list = await ctx.model.list();
+      if (!Array.isArray(list) || !list.length) return null;
+      const inv = normalizeInventory({
+        models: list.map((m) => ({
+          providerID: m && (m.providerID ?? m.provider),
+          id: m && (m.id ?? m.modelID),
+          enabled: m ? m.enabled : undefined,
+          capabilities: m && m.capabilities && typeof m.capabilities === 'object' ? m.capabilities : null,
+          context:
+            m && m.limit && typeof m.limit.context === 'number'
+              ? m.limit.context
+              : m && typeof m.context === 'number'
+                ? m.context
+                : null,
+        })),
+      });
+      if (!inv || !inv.models.length) return null;
+      const snapshot = writeRuntimeInventory(cacheDir, inv.models, nowMs);
+      if (!snapshot) return null;
+      rememberCaps(list);
+      const entry = { at: Number(nowMs), providers: inv.providers, keys: inventoryKeySet(snapshot) };
+      ctxInventory = entry;
+      return entry;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Cached ctx inventory, refreshed at the availability TTL. */
+  async function ensureCtxInventory(nowMs = Date.now()) {
+    if (ctxInventory && Number(nowMs) - Number(ctxInventory.at) < AVAIL_TTL_MS) return ctxInventory;
+    return refreshCtxInventory(nowMs);
   }
 
   // Warm the persisted inventory at setup so the first turn already has a
   // per-model gate (the live fetch above still wins when it answers).
   try {
     refreshRuntimeInventory(cacheDir).then(
+      () => {},
+      () => {},
+    );
+    // In-process snapshot too: HTTP may never answer on this host, and the
+    // chain gates read the file either way.
+    refreshCtxInventory(Date.now()).then(
       () => {},
       () => {},
     );
@@ -787,9 +857,11 @@ async function setup(ctx) {
         if (!bare) continue;
         const input = m.capabilities && Array.isArray(m.capabilities.input) ? m.capabilities.input : null;
         if (!input) continue;
-        const prov = String(m.providerID ?? '').trim();
+        // Canonicalize so console-prefixed runtime ids match the catalog-
+        // slugged refs the media filter looks up.
+        const prov = canonicalProviderID(m.providerID);
         liveCaps.set(bare.toLowerCase(), input);
-        if (prov) liveCaps.set(`${prov.toLowerCase()}/${bare.toLowerCase()}`, input);
+        if (prov) liveCaps.set(`${prov}/${bare.toLowerCase()}`, input);
       }
     } catch {
       // never break setup
@@ -797,18 +869,8 @@ async function setup(ctx) {
   }
   function captureUpstream(editor) {
     try {
-      if (typeof editor.get !== 'function') return;
-      // Engine providers (live-verified bases as fallback) PLUS every
-      // provider the live inventory knows about — console-connected external
-      // providers carry their own baseURL/headers/org ids, captured the same
-      // way (F4: same chain, cross-provider picks need no anchor hop).
-      const ids = new Set(Object.keys(FALLBACK_UPSTREAM));
-      const invProviders = lastLiveInventory && lastLiveInventory.providers ? lastLiveInventory.providers : null;
-      if (invProviders && typeof invProviders === 'object') {
-        for (const k of Object.keys(invProviders)) ids.add(k);
-      }
-      for (const providerID of ids) {
-        const live = editor.get(providerID);
+      if (!editor || typeof editor.get !== 'function') return;
+      const captureOne = (providerID, live) => {
         const info = live && live.provider ? live.provider : null;
         const baseURL =
           (info && info.settings && typeof info.settings.baseURL === 'string' && info.settings.baseURL) ||
@@ -817,6 +879,34 @@ async function setup(ctx) {
           info && info.headers && typeof info.headers === 'object' ? { ...info.headers } : {};
         upstream.set(providerID, { baseURL, headers });
         if (live && live.models) rememberCaps(live.models);
+      };
+      const captured = new Set();
+      // Preferred: enumerate the provider registry — every provider the host
+      // knows, including console-connected externals (`console-openrouter`,
+      // …) whose baseURL/headers the proxy needs to forward a cross-provider
+      // pick. No HTTP inventory round-trip required.
+      if (typeof editor.list === 'function') {
+        for (const rec of editor.list() || []) {
+          const info = rec && rec.provider ? rec.provider : null;
+          const id = String((info && info.id) || '').trim();
+          if (!id) continue;
+          captured.add(id);
+          captureOne(id, rec);
+        }
+      }
+      // Fallback (editors without list): engine providers PLUS every
+      // provider the live HTTP inventory knows about — console-connected
+      // external providers carry their own baseURL/headers/org ids,
+      // captured the same way (F4: same chain, cross-provider picks need no
+      // anchor hop).
+      const ids = new Set(Object.keys(FALLBACK_UPSTREAM));
+      const invProviders = lastLiveInventory && lastLiveInventory.providers ? lastLiveInventory.providers : null;
+      if (invProviders && typeof invProviders === 'object') {
+        for (const k of Object.keys(invProviders)) ids.add(k);
+      }
+      for (const providerID of ids) {
+        if (captured.has(providerID)) continue;
+        captureOne(providerID, editor.get(providerID));
       }
     } catch {
       // never break setup
@@ -887,7 +977,21 @@ async function setup(ctx) {
   }
 
   function upstreamFor(providerID) {
-    return upstream.get(providerID) || FALLBACK_UPSTREAM[providerID] || null;
+    const pid = String(providerID == null ? '' : providerID).trim();
+    if (!pid) return null;
+    // Bidirectional console- alias: registry/chain rows carry the catalog
+    // slug (`openrouter`) while the provider registry registers the runtime
+    // id (`console-openrouter`). Try both forms in both maps so a pick
+    // resolves regardless of which side captured the upstream first.
+    const bare = pid.startsWith('console-') ? pid.slice('console-'.length) : pid;
+    const ids = bare === pid ? [pid, `console-${pid}`] : [pid, bare];
+    for (const id of ids) {
+      const hit = upstream.get(id);
+      if (hit && hit.baseURL) return hit;
+      const fb = FALLBACK_UPSTREAM[id];
+      if (fb && fb.baseURL) return fb;
+    }
+    return null;
   }
 
   // Single virtual provider, auto-registered here in EVERY host — the
@@ -1271,7 +1375,7 @@ async function setup(ctx) {
         // dispatch returns to the proxy base.
         // auto-rosetta NEVER uses native google dispatch - it stays on the
         // proxy so the proxy can translate Responses <-> Google.
-        const providerBase = pick0 ? (upstream.get(pick0.providerID) || {}).baseURL : null;
+        const providerBase = pick0 ? (upstreamFor(pick0.providerID) || {}).baseURL : null;
         const wantBase = !isRosetta && wanted && wanted.endpoint === 'google' && pick0
           ? googleRootFor(providerBase, wanted.endpointPath)
           : null;
@@ -1321,7 +1425,7 @@ async function setup(ctx) {
           }
         }
         const compat = pick
-          ? compatibilityFor(pick, real, (upstream.get(pick.providerID) || {}).baseURL)
+          ? compatibilityFor(pick, real, (upstreamFor(pick.providerID) || {}).baseURL)
           : {};
         const hasCompat = Object.keys(compat).length > 0;
         const sameCompat = hasCompat

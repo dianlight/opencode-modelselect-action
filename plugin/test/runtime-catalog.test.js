@@ -8,10 +8,12 @@ const path = require('node:path');
 
 const { classifyModelMissing, classifyFreeFailure } = require('../src/shared/core/free-quota');
 const { buildV2Chain } = require('../src/shared/core/registry');
-const { availabilityFromLive } = require('../src/shared/live-catalog');
+const { availabilityFromLive, normalizeInventory } = require('../src/shared/live-catalog');
 const {
   inventoryKeySet,
   freshInventoryKeys,
+  writeRuntimeInventory,
+  readRuntimeInventory,
   recordModelMiss,
   readCatalogMisses,
   modelMissFresh,
@@ -92,4 +94,73 @@ test('inventory snapshot and miss ledger are fail-soft and time-bounded', () => 
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('inventory keys canonicalize console-prefixed runtime ids', () => {
+  const keys = inventoryKeySet({
+    fetchedAt: Date.now(),
+    models: [
+      { providerID: 'console-openrouter', id: 'nvidia/nemotron-3.5-lightning:free', enabled: true },
+      { providerID: 'openrouter', id: 'nvidia/nemotron-3.5-super-vl:free', enabled: true },
+      { providerID: 'console-openrouter', id: 'disabled-model', enabled: false },
+    ],
+  });
+  assert.deepEqual([...keys].sort(), [
+    'openrouter/nvidia/nemotron-3.5-lightning:free',
+    'openrouter/nvidia/nemotron-3.5-super-vl:free',
+  ]);
+});
+
+test('writeRuntimeInventory canonicalizes ids and refuses empty sources', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-rt-'));
+  try {
+    // An empty source must never clobber a good snapshot.
+    assert.equal(writeRuntimeInventory(dir, [], Date.now()), null);
+    assert.equal(readRuntimeInventory(dir), null);
+    const snap = writeRuntimeInventory(
+      dir,
+      [
+        { providerID: 'console-openrouter', id: 'openrouter/free', enabled: true },
+        { providerID: '', id: 'orphan' },
+      ],
+      Date.now(),
+    );
+    assert.ok(snap);
+    assert.equal(snap.models.length, 1);
+    assert.equal(snap.models[0].providerID, 'openrouter');
+    const reread = readRuntimeInventory(dir);
+    assert.equal(reread.models[0].providerID, 'openrouter');
+    const keys = freshInventoryKeys(dir, Date.now());
+    assert.ok(keys && keys.has('openrouter/openrouter/free'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v2 chain keeps a variant the runtime serves under a console-prefixed id', () => {
+  const registry = {
+    schema_version: 2,
+    models: {
+      'qwen3-8-flash': {
+        id: 'qwen3-8-flash',
+        score: 86,
+        variants: [
+          { provider: 'opencode', model: 'qwen3.8-flash', free: false, cost: 0.23 },
+          { provider: 'openrouter', model: 'qwen3.8-flash', free: false, cost: 0.1 },
+        ],
+      },
+    },
+  };
+  // The runtime reports the console-prefixed id; the chain row carries the
+  // catalog slug. The gate must still see the row as served.
+  const inv = normalizeInventory({
+    models: [{ providerID: 'console-openrouter', id: 'qwen3.8-flash', enabled: true }],
+  });
+  const availability = {
+    providers: inv.providers,
+    latched: [],
+    models: inventoryKeySet({ fetchedAt: Date.now(), models: inv.models }),
+  };
+  const chain = buildV2Chain({ taskEntry: { model: 'qwen3-8-flash', score: 86 }, registry, availability, preference: 'free-first' });
+  assert.deepEqual(chain.map((r) => r.ref), ['openrouter/qwen3.8-flash']);
 });

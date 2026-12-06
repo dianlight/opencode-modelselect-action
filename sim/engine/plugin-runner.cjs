@@ -45,6 +45,26 @@ for (const id of ['opencode', 'opencode-go']) {
     models: new Map([['x', { id: 'x', modelID: 'x', providerID: id, name: 'X' }]]),
   });
 }
+// Scenario-seeded extra providers (e.g. console-connected externals like
+// `console-openrouter`) — mirrors the real host's provider registry.
+for (const [pid, rec] of Object.entries(scenario.features?.providers || {})) {
+  providers.set(pid, {
+    provider: {
+      id: pid,
+      name: rec.name || pid,
+      activation: rec.activation || 'enabled',
+      package: rec.package || '@opencode/ai/providers/openai-compatible',
+      settings: { baseURL: rec.baseURL || `https://example.test/${pid}/v1` },
+      headers: rec.headers || {},
+    },
+    models: new Map(
+      (rec.models || []).map((m) => {
+        const id = typeof m === 'string' ? m : m.id;
+        return [id, typeof m === 'string' ? { id, modelID: id, providerID: pid, name: id } : { providerID: pid, ...m }];
+      }),
+    ),
+  });
+}
 for (const [pid, models] of Object.entries(scenario.features?.catalogModels || {})) {
   const rec = providers.get(pid);
   if (rec) for (const m of models) rec.models.set(m.id, m);
@@ -52,6 +72,8 @@ for (const [pid, models] of Object.entries(scenario.features?.catalogModels || {
 
 const editorFor = () => ({
   get: (id) => providers.get(id),
+  // ProviderEditor.list(): ProviderRecord[] — what captureUpstream prefers.
+  list: () => [...providers.values()].map((rec) => ({ provider: rec.provider, models: rec.models })),
   add: ({ info, models }) => {
     providers.set(info.id, { provider: info, models: new Map(models.map((m) => [m.id, m])) });
     seen.added.push(info.id);
@@ -87,6 +109,12 @@ const fakeCtx = {
   },
   provider: {
     async transform(cb) { cb(editorFor()); },
+  },
+  // In-process model inventory source (`ctx.model.list()`): scenarios opt in
+  // with `features.ctxModels`; the default empty list makes the plugin keep
+  // its HTTP/file paths, so seeded runtime-inventory.json files stay intact.
+  model: {
+    async list() { return scenario.features?.ctxModels || []; },
   },
 };
 
@@ -313,6 +341,12 @@ const fakeCtx = {
     } catch {
       freeQuota = '';
     }
+    let runtimeInventory = '';
+    try {
+      runtimeInventory = fs.readFileSync(path.join(cachePath, 'runtime-inventory.json'), 'utf8');
+    } catch {
+      runtimeInventory = '';
+    }
     let statusSources = '';
     try {
       const cache = path.join(dir, '.opencode', '.modelselect-cache');
@@ -355,6 +389,7 @@ const fakeCtx = {
         catalogMiss,
         statusSources,
         freeQuota,
+        runtimeInventory,
       },
       error: null,
     };

@@ -11,9 +11,10 @@
  * before dispatch with `ModelNotFoundError` — retrying the same ref is
  * pointless.
  *
- * This module snapshots the live `GET /api/model` inventory (the same source
- * `live-catalog.js` reads) and exposes its ENABLED `provider/model` keys to
- * the shared chain filters. It also records observed catalog misses so
+ * This module snapshots the runtime model inventory — the live `GET /api/model`
+ * fetch (`live-catalog.js`) or an in-process `ctx.model.list()` source written
+ * through `writeRuntimeInventory` — and exposes its ENABLED `provider/model`
+ * keys to the shared chain filters. It also records observed catalog misses so
  * `/modelselect doctor` and the status section can explain them. Everything
  * here fails open: no server, no cache or unreadable files → null, and the
  * resolver keeps its previous behavior.
@@ -23,6 +24,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { fetchLiveInventory } = require('./live-catalog');
 const { normalizeRef } = require('./core/chain');
+const { canonicalProviderID } = require('./provider-slug');
 
 const RUNTIME_INVENTORY_BASENAME = 'runtime-inventory.json';
 const RUNTIME_INVENTORY_TTL_MS = 60 * 1000;
@@ -70,7 +72,9 @@ function inventoryKeySet(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.models)) return keys;
   for (const m of snapshot.models) {
     if (!m || m.enabled === false) continue;
-    const provider = String(m.providerID ?? m.provider ?? '').trim().toLowerCase();
+    // Snapshots written by older builds may carry console-prefixed runtime
+    // ids; canonicalize on read so catalog-slugged rows still match.
+    const provider = canonicalProviderID(m.providerID ?? m.provider);
     const id = String(m.id ?? m.modelID ?? m.model ?? '').trim();
     if (provider && id) keys.add(`${provider}/${id}`);
   }
@@ -86,6 +90,27 @@ function freshInventoryKeys(cacheDir, now = Date.now(), ttlMs = RUNTIME_INVENTOR
 }
 
 /**
+ * Persist a models snapshot (provider ids canonicalized on the way in).
+ * Empty/absent model lists are refused so a failed or empty source can
+ * never clobber a good snapshot. Returns the snapshot or null. Never throws.
+ */
+function writeRuntimeInventory(cacheDir, models, now = Date.now()) {
+  if (!cacheDir || !Array.isArray(models) || !models.length) return null;
+  const normalized = [];
+  for (const m of models) {
+    if (!m || typeof m !== 'object') continue;
+    const provider = canonicalProviderID(m.providerID ?? m.provider);
+    const id = String(m.id ?? m.modelID ?? m.model ?? '').trim();
+    if (!provider || !id) continue;
+    normalized.push({ ...m, providerID: provider, id });
+  }
+  if (!normalized.length) return null;
+  const snapshot = { fetchedAt: Number(now), models: normalized };
+  if (!writeJson(inventoryFile(cacheDir), snapshot)) return null;
+  return snapshot;
+}
+
+/**
  * Fetch and persist a fresh snapshot. Live fetch wins; a failure returns null
  * (fail open) without overwriting the previous snapshot, which `doctor` can
  * still report. Never throws.
@@ -98,9 +123,7 @@ async function refreshRuntimeInventory(cacheDir, { env, fetchFn, timeoutMs, now 
     live = null;
   }
   if (!live || !Array.isArray(live.models) || !live.models.length) return null;
-  const snapshot = { fetchedAt: Number(now), models: live.models };
-  if (!writeJson(inventoryFile(cacheDir), snapshot)) return null;
-  return snapshot;
+  return writeRuntimeInventory(cacheDir, live.models, now);
 }
 
 /** Fresh catalog-miss records as `{ key, at, until, count, source }[]`. */
@@ -155,6 +178,7 @@ module.exports = {
   readRuntimeInventory,
   inventoryKeySet,
   freshInventoryKeys,
+  writeRuntimeInventory,
   refreshRuntimeInventory,
   readCatalogMisses,
   modelMissFresh,

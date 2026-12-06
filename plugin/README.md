@@ -523,8 +523,10 @@ A chat command (registered via `ctx.command.transform`):
   model turn, no tokens), falling back to a steered prompt.
 - `/modelselect sync on|off` — writes the router-sync file
   (`{"sync": true|false}`) and echoes the new state.
-- `/modelselect doctor` — runtime catalog health: age of the live
-  `/api/model` inventory, registry variants it does not serve, and recent
+- `/modelselect doctor` — runtime catalog health: age of the runtime
+  inventory (live `/api/model` probe, or the in-process `ctx.model.list()`
+  snapshot when the probe cannot authenticate), registry variants it does
+  not serve, and recent
   catalog misses recorded in `.opencode/.modelselect-cache/catalog-miss.json`.
   A ref that is published remotely but absent from the runtime inventory is
   skipped in the chain (the next candidate is used) and, if it still fails at

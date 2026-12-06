@@ -173,6 +173,12 @@ function verify(scenario, result) {
   if (e.freeQuotaNotContains && String(seen.freeQuota || '').includes(e.freeQuotaNotContains)) {
     failures.push(`free-quota.json should not contain ${JSON.stringify(e.freeQuotaNotContains)}`);
   }
+  if (e.runtimeInventoryContains && !String(seen.runtimeInventory || '').includes(e.runtimeInventoryContains)) {
+    failures.push(`runtime-inventory.json missing ${JSON.stringify(e.runtimeInventoryContains)}`);
+  }
+  if (e.runtimeInventoryNotContains && String(seen.runtimeInventory || '').includes(e.runtimeInventoryNotContains)) {
+    failures.push(`runtime-inventory.json should not contain ${JSON.stringify(e.runtimeInventoryNotContains)}`);
+  }
   if (e.statusSourceContains && !String(seen.statusSources || '').includes(e.statusSourceContains)) {
     failures.push(`status source missing ${JSON.stringify(e.statusSourceContains)}: ${JSON.stringify(seen.statusSources)}`);
   }

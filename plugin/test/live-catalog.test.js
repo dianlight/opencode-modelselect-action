@@ -240,3 +240,40 @@ describe('resolveModel provider chain (F4)', () => {
     }
   });
 });
+
+describe('console-prefixed runtime ids', () => {
+  it('normalizeInventory canonicalizes console-* provider ids to catalog slugs', () => {
+    const inv = normalizeInventory({
+      models: [
+        { providerID: 'console-openrouter', id: 'nvidia/nemotron-3.5-lightning:free', enabled: true },
+        { providerID: 'console-openrouter', id: 'google/gemma-4-26b-a4b-it:free', enabled: false },
+      ],
+    });
+    assert.ok(inv);
+    assert.deepEqual(Object.keys(inv.providers), ['openrouter']);
+    assert.equal(inv.providers.openrouter, true);
+    assert.equal(inv.models[0].providerID, 'openrouter');
+    assert.equal(inv.models[1].providerID, 'openrouter');
+  });
+
+  it('availabilityFromLive matches console inventory against catalog-slugged rows', () => {
+    const inv = normalizeInventory({
+      models: [{ providerID: 'console-vercel-ai-gateway', id: 'nvidia/nemotron-3.5-lightning-free', enabled: true }],
+    });
+    const avail = availabilityFromLive({ inventory: inv, usage: null, latchData: null });
+    assert.equal(avail.providers['vercel-ai-gateway'], true);
+    assert.ok(avail.models.has('vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free'));
+    assert.equal(avail.models.has('console-vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free'), false);
+  });
+
+  it('canonicalizes legacy console-prefixed latch keys so they still match rows', () => {
+    const latchData = {
+      version: 2,
+      models: {
+        'console-openrouter/openrouter/free': { at: Date.now() - 1000, until: Date.now() + 10000, kind: 'paid-limit' },
+      },
+    };
+    const avail = availabilityFromLive({ inventory: null, usage: null, latchData });
+    assert.deepEqual(avail.latched, ['openrouter/openrouter/free']);
+  });
+});

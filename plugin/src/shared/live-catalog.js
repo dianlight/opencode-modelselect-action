@@ -26,6 +26,7 @@
 const { usagePorts, goVetoFromSnapshot, refreshUsageLimits, readUsageLimits, fetchLimitsSnapshot, fetchZenSnapshot } = require('./usage');
 const { latchEntries, freeQuotaFresh } = require('./core/free-quota');
 const { readFreeQuota } = require('./freequota');
+const { canonicalProviderID, canonicalRef } = require('./provider-slug');
 
 const MODEL_ENDPOINT = '/api/model';
 const DEFAULT_TIMEOUT_MS = 2500;
@@ -62,7 +63,9 @@ function normalizeInventory(data) {
   const models = [];
   const pushModel = (m, providerID) => {
     if (!m || typeof m !== 'object') return;
-    const pid = String(providerID ?? m.providerID ?? m.provider ?? '').trim().toLowerCase();
+    // Runtime ids may be console-prefixed (`console-openrouter`); keys are
+    // always the catalog slug so registry rows match the inventory.
+    const pid = canonicalProviderID(providerID ?? m.providerID ?? m.provider);
     const id = String(m.id ?? m.modelID ?? m.model ?? '').trim();
     if (!pid || !id) return;
     models.push({
@@ -130,7 +133,7 @@ function availabilityFromLive({ inventory, usage, latchData, now } = {}) {
   if (inventory && Array.isArray(inventory.models) && inventory.models.length) {
     const byProvider = new Map();
     for (const m of inventory.models) {
-      const slug = String(m.providerID ?? '').trim().toLowerCase();
+      const slug = canonicalProviderID(m.providerID);
       if (!slug) continue;
       if (!byProvider.has(slug)) byProvider.set(slug, []);
       byProvider.get(slug).push(m);
@@ -155,7 +158,9 @@ function availabilityFromLive({ inventory, usage, latchData, now } = {}) {
   const at = typeof now === 'number' ? now : Date.now();
   for (const e of latchEntries(latchData)) {
     if (e && typeof e === 'object' && freeQuotaFresh(e, at)) {
-      const key = String(e.key ?? '').trim();
+      // Legacy ledgers may carry console-prefixed keys; canonicalize so they
+      // still match the catalog-slugged chain rows.
+      const key = canonicalRef(e.key);
       if (key) latched.push(key);
     }
   }

@@ -292,6 +292,41 @@ recovered model can be retried within the same sitting. `free-quota.json` and
 episode signature (session + sorted tried refs + reasons + next ref) instead
 of the rendered line; the HTTP interception signature still resets per prompt.
 
+## Runtime inventory and upstream resolution
+
+Chain gates and the proxy resolve picks against ONE canonical provider form.
+OpenCode's runtime prefixes console-connected external providers
+(`console-openrouter`, `console-vercel-ai-gateway`, …) while the registry,
+provider catalog and chain rows carry the bare catalog slug (`openrouter`,
+…). `plugin/src/shared/provider-slug.js` canonicalizes the provider half of
+every key the plugin compares — runtime-inventory sets, availability
+provider maps, latch and failed-ref ledgers — so a ref written on either
+side still matches.
+
+Runtime inventory sources, in precedence order:
+
+1. the live HTTP `GET /api/model` probe;
+2. the persisted `runtime-inventory.json` snapshot when fresh (< 60s);
+3. the in-process `ctx.model.list()` registry, merged **only into gaps** so
+   a working HTTP inventory keeps precedence.
+
+The in-process source exists for hosts where the HTTP probe cannot
+authenticate (password-protected server on a dynamic port): the plugin runs
+inside the server, so the registry is always reachable. It writes the same
+snapshot file the chain gates read, refuses to overwrite a good snapshot
+with an empty list, and is warmed at setup beside the HTTP refresh. When
+inventory answers, a ref the runtime does not serve is excluded as
+`not in runtime inventory` before dispatch; only a host where no source
+answers keeps the fail-open chain (an unserved pick can then still fail the
+stamped request with `no upstream for provider '…'`).
+
+The proxy's upstream map is captured from the provider registry
+(`editor.list()` — every provider the host knows, including console-externals with their own baseURL/headers/org ids), with the engine-provider
+fallbacks as before. `upstreamFor(providerID)` tries both id forms
+(`openrouter` ↔ `console-openrouter`) in both maps, so a cross-provider
+pick (e.g. a Rosetta sticky upstream) forwards instead of failing hard
+regardless of which side was captured first.
+
 ## Failover sequence
 
 ```mermaid

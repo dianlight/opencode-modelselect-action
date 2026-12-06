@@ -1,5 +1,17 @@
 ## [Unreleased]
 ### Fixed
+- **Console-connected providers route again (no more `modelselect proxy: no
+  upstream for provider 'openrouter'` 502s).** Provider ids are canonicalized
+  across the runtime inventory, availability maps and latch/failed-ref ledgers
+  (`console-openrouter` ↔ `openrouter`, new `plugin/src/shared/provider-slug.js`),
+  the runtime inventory falls back to the in-process `ctx.model.list()`
+  registry when the HTTP `/api/model` probe cannot authenticate
+  (password-protected server on a dynamic port; the snapshot is warmed at
+  setup and never clobbered by an empty list), and the proxy's upstream map
+  is captured from the provider registry (`editor.list()`, all console
+  externals included) with a bidirectional `console-` alias in `upstreamFor`.
+  A cross-provider pick such as a Rosetta sticky upstream now forwards
+  instead of failing the stamped request hard.
 - **`auto-rosetta` no longer loses its prompt or fails silently.** The proxy
   translates an already-chat-shaped source body from its actual shape (its
   `messages` prompt is kept), carries an instructions-only prompt into
