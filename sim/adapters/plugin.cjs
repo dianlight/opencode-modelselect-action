@@ -167,6 +167,12 @@ function verify(scenario, result) {
   if (e.catalogMissRef && !String(seen.catalogMiss || '').includes(e.catalogMissRef)) {
     failures.push(`catalog-miss.json missing ${e.catalogMissRef}`);
   }
+  if (e.freeQuotaContains && !String(seen.freeQuota || '').includes(e.freeQuotaContains)) {
+    failures.push(`free-quota.json ${JSON.stringify(String(seen.freeQuota || '').slice(0, 200))} missing ${JSON.stringify(e.freeQuotaContains)}`);
+  }
+  if (e.freeQuotaNotContains && String(seen.freeQuota || '').includes(e.freeQuotaNotContains)) {
+    failures.push(`free-quota.json should not contain ${JSON.stringify(e.freeQuotaNotContains)}`);
+  }
   if (e.statusSourceContains && !String(seen.statusSources || '').includes(e.statusSourceContains)) {
     failures.push(`status source missing ${JSON.stringify(e.statusSourceContains)}: ${JSON.stringify(seen.statusSources)}`);
   }

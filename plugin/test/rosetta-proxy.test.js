@@ -237,6 +237,84 @@ describe('auto-rosetta proxy translation', () => {
     }
   });
 
+  it('preserves a chat-shaped source prompt instead of translating it as Responses', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'chatcmpl-1', object: 'chat.completion', created: 1, model: 'real-model',
+        choices: [{ index: 0, message: { role: 'assistant', content: 'kept' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { model: 'auto-rosetta', messages: [{ role: 'user', content: 'keep me' }], stream: false });
+      assert.equal(r.status, 200);
+      const body = JSON.parse(await r.text());
+      assert.equal(body.output_text, 'kept');
+      const forwarded = JSON.parse(stub.seen.requests[0].body);
+      assert.deepEqual(forwarded.messages, [{ role: 'user', content: 'keep me' }]);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('refuses an empty translated request with an explicit error (never reaches upstream)', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{}');
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { model: 'auto-rosetta', stream: false });
+      assert.equal(r.status, 502);
+      const body = JSON.parse(await r.text());
+      assert.match(body.error.message, /ROSETTA_EMPTY_REQUEST/);
+      assert.equal(stub.seen.requests.length, 0, 'an empty request is never dispatched');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('reports a truncated translated stream as a Responses error event', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      // One delta, no finish_reason, no [DONE]: the upstream died mid-stream.
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { role: 'assistant', content: 'partial' }, finish_reason: null }] }) + '\n\n');
+      res.end();
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { ...RESPONSES_BODY, stream: true });
+      assert.equal(r.status, 200);
+      const text = await r.text();
+      assert.match(text, /event: error/);
+      assert.match(text, /without a terminal event/);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('fails explicitly when the upstream body is not JSON (never relays it untranslated)', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      res.end('not json at all');
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy);
+      assert.equal(r.status, 502);
+      const body = JSON.parse(await r.text());
+      assert.match(body.error.message, /not valid JSON/);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
   it('leaves legacy virtual anchors untranslated', async () => {
     const stub = await startStub(async (_req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' });

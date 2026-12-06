@@ -75,24 +75,56 @@ describe('rosetta-translate adapter', () => {
     assert.equal(out.request, req);
   });
 
-  it('normalizes missing input for every target (instructions-only / continuations)', () => {
-    const shapes = [
+  it('refuses to dispatch a request whose conversation is empty', () => {
+    // No prompt at all: never forwarded as an empty messages/contents array
+    // (the upstream answers a cryptic 400 instead).
+    for (const shape of [
       { model: 'm', stream: false },
-      { model: 'm', instructions: 'be nice', stream: false },
       { model: 'm', previous_response_id: 'resp_1', stream: false },
-    ];
-    for (const shape of shapes) {
+    ]) {
       for (const protocol of ['chat', 'messages', 'google']) {
-        const out = translateRequest(protocol, JSON.parse(JSON.stringify(shape)));
-        assert.equal(out.protocol, protocol);
-        assert.ok(out.request);
+        assert.throws(
+          () => translateRequest(protocol, JSON.parse(JSON.stringify(shape))),
+          (err) => err && err.code === 'ROSETTA_EMPTY_REQUEST',
+          `${protocol} must reject ${JSON.stringify(shape)}`,
+        );
       }
     }
-    // instructions survive normalization on every target
+    // An instructions-only turn keeps its text: the system prompt stays where
+    // the target has one, and is carried into messages when otherwise empty.
     const chat = translateRequest('chat', { model: 'm', instructions: 'be nice' }).request;
     assert.ok(JSON.stringify(chat).includes('be nice'));
     const messages = translateRequest('messages', { model: 'm', instructions: 'be nice' }).request;
     assert.equal(messages.system, 'be nice');
+    assert.equal(messages.messages.length, 1, 'the prompt is carried into messages');
+    const google = translateRequest('google', { model: 'm', instructions: 'be nice' }).request;
+    assert.equal(google.contents.length, 1, 'the prompt is carried into contents');
+  });
+
+  it('preserves an already-chat-shaped source prompt for every target', () => {
+    // The host can send aux/warming calls on the chat wire path: translating
+    // that body as Responses dropped its prompt and produced an empty
+    // upstream request.
+    const chatBody = {
+      model: 'm',
+      messages: [{ role: 'user', content: 'keep me' }],
+      stream: false,
+    };
+    for (const protocol of ['chat', 'messages', 'google', 'responses']) {
+      const out = translateRequest(protocol, JSON.parse(JSON.stringify(chatBody)));
+      assert.equal(out.protocol, protocol);
+      assert.match(JSON.stringify(out.request), /keep me/, `${protocol} must keep the prompt`);
+    }
+    // chat target is a verbatim passthrough (model id is rewritten by the proxy)
+    const chatOut = translateRequest('chat', JSON.parse(JSON.stringify(chatBody))).request;
+    assert.deepEqual(chatOut.messages, [{ role: 'user', content: 'keep me' }]);
+  });
+
+  it('reports an empty prompt explicitly instead of sending it', () => {
+    assert.throws(
+      () => translateRequest('chat', { model: 'm', messages: [] }),
+      (err) => err && err.code === 'ROSETTA_EMPTY_REQUEST',
+    );
   });
 
   it('throws on unsupported target protocol', () => {

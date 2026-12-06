@@ -30,10 +30,24 @@ const FREE_QUOTA_TTL_MS = 12 * 60 * 60 * 1000; // fresh for 12h from the first d
 // Transient rate limiting gets a shorter recovery window than spent quota.
 const FREE_RATE_LIMIT_TTL_MS = 60 * 60 * 1000;
 
+// Explicit quota wording. A 4xx rejection (or a status-less retry error)
+// latches a model only when the body actually says quota/limit: the proxy
+// relays every terminal upstream error with a generic `upstream_error`
+// envelope, and latching on that turns a bad request or a protocol miss into
+// a 12h quota exclusion.
+const QUOTA_BODY_RE =
+  /rate\s*limit|too many requests|quota|exhaust|out of (?:credits|quota|capacity)|daily\s*limit|usage\s*limit/i;
+
+// 5xx hint for statuses that are not quota-spent by themselves (503/529
+// overload with no explicit wording still reads as an upstream failure).
+const UPSTREAM_ERROR_BODY_RE = /upstream (?:provider|error)/i;
+
 // Body fingerprints for statuses that are not quota-spent by themselves
 // (400/403-style rejections, 503/529 overload with a quota note, ...).
-const EXHAUST_BODY_RE =
-  /rate\s*limit|too many requests|quota|exhaust|out of (?:credits|quota|capacity)|daily\s*limit|usage\s*limit|upstream (?:provider|error)/i;
+const EXHAUST_BODY_RE = new RegExp(
+  `${QUOTA_BODY_RE.source}|${UPSTREAM_ERROR_BODY_RE.source}`,
+  'i',
+);
 
 // Explicit vendor wording for transient rate limiting. This is matched
 // separately so it also counts when it arrives with an unexpected failure
@@ -193,10 +207,10 @@ function classifyFreeExhaustion(status, bodyText) {
   if (ACCESS_DISABLED_RE.test(text)) return true;
   if (MODEL_UNAVAILABLE_RE.test(text)) return true;
   if (DEPRECATED_MODEL_RE.test(text)) return true;
-  if (!Number.isFinite(s) || s <= 0) return EXHAUST_BODY_RE.test(text);
+  if (!Number.isFinite(s) || s <= 0) return QUOTA_BODY_RE.test(text);
   if (s === 401) return false; // key rejected, not quota
   if (s === 402 || s === 429) return true;
-  if (s < 500) return EXHAUST_BODY_RE.test(text);
+  if (s < 500) return QUOTA_BODY_RE.test(text);
   // 503/529 only with quota wording: bare overload is transient.
   if (s === 503 || s === 529) return EXHAUST_BODY_RE.test(text);
   return false;
@@ -343,6 +357,8 @@ function isFreeModelRef(ref, modelTable) {
 module.exports = {
   FREE_QUOTA_TTL_MS,
   FREE_RATE_LIMIT_TTL_MS,
+  QUOTA_BODY_RE,
+  UPSTREAM_ERROR_BODY_RE,
   EXHAUST_BODY_RE,
   RATE_LIMIT_BODY_RE,
   RATE_LIMIT_MESSAGE_RE,

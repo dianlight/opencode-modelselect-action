@@ -289,6 +289,12 @@ const fakeCtx = {
       const hook = seen[step.hook];
       if (!hook) throw new Error(`no hook registered for step ${step.hook}`);
       const ev = structuredClone(step.with);
+      // http.response bodies are classified from the real response text:
+      // build a Response when the scenario supplies one.
+      if (step.hook === 'http.response' && ev.response && typeof ev.response.body === 'string') {
+        const r = ev.response;
+        ev.response = new Response(r.body, { status: r.status ?? 200, headers: r.headers || {} });
+      }
       await hook(ev);
       if (step.hook === 'prompt') seen.promptText = typeof ev.prompt === 'string' ? ev.prompt : ev.prompt?.text;
       if (step.hook === 'context') seen.contextModel = ev.model;
@@ -300,6 +306,12 @@ const fakeCtx = {
       catalogMiss = fs.readFileSync(path.join(dir, '.opencode', '.modelselect-cache', 'catalog-miss.json'), 'utf8');
     } catch {
       catalogMiss = '';
+    }
+    let freeQuota = '';
+    try {
+      freeQuota = fs.readFileSync(path.join(dir, '.opencode', '.modelselect-cache', 'free-quota.json'), 'utf8');
+    } catch {
+      freeQuota = '';
     }
     let statusSources = '';
     try {
@@ -342,6 +354,7 @@ const fakeCtx = {
         proxyResponse: seen.proxyResponse,
         catalogMiss,
         statusSources,
+        freeQuota,
       },
       error: null,
     };

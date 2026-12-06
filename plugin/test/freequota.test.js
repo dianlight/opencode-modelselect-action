@@ -55,6 +55,22 @@ describe('classifyFreeExhaustion', () => {
     assert.equal(classifyFreeExhaustion(529, 'upstream provider error'), true);
   });
 
+  it('does not latch a 4xx on the generic upstream-error fingerprint', () => {
+    // The proxy wraps every terminal upstream error as `upstream_error`; a
+    // bad request or a protocol miss is not spent quota.
+    assert.equal(classifyFreeExhaustion(400, 'upstream error'), false);
+    assert.equal(
+      classifyFreeExhaustion(400, 'Upstream request failed: [400] Input required: specify "prompt" or "messages"'),
+      false,
+    );
+    assert.equal(classifyFreeExhaustion(403, 'upstream provider error'), false);
+    assert.equal(classifyFreeExhaustion(null, 'upstream error'), false);
+    // 5xx keeps the upstream-failure hint, and explicit quota wording still
+    // latches on any failure status.
+    assert.equal(classifyFreeExhaustion(529, 'upstream provider error'), true);
+    assert.equal(classifyFreeExhaustion(400, 'usage limit reached'), true);
+  });
+
   it('falls back to the body when no status is known', () => {
     assert.equal(classifyFreeExhaustion(null, 'too many requests'), true);
     assert.equal(classifyFreeExhaustion(0, 'usage limit reached'), true);

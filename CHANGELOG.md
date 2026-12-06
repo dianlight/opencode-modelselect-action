@@ -1,5 +1,15 @@
 ## [Unreleased]
 ### Fixed
+- **`auto-rosetta` no longer loses its prompt or fails silently.** The proxy
+  translates an already-chat-shaped source body from its actual shape (its
+  `messages` prompt is kept), carries an instructions-only prompt into
+  `messages`, and refuses a conversation-less request locally
+  (`ROSETTA_EMPTY_REQUEST`) instead of dispatching it empty. A translated
+  stream that ends without a terminal event (or throws) appends an explicit
+  Responses `error` event, an unparseable upstream body fails with
+  `ROSETTA_INVALID_RESPONSE` instead of being relayed untranslated, and a 4xx
+  latches a model only on explicit quota wording (the generic `upstream_error`
+  envelope is not a quota signal; 5xx keeps the upstream-failure hint).
 - **`auto-rosetta` session-model stickiness hardened.** Failover for a
   `modelselect/auto-rosetta` session can no longer move it to a concrete
   model: `forceFailoverRetry` treats a rosetta session as always virtual

@@ -114,7 +114,9 @@ var require_free_quota = __commonJS(function(exports, module) {
   }
   var FREE_QUOTA_TTL_MS = 12 * 60 * 60 * 1000;
   var FREE_RATE_LIMIT_TTL_MS = 60 * 60 * 1000;
-  var EXHAUST_BODY_RE = /rate\s*limit|too many requests|quota|exhaust|out of (?:credits|quota|capacity)|daily\s*limit|usage\s*limit|upstream (?:provider|error)/i;
+  var QUOTA_BODY_RE = /rate\s*limit|too many requests|quota|exhaust|out of (?:credits|quota|capacity)|daily\s*limit|usage\s*limit/i;
+  var UPSTREAM_ERROR_BODY_RE = /upstream (?:provider|error)/i;
+  var EXHAUST_BODY_RE = new RegExp(`${QUOTA_BODY_RE.source}|${UPSTREAM_ERROR_BODY_RE.source}`, "i");
   var RATE_LIMIT_MESSAGE_RE = /rate\s*limit\s*exceeded\.?\s*please\s+try\s+again\s+later\.?/i;
   var RATE_LIMIT_BODY_RE = /rate\s*limit|too many requests/i;
   var UNAVAILABLE_MODEL_RE = /model\s+is\s+unavailable/i;
@@ -217,13 +219,13 @@ var require_free_quota = __commonJS(function(exports, module) {
     if (DEPRECATED_MODEL_RE.test(text))
       return true;
     if (!Number.isFinite(s) || s <= 0)
-      return EXHAUST_BODY_RE.test(text);
+      return QUOTA_BODY_RE.test(text);
     if (s === 401)
       return false;
     if (s === 402 || s === 429)
       return true;
     if (s < 500)
-      return EXHAUST_BODY_RE.test(text);
+      return QUOTA_BODY_RE.test(text);
     if (s === 503 || s === 529)
       return EXHAUST_BODY_RE.test(text);
     return false;
@@ -333,6 +335,8 @@ var require_free_quota = __commonJS(function(exports, module) {
   module.exports = {
     FREE_QUOTA_TTL_MS,
     FREE_RATE_LIMIT_TTL_MS,
+    QUOTA_BODY_RE,
+    UPSTREAM_ERROR_BODY_RE,
     EXHAUST_BODY_RE,
     RATE_LIMIT_BODY_RE,
     RATE_LIMIT_MESSAGE_RE,

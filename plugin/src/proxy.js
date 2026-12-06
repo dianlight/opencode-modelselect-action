@@ -222,6 +222,13 @@ async function* parseUpstreamSSEStream(protocol, body) {
   }
 }
 
+const TERMINAL_RESPONSES_EVENTS = new Set([
+  'response.completed',
+  'response.failed',
+  'response.incomplete',
+  'error',
+]);
+
 async function relayTranslatedStreaming(res, upstreamRes, protocol, converter) {
   const headers = {};
   upstreamRes.headers.forEach((v, k) => {
@@ -231,16 +238,34 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter) {
   headers['content-type'] = 'text/event-stream; charset=utf-8';
   delete headers['content-length'];
   res.writeHead(upstreamRes.status, headers);
+  const writeEvent = async (event) => {
+    if (res.destroyed || res.writableEnded) return false;
+    const sse = rosetta.serializeResponsesEvent(event);
+    if (!sse) return true;
+    if (!res.write(sse)) await new Promise((r) => res.once('drain', r));
+    return true;
+  };
+  let terminal = false;
   try {
     const upstreamEvents = parseUpstreamSSEStream(protocol, upstreamRes.body);
     for await (const outEvent of rosetta.translateStream(protocol, converter, upstreamEvents)) {
       // Client disconnected: stop consuming upstream instead of translating
       // into a closed socket.
       if (res.destroyed || res.writableEnded) break;
-      const sse = rosetta.serializeResponsesEvent(outEvent);
-      if (!sse) continue;
-      if (!res.write(sse)) await new Promise((r) => res.once('drain', r));
+      if (outEvent && TERMINAL_RESPONSES_EVENTS.has(String(outEvent.type ?? ''))) terminal = true;
+      await writeEvent(outEvent);
     }
+    // A stream that ends without a terminal event is a failure, not an empty
+    // answer: say so instead of closing a 200 that looks successful.
+    if (!terminal) {
+      await writeEvent(
+        rosetta.responsesErrorEvent('upstream stream ended without a terminal event'),
+      );
+    }
+  } catch (err) {
+    await writeEvent(
+      rosetta.responsesErrorEvent(`stream translation failed (${err?.message ?? err})`),
+    );
   } finally {
     if (!res.writableEnded) res.end();
   }
@@ -293,9 +318,16 @@ async function translateBufferedResponse(collected, protocol, converter) {
       text: body,
     };
   }
-  // Non-SSE: assume JSON
+  // Non-SSE: must be JSON. Relaying an unparseable body untranslated would
+  // hand the Responses client a foreign protocol payload it cannot decode.
   let json;
-  try { json = JSON.parse(collected.text); } catch { return collected; }
+  try {
+    json = JSON.parse(collected.text);
+  } catch {
+    const err = new Error('upstream response is not valid JSON');
+    err.code = 'ROSETTA_INVALID_RESPONSE';
+    throw err;
+  }
   const translated = rosetta.translateResponse(protocol, converter, json);
   const body = Buffer.from(JSON.stringify(translated));
   return {

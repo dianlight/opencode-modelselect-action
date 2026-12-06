@@ -450,6 +450,15 @@ anchor makes that session route on every turn — the picker *is* the switch:
   next eligible stateless candidate (explicit `502` when the chain is
   exhausted); required user content, tool calls/results and terminal errors
   are never silently dropped.
+
+  The source shape is honored: an already-chat-shaped body (aux/warming
+  traffic on the chat wire path) keeps its `messages` prompt instead of being
+  translated as Responses and emptied; an instructions-only request carries
+  its text into `messages`, and a request with no conversation at all is
+  refused locally with `ROSETTA_EMPTY_REQUEST` rather than forwarded empty.
+  A translated stream that dies mid-flight ends with an explicit Responses
+  `error` event (never a silent truncation), and an unparseable upstream body
+  fails with `ROSETTA_INVALID_RESPONSE` instead of being relayed untranslated.
 - requested media shape the pick: prompt attachments (`files`) and
   non-text message parts (`image`/`file`/audio/video) are detected per
   turn and the resolver prefers the best-ranked model whose live-catalog
