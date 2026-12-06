@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-05T04:56:56.565682+00:00",
+  "timestamp": "2026-12-06T04:36:06.938639+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -1136,11 +1136,10 @@
           "cost": 2.15,
           "input_cost": 1.4,
           "output_cost": 4.4,
-          "context": 1000000,
+          "context": 1048576,
           "media_in": [
             "text",
-            "image",
-            "pdf"
+            "image"
           ],
           "output": 131072,
           "monthly_usage": {
@@ -3206,6 +3205,21 @@
       "variants": [
         {
           "provider": "opencode",
+          "model": "subq-savant-1.4-free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 4194304,
+          "media_in": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": 4194304
+        },
+        {
+          "provider": "opencode-go",
           "model": "subq-savant-1.4-free",
           "free": true,
           "cost": 0.0,

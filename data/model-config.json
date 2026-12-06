@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-05T04:56:58.022382+00:00",
+  "timestamp": "2026-12-06T04:36:09.392610+00:00",
   "livebench_snapshot": "2026-11-06",
   "task-types": {
     "plan": {
@@ -7587,6 +7587,7 @@
     "opencode-go/qwen3.8-max": "/inference/openai/v1",
     "opencode-go/qwen3.8-flash": "/inference/anthropic/v1",
     "opencode-go/kimi-k3.1-pro": "/inference/openai/v1",
-    "opencode-go/gemini-4-argon": "/inference/go/openai/v1"
+    "opencode-go/gemini-4-argon": "/inference/go/openai/v1",
+    "opencode-go/subq-savant-1.4-free": "/inference/openai/v1"
   }
 }

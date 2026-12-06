@@ -1,32 +1,5 @@
 {
-  "stale_fallback": [
-    {
-      "model": "minimax-m4",
-      "livebench_scores": {
-        "long_agentic": 50.9,
-        "reasoning": 85.8,
-        "coding": 79.3,
-        "browser": 68.5,
-        "data_analysis": 78.8,
-        "research": 86.8,
-        "design": 77.3,
-        "overall": 75.3
-      }
-    },
-    {
-      "model": "minimax-m4-free",
-      "livebench_scores": {
-        "long_agentic": 50.9,
-        "reasoning": 85.8,
-        "coding": 79.3,
-        "browser": 68.5,
-        "data_analysis": 78.8,
-        "research": 86.8,
-        "design": 77.3,
-        "overall": 75.3
-      }
-    }
-  ],
+  "stale_fallback": [],
   "missing_scores": [
     {
       "model": "seaglass-alpha-free",

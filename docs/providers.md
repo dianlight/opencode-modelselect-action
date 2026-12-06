@@ -9,6 +9,6 @@
 | `freemodel` | external | 5 | 0 | — |
 | `google` | external | 2 | 2 | — |
 | `opencode` | zen | 110 | 12 | $0.0075 |
-| `opencode-go` | go | 37 | 2 | $0.0075 |
+| `opencode-go` | go | 38 | 3 | $0.0075 |
 | `openrouter` | external | 13 | 11 | — |
 | `vercel-ai-gateway` | external | 5 | 4 | — |
