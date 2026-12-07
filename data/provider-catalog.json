@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-06T04:36:06.774860+00:00",
+  "timestamp": "2026-12-07T07:02:17.648009+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -2742,30 +2742,6 @@
     },
     {
       "provider": "opencode-go",
-      "id": "hy4-preview",
-      "canonical": "hy4-preview",
-      "name": "Hy4 preview",
-      "class": "go",
-      "free": false,
-      "input_cost": 0.834,
-      "output_cost": 2.501,
-      "blended_cost": 1.2508,
-      "context": 1048576,
-      "media_in": [
-        "text"
-      ],
-      "media_out": [
-        "text"
-      ],
-      "output": 65536,
-      "monthly_usage": {
-        "go": 30,
-        "go-plus": 120,
-        "go-teams": 35
-      }
-    },
-    {
-      "provider": "opencode-go",
       "id": "iceman-contributor-free",
       "canonical": "iceman",
       "name": "Iceman Contributor Free",
@@ -3272,13 +3248,13 @@
       "provider": "openrouter",
       "id": "baidu/ernie-5.5-flash-preview:free",
       "canonical": "ernie-5-5-flash-preview",
-      "name": "ERNIE-5.5-Flash-Preview (free)",
-      "class": "free",
-      "free": true,
-      "input_cost": 0.0,
-      "output_cost": 0.0,
-      "blended_cost": 0.0,
-      "context": 1024000,
+      "name": "baidu/ernie-5.5-flash-preview:free",
+      "class": "external",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
       "media_in": [
         "text"
       ],

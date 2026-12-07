@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-06T04:36:06.938639+00:00",
+  "timestamp": "2026-12-07T07:02:17.817929+00:00",
   "models": {
     "beam": {
       "id": "beam",
@@ -538,16 +538,16 @@
     },
     "ernie-5-5-flash-preview": {
       "id": "ernie-5-5-flash-preview",
-      "name": "ERNIE-5.5-Flash-Preview (free)",
+      "name": "baidu/ernie-5.5-flash-preview:free",
       "variants": [
         {
           "provider": "openrouter",
           "model": "baidu/ernie-5.5-flash-preview:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 1024000,
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
           "media_in": [
             "text"
           ]
@@ -2167,31 +2167,6 @@
         }
       ],
       "score": 52.0
-    },
-    "hy4-preview": {
-      "id": "hy4-preview",
-      "name": "Hy4 preview",
-      "variants": [
-        {
-          "provider": "opencode-go",
-          "model": "hy4-preview",
-          "free": false,
-          "cost": 1.2508,
-          "input_cost": 0.834,
-          "output_cost": 2.501,
-          "context": 1048576,
-          "media_in": [
-            "text"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 120,
-            "go-teams": 35
-          }
-        }
-      ],
-      "score": 79.2
     },
     "iceman": {
       "id": "iceman",

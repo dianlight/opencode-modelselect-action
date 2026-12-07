@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-06 22:41 UTC**.
+> Last updated: **2026-12-07 07:02 UTC**.
 > LiveBench data: **360 models scored** (45 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
@@ -65,7 +65,6 @@
 | `hy4` | Go (Paid) | 📋 Fallback | Plan, Review | 79.2 | 68.9 | 85.0 | 84.0 | 78.0 | $0.834 | $2.501 | $1.2508 | 63.3 |
 | `hy4-flash` | Go (Paid) | 📋 Fallback | Design, Plan | 52.0 | 52.0 | 58.0 | 60.0 | 58.0 | $0.07 | $0.281 | $0.1228 | 423.5 |
 | `hy4-flash-free` | Free | 📋 Fallback | Design, Plan | 52.0 | 52.0 | 58.0 | 60.0 | 58.0 | Free | Free | Free | — |
-| `hy4-preview` | Go (Paid) | 📋 Fallback | Plan, Review | 79.2 | 68.9 | 85.0 | 84.0 | 78.0 | $0.834 | $2.501 | $1.2508 | 63.3 |
 | `iceman-contributor-free` | Go (Paid) | 📋 Fallback | Triage, Docs | 19.0 | 30.0 | 25.0 | 5.0 | 35.0 | Free | Free | Free | — |
 | `iceman-free` | Free | 📋 Fallback | Triage, Docs | 19.0 | 30.0 | 25.0 | 5.0 | 35.0 | Free | Free | Free | — |
 | `jev-1.13-free` | Free | 📋 Fallback | Plan, Review | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | Free | Free | Free | — |
