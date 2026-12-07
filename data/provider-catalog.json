@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-07T07:02:17.648009+00:00",
+  "timestamp": "2026-12-07T21:32:39.657520+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -162,6 +162,24 @@
       "media_in": [
         "text",
         "image"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "amazon-ergo-1.0",
+      "canonical": "amazon-ergo-1-0",
+      "name": "Amazon Ergo 1.0",
+      "class": "zen",
+      "free": false,
+      "input_cost": 1.1,
+      "output_cost": 3.3,
+      "blended_cost": 1.65,
+      "context": null,
+      "media_in": [
+        "text"
       ],
       "media_out": [
         "text"
@@ -412,24 +430,6 @@
     },
     {
       "provider": "opencode",
-      "id": "claude-sonnet-4-5",
-      "canonical": "claude-sonnet-4-5",
-      "name": "Claude Sonnet 4.5",
-      "class": "zen",
-      "free": false,
-      "input_cost": 3.0,
-      "output_cost": 15.0,
-      "blended_cost": 6.0,
-      "context": null,
-      "media_in": [
-        "text"
-      ],
-      "media_out": [
-        "text"
-      ]
-    },
-    {
-      "provider": "opencode",
       "id": "claude-sonnet-4-6",
       "canonical": "claude-sonnet-4-6",
       "name": "Claude Sonnet 4.6",
@@ -580,6 +580,24 @@
         "text"
       ],
       "output": 32000
+    },
+    {
+      "provider": "opencode",
+      "id": "deepseek-v4.1-flash-ultra-fast",
+      "canonical": "deepseek-v4-1-flash-ultra-fast",
+      "name": "DeepSeek V4.1 Flash Ultra Fast",
+      "class": "zen",
+      "free": false,
+      "input_cost": 1.2,
+      "output_cost": 4.8,
+      "blended_cost": 2.1,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
     },
     {
       "provider": "opencode",
@@ -2668,30 +2686,6 @@
     },
     {
       "provider": "opencode-go",
-      "id": "hy3",
-      "canonical": "hy3",
-      "name": "Hy3",
-      "class": "go",
-      "free": false,
-      "input_cost": 0.14,
-      "output_cost": 0.58,
-      "blended_cost": 0.25,
-      "context": 256000,
-      "media_in": [
-        "text"
-      ],
-      "media_out": [
-        "text"
-      ],
-      "output": 128000,
-      "monthly_usage": {
-        "go": 60,
-        "go-plus": 240,
-        "go-teams": 65
-      }
-    },
-    {
-      "provider": "opencode-go",
       "id": "hy4",
       "canonical": "hy4",
       "name": "Hy4",
@@ -3195,9 +3189,9 @@
       ],
       "output": 65536,
       "monthly_usage": {
-        "go": 15,
-        "go-plus": 60,
-        "go-teams": 20
+        "go": 60,
+        "go-plus": 180,
+        "go-teams": 65
       }
     },
     {

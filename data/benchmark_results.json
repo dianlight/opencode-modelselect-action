@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-12-07T07:02:16.746819+00:00",
+  "timestamp": "2026-12-07T21:32:39.098221+00:00",
   "livebench_snapshot": "2026-11-06",
   "livebench_source": "https://livebench.ai/data/20261106/table.csv",
   "livebench_v1_snapshot": "2026_06_25",
-  "zen_models_count": 110,
-  "go_models_count": 37,
+  "zen_models_count": 111,
+  "go_models_count": 36,
   "cost_blend": {
     "input_weight": 0.75,
     "output_weight": 0.25
@@ -527,6 +527,16 @@
         "rank": 27
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 87.7,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 53.15,
+        "rank": 28
+      },
+      {
         "model": "claude-sonnet-5",
         "score": 87.0,
         "source": "livebench",
@@ -534,7 +544,17 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 21.75,
-        "rank": 28
+        "rank": 29
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 87.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 41.43,
+        "rank": 30
       },
       {
         "model": "claude-fable-5",
@@ -544,7 +564,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 4.33,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.2",
@@ -554,7 +574,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.89,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "qwen3.8-flash",
@@ -564,7 +584,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 373.91,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "claude-sonnet-4-6",
@@ -574,7 +594,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 14.27,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "claude-opus-4-6",
@@ -584,7 +604,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.49,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "deepseek-v4-pro",
@@ -594,7 +614,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 84.75,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "mistral-large-4",
@@ -604,7 +624,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 81.26,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "claude-opus-4-7",
@@ -614,7 +634,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.36,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "muse-spark-1.2",
@@ -624,7 +644,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 41.5,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "gpt-5.2-codex",
@@ -634,7 +654,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.21,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "grok-4.7",
@@ -644,7 +664,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 27.57,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "claude-haiku-5-5",
@@ -654,7 +674,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 412.0,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-6-luna",
@@ -664,7 +684,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 409.0,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-6-luna-decision",
@@ -674,7 +694,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 1090.67,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gemini-3.5-flash",
@@ -684,7 +704,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 24.18,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.1",
@@ -694,7 +714,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 27.46,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -704,7 +724,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.3-codex",
@@ -714,7 +734,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 16.48,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -724,7 +744,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 47
+        "rank": 49
       },
       {
         "model": "gpt-5.5",
@@ -734,7 +754,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.99,
-        "rank": 48
+        "rank": 50
       },
       {
         "model": "gpt-5.5-pro",
@@ -744,7 +764,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.16,
-        "rank": 49
+        "rank": 51
       },
       {
         "model": "glm-5.3-flash",
@@ -754,7 +774,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 326.74,
-        "rank": 50
+        "rank": 52
       },
       {
         "model": "gpt-5.1-codex",
@@ -764,7 +784,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 26.34,
-        "rank": 51
+        "rank": 53
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -774,7 +794,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 22.4,
-        "rank": 52
+        "rank": 54
       },
       {
         "model": "qwen3.6-plus",
@@ -784,7 +804,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 68.44,
-        "rank": 53
+        "rank": 55
       },
       {
         "model": "minimax-m3",
@@ -794,7 +814,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 146.1,
-        "rank": 54
+        "rank": 56
       },
       {
         "model": "grok-build-0.1",
@@ -804,7 +824,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 60.8,
-        "rank": 55
+        "rank": 57
       },
       {
         "model": "glm-5.3",
@@ -814,7 +834,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 34.42,
-        "rank": 56
+        "rank": 58
       },
       {
         "model": "minimax-m2.7",
@@ -824,7 +844,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 137.9,
-        "rank": 57
+        "rank": 59
       },
       {
         "model": "flint-40b-free",
@@ -834,7 +854,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 58
+        "rank": 60
       },
       {
         "model": "jev-1.13",
@@ -844,7 +864,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2152.38,
-        "rank": 59
+        "rank": 61
       },
       {
         "model": "jev-1.13-free",
@@ -854,7 +874,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 60
+        "rank": 62
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -864,7 +884,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 96.44,
-        "rank": 61
+        "rank": 63
       },
       {
         "model": "jev-1.14",
@@ -874,7 +894,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2101.59,
-        "rank": 62
+        "rank": 64
       },
       {
         "model": "gemini-decision-1",
@@ -884,7 +904,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 880.0,
-        "rank": 63
+        "rank": 65
       },
       {
         "model": "minimax-m2.5",
@@ -894,7 +914,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.67,
-        "rank": 64
+        "rank": 66
       },
       {
         "model": "qwen3.5-plus",
@@ -904,7 +924,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 137.78,
-        "rank": 65
+        "rank": 67
       },
       {
         "model": "big-pickle",
@@ -914,7 +934,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 66
+        "rank": 68
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -924,7 +944,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 67
+        "rank": 69
       },
       {
         "model": "hy4-flash-free",
@@ -934,7 +954,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 68
+        "rank": 70
       },
       {
         "model": "claude-opus-4-5",
@@ -944,7 +964,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.49,
-        "rank": 69
+        "rank": 71
       },
       {
         "model": "gpt-5-nano",
@@ -954,17 +974,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 352.0,
-        "rank": 70
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 47.8,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 7.97,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "claude-haiku-4-5",
@@ -974,7 +984,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "gpt-5.4-mini",
@@ -984,7 +994,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "iceman-free",
@@ -994,7 +1004,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "gpt-5.4-nano",
@@ -1004,7 +1014,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 75
+        "rank": 76
       }
     ],
     "issue-triage": [
@@ -1079,6 +1089,16 @@
         "rank": 7
       },
       {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 80.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 38.1,
+        "rank": 8
+      },
+      {
         "model": "gemini-3.5-flash",
         "score": 77.6,
         "source": "livebench",
@@ -1086,7 +1106,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 22.99,
-        "rank": 8
+        "rank": 9
       },
       {
         "model": "claude-haiku-5-5",
@@ -1096,7 +1116,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 375.0,
-        "rank": 9
+        "rank": 10
       },
       {
         "model": "gpt-5.4",
@@ -1106,7 +1126,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 13.17,
-        "rank": 10
+        "rank": 11
       },
       {
         "model": "gpt-5.3-codex",
@@ -1116,7 +1136,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 15.38,
-        "rank": 11
+        "rank": 12
       },
       {
         "model": "muse-spark-1.2",
@@ -1126,7 +1146,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 37.0,
-        "rank": 12
+        "rank": 13
       },
       {
         "model": "gpt-5.5",
@@ -1136,7 +1156,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.56,
-        "rank": 13
+        "rank": 14
       },
       {
         "model": "gpt-5.5-pro",
@@ -1146,7 +1166,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.09,
-        "rank": 14
+        "rank": 15
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -1156,7 +1176,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 15
+        "rank": 16
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -1166,7 +1186,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 16
+        "rank": 17
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -1176,7 +1196,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 20.68,
-        "rank": 17
+        "rank": 18
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -1186,7 +1206,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 18
+        "rank": 19
       },
       {
         "model": "claude-opus-4-6",
@@ -1196,7 +1216,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 7.07,
-        "rank": 19
+        "rank": 20
       },
       {
         "model": "deepseek-v4-pro",
@@ -1206,7 +1226,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 71.01,
-        "rank": 20
+        "rank": 21
       },
       {
         "model": "grok-build-0.1",
@@ -1216,7 +1236,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 56.16,
-        "rank": 21
+        "rank": 22
       },
       {
         "model": "gpt-5.2",
@@ -1226,7 +1246,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.57,
-        "rank": 22
+        "rank": 23
       },
       {
         "model": "gpt-5.2-codex",
@@ -1236,7 +1256,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.57,
-        "rank": 23
+        "rank": 24
       },
       {
         "model": "claude-opus-4-8",
@@ -1246,7 +1266,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.99,
-        "rank": 24
+        "rank": 25
       },
       {
         "model": "gpt-5.1",
@@ -1256,7 +1276,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 23.88,
-        "rank": 25
+        "rank": 26
       },
       {
         "model": "claude-sonnet-5",
@@ -1266,7 +1286,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 17.12,
-        "rank": 26
+        "rank": 27
       },
       {
         "model": "claude-fable-5",
@@ -1276,7 +1296,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 3.39,
-        "rank": 27
+        "rank": 28
       },
       {
         "model": "qwen3.6-plus",
@@ -1286,7 +1306,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 60.18,
-        "rank": 28
+        "rank": 29
       },
       {
         "model": "minimax-m2.7",
@@ -1296,7 +1316,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 128.38,
-        "rank": 29
+        "rank": 30
       },
       {
         "model": "claude-sonnet-4-6",
@@ -1306,7 +1326,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 11.2,
-        "rank": 30
+        "rank": 31
       },
       {
         "model": "minimax-m3",
@@ -1316,7 +1336,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 127.43,
-        "rank": 31
+        "rank": 32
       },
       {
         "model": "gpt-5.1-codex",
@@ -1326,7 +1346,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 22.82,
-        "rank": 32
+        "rank": 33
       },
       {
         "model": "glm-5.3",
@@ -1336,7 +1356,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 30.23,
-        "rank": 33
+        "rank": 34
       },
       {
         "model": "flint-40b-free",
@@ -1346,7 +1366,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 34
+        "rank": 35
       },
       {
         "model": "claude-opus-4-7",
@@ -1356,7 +1376,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.47,
-        "rank": 35
+        "rank": 36
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -1366,7 +1386,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 91.78,
-        "rank": 36
+        "rank": 37
       },
       {
         "model": "minimax-m2.5",
@@ -1376,7 +1396,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.48,
-        "rank": 37
+        "rank": 38
       },
       {
         "model": "big-pickle",
@@ -1386,7 +1406,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 38
+        "rank": 39
       },
       {
         "model": "qwen3.5-plus",
@@ -1396,7 +1416,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 133.33,
-        "rank": 39
+        "rank": 40
       },
       {
         "model": "hy4-flash-free",
@@ -1406,7 +1426,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 40
+        "rank": 41
       },
       {
         "model": "gpt-5-nano",
@@ -1416,7 +1436,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 407.27,
-        "rank": 41
+        "rank": 42
       },
       {
         "model": "claude-opus-4-5",
@@ -1426,7 +1446,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.06,
-        "rank": 42
+        "rank": 43
       },
       {
         "model": "jev-1.13",
@@ -1436,7 +1456,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 43
+        "rank": 44
       },
       {
         "model": "jev-1.13-free",
@@ -1446,7 +1466,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 44
+        "rank": 45
       },
       {
         "model": "gemini-decision-1",
@@ -1456,7 +1476,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 666.67,
-        "rank": 45
+        "rank": 46
       },
       {
         "model": "jev-1.14",
@@ -1466,16 +1486,6 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 46
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 49.9,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 8.32,
         "rank": 47
       },
       {
@@ -1791,6 +1801,16 @@
         "rank": 27
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 87.7,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 53.15,
+        "rank": 28
+      },
+      {
         "model": "claude-sonnet-5",
         "score": 87.0,
         "source": "livebench",
@@ -1798,7 +1818,17 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 21.75,
-        "rank": 28
+        "rank": 29
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 87.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 41.43,
+        "rank": 30
       },
       {
         "model": "claude-fable-5",
@@ -1808,7 +1838,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 4.33,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.2",
@@ -1818,7 +1848,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.89,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "qwen3.8-flash",
@@ -1828,7 +1858,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 373.91,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "claude-sonnet-4-6",
@@ -1838,7 +1868,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 14.27,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "claude-opus-4-6",
@@ -1848,7 +1878,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.49,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "deepseek-v4-pro",
@@ -1858,7 +1888,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 84.75,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "mistral-large-4",
@@ -1868,7 +1898,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 81.26,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "claude-opus-4-7",
@@ -1878,7 +1908,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.36,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "muse-spark-1.2",
@@ -1888,7 +1918,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 41.5,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "gpt-5.2-codex",
@@ -1898,7 +1928,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.21,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "grok-4.7",
@@ -1908,7 +1938,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 27.57,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "claude-haiku-5-5",
@@ -1918,7 +1948,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 412.0,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-6-luna",
@@ -1928,7 +1958,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 409.0,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-6-luna-decision",
@@ -1938,7 +1968,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 1090.67,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gemini-3.5-flash",
@@ -1948,7 +1978,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 24.18,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.1",
@@ -1958,7 +1988,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 27.46,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -1968,7 +1998,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.3-codex",
@@ -1978,7 +2008,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 16.48,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -1988,7 +2018,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 47
+        "rank": 49
       },
       {
         "model": "gpt-5.5",
@@ -1998,7 +2028,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.99,
-        "rank": 48
+        "rank": 50
       },
       {
         "model": "gpt-5.5-pro",
@@ -2008,7 +2038,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.16,
-        "rank": 49
+        "rank": 51
       },
       {
         "model": "glm-5.3-flash",
@@ -2018,7 +2048,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 326.74,
-        "rank": 50
+        "rank": 52
       },
       {
         "model": "gpt-5.1-codex",
@@ -2028,7 +2058,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 26.34,
-        "rank": 51
+        "rank": 53
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -2038,7 +2068,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 22.4,
-        "rank": 52
+        "rank": 54
       },
       {
         "model": "qwen3.6-plus",
@@ -2048,7 +2078,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 68.44,
-        "rank": 53
+        "rank": 55
       },
       {
         "model": "minimax-m3",
@@ -2058,7 +2088,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 146.1,
-        "rank": 54
+        "rank": 56
       },
       {
         "model": "grok-build-0.1",
@@ -2068,7 +2098,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 60.8,
-        "rank": 55
+        "rank": 57
       },
       {
         "model": "glm-5.3",
@@ -2078,7 +2108,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 34.42,
-        "rank": 56
+        "rank": 58
       },
       {
         "model": "minimax-m2.7",
@@ -2088,7 +2118,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 137.9,
-        "rank": 57
+        "rank": 59
       },
       {
         "model": "flint-40b-free",
@@ -2098,7 +2128,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 58
+        "rank": 60
       },
       {
         "model": "jev-1.13",
@@ -2108,7 +2138,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2152.38,
-        "rank": 59
+        "rank": 61
       },
       {
         "model": "jev-1.13-free",
@@ -2118,7 +2148,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 60
+        "rank": 62
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -2128,7 +2158,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 96.44,
-        "rank": 61
+        "rank": 63
       },
       {
         "model": "jev-1.14",
@@ -2138,7 +2168,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2101.59,
-        "rank": 62
+        "rank": 64
       },
       {
         "model": "gemini-decision-1",
@@ -2148,7 +2178,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 880.0,
-        "rank": 63
+        "rank": 65
       },
       {
         "model": "minimax-m2.5",
@@ -2158,7 +2188,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.67,
-        "rank": 64
+        "rank": 66
       },
       {
         "model": "qwen3.5-plus",
@@ -2168,7 +2198,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 137.78,
-        "rank": 65
+        "rank": 67
       },
       {
         "model": "big-pickle",
@@ -2178,7 +2208,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 66
+        "rank": 68
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -2188,7 +2218,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 67
+        "rank": 69
       },
       {
         "model": "hy4-flash-free",
@@ -2198,7 +2228,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 68
+        "rank": 70
       },
       {
         "model": "claude-opus-4-5",
@@ -2208,7 +2238,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.49,
-        "rank": 69
+        "rank": 71
       },
       {
         "model": "gpt-5-nano",
@@ -2218,17 +2248,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 352.0,
-        "rank": 70
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 47.8,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 7.97,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "claude-haiku-4-5",
@@ -2238,7 +2258,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "gpt-5.4-mini",
@@ -2248,7 +2268,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "iceman-free",
@@ -2258,7 +2278,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "gpt-5.4-nano",
@@ -2268,7 +2288,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 75
+        "rank": 76
       }
     ],
     "ui-design": [
@@ -2513,6 +2533,16 @@
         "rank": 24
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 70.2,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 42.55,
+        "rank": 25
+      },
+      {
         "model": "gemini-3.8-flash",
         "score": 69.7,
         "source": "livebench-v2",
@@ -2520,7 +2550,7 @@
         "output_cost": 3.75,
         "blended_cost": 1.5,
         "value": 46.47,
-        "rank": 25
+        "rank": 26
       },
       {
         "model": "gemini-4-argon",
@@ -2530,7 +2560,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 8.65,
-        "rank": 26
+        "rank": 27
       },
       {
         "model": "gemini-3.5-flash",
@@ -2540,7 +2570,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 20.09,
-        "rank": 27
+        "rank": 28
       },
       {
         "model": "claude-opus-4-6",
@@ -2550,7 +2580,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.65,
-        "rank": 28
+        "rank": 29
       },
       {
         "model": "gpt-5.4",
@@ -2560,7 +2590,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 11.73,
-        "rank": 29
+        "rank": 30
       },
       {
         "model": "claude-opus-4-8",
@@ -2570,7 +2600,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.49,
-        "rank": 30
+        "rank": 31
       },
       {
         "model": "gpt-5.3-codex",
@@ -2580,7 +2610,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 13.36,
-        "rank": 31
+        "rank": 32
       },
       {
         "model": "glm-5.3",
@@ -2590,7 +2620,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 29.58,
-        "rank": 32
+        "rank": 33
       },
       {
         "model": "claude-opus-4-5",
@@ -2600,7 +2630,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.23,
-        "rank": 33
+        "rank": 34
       },
       {
         "model": "mistral-large-4",
@@ -2610,7 +2640,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 58.79,
-        "rank": 34
+        "rank": 35
       },
       {
         "model": "gpt-5.1",
@@ -2620,7 +2650,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.63,
-        "rank": 35
+        "rank": 36
       },
       {
         "model": "claude-opus-4-7",
@@ -2630,7 +2660,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.03,
-        "rank": 36
+        "rank": 37
       },
       {
         "model": "claude-haiku-5-5",
@@ -2640,7 +2670,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 300.0,
-        "rank": 37
+        "rank": 38
       },
       {
         "model": "qwen3.8-flash",
@@ -2650,7 +2680,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 260.87,
-        "rank": 38
+        "rank": 39
       },
       {
         "model": "hy4-flash-free",
@@ -2660,7 +2690,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 39
+        "rank": 40
       },
       {
         "model": "gpt-5.2",
@@ -2670,7 +2700,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.14,
-        "rank": 40
+        "rank": 41
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -2680,16 +2710,6 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 16.93,
-        "rank": 41
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 57.3,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 9.55,
         "rank": 42
       },
       {
@@ -2793,6 +2813,16 @@
         "rank": 52
       },
       {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 55.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 26.19,
+        "rank": 53
+      },
+      {
         "model": "gpt-5-codex",
         "score": 54.0,
         "source": "livebench",
@@ -2800,7 +2830,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 18.45,
-        "rank": 53
+        "rank": 54
       },
       {
         "model": "claude-sonnet-5",
@@ -2810,7 +2840,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 13.35,
-        "rank": 54
+        "rank": 55
       },
       {
         "model": "grok-build-0.1",
@@ -2820,7 +2850,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 42.72,
-        "rank": 55
+        "rank": 56
       },
       {
         "model": "qwen3.6-plus",
@@ -2830,7 +2860,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 46.67,
-        "rank": 56
+        "rank": 57
       },
       {
         "model": "minimax-m3",
@@ -2840,7 +2870,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 95.62,
-        "rank": 57
+        "rank": 58
       },
       {
         "model": "qwen3.5-plus",
@@ -2850,7 +2880,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 93.33,
-        "rank": 58
+        "rank": 59
       },
       {
         "model": "gpt-5.1-codex",
@@ -2860,7 +2890,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 14.31,
-        "rank": 59
+        "rank": 60
       },
       {
         "model": "gemini-decision-1",
@@ -2870,7 +2900,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 533.33,
-        "rank": 60
+        "rank": 61
       },
       {
         "model": "jev-1.14",
@@ -2880,7 +2910,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1269.84,
-        "rank": 61
+        "rank": 62
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -2890,7 +2920,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 62
+        "rank": 63
       },
       {
         "model": "claude-haiku-4-5",
@@ -2900,7 +2930,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 18.9,
-        "rank": 63
+        "rank": 64
       },
       {
         "model": "minimax-m2.7",
@@ -2910,7 +2940,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 64.76,
-        "rank": 64
+        "rank": 65
       },
       {
         "model": "minimax-m2.5",
@@ -2920,7 +2950,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 59.62,
-        "rank": 65
+        "rank": 66
       },
       {
         "model": "gpt-5.4-mini",
@@ -2930,7 +2960,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 18.13,
-        "rank": 66
+        "rank": 67
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -2940,7 +2970,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 43.64,
-        "rank": 67
+        "rank": 68
       },
       {
         "model": "gpt-5-nano",
@@ -2950,7 +2980,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 120.0,
-        "rank": 68
+        "rank": 69
       },
       {
         "model": "gpt-5.4-nano",
@@ -2960,7 +2990,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 31.14,
-        "rank": 69
+        "rank": 70
       },
       {
         "model": "big-pickle",
@@ -2970,7 +3000,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 70
+        "rank": 71
       },
       {
         "model": "jev-1.13",
@@ -2980,7 +3010,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 158.73,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "iceman-free",
@@ -2990,7 +3020,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "flint-40b-free",
@@ -3000,7 +3030,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "jev-1.13-free",
@@ -3010,7 +3040,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -3020,7 +3050,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 75
+        "rank": 76
       }
     ],
     "ui-testing": [
@@ -3105,6 +3135,16 @@
         "rank": 8
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 84.4,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 51.15,
+        "rank": 9
+      },
+      {
         "model": "gpt-5.6-terra",
         "score": 84.2,
         "source": "livebench-v2",
@@ -3112,7 +3152,7 @@
         "output_cost": 12.0,
         "blended_cost": 4.5,
         "value": 18.71,
-        "rank": 9
+        "rank": 10
       },
       {
         "model": "gpt-6.2-sol",
@@ -3122,7 +3162,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 20.93,
-        "rank": 10
+        "rank": 11
       },
       {
         "model": "gpt-6.1-sol",
@@ -3132,7 +3172,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 20.52,
-        "rank": 11
+        "rank": 12
       },
       {
         "model": "deepseek-v4.1-flash-free",
@@ -3142,7 +3182,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 12
+        "rank": 13
       },
       {
         "model": "deepseek-v4.1-flash",
@@ -3152,7 +3192,7 @@
         "output_cost": 0.6,
         "blended_cost": 0.2625,
         "value": 306.29,
-        "rank": 13
+        "rank": 14
       },
       {
         "model": "gemini-4-hydrogen",
@@ -3162,7 +3202,17 @@
         "output_cost": 7.5,
         "blended_cost": 3.0,
         "value": 26.17,
-        "rank": 14
+        "rank": 15
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 77.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 36.67,
+        "rank": 16
       },
       {
         "model": "grok-4.6",
@@ -3172,7 +3222,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 25.57,
-        "rank": 15
+        "rank": 17
       },
       {
         "model": "muse-wonder-1.0",
@@ -3182,7 +3232,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 9.36,
-        "rank": 16
+        "rank": 18
       },
       {
         "model": "gemini-3.8-flash",
@@ -3192,7 +3242,7 @@
         "output_cost": 3.75,
         "blended_cost": 1.5,
         "value": 48.87,
-        "rank": 17
+        "rank": 19
       },
       {
         "model": "grok-4.7",
@@ -3202,7 +3252,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 24.37,
-        "rank": 18
+        "rank": 20
       },
       {
         "model": "flint-40b-free",
@@ -3212,7 +3262,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 19
+        "rank": 21
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -3222,7 +3272,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 20
+        "rank": 22
       },
       {
         "model": "gpt-5.3-codex",
@@ -3232,7 +3282,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.75,
-        "rank": 21
+        "rank": 23
       },
       {
         "model": "glm-5.3-flash",
@@ -3242,7 +3292,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 298.53,
-        "rank": 22
+        "rank": 24
       },
       {
         "model": "gpt-6-luna",
@@ -3252,7 +3302,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 354.0,
-        "rank": 23
+        "rank": 25
       },
       {
         "model": "gpt-6-luna-decision",
@@ -3262,7 +3312,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 944.0,
-        "rank": 24
+        "rank": 26
       },
       {
         "model": "claude-opus-4-7",
@@ -3272,7 +3322,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 7.03,
-        "rank": 25
+        "rank": 27
       },
       {
         "model": "claude-opus-4-5",
@@ -3282,7 +3332,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.94,
-        "rank": 26
+        "rank": 28
       },
       {
         "model": "kimi-k3.1-pro",
@@ -3292,7 +3342,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 16.95,
-        "rank": 27
+        "rank": 29
       },
       {
         "model": "big-pickle",
@@ -3302,7 +3352,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 28
+        "rank": 30
       },
       {
         "model": "claude-opus-4-8",
@@ -3312,7 +3362,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.66,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -3322,7 +3372,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 19.37,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -3332,7 +3382,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "gpt-5.4",
@@ -3342,7 +3392,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 11.25,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "gpt-5.2-codex",
@@ -3352,7 +3402,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 13.11,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "claude-sonnet-5",
@@ -3362,7 +3412,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 15.72,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "glm-5.3",
@@ -3372,7 +3422,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 29.07,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "gpt-5.1",
@@ -3382,7 +3432,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 21.28,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "claude-fable-5",
@@ -3392,7 +3442,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 3.08,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "qwen3.8-max",
@@ -3402,7 +3452,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 20.3,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "claude-opus-4-6",
@@ -3412,7 +3462,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.07,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "gemini-3.5-flash",
@@ -3422,7 +3472,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 17.99,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-5.1-codex",
@@ -3432,7 +3482,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.73,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-5.2",
@@ -3442,7 +3492,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.59,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gpt-5",
@@ -3452,7 +3502,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.5,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.3-codex-spark",
@@ -3462,7 +3512,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.47,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "gpt-5.4-pro",
@@ -3472,7 +3522,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 0.89,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.6-luna",
@@ -3482,7 +3532,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 133.33,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "gpt-5.6-sol",
@@ -3492,17 +3542,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 7.5,
-        "rank": 47
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 59.4,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 9.9,
-        "rank": 48
+        "rank": 49
       },
       {
         "model": "minimax-m2.5",
@@ -3512,7 +3552,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 112.95,
-        "rank": 49
+        "rank": 50
       },
       {
         "model": "muse-spark-1.2",
@@ -3522,7 +3562,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 29.65,
-        "rank": 50
+        "rank": 51
       },
       {
         "model": "qwen3.8-flash",
@@ -3532,7 +3572,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 256.52,
-        "rank": 51
+        "rank": 52
       },
       {
         "model": "claude-sonnet-4-6",
@@ -3542,7 +3582,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 9.55,
-        "rank": 52
+        "rank": 53
       },
       {
         "model": "gpt-5-codex",
@@ -3552,7 +3592,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 19.4,
-        "rank": 53
+        "rank": 54
       },
       {
         "model": "gpt-5.5",
@@ -3562,7 +3602,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 4.99,
-        "rank": 54
+        "rank": 55
       },
       {
         "model": "gpt-5.5-pro",
@@ -3572,7 +3612,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 0.83,
-        "rank": 55
+        "rank": 56
       },
       {
         "model": "qwen3.6-plus",
@@ -3582,7 +3622,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 49.87,
-        "rank": 56
+        "rank": 57
       },
       {
         "model": "deepseek-v4-pro",
@@ -3592,7 +3632,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 54.14,
-        "rank": 57
+        "rank": 58
       },
       {
         "model": "grok-build-0.1",
@@ -3602,7 +3642,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 42.88,
-        "rank": 58
+        "rank": 59
       },
       {
         "model": "kimi-k3",
@@ -3612,7 +3652,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 8.85,
-        "rank": 59
+        "rank": 60
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -3622,7 +3662,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 75.64,
-        "rank": 60
+        "rank": 61
       },
       {
         "model": "minimax-m2.7",
@@ -3632,7 +3672,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 99.05,
-        "rank": 61
+        "rank": 62
       },
       {
         "model": "qwen3.5-plus",
@@ -3642,7 +3682,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 115.56,
-        "rank": 62
+        "rank": 63
       },
       {
         "model": "hy4-flash-free",
@@ -3652,7 +3692,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 63
+        "rank": 64
       },
       {
         "model": "minimax-m3",
@@ -3662,7 +3702,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 98.48,
-        "rank": 64
+        "rank": 65
       },
       {
         "model": "claude-haiku-4-5",
@@ -3672,7 +3712,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 24.45,
-        "rank": 65
+        "rank": 66
       },
       {
         "model": "mistral-large-4",
@@ -3682,7 +3722,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 43.0,
-        "rank": 66
+        "rank": 67
       },
       {
         "model": "gpt-5-nano",
@@ -3692,7 +3732,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 320.0,
-        "rank": 67
+        "rank": 68
       },
       {
         "model": "gpt-5.4-nano",
@@ -3702,7 +3742,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 88.65,
-        "rank": 68
+        "rank": 69
       },
       {
         "model": "gpt-5.4-mini",
@@ -3712,7 +3752,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 23.76,
-        "rank": 69
+        "rank": 70
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -3722,7 +3762,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 70
+        "rank": 71
       },
       {
         "model": "jev-1.13",
@@ -3732,7 +3772,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "iceman-free",
@@ -3742,7 +3782,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "jev-1.13-free",
@@ -3752,7 +3792,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "gemini-decision-1",
@@ -3762,7 +3802,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 400.0,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "jev-1.14",
@@ -3772,7 +3812,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 75
+        "rank": 76
       }
     ],
     "api-testing": [
@@ -3857,6 +3897,16 @@
         "rank": 8
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 84.4,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 51.15,
+        "rank": 9
+      },
+      {
         "model": "gpt-5.6-terra",
         "score": 84.2,
         "source": "livebench-v2",
@@ -3864,7 +3914,7 @@
         "output_cost": 12.0,
         "blended_cost": 4.5,
         "value": 18.71,
-        "rank": 9
+        "rank": 10
       },
       {
         "model": "gpt-6.2-sol",
@@ -3874,7 +3924,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 20.93,
-        "rank": 10
+        "rank": 11
       },
       {
         "model": "gpt-6.1-sol",
@@ -3884,7 +3934,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 20.52,
-        "rank": 11
+        "rank": 12
       },
       {
         "model": "deepseek-v4.1-flash-free",
@@ -3894,7 +3944,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 12
+        "rank": 13
       },
       {
         "model": "deepseek-v4.1-flash",
@@ -3904,7 +3954,7 @@
         "output_cost": 0.6,
         "blended_cost": 0.2625,
         "value": 306.29,
-        "rank": 13
+        "rank": 14
       },
       {
         "model": "gemini-4-hydrogen",
@@ -3914,7 +3964,17 @@
         "output_cost": 7.5,
         "blended_cost": 3.0,
         "value": 26.17,
-        "rank": 14
+        "rank": 15
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 77.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 36.67,
+        "rank": 16
       },
       {
         "model": "grok-4.6",
@@ -3924,7 +3984,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 25.57,
-        "rank": 15
+        "rank": 17
       },
       {
         "model": "muse-wonder-1.0",
@@ -3934,7 +3994,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 9.36,
-        "rank": 16
+        "rank": 18
       },
       {
         "model": "gemini-3.8-flash",
@@ -3944,7 +4004,7 @@
         "output_cost": 3.75,
         "blended_cost": 1.5,
         "value": 48.87,
-        "rank": 17
+        "rank": 19
       },
       {
         "model": "grok-4.7",
@@ -3954,7 +4014,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 24.37,
-        "rank": 18
+        "rank": 20
       },
       {
         "model": "flint-40b-free",
@@ -3964,7 +4024,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 19
+        "rank": 21
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -3974,7 +4034,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 20
+        "rank": 22
       },
       {
         "model": "gpt-5.3-codex",
@@ -3984,7 +4044,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.75,
-        "rank": 21
+        "rank": 23
       },
       {
         "model": "glm-5.3-flash",
@@ -3994,7 +4054,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 298.53,
-        "rank": 22
+        "rank": 24
       },
       {
         "model": "gpt-6-luna",
@@ -4004,7 +4064,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 354.0,
-        "rank": 23
+        "rank": 25
       },
       {
         "model": "gpt-6-luna-decision",
@@ -4014,7 +4074,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 944.0,
-        "rank": 24
+        "rank": 26
       },
       {
         "model": "claude-opus-4-7",
@@ -4024,7 +4084,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 7.03,
-        "rank": 25
+        "rank": 27
       },
       {
         "model": "claude-opus-4-5",
@@ -4034,7 +4094,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.94,
-        "rank": 26
+        "rank": 28
       },
       {
         "model": "kimi-k3.1-pro",
@@ -4044,7 +4104,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 16.95,
-        "rank": 27
+        "rank": 29
       },
       {
         "model": "big-pickle",
@@ -4054,7 +4114,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 28
+        "rank": 30
       },
       {
         "model": "claude-opus-4-8",
@@ -4064,7 +4124,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.66,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -4074,7 +4134,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 19.37,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -4084,7 +4144,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "gpt-5.4",
@@ -4094,7 +4154,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 11.25,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "gpt-5.2-codex",
@@ -4104,7 +4164,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 13.11,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "claude-sonnet-5",
@@ -4114,7 +4174,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 15.72,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "glm-5.3",
@@ -4124,7 +4184,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 29.07,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "gpt-5.1",
@@ -4134,7 +4194,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 21.28,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "claude-fable-5",
@@ -4144,7 +4204,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 3.08,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "qwen3.8-max",
@@ -4154,7 +4214,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 20.3,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "claude-opus-4-6",
@@ -4164,7 +4224,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.07,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "gemini-3.5-flash",
@@ -4174,7 +4234,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 17.99,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-5.1-codex",
@@ -4184,7 +4244,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.73,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-5.2",
@@ -4194,7 +4254,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.59,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gpt-5",
@@ -4204,7 +4264,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.5,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.3-codex-spark",
@@ -4214,7 +4274,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.47,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "gpt-5.4-pro",
@@ -4224,7 +4284,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 0.89,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.6-luna",
@@ -4234,7 +4294,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 133.33,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "gpt-5.6-sol",
@@ -4244,17 +4304,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 7.5,
-        "rank": 47
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 59.4,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 9.9,
-        "rank": 48
+        "rank": 49
       },
       {
         "model": "minimax-m2.5",
@@ -4264,7 +4314,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 112.95,
-        "rank": 49
+        "rank": 50
       },
       {
         "model": "muse-spark-1.2",
@@ -4274,7 +4324,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 29.65,
-        "rank": 50
+        "rank": 51
       },
       {
         "model": "qwen3.8-flash",
@@ -4284,7 +4334,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 256.52,
-        "rank": 51
+        "rank": 52
       },
       {
         "model": "claude-sonnet-4-6",
@@ -4294,7 +4344,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 9.55,
-        "rank": 52
+        "rank": 53
       },
       {
         "model": "gpt-5-codex",
@@ -4304,7 +4354,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 19.4,
-        "rank": 53
+        "rank": 54
       },
       {
         "model": "gpt-5.5",
@@ -4314,7 +4364,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 4.99,
-        "rank": 54
+        "rank": 55
       },
       {
         "model": "gpt-5.5-pro",
@@ -4324,7 +4374,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 0.83,
-        "rank": 55
+        "rank": 56
       },
       {
         "model": "qwen3.6-plus",
@@ -4334,7 +4384,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 49.87,
-        "rank": 56
+        "rank": 57
       },
       {
         "model": "deepseek-v4-pro",
@@ -4344,7 +4394,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 54.14,
-        "rank": 57
+        "rank": 58
       },
       {
         "model": "grok-build-0.1",
@@ -4354,7 +4404,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 42.88,
-        "rank": 58
+        "rank": 59
       },
       {
         "model": "kimi-k3",
@@ -4364,7 +4414,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 8.85,
-        "rank": 59
+        "rank": 60
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -4374,7 +4424,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 75.64,
-        "rank": 60
+        "rank": 61
       },
       {
         "model": "minimax-m2.7",
@@ -4384,7 +4434,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 99.05,
-        "rank": 61
+        "rank": 62
       },
       {
         "model": "qwen3.5-plus",
@@ -4394,7 +4444,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 115.56,
-        "rank": 62
+        "rank": 63
       },
       {
         "model": "hy4-flash-free",
@@ -4404,7 +4454,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 63
+        "rank": 64
       },
       {
         "model": "minimax-m3",
@@ -4414,7 +4464,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 98.48,
-        "rank": 64
+        "rank": 65
       },
       {
         "model": "claude-haiku-4-5",
@@ -4424,7 +4474,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 24.45,
-        "rank": 65
+        "rank": 66
       },
       {
         "model": "mistral-large-4",
@@ -4434,7 +4484,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 43.0,
-        "rank": 66
+        "rank": 67
       },
       {
         "model": "gpt-5-nano",
@@ -4444,7 +4494,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 320.0,
-        "rank": 67
+        "rank": 68
       },
       {
         "model": "gpt-5.4-nano",
@@ -4454,7 +4504,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 88.65,
-        "rank": 68
+        "rank": 69
       },
       {
         "model": "gpt-5.4-mini",
@@ -4464,7 +4514,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 23.76,
-        "rank": 69
+        "rank": 70
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -4474,7 +4524,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 70
+        "rank": 71
       },
       {
         "model": "jev-1.13",
@@ -4484,7 +4534,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "iceman-free",
@@ -4494,7 +4544,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "jev-1.13-free",
@@ -4504,7 +4554,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "gemini-decision-1",
@@ -4514,7 +4564,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 400.0,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "jev-1.14",
@@ -4524,7 +4574,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 75
+        "rank": 76
       }
     ],
     "docs": [
@@ -4599,6 +4649,16 @@
         "rank": 7
       },
       {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 80.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 38.1,
+        "rank": 8
+      },
+      {
         "model": "gemini-3.5-flash",
         "score": 77.6,
         "source": "livebench",
@@ -4606,7 +4666,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 22.99,
-        "rank": 8
+        "rank": 9
       },
       {
         "model": "claude-haiku-5-5",
@@ -4616,7 +4676,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 375.0,
-        "rank": 9
+        "rank": 10
       },
       {
         "model": "gpt-5.4",
@@ -4626,7 +4686,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 13.17,
-        "rank": 10
+        "rank": 11
       },
       {
         "model": "gpt-5.3-codex",
@@ -4636,7 +4696,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 15.38,
-        "rank": 11
+        "rank": 12
       },
       {
         "model": "muse-spark-1.2",
@@ -4646,7 +4706,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 37.0,
-        "rank": 12
+        "rank": 13
       },
       {
         "model": "gpt-5.5",
@@ -4656,7 +4716,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.56,
-        "rank": 13
+        "rank": 14
       },
       {
         "model": "gpt-5.5-pro",
@@ -4666,7 +4726,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.09,
-        "rank": 14
+        "rank": 15
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -4676,7 +4736,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 15
+        "rank": 16
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -4686,7 +4746,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 16
+        "rank": 17
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -4696,7 +4756,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 20.68,
-        "rank": 17
+        "rank": 18
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -4706,7 +4766,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 18
+        "rank": 19
       },
       {
         "model": "claude-opus-4-6",
@@ -4716,7 +4776,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 7.07,
-        "rank": 19
+        "rank": 20
       },
       {
         "model": "deepseek-v4-pro",
@@ -4726,7 +4786,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 71.01,
-        "rank": 20
+        "rank": 21
       },
       {
         "model": "grok-build-0.1",
@@ -4736,7 +4796,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 56.16,
-        "rank": 21
+        "rank": 22
       },
       {
         "model": "gpt-5.2",
@@ -4746,7 +4806,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.57,
-        "rank": 22
+        "rank": 23
       },
       {
         "model": "gpt-5.2-codex",
@@ -4756,7 +4816,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.57,
-        "rank": 23
+        "rank": 24
       },
       {
         "model": "claude-opus-4-8",
@@ -4766,7 +4826,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.99,
-        "rank": 24
+        "rank": 25
       },
       {
         "model": "gpt-5.1",
@@ -4776,7 +4836,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 23.88,
-        "rank": 25
+        "rank": 26
       },
       {
         "model": "claude-sonnet-5",
@@ -4786,7 +4846,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 17.12,
-        "rank": 26
+        "rank": 27
       },
       {
         "model": "claude-fable-5",
@@ -4796,7 +4856,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 3.39,
-        "rank": 27
+        "rank": 28
       },
       {
         "model": "qwen3.6-plus",
@@ -4806,7 +4866,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 60.18,
-        "rank": 28
+        "rank": 29
       },
       {
         "model": "minimax-m2.7",
@@ -4816,7 +4876,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 128.38,
-        "rank": 29
+        "rank": 30
       },
       {
         "model": "claude-sonnet-4-6",
@@ -4826,7 +4886,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 11.2,
-        "rank": 30
+        "rank": 31
       },
       {
         "model": "minimax-m3",
@@ -4836,7 +4896,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 127.43,
-        "rank": 31
+        "rank": 32
       },
       {
         "model": "gpt-5.1-codex",
@@ -4846,7 +4906,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 22.82,
-        "rank": 32
+        "rank": 33
       },
       {
         "model": "glm-5.3",
@@ -4856,7 +4916,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 30.23,
-        "rank": 33
+        "rank": 34
       },
       {
         "model": "flint-40b-free",
@@ -4866,7 +4926,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 34
+        "rank": 35
       },
       {
         "model": "claude-opus-4-7",
@@ -4876,7 +4936,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.47,
-        "rank": 35
+        "rank": 36
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -4886,7 +4946,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 91.78,
-        "rank": 36
+        "rank": 37
       },
       {
         "model": "minimax-m2.5",
@@ -4896,7 +4956,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.48,
-        "rank": 37
+        "rank": 38
       },
       {
         "model": "big-pickle",
@@ -4906,7 +4966,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 38
+        "rank": 39
       },
       {
         "model": "qwen3.5-plus",
@@ -4916,7 +4976,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 133.33,
-        "rank": 39
+        "rank": 40
       },
       {
         "model": "hy4-flash-free",
@@ -4926,7 +4986,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 40
+        "rank": 41
       },
       {
         "model": "gpt-5-nano",
@@ -4936,7 +4996,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 407.27,
-        "rank": 41
+        "rank": 42
       },
       {
         "model": "claude-opus-4-5",
@@ -4946,7 +5006,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.06,
-        "rank": 42
+        "rank": 43
       },
       {
         "model": "jev-1.13",
@@ -4956,7 +5016,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 43
+        "rank": 44
       },
       {
         "model": "jev-1.13-free",
@@ -4966,7 +5026,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 44
+        "rank": 45
       },
       {
         "model": "gemini-decision-1",
@@ -4976,7 +5036,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 666.67,
-        "rank": 45
+        "rank": 46
       },
       {
         "model": "jev-1.14",
@@ -4986,16 +5046,6 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 46
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 49.9,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 8.32,
         "rank": 47
       },
       {
@@ -5311,6 +5361,16 @@
         "rank": 27
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 87.7,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 53.15,
+        "rank": 28
+      },
+      {
         "model": "claude-sonnet-5",
         "score": 87.0,
         "source": "livebench",
@@ -5318,7 +5378,17 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 21.75,
-        "rank": 28
+        "rank": 29
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 87.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 41.43,
+        "rank": 30
       },
       {
         "model": "claude-fable-5",
@@ -5328,7 +5398,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 4.33,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.2",
@@ -5338,7 +5408,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.89,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "qwen3.8-flash",
@@ -5348,7 +5418,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 373.91,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "claude-sonnet-4-6",
@@ -5358,7 +5428,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 14.27,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "claude-opus-4-6",
@@ -5368,7 +5438,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.49,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "deepseek-v4-pro",
@@ -5378,7 +5448,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 84.75,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "mistral-large-4",
@@ -5388,7 +5458,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 81.26,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "claude-opus-4-7",
@@ -5398,7 +5468,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.36,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "muse-spark-1.2",
@@ -5408,7 +5478,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 41.5,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "gpt-5.2-codex",
@@ -5418,7 +5488,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.21,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "grok-4.7",
@@ -5428,7 +5498,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 27.57,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "claude-haiku-5-5",
@@ -5438,7 +5508,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 412.0,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-6-luna",
@@ -5448,7 +5518,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 409.0,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-6-luna-decision",
@@ -5458,7 +5528,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 1090.67,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gemini-3.5-flash",
@@ -5468,7 +5538,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 24.18,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.1",
@@ -5478,7 +5548,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 27.46,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -5488,7 +5558,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.3-codex",
@@ -5498,7 +5568,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 16.48,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -5508,7 +5578,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 47
+        "rank": 49
       },
       {
         "model": "gpt-5.5",
@@ -5518,7 +5588,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.99,
-        "rank": 48
+        "rank": 50
       },
       {
         "model": "gpt-5.5-pro",
@@ -5528,7 +5598,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.16,
-        "rank": 49
+        "rank": 51
       },
       {
         "model": "glm-5.3-flash",
@@ -5538,7 +5608,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 326.74,
-        "rank": 50
+        "rank": 52
       },
       {
         "model": "gpt-5.1-codex",
@@ -5548,7 +5618,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 26.34,
-        "rank": 51
+        "rank": 53
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -5558,7 +5628,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 22.4,
-        "rank": 52
+        "rank": 54
       },
       {
         "model": "qwen3.6-plus",
@@ -5568,7 +5638,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 68.44,
-        "rank": 53
+        "rank": 55
       },
       {
         "model": "minimax-m3",
@@ -5578,7 +5648,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 146.1,
-        "rank": 54
+        "rank": 56
       },
       {
         "model": "grok-build-0.1",
@@ -5588,7 +5658,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 60.8,
-        "rank": 55
+        "rank": 57
       },
       {
         "model": "glm-5.3",
@@ -5598,7 +5668,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 34.42,
-        "rank": 56
+        "rank": 58
       },
       {
         "model": "minimax-m2.7",
@@ -5608,7 +5678,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 137.9,
-        "rank": 57
+        "rank": 59
       },
       {
         "model": "flint-40b-free",
@@ -5618,7 +5688,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 58
+        "rank": 60
       },
       {
         "model": "jev-1.13",
@@ -5628,7 +5698,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2152.38,
-        "rank": 59
+        "rank": 61
       },
       {
         "model": "jev-1.13-free",
@@ -5638,7 +5708,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 60
+        "rank": 62
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -5648,7 +5718,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 96.44,
-        "rank": 61
+        "rank": 63
       },
       {
         "model": "jev-1.14",
@@ -5658,7 +5728,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2101.59,
-        "rank": 62
+        "rank": 64
       },
       {
         "model": "gemini-decision-1",
@@ -5668,7 +5738,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 880.0,
-        "rank": 63
+        "rank": 65
       },
       {
         "model": "minimax-m2.5",
@@ -5678,7 +5748,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.67,
-        "rank": 64
+        "rank": 66
       },
       {
         "model": "qwen3.5-plus",
@@ -5688,7 +5758,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 137.78,
-        "rank": 65
+        "rank": 67
       },
       {
         "model": "big-pickle",
@@ -5698,7 +5768,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 66
+        "rank": 68
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -5708,7 +5778,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 67
+        "rank": 69
       },
       {
         "model": "hy4-flash-free",
@@ -5718,7 +5788,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 68
+        "rank": 70
       },
       {
         "model": "claude-opus-4-5",
@@ -5728,7 +5798,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.49,
-        "rank": 69
+        "rank": 71
       },
       {
         "model": "gpt-5-nano",
@@ -5738,17 +5808,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 352.0,
-        "rank": 70
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 47.8,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 7.97,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "claude-haiku-4-5",
@@ -5758,7 +5818,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "gpt-5.4-mini",
@@ -5768,7 +5828,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "iceman-free",
@@ -5778,7 +5838,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "gpt-5.4-nano",
@@ -5788,7 +5848,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 75
+        "rank": 76
       }
     ],
     "refactor": [
@@ -5873,6 +5933,16 @@
         "rank": 8
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 84.4,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 51.15,
+        "rank": 9
+      },
+      {
         "model": "gpt-5.6-terra",
         "score": 84.2,
         "source": "livebench-v2",
@@ -5880,7 +5950,7 @@
         "output_cost": 12.0,
         "blended_cost": 4.5,
         "value": 18.71,
-        "rank": 9
+        "rank": 10
       },
       {
         "model": "gpt-6.2-sol",
@@ -5890,7 +5960,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 20.93,
-        "rank": 10
+        "rank": 11
       },
       {
         "model": "gpt-6.1-sol",
@@ -5900,7 +5970,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 20.52,
-        "rank": 11
+        "rank": 12
       },
       {
         "model": "deepseek-v4.1-flash-free",
@@ -5910,7 +5980,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 12
+        "rank": 13
       },
       {
         "model": "deepseek-v4.1-flash",
@@ -5920,7 +5990,7 @@
         "output_cost": 0.6,
         "blended_cost": 0.2625,
         "value": 306.29,
-        "rank": 13
+        "rank": 14
       },
       {
         "model": "gemini-4-hydrogen",
@@ -5930,7 +6000,17 @@
         "output_cost": 7.5,
         "blended_cost": 3.0,
         "value": 26.17,
-        "rank": 14
+        "rank": 15
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 77.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 36.67,
+        "rank": 16
       },
       {
         "model": "grok-4.6",
@@ -5940,7 +6020,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 25.57,
-        "rank": 15
+        "rank": 17
       },
       {
         "model": "muse-wonder-1.0",
@@ -5950,7 +6030,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 9.36,
-        "rank": 16
+        "rank": 18
       },
       {
         "model": "gemini-3.8-flash",
@@ -5960,7 +6040,7 @@
         "output_cost": 3.75,
         "blended_cost": 1.5,
         "value": 48.87,
-        "rank": 17
+        "rank": 19
       },
       {
         "model": "grok-4.7",
@@ -5970,7 +6050,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 24.37,
-        "rank": 18
+        "rank": 20
       },
       {
         "model": "flint-40b-free",
@@ -5980,7 +6060,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 19
+        "rank": 21
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -5990,7 +6070,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 20
+        "rank": 22
       },
       {
         "model": "gpt-5.3-codex",
@@ -6000,7 +6080,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.75,
-        "rank": 21
+        "rank": 23
       },
       {
         "model": "glm-5.3-flash",
@@ -6010,7 +6090,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 298.53,
-        "rank": 22
+        "rank": 24
       },
       {
         "model": "gpt-6-luna",
@@ -6020,7 +6100,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 354.0,
-        "rank": 23
+        "rank": 25
       },
       {
         "model": "gpt-6-luna-decision",
@@ -6030,7 +6110,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 944.0,
-        "rank": 24
+        "rank": 26
       },
       {
         "model": "claude-opus-4-7",
@@ -6040,7 +6120,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 7.03,
-        "rank": 25
+        "rank": 27
       },
       {
         "model": "claude-opus-4-5",
@@ -6050,7 +6130,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.94,
-        "rank": 26
+        "rank": 28
       },
       {
         "model": "kimi-k3.1-pro",
@@ -6060,7 +6140,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 16.95,
-        "rank": 27
+        "rank": 29
       },
       {
         "model": "big-pickle",
@@ -6070,7 +6150,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 28
+        "rank": 30
       },
       {
         "model": "claude-opus-4-8",
@@ -6080,7 +6160,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.66,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -6090,7 +6170,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 19.37,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -6100,7 +6180,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "gpt-5.4",
@@ -6110,7 +6190,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 11.25,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "gpt-5.2-codex",
@@ -6120,7 +6200,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 13.11,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "claude-sonnet-5",
@@ -6130,7 +6210,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 15.72,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "glm-5.3",
@@ -6140,7 +6220,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 29.07,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "gpt-5.1",
@@ -6150,7 +6230,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 21.28,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "claude-fable-5",
@@ -6160,7 +6240,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 3.08,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "qwen3.8-max",
@@ -6170,7 +6250,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 20.3,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "claude-opus-4-6",
@@ -6180,7 +6260,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.07,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "gemini-3.5-flash",
@@ -6190,7 +6270,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 17.99,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-5.1-codex",
@@ -6200,7 +6280,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.73,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-5.2",
@@ -6210,7 +6290,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.59,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gpt-5",
@@ -6220,7 +6300,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.5,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.3-codex-spark",
@@ -6230,7 +6310,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.47,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "gpt-5.4-pro",
@@ -6240,7 +6320,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 0.89,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.6-luna",
@@ -6250,7 +6330,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 133.33,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "gpt-5.6-sol",
@@ -6260,17 +6340,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 7.5,
-        "rank": 47
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 59.4,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 9.9,
-        "rank": 48
+        "rank": 49
       },
       {
         "model": "minimax-m2.5",
@@ -6280,7 +6350,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 112.95,
-        "rank": 49
+        "rank": 50
       },
       {
         "model": "muse-spark-1.2",
@@ -6290,7 +6360,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 29.65,
-        "rank": 50
+        "rank": 51
       },
       {
         "model": "qwen3.8-flash",
@@ -6300,7 +6370,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 256.52,
-        "rank": 51
+        "rank": 52
       },
       {
         "model": "claude-sonnet-4-6",
@@ -6310,7 +6380,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 9.55,
-        "rank": 52
+        "rank": 53
       },
       {
         "model": "gpt-5-codex",
@@ -6320,7 +6390,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 19.4,
-        "rank": 53
+        "rank": 54
       },
       {
         "model": "gpt-5.5",
@@ -6330,7 +6400,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 4.99,
-        "rank": 54
+        "rank": 55
       },
       {
         "model": "gpt-5.5-pro",
@@ -6340,7 +6410,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 0.83,
-        "rank": 55
+        "rank": 56
       },
       {
         "model": "qwen3.6-plus",
@@ -6350,7 +6420,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 49.87,
-        "rank": 56
+        "rank": 57
       },
       {
         "model": "deepseek-v4-pro",
@@ -6360,7 +6430,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 54.14,
-        "rank": 57
+        "rank": 58
       },
       {
         "model": "grok-build-0.1",
@@ -6370,7 +6440,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 42.88,
-        "rank": 58
+        "rank": 59
       },
       {
         "model": "kimi-k3",
@@ -6380,7 +6450,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 8.85,
-        "rank": 59
+        "rank": 60
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -6390,7 +6460,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 75.64,
-        "rank": 60
+        "rank": 61
       },
       {
         "model": "minimax-m2.7",
@@ -6400,7 +6470,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 99.05,
-        "rank": 61
+        "rank": 62
       },
       {
         "model": "qwen3.5-plus",
@@ -6410,7 +6480,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 115.56,
-        "rank": 62
+        "rank": 63
       },
       {
         "model": "hy4-flash-free",
@@ -6420,7 +6490,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 63
+        "rank": 64
       },
       {
         "model": "minimax-m3",
@@ -6430,7 +6500,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 98.48,
-        "rank": 64
+        "rank": 65
       },
       {
         "model": "claude-haiku-4-5",
@@ -6440,7 +6510,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 24.45,
-        "rank": 65
+        "rank": 66
       },
       {
         "model": "mistral-large-4",
@@ -6450,7 +6520,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 43.0,
-        "rank": 66
+        "rank": 67
       },
       {
         "model": "gpt-5-nano",
@@ -6460,7 +6530,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 320.0,
-        "rank": 67
+        "rank": 68
       },
       {
         "model": "gpt-5.4-nano",
@@ -6470,7 +6540,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 88.65,
-        "rank": 68
+        "rank": 69
       },
       {
         "model": "gpt-5.4-mini",
@@ -6480,7 +6550,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 23.76,
-        "rank": 69
+        "rank": 70
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -6490,7 +6560,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 70
+        "rank": 71
       },
       {
         "model": "jev-1.13",
@@ -6500,7 +6570,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "iceman-free",
@@ -6510,7 +6580,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "jev-1.13-free",
@@ -6520,7 +6590,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "gemini-decision-1",
@@ -6530,7 +6600,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 400.0,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "jev-1.14",
@@ -6540,7 +6610,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 75
+        "rank": 76
       }
     ],
     "security": [
@@ -6815,6 +6885,16 @@
         "rank": 27
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 87.7,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 53.15,
+        "rank": 28
+      },
+      {
         "model": "claude-sonnet-5",
         "score": 87.0,
         "source": "livebench",
@@ -6822,7 +6902,17 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 21.75,
-        "rank": 28
+        "rank": 29
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 87.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 41.43,
+        "rank": 30
       },
       {
         "model": "claude-fable-5",
@@ -6832,7 +6922,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 4.33,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.2",
@@ -6842,7 +6932,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.89,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "qwen3.8-flash",
@@ -6852,7 +6942,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 373.91,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "claude-sonnet-4-6",
@@ -6862,7 +6952,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 14.27,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "claude-opus-4-6",
@@ -6872,7 +6962,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.49,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "deepseek-v4-pro",
@@ -6882,7 +6972,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 84.75,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "mistral-large-4",
@@ -6892,7 +6982,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 81.26,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "claude-opus-4-7",
@@ -6902,7 +6992,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.36,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "muse-spark-1.2",
@@ -6912,7 +7002,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 41.5,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "gpt-5.2-codex",
@@ -6922,7 +7012,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.21,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "grok-4.7",
@@ -6932,7 +7022,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 27.57,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "claude-haiku-5-5",
@@ -6942,7 +7032,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 412.0,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-6-luna",
@@ -6952,7 +7042,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 409.0,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-6-luna-decision",
@@ -6962,7 +7052,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 1090.67,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gemini-3.5-flash",
@@ -6972,7 +7062,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 24.18,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.1",
@@ -6982,7 +7072,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 27.46,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -6992,7 +7082,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.3-codex",
@@ -7002,7 +7092,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 16.48,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -7012,7 +7102,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 47
+        "rank": 49
       },
       {
         "model": "gpt-5.5",
@@ -7022,7 +7112,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.99,
-        "rank": 48
+        "rank": 50
       },
       {
         "model": "gpt-5.5-pro",
@@ -7032,7 +7122,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.16,
-        "rank": 49
+        "rank": 51
       },
       {
         "model": "glm-5.3-flash",
@@ -7042,7 +7132,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 326.74,
-        "rank": 50
+        "rank": 52
       },
       {
         "model": "gpt-5.1-codex",
@@ -7052,7 +7142,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 26.34,
-        "rank": 51
+        "rank": 53
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -7062,7 +7152,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 22.4,
-        "rank": 52
+        "rank": 54
       },
       {
         "model": "qwen3.6-plus",
@@ -7072,7 +7162,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 68.44,
-        "rank": 53
+        "rank": 55
       },
       {
         "model": "minimax-m3",
@@ -7082,7 +7172,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 146.1,
-        "rank": 54
+        "rank": 56
       },
       {
         "model": "grok-build-0.1",
@@ -7092,7 +7182,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 60.8,
-        "rank": 55
+        "rank": 57
       },
       {
         "model": "glm-5.3",
@@ -7102,7 +7192,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 34.42,
-        "rank": 56
+        "rank": 58
       },
       {
         "model": "minimax-m2.7",
@@ -7112,7 +7202,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 137.9,
-        "rank": 57
+        "rank": 59
       },
       {
         "model": "flint-40b-free",
@@ -7122,7 +7212,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 58
+        "rank": 60
       },
       {
         "model": "jev-1.13",
@@ -7132,7 +7222,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2152.38,
-        "rank": 59
+        "rank": 61
       },
       {
         "model": "jev-1.13-free",
@@ -7142,7 +7232,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 60
+        "rank": 62
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -7152,7 +7242,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 96.44,
-        "rank": 61
+        "rank": 63
       },
       {
         "model": "jev-1.14",
@@ -7162,7 +7252,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2101.59,
-        "rank": 62
+        "rank": 64
       },
       {
         "model": "gemini-decision-1",
@@ -7172,7 +7262,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 880.0,
-        "rank": 63
+        "rank": 65
       },
       {
         "model": "minimax-m2.5",
@@ -7182,7 +7272,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.67,
-        "rank": 64
+        "rank": 66
       },
       {
         "model": "qwen3.5-plus",
@@ -7192,7 +7282,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 137.78,
-        "rank": 65
+        "rank": 67
       },
       {
         "model": "big-pickle",
@@ -7202,7 +7292,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 66
+        "rank": 68
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -7212,7 +7302,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 67
+        "rank": 69
       },
       {
         "model": "hy4-flash-free",
@@ -7222,7 +7312,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 68
+        "rank": 70
       },
       {
         "model": "claude-opus-4-5",
@@ -7232,7 +7322,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.49,
-        "rank": 69
+        "rank": 71
       },
       {
         "model": "gpt-5-nano",
@@ -7242,17 +7332,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 352.0,
-        "rank": 70
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 47.8,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 7.97,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "claude-haiku-4-5",
@@ -7262,7 +7342,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "gpt-5.4-mini",
@@ -7272,7 +7352,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "iceman-free",
@@ -7282,7 +7362,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "gpt-5.4-nano",
@@ -7292,7 +7372,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 75
+        "rank": 76
       }
     ],
     "code": [
@@ -7377,6 +7457,16 @@
         "rank": 8
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 84.4,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 51.15,
+        "rank": 9
+      },
+      {
         "model": "gpt-5.6-terra",
         "score": 84.2,
         "source": "livebench-v2",
@@ -7384,7 +7474,7 @@
         "output_cost": 12.0,
         "blended_cost": 4.5,
         "value": 18.71,
-        "rank": 9
+        "rank": 10
       },
       {
         "model": "gpt-6.2-sol",
@@ -7394,7 +7484,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 20.93,
-        "rank": 10
+        "rank": 11
       },
       {
         "model": "gpt-6.1-sol",
@@ -7404,7 +7494,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 20.52,
-        "rank": 11
+        "rank": 12
       },
       {
         "model": "deepseek-v4.1-flash-free",
@@ -7414,7 +7504,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 12
+        "rank": 13
       },
       {
         "model": "deepseek-v4.1-flash",
@@ -7424,7 +7514,7 @@
         "output_cost": 0.6,
         "blended_cost": 0.2625,
         "value": 306.29,
-        "rank": 13
+        "rank": 14
       },
       {
         "model": "gemini-4-hydrogen",
@@ -7434,7 +7524,17 @@
         "output_cost": 7.5,
         "blended_cost": 3.0,
         "value": 26.17,
-        "rank": 14
+        "rank": 15
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 77.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 36.67,
+        "rank": 16
       },
       {
         "model": "grok-4.6",
@@ -7444,7 +7544,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 25.57,
-        "rank": 15
+        "rank": 17
       },
       {
         "model": "muse-wonder-1.0",
@@ -7454,7 +7554,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 9.36,
-        "rank": 16
+        "rank": 18
       },
       {
         "model": "gemini-3.8-flash",
@@ -7464,7 +7564,7 @@
         "output_cost": 3.75,
         "blended_cost": 1.5,
         "value": 48.87,
-        "rank": 17
+        "rank": 19
       },
       {
         "model": "grok-4.7",
@@ -7474,7 +7574,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 24.37,
-        "rank": 18
+        "rank": 20
       },
       {
         "model": "flint-40b-free",
@@ -7484,7 +7584,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 19
+        "rank": 21
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -7494,7 +7594,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 20
+        "rank": 22
       },
       {
         "model": "gpt-5.3-codex",
@@ -7504,7 +7604,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.75,
-        "rank": 21
+        "rank": 23
       },
       {
         "model": "glm-5.3-flash",
@@ -7514,7 +7614,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 298.53,
-        "rank": 22
+        "rank": 24
       },
       {
         "model": "gpt-6-luna",
@@ -7524,7 +7624,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 354.0,
-        "rank": 23
+        "rank": 25
       },
       {
         "model": "gpt-6-luna-decision",
@@ -7534,7 +7634,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 944.0,
-        "rank": 24
+        "rank": 26
       },
       {
         "model": "claude-opus-4-7",
@@ -7544,7 +7644,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 7.03,
-        "rank": 25
+        "rank": 27
       },
       {
         "model": "claude-opus-4-5",
@@ -7554,7 +7654,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.94,
-        "rank": 26
+        "rank": 28
       },
       {
         "model": "kimi-k3.1-pro",
@@ -7564,7 +7664,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 16.95,
-        "rank": 27
+        "rank": 29
       },
       {
         "model": "big-pickle",
@@ -7574,7 +7674,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 28
+        "rank": 30
       },
       {
         "model": "claude-opus-4-8",
@@ -7584,7 +7684,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.66,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -7594,7 +7694,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 19.37,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -7604,7 +7704,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "gpt-5.4",
@@ -7614,7 +7714,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 11.25,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "gpt-5.2-codex",
@@ -7624,7 +7724,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 13.11,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "claude-sonnet-5",
@@ -7634,7 +7734,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 15.72,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "glm-5.3",
@@ -7644,7 +7744,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 29.07,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "gpt-5.1",
@@ -7654,7 +7754,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 21.28,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "claude-fable-5",
@@ -7664,7 +7764,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 3.08,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "qwen3.8-max",
@@ -7674,7 +7774,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 20.3,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "claude-opus-4-6",
@@ -7684,7 +7784,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.07,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "gemini-3.5-flash",
@@ -7694,7 +7794,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 17.99,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-5.1-codex",
@@ -7704,7 +7804,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.73,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-5.2",
@@ -7714,7 +7814,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.59,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gpt-5",
@@ -7724,7 +7824,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 20.5,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.3-codex-spark",
@@ -7734,7 +7834,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 12.47,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "gpt-5.4-pro",
@@ -7744,7 +7844,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 0.89,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.6-luna",
@@ -7754,7 +7854,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 133.33,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "gpt-5.6-sol",
@@ -7764,17 +7864,7 @@
         "output_cost": 20.0,
         "blended_cost": 8.0,
         "value": 7.5,
-        "rank": 47
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 59.4,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 9.9,
-        "rank": 48
+        "rank": 49
       },
       {
         "model": "minimax-m2.5",
@@ -7784,7 +7874,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 112.95,
-        "rank": 49
+        "rank": 50
       },
       {
         "model": "muse-spark-1.2",
@@ -7794,7 +7884,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 29.65,
-        "rank": 50
+        "rank": 51
       },
       {
         "model": "qwen3.8-flash",
@@ -7804,7 +7894,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 256.52,
-        "rank": 51
+        "rank": 52
       },
       {
         "model": "claude-sonnet-4-6",
@@ -7814,7 +7904,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 9.55,
-        "rank": 52
+        "rank": 53
       },
       {
         "model": "gpt-5-codex",
@@ -7824,7 +7914,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 19.4,
-        "rank": 53
+        "rank": 54
       },
       {
         "model": "gpt-5.5",
@@ -7834,7 +7924,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 4.99,
-        "rank": 54
+        "rank": 55
       },
       {
         "model": "gpt-5.5-pro",
@@ -7844,7 +7934,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 0.83,
-        "rank": 55
+        "rank": 56
       },
       {
         "model": "qwen3.6-plus",
@@ -7854,7 +7944,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 49.87,
-        "rank": 56
+        "rank": 57
       },
       {
         "model": "deepseek-v4-pro",
@@ -7864,7 +7954,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 54.14,
-        "rank": 57
+        "rank": 58
       },
       {
         "model": "grok-build-0.1",
@@ -7874,7 +7964,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 42.88,
-        "rank": 58
+        "rank": 59
       },
       {
         "model": "kimi-k3",
@@ -7884,7 +7974,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 8.85,
-        "rank": 59
+        "rank": 60
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -7894,7 +7984,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 75.64,
-        "rank": 60
+        "rank": 61
       },
       {
         "model": "minimax-m2.7",
@@ -7904,7 +7994,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 99.05,
-        "rank": 61
+        "rank": 62
       },
       {
         "model": "qwen3.5-plus",
@@ -7914,7 +8004,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 115.56,
-        "rank": 62
+        "rank": 63
       },
       {
         "model": "hy4-flash-free",
@@ -7924,7 +8014,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 63
+        "rank": 64
       },
       {
         "model": "minimax-m3",
@@ -7934,7 +8024,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 98.48,
-        "rank": 64
+        "rank": 65
       },
       {
         "model": "claude-haiku-4-5",
@@ -7944,7 +8034,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 24.45,
-        "rank": 65
+        "rank": 66
       },
       {
         "model": "mistral-large-4",
@@ -7954,7 +8044,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 43.0,
-        "rank": 66
+        "rank": 67
       },
       {
         "model": "gpt-5-nano",
@@ -7964,7 +8054,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 320.0,
-        "rank": 67
+        "rank": 68
       },
       {
         "model": "gpt-5.4-nano",
@@ -7974,7 +8064,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 88.65,
-        "rank": 68
+        "rank": 69
       },
       {
         "model": "gpt-5.4-mini",
@@ -7984,7 +8074,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 23.76,
-        "rank": 69
+        "rank": 70
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -7994,7 +8084,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 70
+        "rank": 71
       },
       {
         "model": "jev-1.13",
@@ -8004,7 +8094,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "iceman-free",
@@ -8014,7 +8104,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "jev-1.13-free",
@@ -8024,7 +8114,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "gemini-decision-1",
@@ -8034,7 +8124,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 400.0,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "jev-1.14",
@@ -8044,7 +8134,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 75
+        "rank": 76
       }
     ],
     "mechanical-engineer": [
@@ -8319,6 +8409,16 @@
         "rank": 27
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 87.7,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 53.15,
+        "rank": 28
+      },
+      {
         "model": "claude-sonnet-5",
         "score": 87.0,
         "source": "livebench",
@@ -8326,7 +8426,17 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 21.75,
-        "rank": 28
+        "rank": 29
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 87.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 41.43,
+        "rank": 30
       },
       {
         "model": "claude-fable-5",
@@ -8336,7 +8446,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 4.33,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.2",
@@ -8346,7 +8456,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.89,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "qwen3.8-flash",
@@ -8356,7 +8466,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 373.91,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "claude-sonnet-4-6",
@@ -8366,7 +8476,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 14.27,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "claude-opus-4-6",
@@ -8376,7 +8486,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.49,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "deepseek-v4-pro",
@@ -8386,7 +8496,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 84.75,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "mistral-large-4",
@@ -8396,7 +8506,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 81.26,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "claude-opus-4-7",
@@ -8406,7 +8516,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.36,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "muse-spark-1.2",
@@ -8416,7 +8526,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 41.5,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "gpt-5.2-codex",
@@ -8426,7 +8536,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.21,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "grok-4.7",
@@ -8436,7 +8546,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 27.57,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "claude-haiku-5-5",
@@ -8446,7 +8556,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 412.0,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-6-luna",
@@ -8456,7 +8566,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 409.0,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-6-luna-decision",
@@ -8466,7 +8576,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 1090.67,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gemini-3.5-flash",
@@ -8476,7 +8586,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 24.18,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.1",
@@ -8486,7 +8596,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 27.46,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -8496,7 +8606,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.3-codex",
@@ -8506,7 +8616,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 16.48,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -8516,7 +8626,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 47
+        "rank": 49
       },
       {
         "model": "gpt-5.5",
@@ -8526,7 +8636,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.99,
-        "rank": 48
+        "rank": 50
       },
       {
         "model": "gpt-5.5-pro",
@@ -8536,7 +8646,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.16,
-        "rank": 49
+        "rank": 51
       },
       {
         "model": "glm-5.3-flash",
@@ -8546,7 +8656,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 326.74,
-        "rank": 50
+        "rank": 52
       },
       {
         "model": "gpt-5.1-codex",
@@ -8556,7 +8666,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 26.34,
-        "rank": 51
+        "rank": 53
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -8566,7 +8676,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 22.4,
-        "rank": 52
+        "rank": 54
       },
       {
         "model": "qwen3.6-plus",
@@ -8576,7 +8686,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 68.44,
-        "rank": 53
+        "rank": 55
       },
       {
         "model": "minimax-m3",
@@ -8586,7 +8696,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 146.1,
-        "rank": 54
+        "rank": 56
       },
       {
         "model": "grok-build-0.1",
@@ -8596,7 +8706,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 60.8,
-        "rank": 55
+        "rank": 57
       },
       {
         "model": "glm-5.3",
@@ -8606,7 +8716,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 34.42,
-        "rank": 56
+        "rank": 58
       },
       {
         "model": "minimax-m2.7",
@@ -8616,7 +8726,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 137.9,
-        "rank": 57
+        "rank": 59
       },
       {
         "model": "flint-40b-free",
@@ -8626,7 +8736,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 58
+        "rank": 60
       },
       {
         "model": "jev-1.13",
@@ -8636,7 +8746,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2152.38,
-        "rank": 59
+        "rank": 61
       },
       {
         "model": "jev-1.13-free",
@@ -8646,7 +8756,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 60
+        "rank": 62
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -8656,7 +8766,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 96.44,
-        "rank": 61
+        "rank": 63
       },
       {
         "model": "jev-1.14",
@@ -8666,7 +8776,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2101.59,
-        "rank": 62
+        "rank": 64
       },
       {
         "model": "gemini-decision-1",
@@ -8676,7 +8786,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 880.0,
-        "rank": 63
+        "rank": 65
       },
       {
         "model": "minimax-m2.5",
@@ -8686,7 +8796,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.67,
-        "rank": 64
+        "rank": 66
       },
       {
         "model": "qwen3.5-plus",
@@ -8696,7 +8806,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 137.78,
-        "rank": 65
+        "rank": 67
       },
       {
         "model": "big-pickle",
@@ -8706,7 +8816,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 66
+        "rank": 68
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -8716,7 +8826,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 67
+        "rank": 69
       },
       {
         "model": "hy4-flash-free",
@@ -8726,7 +8836,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 68
+        "rank": 70
       },
       {
         "model": "claude-opus-4-5",
@@ -8736,7 +8846,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.49,
-        "rank": 69
+        "rank": 71
       },
       {
         "model": "gpt-5-nano",
@@ -8746,17 +8856,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 352.0,
-        "rank": 70
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 47.8,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 7.97,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "claude-haiku-4-5",
@@ -8766,7 +8866,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "gpt-5.4-mini",
@@ -8776,7 +8876,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "iceman-free",
@@ -8786,7 +8886,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "gpt-5.4-nano",
@@ -8796,7 +8896,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 75
+        "rank": 76
       }
     ],
     "web-search": [
@@ -9071,6 +9171,16 @@
         "rank": 27
       },
       {
+        "model": "amazon-ergo-1.0",
+        "score": 87.7,
+        "source": "livebench-v2",
+        "input_cost": 1.1,
+        "output_cost": 3.3,
+        "blended_cost": 1.65,
+        "value": 53.15,
+        "rank": 28
+      },
+      {
         "model": "claude-sonnet-5",
         "score": 87.0,
         "source": "livebench",
@@ -9078,7 +9188,17 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 21.75,
-        "rank": 28
+        "rank": 29
+      },
+      {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 87.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 41.43,
+        "rank": 30
       },
       {
         "model": "claude-fable-5",
@@ -9088,7 +9208,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 4.33,
-        "rank": 29
+        "rank": 31
       },
       {
         "model": "gpt-5.2",
@@ -9098,7 +9218,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.89,
-        "rank": 30
+        "rank": 32
       },
       {
         "model": "qwen3.8-flash",
@@ -9108,7 +9228,7 @@
         "output_cost": 0.47,
         "blended_cost": 0.23,
         "value": 373.91,
-        "rank": 31
+        "rank": 33
       },
       {
         "model": "claude-sonnet-4-6",
@@ -9118,7 +9238,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 14.27,
-        "rank": 32
+        "rank": 34
       },
       {
         "model": "claude-opus-4-6",
@@ -9128,7 +9248,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.49,
-        "rank": 33
+        "rank": 35
       },
       {
         "model": "deepseek-v4-pro",
@@ -9138,7 +9258,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 84.75,
-        "rank": 34
+        "rank": 36
       },
       {
         "model": "mistral-large-4",
@@ -9148,7 +9268,7 @@
         "output_cost": 2.09,
         "blended_cost": 1.0325,
         "value": 81.26,
-        "rank": 35
+        "rank": 37
       },
       {
         "model": "claude-opus-4-7",
@@ -9158,7 +9278,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 8.36,
-        "rank": 36
+        "rank": 38
       },
       {
         "model": "muse-spark-1.2",
@@ -9168,7 +9288,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 41.5,
-        "rank": 37
+        "rank": 39
       },
       {
         "model": "gpt-5.2-codex",
@@ -9178,7 +9298,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 17.21,
-        "rank": 38
+        "rank": 40
       },
       {
         "model": "grok-4.7",
@@ -9188,7 +9308,7 @@
         "output_cost": 6.0,
         "blended_cost": 3.0,
         "value": 27.57,
-        "rank": 39
+        "rank": 41
       },
       {
         "model": "claude-haiku-5-5",
@@ -9198,7 +9318,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 412.0,
-        "rank": 40
+        "rank": 42
       },
       {
         "model": "gpt-6-luna",
@@ -9208,7 +9328,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 409.0,
-        "rank": 41
+        "rank": 43
       },
       {
         "model": "gpt-6-luna-decision",
@@ -9218,7 +9338,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 1090.67,
-        "rank": 42
+        "rank": 44
       },
       {
         "model": "gemini-3.5-flash",
@@ -9228,7 +9348,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 24.18,
-        "rank": 43
+        "rank": 45
       },
       {
         "model": "gpt-5.1",
@@ -9238,7 +9358,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 27.46,
-        "rank": 44
+        "rank": 46
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -9248,7 +9368,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 45
+        "rank": 47
       },
       {
         "model": "gpt-5.3-codex",
@@ -9258,7 +9378,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 16.48,
-        "rank": 46
+        "rank": 48
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -9268,7 +9388,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 47
+        "rank": 49
       },
       {
         "model": "gpt-5.5",
@@ -9278,7 +9398,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.99,
-        "rank": 48
+        "rank": 50
       },
       {
         "model": "gpt-5.5-pro",
@@ -9288,7 +9408,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.16,
-        "rank": 49
+        "rank": 51
       },
       {
         "model": "glm-5.3-flash",
@@ -9298,7 +9418,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2375,
         "value": 326.74,
-        "rank": 50
+        "rank": 52
       },
       {
         "model": "gpt-5.1-codex",
@@ -9308,7 +9428,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 26.34,
-        "rank": 51
+        "rank": 53
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -9318,7 +9438,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 22.4,
-        "rank": 52
+        "rank": 54
       },
       {
         "model": "qwen3.6-plus",
@@ -9328,7 +9448,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 68.44,
-        "rank": 53
+        "rank": 55
       },
       {
         "model": "minimax-m3",
@@ -9338,7 +9458,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 146.1,
-        "rank": 54
+        "rank": 56
       },
       {
         "model": "grok-build-0.1",
@@ -9348,7 +9468,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 60.8,
-        "rank": 55
+        "rank": 57
       },
       {
         "model": "glm-5.3",
@@ -9358,7 +9478,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 34.42,
-        "rank": 56
+        "rank": 58
       },
       {
         "model": "minimax-m2.7",
@@ -9368,7 +9488,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 137.9,
-        "rank": 57
+        "rank": 59
       },
       {
         "model": "flint-40b-free",
@@ -9378,7 +9498,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 58
+        "rank": 60
       },
       {
         "model": "jev-1.13",
@@ -9388,7 +9508,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2152.38,
-        "rank": 59
+        "rank": 61
       },
       {
         "model": "jev-1.13-free",
@@ -9398,7 +9518,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 60
+        "rank": 62
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -9408,7 +9528,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 96.44,
-        "rank": 61
+        "rank": 63
       },
       {
         "model": "jev-1.14",
@@ -9418,7 +9538,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 2101.59,
-        "rank": 62
+        "rank": 64
       },
       {
         "model": "gemini-decision-1",
@@ -9428,7 +9548,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 880.0,
-        "rank": 63
+        "rank": 65
       },
       {
         "model": "minimax-m2.5",
@@ -9438,7 +9558,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.67,
-        "rank": 64
+        "rank": 66
       },
       {
         "model": "qwen3.5-plus",
@@ -9448,7 +9568,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 137.78,
-        "rank": 65
+        "rank": 67
       },
       {
         "model": "big-pickle",
@@ -9458,7 +9578,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 66
+        "rank": 68
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -9468,7 +9588,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 67
+        "rank": 69
       },
       {
         "model": "hy4-flash-free",
@@ -9478,7 +9598,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 68
+        "rank": 70
       },
       {
         "model": "claude-opus-4-5",
@@ -9488,7 +9608,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.49,
-        "rank": 69
+        "rank": 71
       },
       {
         "model": "gpt-5-nano",
@@ -9498,17 +9618,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 352.0,
-        "rank": 70
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 47.8,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 7.97,
-        "rank": 71
+        "rank": 72
       },
       {
         "model": "claude-haiku-4-5",
@@ -9518,7 +9628,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 72
+        "rank": 73
       },
       {
         "model": "gpt-5.4-mini",
@@ -9528,7 +9638,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 73
+        "rank": 74
       },
       {
         "model": "iceman-free",
@@ -9538,7 +9648,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 74
+        "rank": 75
       },
       {
         "model": "gpt-5.4-nano",
@@ -9548,7 +9658,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 75
+        "rank": 76
       }
     ],
     "generic": [
@@ -9623,6 +9733,16 @@
         "rank": 7
       },
       {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 80.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 38.1,
+        "rank": 8
+      },
+      {
         "model": "gemini-3.5-flash",
         "score": 77.6,
         "source": "livebench",
@@ -9630,7 +9750,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 22.99,
-        "rank": 8
+        "rank": 9
       },
       {
         "model": "claude-haiku-5-5",
@@ -9640,7 +9760,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 375.0,
-        "rank": 9
+        "rank": 10
       },
       {
         "model": "gpt-5.4",
@@ -9650,7 +9770,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 13.17,
-        "rank": 10
+        "rank": 11
       },
       {
         "model": "gpt-5.3-codex",
@@ -9660,7 +9780,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 15.38,
-        "rank": 11
+        "rank": 12
       },
       {
         "model": "muse-spark-1.2",
@@ -9670,7 +9790,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 37.0,
-        "rank": 12
+        "rank": 13
       },
       {
         "model": "gpt-5.5",
@@ -9680,7 +9800,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.56,
-        "rank": 13
+        "rank": 14
       },
       {
         "model": "gpt-5.5-pro",
@@ -9690,7 +9810,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.09,
-        "rank": 14
+        "rank": 15
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -9700,7 +9820,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 15
+        "rank": 16
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -9710,7 +9830,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 16
+        "rank": 17
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -9720,7 +9840,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 20.68,
-        "rank": 17
+        "rank": 18
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -9730,7 +9850,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 18
+        "rank": 19
       },
       {
         "model": "claude-opus-4-6",
@@ -9740,7 +9860,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 7.07,
-        "rank": 19
+        "rank": 20
       },
       {
         "model": "deepseek-v4-pro",
@@ -9750,7 +9870,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 71.01,
-        "rank": 20
+        "rank": 21
       },
       {
         "model": "grok-build-0.1",
@@ -9760,7 +9880,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 56.16,
-        "rank": 21
+        "rank": 22
       },
       {
         "model": "gpt-5.2",
@@ -9770,7 +9890,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.57,
-        "rank": 22
+        "rank": 23
       },
       {
         "model": "gpt-5.2-codex",
@@ -9780,7 +9900,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.57,
-        "rank": 23
+        "rank": 24
       },
       {
         "model": "claude-opus-4-8",
@@ -9790,7 +9910,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.99,
-        "rank": 24
+        "rank": 25
       },
       {
         "model": "gpt-5.1",
@@ -9800,7 +9920,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 23.88,
-        "rank": 25
+        "rank": 26
       },
       {
         "model": "claude-sonnet-5",
@@ -9810,7 +9930,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 17.12,
-        "rank": 26
+        "rank": 27
       },
       {
         "model": "claude-fable-5",
@@ -9820,7 +9940,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 3.39,
-        "rank": 27
+        "rank": 28
       },
       {
         "model": "qwen3.6-plus",
@@ -9830,7 +9950,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 60.18,
-        "rank": 28
+        "rank": 29
       },
       {
         "model": "minimax-m2.7",
@@ -9840,7 +9960,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 128.38,
-        "rank": 29
+        "rank": 30
       },
       {
         "model": "claude-sonnet-4-6",
@@ -9850,7 +9970,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 11.2,
-        "rank": 30
+        "rank": 31
       },
       {
         "model": "minimax-m3",
@@ -9860,7 +9980,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 127.43,
-        "rank": 31
+        "rank": 32
       },
       {
         "model": "gpt-5.1-codex",
@@ -9870,7 +9990,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 22.82,
-        "rank": 32
+        "rank": 33
       },
       {
         "model": "glm-5.3",
@@ -9880,7 +10000,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 30.23,
-        "rank": 33
+        "rank": 34
       },
       {
         "model": "flint-40b-free",
@@ -9890,7 +10010,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 34
+        "rank": 35
       },
       {
         "model": "claude-opus-4-7",
@@ -9900,7 +10020,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.47,
-        "rank": 35
+        "rank": 36
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -9910,7 +10030,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 91.78,
-        "rank": 36
+        "rank": 37
       },
       {
         "model": "minimax-m2.5",
@@ -9920,7 +10040,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.48,
-        "rank": 37
+        "rank": 38
       },
       {
         "model": "big-pickle",
@@ -9930,7 +10050,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 38
+        "rank": 39
       },
       {
         "model": "qwen3.5-plus",
@@ -9940,7 +10060,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 133.33,
-        "rank": 39
+        "rank": 40
       },
       {
         "model": "hy4-flash-free",
@@ -9950,7 +10070,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 40
+        "rank": 41
       },
       {
         "model": "gpt-5-nano",
@@ -9960,7 +10080,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 407.27,
-        "rank": 41
+        "rank": 42
       },
       {
         "model": "claude-opus-4-5",
@@ -9970,7 +10090,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.06,
-        "rank": 42
+        "rank": 43
       },
       {
         "model": "jev-1.13",
@@ -9980,7 +10100,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 43
+        "rank": 44
       },
       {
         "model": "jev-1.13-free",
@@ -9990,7 +10110,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 44
+        "rank": 45
       },
       {
         "model": "gemini-decision-1",
@@ -10000,7 +10120,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 666.67,
-        "rank": 45
+        "rank": 46
       },
       {
         "model": "jev-1.14",
@@ -10010,16 +10130,6 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 46
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 49.9,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 8.32,
         "rank": 47
       },
       {
@@ -10135,6 +10245,16 @@
         "rank": 7
       },
       {
+        "model": "deepseek-v4.1-flash-ultra-fast",
+        "score": 80.0,
+        "source": "fallback",
+        "input_cost": 1.2,
+        "output_cost": 4.8,
+        "blended_cost": 2.1,
+        "value": 38.1,
+        "rank": 8
+      },
+      {
         "model": "gemini-3.5-flash",
         "score": 77.6,
         "source": "livebench",
@@ -10142,7 +10262,7 @@
         "output_cost": 9.0,
         "blended_cost": 3.375,
         "value": 22.99,
-        "rank": 8
+        "rank": 9
       },
       {
         "model": "claude-haiku-5-5",
@@ -10152,7 +10272,7 @@
         "output_cost": 0.5,
         "blended_cost": 0.2,
         "value": 375.0,
-        "rank": 9
+        "rank": 10
       },
       {
         "model": "gpt-5.4",
@@ -10162,7 +10282,7 @@
         "output_cost": 15.0,
         "blended_cost": 5.625,
         "value": 13.17,
-        "rank": 10
+        "rank": 11
       },
       {
         "model": "gpt-5.3-codex",
@@ -10172,7 +10292,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 15.38,
-        "rank": 11
+        "rank": 12
       },
       {
         "model": "muse-spark-1.2",
@@ -10182,7 +10302,7 @@
         "output_cost": 4.25,
         "blended_cost": 2.0,
         "value": 37.0,
-        "rank": 12
+        "rank": 13
       },
       {
         "model": "gpt-5.5",
@@ -10192,7 +10312,7 @@
         "output_cost": 30.0,
         "blended_cost": 11.25,
         "value": 6.56,
-        "rank": 13
+        "rank": 14
       },
       {
         "model": "gpt-5.5-pro",
@@ -10202,7 +10322,7 @@
         "output_cost": 180.0,
         "blended_cost": 67.5,
         "value": 1.09,
-        "rank": 14
+        "rank": 15
       },
       {
         "model": "mimo-v2.6-flash-free",
@@ -10212,7 +10332,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 15
+        "rank": 16
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -10222,7 +10342,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 16
+        "rank": 17
       },
       {
         "model": "gpt-5.1-codex-max",
@@ -10232,7 +10352,7 @@
         "output_cost": 10.0,
         "blended_cost": 3.4375,
         "value": 20.68,
-        "rank": 17
+        "rank": 18
       },
       {
         "model": "nemotron-3.5-super-vl-free",
@@ -10242,7 +10362,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 18
+        "rank": 19
       },
       {
         "model": "claude-opus-4-6",
@@ -10252,7 +10372,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 7.07,
-        "rank": 19
+        "rank": 20
       },
       {
         "model": "deepseek-v4-pro",
@@ -10262,7 +10382,7 @@
         "output_cost": 1.98,
         "blended_cost": 0.99,
         "value": 71.01,
-        "rank": 20
+        "rank": 21
       },
       {
         "model": "grok-build-0.1",
@@ -10272,7 +10392,7 @@
         "output_cost": 2.0,
         "blended_cost": 1.25,
         "value": 56.16,
-        "rank": 21
+        "rank": 22
       },
       {
         "model": "gpt-5.2",
@@ -10282,7 +10402,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.57,
-        "rank": 22
+        "rank": 23
       },
       {
         "model": "gpt-5.2-codex",
@@ -10292,7 +10412,7 @@
         "output_cost": 14.0,
         "blended_cost": 4.8125,
         "value": 14.57,
-        "rank": 23
+        "rank": 24
       },
       {
         "model": "claude-opus-4-8",
@@ -10302,7 +10422,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.99,
-        "rank": 24
+        "rank": 25
       },
       {
         "model": "gpt-5.1",
@@ -10312,7 +10432,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 23.88,
-        "rank": 25
+        "rank": 26
       },
       {
         "model": "claude-sonnet-5",
@@ -10322,7 +10442,7 @@
         "output_cost": 10.0,
         "blended_cost": 4.0,
         "value": 17.12,
-        "rank": 26
+        "rank": 27
       },
       {
         "model": "claude-fable-5",
@@ -10332,7 +10452,7 @@
         "output_cost": 50.0,
         "blended_cost": 20.0,
         "value": 3.39,
-        "rank": 27
+        "rank": 28
       },
       {
         "model": "qwen3.6-plus",
@@ -10342,7 +10462,7 @@
         "output_cost": 3.0,
         "blended_cost": 1.125,
         "value": 60.18,
-        "rank": 28
+        "rank": 29
       },
       {
         "model": "minimax-m2.7",
@@ -10352,7 +10472,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 128.38,
-        "rank": 29
+        "rank": 30
       },
       {
         "model": "claude-sonnet-4-6",
@@ -10362,7 +10482,7 @@
         "output_cost": 15.0,
         "blended_cost": 6.0,
         "value": 11.2,
-        "rank": 30
+        "rank": 31
       },
       {
         "model": "minimax-m3",
@@ -10372,7 +10492,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 127.43,
-        "rank": 31
+        "rank": 32
       },
       {
         "model": "gpt-5.1-codex",
@@ -10382,7 +10502,7 @@
         "output_cost": 8.5,
         "blended_cost": 2.9275,
         "value": 22.82,
-        "rank": 32
+        "rank": 33
       },
       {
         "model": "glm-5.3",
@@ -10392,7 +10512,7 @@
         "output_cost": 4.4,
         "blended_cost": 2.15,
         "value": 30.23,
-        "rank": 33
+        "rank": 34
       },
       {
         "model": "flint-40b-free",
@@ -10402,7 +10522,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 34
+        "rank": 35
       },
       {
         "model": "claude-opus-4-7",
@@ -10412,7 +10532,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 6.47,
-        "rank": 35
+        "rank": 36
       },
       {
         "model": "gpt-5.1-codex-mini",
@@ -10422,7 +10542,7 @@
         "output_cost": 2.0,
         "blended_cost": 0.6875,
         "value": 91.78,
-        "rank": 36
+        "rank": 37
       },
       {
         "model": "minimax-m2.5",
@@ -10432,7 +10552,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.525,
         "value": 118.48,
-        "rank": 37
+        "rank": 38
       },
       {
         "model": "big-pickle",
@@ -10442,7 +10562,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 38
+        "rank": 39
       },
       {
         "model": "qwen3.5-plus",
@@ -10452,7 +10572,7 @@
         "output_cost": 1.2,
         "blended_cost": 0.45,
         "value": 133.33,
-        "rank": 39
+        "rank": 40
       },
       {
         "model": "hy4-flash-free",
@@ -10462,7 +10582,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 40
+        "rank": 41
       },
       {
         "model": "gpt-5-nano",
@@ -10472,7 +10592,7 @@
         "output_cost": 0.4,
         "blended_cost": 0.1375,
         "value": 407.27,
-        "rank": 41
+        "rank": 42
       },
       {
         "model": "claude-opus-4-5",
@@ -10482,7 +10602,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.06,
-        "rank": 42
+        "rank": 43
       },
       {
         "model": "jev-1.13",
@@ -10492,7 +10612,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 43
+        "rank": 44
       },
       {
         "model": "jev-1.13-free",
@@ -10502,7 +10622,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 44
+        "rank": 45
       },
       {
         "model": "gemini-decision-1",
@@ -10512,7 +10632,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 666.67,
-        "rank": 45
+        "rank": 46
       },
       {
         "model": "jev-1.14",
@@ -10522,16 +10642,6 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 46
-      },
-      {
-        "model": "claude-sonnet-4-5",
-        "score": 49.9,
-        "source": "livebench",
-        "input_cost": 3.0,
-        "output_cost": 15.0,
-        "blended_cost": 6.0,
-        "value": 8.32,
         "rank": 47
       },
       {

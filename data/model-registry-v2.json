@@ -1,7 +1,25 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-07T07:02:17.817929+00:00",
+  "timestamp": "2026-12-07T21:32:39.784087+00:00",
   "models": {
+    "amazon-ergo-1-0": {
+      "id": "amazon-ergo-1-0",
+      "name": "Amazon Ergo 1.0",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "amazon-ergo-1.0",
+          "free": false,
+          "cost": 1.65,
+          "input_cost": 1.1,
+          "output_cost": 3.3,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "beam": {
       "id": "beam",
       "name": "Beam Contributor",
@@ -306,25 +324,6 @@
         }
       ]
     },
-    "claude-sonnet-4-5": {
-      "id": "claude-sonnet-4-5",
-      "name": "Claude Sonnet 4.5",
-      "variants": [
-        {
-          "provider": "opencode",
-          "model": "claude-sonnet-4-5",
-          "free": false,
-          "cost": 6.0,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "context": null,
-          "media_in": [
-            "text"
-          ]
-        }
-      ],
-      "score": 51.3
-    },
     "claude-sonnet-4-6": {
       "id": "claude-sonnet-4-6",
       "name": "Claude Sonnet 4.6",
@@ -490,6 +489,24 @@
             "go-plus": 200,
             "go-teams": 105
           }
+        }
+      ]
+    },
+    "deepseek-v4-1-flash-ultra-fast": {
+      "id": "deepseek-v4-1-flash-ultra-fast",
+      "name": "DeepSeek V4.1 Flash Ultra Fast",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "deepseek-v4.1-flash-ultra-fast",
+          "free": false,
+          "cost": 2.1,
+          "input_cost": 1.2,
+          "output_cost": 4.8,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
         }
       ]
     },
@@ -2077,31 +2094,6 @@
         }
       ]
     },
-    "hy3": {
-      "id": "hy3",
-      "name": "Hy3",
-      "variants": [
-        {
-          "provider": "opencode-go",
-          "model": "hy3",
-          "free": false,
-          "cost": 0.25,
-          "input_cost": 0.14,
-          "output_cost": 0.58,
-          "context": 256000,
-          "media_in": [
-            "text"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 240,
-            "go-teams": 65
-          }
-        }
-      ],
-      "score": 54.0
-    },
     "hy4": {
       "id": "hy4",
       "name": "Hy4",
@@ -3166,9 +3158,9 @@
           ],
           "output": 65536,
           "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
+            "go": 60,
+            "go-plus": 180,
+            "go-teams": 65
           }
         }
       ],

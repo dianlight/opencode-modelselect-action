@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-07 07:02 UTC**.
+> Last updated: **2026-12-07 21:32 UTC**.
 > LiveBench data: **360 models scored** (45 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
@@ -61,7 +61,6 @@
 | `gpt-6-luna` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.7 | 70.8 | 81.8 | 76.1 | — | $0.1 | $0.5 | $0.2 | 318.5 |
 | `gpt-6-luna-decision` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.7 | 70.8 | 81.8 | 76.1 | — | $0.1 | $0 | $0.075 | 849.3 |
 | `grok-4.7` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.3 | 73.1 | 82.7 | 75.0 | — | $2 | $6 | $3 | 23.4 |
-| `hy3` | Go (Paid) | 📋 Fallback | Plan, Review | 54.0 | 55.0 | 60.0 | 8.0 | 58.0 | $0.14 | $0.58 | $0.25 | 216.0 |
 | `hy4` | Go (Paid) | 📋 Fallback | Plan, Review | 79.2 | 68.9 | 85.0 | 84.0 | 78.0 | $0.834 | $2.501 | $1.2508 | 63.3 |
 | `hy4-flash` | Go (Paid) | 📋 Fallback | Design, Plan | 52.0 | 52.0 | 58.0 | 60.0 | 58.0 | $0.07 | $0.281 | $0.1228 | 423.5 |
 | `hy4-flash-free` | Free | 📋 Fallback | Design, Plan | 52.0 | 52.0 | 58.0 | 60.0 | 58.0 | Free | Free | Free | — |
