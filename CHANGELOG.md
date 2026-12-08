@@ -34,15 +34,18 @@
   left`); a concrete model rejected by the runtime inventory isn't reported
   as the live pick. (`resolveModel` still returns it for `http.request`
   `inventoryRejects` catalog-miss recovery.)
-- **`auto-rosetta` `block429`.** A stamped rosetta request whose concrete
-  upstream returns HTTP 429 is no longer relayed to OpenCode as
-  `provider.quota`/429. The proxy latches the concrete model + notifies
-  inside itself and returns a retryable modelselect error (503
-  `modelselect_upstream_quota`), so modelselect's `retry` hook drives chain
-  failover; any host usage-limit notification can only follow chain
-  failover, not precede it. (Stateless rosetta already walks the chain
-  inside the proxy. Non-rosetta / non-429 / `upstream_error` relay is
-  unchanged.)
+- **`auto-rosetta` owns its upstream model errors (generalized `block429`).**
+  A stamped rosetta request whose concrete upstream fails with a model error
+  (usage limit, 401/403 auth such as "Model access is disabled", a removed
+  404 endpoint, 5xx, embedded error envelopes) no longer relays the provider
+  error to OpenCode. The proxy latches the concrete model for dead-model
+  signals (quota verdict, 401/403) and returns a retryable modelselect error
+  (503 `modelselect_upstream_quota` for 429, 503 `modelselect_upstream_retry`
+  otherwise), so modelselect's `retry` hook drives chain failover; any host
+  usage-limit or auth notification can only follow chain failover, not
+  precede it. A plain 400 (the caller's malformed payload) still relays as
+  `upstream_error`. (Stateless rosetta already walks the chain inside the
+  proxy. Non-rosetta relay is unchanged.)
 
 ## [1.3.0] - 2026-12-02
 ### Added

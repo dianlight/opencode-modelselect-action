@@ -126,7 +126,7 @@ describe('auto-rosetta proxy translation', () => {
     }
   });
 
-  it('preserves a terminal error even when the request asked for a stream', async () => {
+  it('turns a rosetta upstream error into a retryable modelselect error (no converter leak)', async () => {
     const stub = await startStub(async (_req, res) => {
       res.writeHead(503, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { message: 'upstream unavailable' } }));
@@ -134,6 +134,29 @@ describe('auto-rosetta proxy translation', () => {
     const proxy = await startProxyTo(stub);
     try {
       const r = await post(proxy, { ...RESPONSES_BODY, stream: true });
+      // Not relayed as the provider error: the proxy owns the failure so
+      // modelselect's retry hook can move the rosetta session to the next
+      // chain candidate before OpenCode sees a terminal error.
+      assert.equal(r.status, 503);
+      const body = JSON.parse(await r.text());
+      assert.equal(body.error.type, 'modelselect_upstream_retry');
+      assert.equal(body.error.code, 'modelselect_upstream_retry');
+      assert.notEqual(body.error.code, 'upstream_error');
+      assert.match(body.error.message, /upstream error 503 on opencode\/real-model/);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('preserves a terminal error for a non-rosetta stamped request even when it asked for a stream', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(503, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'upstream unavailable' } }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { ...RESPONSES_BODY, stream: true }, { [HEADER_VIRTUAL]: 'auto-free-first' });
       assert.equal(r.status, 503);
       const body = JSON.parse(await r.text());
       assert.equal(body.error.message, 'upstream unavailable');

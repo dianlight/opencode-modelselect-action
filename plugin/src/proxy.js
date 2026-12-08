@@ -636,16 +636,21 @@ async function startProxy({
               sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
               return;
             }
-            // Auto-rosetta `block429`: a concrete upstream usage-limit (429)
-            // is NOT forwarded to the host as a provider-quota error. It is
-            // managed inside the proxy: latch the concrete model + notify,
-            // record the failure, and return a retryable modelselect error
-            // (503, not `provider.quota`/429) so modelselect's own retry
-            // hook drives chain failover. The host's usage-limit toast can
-            // then only follow `forceFailoverRetry`, not precede it.
-            if (isRosettaRequest && upstreamRes.status === 429) {
-              const verdict = classifyStatelessFailure(collected.status, collected.text);
-              if (onStatelessFailure) {
+            // Auto-rosetta owns its upstream failures: a concrete model error
+            // (usage limit, auth, removed endpoint, 5xx, protocol miss) is NOT
+            // forwarded to the host as a provider error. It is managed inside
+            // the proxy: latch the concrete model + notify, record the
+            // failure, and return a retryable modelselect error (503, never
+            // `provider.quota`/429/401) so modelselect's own retry hook drives
+            // chain failover. The host can then only see a terminal error once
+            // `forceFailoverRetry` runs out of candidates.
+            const verdict = classifyStatelessFailure(collected.status, collected.text);
+            if (isRosettaRequest && verdict.retry) {
+              // Latch only a dead-model signal (quota verdict or an auth
+              // rejection); a transient 5xx/404 stays excluded by the
+              // session's tried list for this episode, not for hours.
+              const shouldLatch = verdict.latch || collected.status === 401 || collected.status === 403;
+              if (shouldLatch && onStatelessFailure) {
                 try {
                   await onStatelessFailure({
                     virtualId: stampedVirtual,
@@ -653,21 +658,24 @@ async function startProxy({
                     model,
                     status: collected.status,
                     bodyText: collected.text,
-                    kind: verdict.kind ?? 'paid-limit',
+                    kind: verdict.kind ?? (collected.status === 429 ? 'paid-limit' : 'error'),
                   });
                 } catch {
                   // a latch is an optimization; never break the request
                 }
               }
               lastFailure = collected;
+              const quota = collected.status === 429;
               if (verbose) {
-                console.log(`[modelselect] proxy rosetta block429 ${providerID}/${model} (429); managing failover inside proxy; not forwarding usage-limit`);
+                console.log(`[modelselect] proxy rosetta upstream error ${providerID}/${model} (${collected.status}); managing failover inside proxy; not forwarding provider error`);
               }
               sendJson(res, 503, {
                 error: {
-                  message: `modelselect proxy: upstream usage limit on ${providerID}/${model}; failing over inside proxy (not forwarding 429)`,
-                  type: 'modelselect_upstream_quota',
-                  code: 'modelselect_upstream_quota',
+                  message: quota
+                    ? `modelselect proxy: upstream usage limit on ${providerID}/${model}; failing over inside proxy (not forwarding 429)`
+                    : `modelselect proxy: upstream error ${collected.status} on ${providerID}/${model}; failing over inside proxy (not forwarding provider error)`,
+                  type: quota ? 'modelselect_upstream_quota' : 'modelselect_upstream_retry',
+                  code: quota ? 'modelselect_upstream_quota' : 'modelselect_upstream_retry',
                 },
               });
               return;
