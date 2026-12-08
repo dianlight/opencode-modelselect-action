@@ -209,13 +209,25 @@ model_scores:
     overall: 62.9             # BenchLM overall 62.88 (#47/993)
     reasoning: 86.0           # GPQA-D 91.7, AA-LCR 79.7, HLE 35.9 (HF card + AA, dual-corroborated)
     vision: 60.0              # multimodal text+image (Qwen); MMMU-Pro 79.8, MathVision 90.6, CharXiv 90.6, AA-MMMU-Pro 79.8 (dual-corroborated)
-# Missing-score models SKIPPED per Secondary Source Protocol (audit 2026-12-05):
-#   seaglass-alpha-free, subq-savant-1.4-free, tinsel-alpha-free
-# All three are free-tier reasoning models absent from data/livebench.json. No protocol
-# source publishes scores: benchlm.ai/models/<slug>[-free] and
-# artificialanalysis.ai/models/<slug>[-free] return 404, and the HuggingFace API model
-# search returns no relevant repo. Without two agreeing LiveBench-scale sources no value
+  subq-savant-1.4-free:
+    coding: 72.0              # unverified single source: vendor DeepSWE 66.4 (subq.ai) ~= Luna 66.6 (LB v2 coding 70.8); discount instead of copying the raw score
+    instruction_following: 65.0  # unverified single source: no IFBench/IFEval row; Fin-RATE 52.2 ~= Haiku 5.5 52.5 (config IF 75), conservative estimate
+    overall: 65.0             # unverified single source: vendor AA-LCR 84.5 / GPQA-D 92.4 above Haiku 5.5 (LB v2 overall 70.6); discount to v1 scale
+    reasoning: 85.0           # unverified single source: vendor GPQA-D 92.4 + AA-LCR 84.5; Haiku 5.5 GPQA 89.6 -> LB v2 reasoning 82.4, Luna 90.5 -> 81.8
+    vision: 45.0              # unverified single source: multimodal per OpenCode catalog (image/PDF input); no vision benchmark, conservative baseline >40, not from a v2 design row
+  tinsel-alpha-free:
+    coding: 55.0              # unverified single source: no coding benchmark; OpenRouter pitch "high-volume coding/tool use" + Kingy 16/16 (two Python tasks); small-model estimate
+    instruction_following: 68.0  # unverified single source: Kingy 16/16 incl. six-rule blurb + JSON cleanup; no IFBench/IFEval row, no numeric IF score
+    overall: 65.0             # unverified single source: StealthMark 54.7 (stealthmodels.com via HF card) = deepseek-v4.1-flash 54.7 (LB v2 73.3 / fallback 65.9), discounted to v1
+    reasoning: 72.0           # unverified single source: StealthMark General 52.0 + Stitchlight 65.0 (#7/47), no GPQA/HLE; discounted vs deepseek-v4.1-flash 87
+    vision: 50.0              # unverified single source: multimodal (HF tags + OpenCode catalog image/video/audio); StealthMark Visual 61.2 discounted, not a v2 design value
+# Missing-score model SKIPPED per Secondary Source Protocol (audit 2026-12-08):
+#   seaglass-alpha-free
+# Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
+# publishes scores: benchlm.ai/models/<slug>[-free] and
+# artificialanalysis.ai/models/<slug>[-free] return 404, HF API search is empty, and
+# stealthmodels.com has no guide or benchmark row. With no LiveBench-scale source no value
 # may be inserted; re-evaluate once a source publishes data.
-#   seaglass-alpha-free  - stealth release 2026-11-26, text-only, free for a limited time
-#   subq-savant-1.4-free - Subquadratic long-context reasoning model, beta 2026-12-04
-#   tinsel-alpha-free    - stealth release 2026-12-04, free for a limited time
+#   seaglass-alpha-free - stealth release 2026-11-26, text-only, free for a limited time
+# Resolved this run: subq-savant-1.4-free (vendor eval table at subq.ai) and
+# tinsel-alpha-free (StealthMark via HF card) added above as unverified single sources.
