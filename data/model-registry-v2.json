@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-07T21:32:39.784087+00:00",
+  "timestamp": "2026-12-08T10:19:42.163042+00:00",
   "models": {
     "amazon-ergo-1-0": {
       "id": "amazon-ergo-1-0",
@@ -2833,6 +2833,24 @@
             "text",
             "image",
             "video"
+          ]
+        }
+      ]
+    },
+    "nemotron-3-embed-1b": {
+      "id": "nemotron-3-embed-1b",
+      "name": "nvidia/nemotron-3-embed-1b:free",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "nvidia/nemotron-3-embed-1b:free",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
           ]
         }
       ]

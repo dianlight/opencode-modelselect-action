@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-07T21:32:39.657520+00:00",
+  "timestamp": "2026-12-08T10:19:42.028692+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -3402,6 +3402,24 @@
         "text",
         "image",
         "video"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "openrouter",
+      "id": "nvidia/nemotron-3-embed-1b:free",
+      "canonical": "nemotron-3-embed-1b",
+      "name": "nvidia/nemotron-3-embed-1b:free",
+      "class": "external",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
       ],
       "media_out": [
         "text"
