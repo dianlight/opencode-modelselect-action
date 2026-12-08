@@ -163,6 +163,7 @@ function indexCatalog(catalog) {
       output_cost: knownCost(row.output_cost),
       blended_cost: knownCost(row.blended_cost),
       context: knownCost(row.context),
+      output: knownCost(row.output),
       media_in: Array.isArray(row.media_in) ? row.media_in.slice() : null,
       media_out: Array.isArray(row.media_out) ? row.media_out.slice() : null,
     };
@@ -196,6 +197,74 @@ function rowsForModel(index, model) {
   return out;
 }
 
+/**
+ * Effective context/output limit for a model ref that may name a routing
+ * alias. Since OpenChamber 2.9.0 the host context meter reads the effective
+ * model behind a routing alias; the plugin must mirror that so its own
+ * context/completion-limit decisions (budget gates, status) never read the
+ * alias's own limit as the effective one.
+ *
+ * Resolution precedence for the concrete model behind the alias:
+ *   1. gateway model list values (`gateway` rows, matched on the concrete
+ *      model) — the gateway is where a live deployment answers from,
+ *   2. the local provider catalog (`index` + `rowsForModel` — alias-aware
+ *      via canonicalization, so `provider/modello:free` resolves to the
+ *      concrete model it aliases),
+ *   3. the documented fallback when both are absent (null = fail open).
+ *
+ * @returns {{context: number|null, output: number|null, source: 'gateway'|'catalog'|'fallback'|null}}
+ *   `context`/`output` are token numbers or null (unknown); `source` names
+ *   the layer that answered (null when nothing did).
+ */
+function effectiveLimit({ index, model, gateway = null, fallbackContext = null, fallbackOutput = null } = {}) {
+  const limitOf = (row) => {
+    if (!row || typeof row !== 'object') return { context: null, output: null };
+    const box = row.limit && typeof row.limit === 'object' ? row.limit : {};
+    const ctx = Number(box.context ?? row.context);
+    const out = Number(box.output ?? row.output);
+    return {
+      context: Number.isFinite(ctx) && ctx > 0 ? ctx : null,
+      output: Number.isFinite(out) && out > 0 ? out : null,
+    };
+  };
+  const firstHit = (rows, source) => {
+    const list = Array.isArray(rows) ? rows.filter((r) => r && typeof r === 'object') : [];
+    for (const row of list) {
+      const hit = limitOf(row);
+      if (hit.context !== null || hit.output !== null) return { ...hit, source };
+    }
+    return { context: null, output: null, source: null };
+  };
+  const bare = String(model ?? '').split('/').pop() || String(model ?? '');
+  const bareNorm = bareModelName(bare);
+  const targetCanon = canonicalModel(bare);
+  const gatewayRows = Array.isArray(gateway) ? gateway.filter((r) => r && typeof r === 'object') : [];
+  // A named model only takes a gateway row that resolves to it: borrowing
+  // another model's window is exactly the alias bug this precedence fixes.
+  // The loose first row answers only when the ref is too vague to match.
+  let gatewayHit = { context: null, output: null, source: null };
+  if (targetCanon || bareNorm) {
+    const narrowed = gatewayRows.filter((row) => {
+      const rowCanon = canonicalModel(String(row.model ?? row.id ?? ''));
+      const rowBare = bareModelName(String(row.model ?? row.id ?? ''));
+      const onCanon = Boolean(targetCanon) && Boolean(rowCanon) && rowCanon === targetCanon;
+      const onBare = Boolean(bareNorm) && Boolean(rowBare) && rowBare === bareNorm;
+      return onCanon || onBare;
+    });
+    gatewayHit = firstHit(narrowed, 'gateway');
+  } else {
+    gatewayHit = firstHit(gatewayRows, 'gateway');
+  }
+  if (gatewayHit.source) return gatewayHit;
+  const catalogHit = firstHit(rowsForModel(index, String(model ?? '')), 'catalog');
+  if (catalogHit.source) return catalogHit;
+  if (fallbackContext !== null || fallbackOutput !== null) {
+    return { context: fallbackContext, output: fallbackOutput, source: 'fallback' };
+  }
+  return { context: null, output: null, source: null };
+}
+
+
 module.exports = {
   bareModelName,
   canonicalModel,
@@ -205,4 +274,5 @@ module.exports = {
   catalogRows,
   indexCatalog,
   rowsForModel,
+  effectiveLimit,
 };

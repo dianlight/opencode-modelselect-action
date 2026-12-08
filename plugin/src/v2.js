@@ -98,6 +98,7 @@
 const path = require('node:path');
 const { detectRepoSignals } = require('./shared/detect');
 const { normalizeThink, toWireEffort } = require('./shared/core/lookup');
+const { indexCatalog, effectiveLimit } = require('./shared/core/catalog');
 const { refineTaskTypeWithJev, jevLabel } = require('./shared/jev');
 const {
   resolveWithHistory,
@@ -129,6 +130,7 @@ const {
   refreshRuntimeInventory,
   writeRuntimeInventory,
   readCatalogMisses,
+  readRuntimeInventory,
   recordModelMiss,
 } = require('./shared/runtime-catalog');
 const { canonicalProviderID, canonicalRef } = require('./shared/provider-slug');
@@ -704,6 +706,9 @@ async function setup(ctx) {
   } catch {
     catalog = null;
   }
+  // Canonical-id index of the local catalog, built once: the effective-limit
+  // resolution below is per-pick and must not re-index on every turn.
+  const catalogIndex = catalog ? indexCatalog(catalog) : null;
   // Provider-model v2 registry (`data/model-registry-v2.json`): task -> model id
   // -> provider variants. Loaded once beside the catalog; null leaves the v1
   // task entries in charge.
@@ -715,6 +720,42 @@ async function setup(ctx) {
   }
   const availabilityCache = { at: 0, value: null };
   const AVAIL_TTL_MS = 60 * 1000;
+  // Gateway model list values: the live `ctx.model.list()` entries (with
+  // their `limit` boxes), else the persisted runtime inventory snapshot.
+  // First layer of the effective-limit precedence for the concrete model
+  // behind a routing alias (core/catalog.js `effectiveLimit`). Fail-open:
+  // absent rows fall through to the local catalog, then to no limit.
+  let gatewayLimitRows = [];
+  function rememberGatewayLimits(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const rows = [];
+    for (const m of list) {
+      if (!m || typeof m !== 'object') continue;
+      const providerID = m.providerID ?? m.provider;
+      const id = m.id ?? m.modelID;
+      if (!providerID || !id) continue;
+      const box = m.limit && typeof m.limit === 'object'
+        ? m.limit
+        : (typeof m.context === 'number' ? { context: m.context } : null);
+      if (!box) continue;
+      rows.push({ providerID: String(providerID), id: String(id), limit: box });
+    }
+    if (rows.length) gatewayLimitRows = rows;
+  }
+  // The effective context/completion limit of a resolved pick: the pick row
+  // keeps the alias identity, only the limit values resolve to the concrete
+  // model (gateway model list -> local catalog -> unknown, no gate).
+  function effectiveLimitFor(model) {
+    return effectiveLimit({ index: catalogIndex, model, gateway: gatewayLimitRows });
+  }
+  // Seed from the persisted snapshot so the first pick, before any live
+  // `ctx.model.list()` refresh, still resolves what the runtime last served.
+  try {
+    const snap = readRuntimeInventory(cacheDir);
+    if (snap) rememberGatewayLimits(snap.models);
+  } catch {
+    // fail open
+  }
   // Latest live inventory snapshot (provider → enabled flags); used by
   // captureUpstream so console/external providers captured here get the
   // same baseURL/headers treatment as the engine providers.
@@ -792,6 +833,7 @@ async function setup(ctx) {
       if (!ctx || !ctx.model || typeof ctx.model.list !== 'function') return null;
       const list = await ctx.model.list();
       if (!Array.isArray(list) || !list.length) return null;
+      rememberGatewayLimits(list);
       const inv = normalizeInventory({
         models: list.map((m) => ({
           providerID: m && (m.providerID ?? m.provider),
@@ -2066,6 +2108,7 @@ async function setup(ctx) {
       taskType: taskType || picked.taskType,
       tier: picked.tier,
       model: picked.model,
+      limits: effectiveLimitFor(picked.model),
       jev: typeof previous.jev === 'string' ? previous.jev : null,
       goOk: typeof previous.goOk === 'boolean' ? previous.goOk : (picked.goOk ?? null),
       think: picked.think ?? null,
@@ -2395,6 +2438,7 @@ async function setup(ctx) {
           taskType,
           tier: picked.tier,
           model: picked.model,
+          limits: effectiveLimitFor(picked.model),
           jev: typeof prev.jev === 'string' ? prev.jev : null,
           goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
           think: picked.think ?? null,
@@ -2704,6 +2748,7 @@ async function setup(ctx) {
         taskType: picked.taskType,
         tier: picked.tier,
         model: picked.model,
+        limits: effectiveLimitFor(picked.model),
         jev,
         goOk: picked.goOk ?? null,
         think: picked.think ?? null,
@@ -3234,6 +3279,7 @@ async function setup(ctx) {
               taskType,
               tier: picked.tier,
               model: picked.model,
+              limits: effectiveLimitFor(picked.model),
               jev: typeof prev.jev === 'string' ? prev.jev : null,
               goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
               think: picked.think ?? null,
@@ -3276,6 +3322,7 @@ async function setup(ctx) {
               taskType,
               tier: picked.tier,
               model: picked.model,
+              limits: effectiveLimitFor(picked.model),
               jev: typeof prev.jev === 'string' ? prev.jev : null,
               goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
               think: picked.think ?? null,

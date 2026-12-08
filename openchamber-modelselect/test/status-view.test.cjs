@@ -398,6 +398,26 @@ describe('status view', () => {
     assert.match(tooltip, /shared dollars, not a token budget/);
   });
 
+  it('reports the effective limit and its source in the Model tooltip, keeping the alias row', () => {
+    const view = validate(buildView(snapshot({
+      status: status({
+        model: 'opencode/muse-spark-1.3-contributor-free',
+        limits: { context: 200000, output: 64000, source: 'catalog' }
+      })
+    })));
+    const row = rowsById(view).model;
+    // The pick row still names the alias the chain resolved.
+    assert.equal(row.value, 'opencode/muse-spark-1.3-contributor-free');
+    assert.match(row.tooltip, /effective limit context 200k tokens, completion 64k tokens \(catalog\)/);
+    // No extra row: the note lives in the existing Model tooltip.
+    assert.equal(rowsById(view)['effective-limit'], undefined);
+  });
+
+  it('omits the effective-limit note when the status carries none', () => {
+    const view = validate(buildView(snapshot()));
+    assert.doesNotMatch(rowsById(view).model.tooltip, /effective limit/);
+  });
+
   it('clamps long model refs so the host schema still accepts them', () => {
     const long = 'opencode/' + 'x'.repeat(200);
     const view = validate(buildView(snapshot({ status: status({ model: long, jev: 'y'.repeat(200) }) })));

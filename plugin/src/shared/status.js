@@ -31,7 +31,11 @@
  *   `budgetLimited` flags a spent live budget (`boolean|null`),
  *   `source` is the config source (`remote|cache|cache-stale…`),
  *   `media` is the requested non-text modalities detected this turn
- *   (`[]` when text-only), and
+ *   (`[]` when text-only), `limits` is the effective context/completion
+ *   limit of the resolved pick (`{ context, output, source }`, tokens or
+ *   null; `source` is `gateway|catalog|fallback|null`, resolved through the
+ *   concrete model behind a routing alias by core/catalog.js
+ *   `effectiveLimit`), and
  *   `updatedAt` is epoch ms.
  * - Auto provenance file: `<cacheDir>/auto-origin-<sessionID>.json` records
  *   the originating `auto-*` anchor when a virtual session fail-softs onto a
@@ -169,6 +173,26 @@ function writeRoutingSync(cacheDir, sync) {
 }
 
 /**
+ * Normalize the effective-limit record of a pick. Keeps the alias identity
+ * elsewhere in the payload; here only the resolved limit numbers and which
+ * precedence layer answered them survive. Anything malformed is null.
+ */
+function normalizeLimits(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const context = num(value.context);
+  const output = num(value.output);
+  const source = ['gateway', 'catalog', 'fallback'].includes(String(value.source))
+    ? String(value.source)
+    : null;
+  if (context === null && output === null) return null;
+  return { context, output, source };
+}
+
+/**
  * Write the per-session status file. Best-effort: never throws, returns
  * the payload on success and null on failure.
  */
@@ -192,6 +216,7 @@ function writeStatus(cacheDir, sessionID, fields = {}) {
       source: String(fields.source ?? ''),
       suggestOnly: Boolean(fields.suggestOnly ?? false),
       media: Array.isArray(fields.media) ? fields.media.filter((m) => typeof m === 'string' && m) : [],
+      limits: normalizeLimits(fields.limits),
       configured: typeof fields.configured === 'boolean' ? fields.configured : null,
       updatedAt: Date.now(),
     };
@@ -203,6 +228,7 @@ function writeStatus(cacheDir, sessionID, fields = {}) {
 }
 
 module.exports = {
+  normalizeLimits,
   sanitizeSessionID,
   readRoutingSync,
   writeRoutingSync,

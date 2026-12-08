@@ -348,22 +348,26 @@ const fakeCtx = {
       runtimeInventory = '';
     }
     let statusSources = '';
+    let statusLimits = '';
     try {
       const cache = path.join(dir, '.opencode', '.modelselect-cache');
-      statusSources = fs.readdirSync(cache)
+      const statuses = fs.readdirSync(cache)
         .filter((f) => /^status-.*\.json$/.test(f))
         .map((f) => {
           try {
-            const st = JSON.parse(fs.readFileSync(path.join(cache, f), 'utf8'));
-            return String(st.source || '');
+            return JSON.parse(fs.readFileSync(path.join(cache, f), 'utf8'));
           } catch {
-            return '';
+            return null;
           }
         })
-        .filter(Boolean)
-        .join('\n');
+        .filter(Boolean);
+      statusSources = statuses.map((st) => String(st.source || '')).filter(Boolean).join('\n');
+      statusLimits = JSON.stringify(statuses
+        .filter((st) => st.limits && typeof st.limits === 'object')
+        .map((st) => ({ model: st.model ?? null, limits: st.limits })));
     } catch {
       statusSources = '';
+      statusLimits = '';
     }
     const out = {
       seen: {
@@ -388,6 +392,7 @@ const fakeCtx = {
         proxyResponse: seen.proxyResponse,
         catalogMiss,
         statusSources,
+        statusLimits,
         freeQuota,
         runtimeInventory,
       },

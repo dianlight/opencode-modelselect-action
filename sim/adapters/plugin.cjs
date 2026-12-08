@@ -182,6 +182,14 @@ function verify(scenario, result) {
   if (e.statusSourceContains && !String(seen.statusSources || '').includes(e.statusSourceContains)) {
     failures.push(`status source missing ${JSON.stringify(e.statusSourceContains)}: ${JSON.stringify(seen.statusSources)}`);
   }
+  for (const want of [].concat(e.statusLimitsContains || [])) {
+    if (!String(seen.statusLimits || '').includes(want)) {
+      failures.push(`status limits missing ${JSON.stringify(want)}: ${JSON.stringify(seen.statusLimits)}`);
+    }
+  }
+  if (e.statusLimitsNotContains && String(seen.statusLimits || '').includes(e.statusLimitsNotContains)) {
+    failures.push(`status limits should not contain ${JSON.stringify(e.statusLimitsNotContains)}: ${JSON.stringify(seen.statusLimits)}`);
+  }
   if (e.virtualApiProbes !== undefined
     && JSON.stringify(seen.virtualApiProbes || {}) !== JSON.stringify(e.virtualApiProbes)) {
     failures.push(

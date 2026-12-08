@@ -1110,6 +1110,7 @@ var require_catalog = __commonJS(function(exports, module) {
         output_cost: knownCost(row.output_cost),
         blended_cost: knownCost(row.blended_cost),
         context: knownCost(row.context),
+        output: knownCost(row.output),
         media_in: Array.isArray(row.media_in) ? row.media_in.slice() : null,
         media_out: Array.isArray(row.media_out) ? row.media_out.slice() : null
       };
@@ -1144,6 +1145,54 @@ var require_catalog = __commonJS(function(exports, module) {
     }
     return out;
   }
+  function effectiveLimit({ index, model, gateway = null, fallbackContext = null, fallbackOutput = null } = {}) {
+    const limitOf = (row) => {
+      if (!row || typeof row !== "object")
+        return { context: null, output: null };
+      const box = row.limit && typeof row.limit === "object" ? row.limit : {};
+      const ctx = Number(box.context ?? row.context);
+      const out = Number(box.output ?? row.output);
+      return {
+        context: Number.isFinite(ctx) && ctx > 0 ? ctx : null,
+        output: Number.isFinite(out) && out > 0 ? out : null
+      };
+    };
+    const firstHit = (rows, source) => {
+      const list = Array.isArray(rows) ? rows.filter((r) => r && typeof r === "object") : [];
+      for (const row of list) {
+        const hit = limitOf(row);
+        if (hit.context !== null || hit.output !== null)
+          return { ...hit, source };
+      }
+      return { context: null, output: null, source: null };
+    };
+    const bare = String(model ?? "").split("/").pop() || String(model ?? "");
+    const bareNorm = bareModelName(bare);
+    const targetCanon = canonicalModel(bare);
+    const gatewayRows = Array.isArray(gateway) ? gateway.filter((r) => r && typeof r === "object") : [];
+    let gatewayHit = { context: null, output: null, source: null };
+    if (targetCanon || bareNorm) {
+      const narrowed = gatewayRows.filter((row) => {
+        const rowCanon = canonicalModel(String(row.model ?? row.id ?? ""));
+        const rowBare = bareModelName(String(row.model ?? row.id ?? ""));
+        const onCanon = Boolean(targetCanon) && Boolean(rowCanon) && rowCanon === targetCanon;
+        const onBare = Boolean(bareNorm) && Boolean(rowBare) && rowBare === bareNorm;
+        return onCanon || onBare;
+      });
+      gatewayHit = firstHit(narrowed, "gateway");
+    } else {
+      gatewayHit = firstHit(gatewayRows, "gateway");
+    }
+    if (gatewayHit.source)
+      return gatewayHit;
+    const catalogHit = firstHit(rowsForModel(index, String(model ?? "")), "catalog");
+    if (catalogHit.source)
+      return catalogHit;
+    if (fallbackContext !== null || fallbackOutput !== null) {
+      return { context: fallbackContext, output: fallbackOutput, source: "fallback" };
+    }
+    return { context: null, output: null, source: null };
+  }
   module.exports = {
     bareModelName,
     canonicalModel,
@@ -1152,7 +1201,8 @@ var require_catalog = __commonJS(function(exports, module) {
     classOf,
     catalogRows,
     indexCatalog,
-    rowsForModel
+    rowsForModel,
+    effectiveLimit
   };
 });
 
@@ -2253,6 +2303,21 @@ function capsToolTip(caps) {
     return "";
   return " · " + parts.join("; ") + " — Go allowance is shared dollars, not a token budget";
 }
+function limitsToolTip(limits) {
+  if (!limits || typeof limits !== "object")
+    return "";
+  const parts = [];
+  if (typeof limits.context === "number" && limits.context > 0) {
+    parts.push("context " + compactTokens(limits.context) + " tokens");
+  }
+  if (typeof limits.output === "number" && limits.output > 0) {
+    parts.push("completion " + compactTokens(limits.output) + " tokens");
+  }
+  if (!parts.length)
+    return "";
+  const source = str(limits.source);
+  return " · effective limit " + parts.join(", ") + (source ? " (" + source + ")" : "");
+}
 function isStale(status, now) {
   return Boolean(status && typeof status.updatedAt === "number" && now - status.updatedAt > STALE_MS);
 }
@@ -2426,7 +2491,7 @@ function statusRows(snap, rows) {
     icon: ICON.model,
     value: status.model || "—",
     ...status.suggestOnly ? { badge: { label: "suggest only", tone: "info" } } : {},
-    tooltip: (status.suggestOnly ? "Suggest-only trial mode — the pick is logged but never applied. " : "") + str(status.model) + capsToolTip(snap.pickedCaps)
+    tooltip: (status.suggestOnly ? "Suggest-only trial mode — the pick is logged but never applied. " : "") + str(status.model) + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps)
   }));
   rows.push(line({
     id: "think",

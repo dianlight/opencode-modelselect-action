@@ -327,6 +327,38 @@ fallbacks as before. `upstreamFor(providerID)` tries both id forms
 pick (e.g. a Rosetta sticky upstream) forwards instead of failing hard
 regardless of which side was captured first.
 
+## Effective model limits behind routing aliases
+
+A pick row keeps the identity the chain resolved (an alias such as
+`provider/modello:free` or a virtual `modelselect/auto-*` anchor), but the
+token limits used for budget gates and status are the EFFECTIVE model's:
+the concrete model the alias resolves to. Since OpenChamber 2.9.0 the host
+context meter reads the effective model behind a routing alias, and the
+extension follows the same rule so its own context/completion-limit
+decisions agree with the header.
+
+Resolution precedence for one ref (`core/catalog.js` `effectiveLimit`,
+vendored into the plugin):
+
+1. gateway model list values for the concrete model (`ctx.model.list()`
+   entries while the process lives, else the `runtime-inventory.json`
+   snapshot's per-model `context`);
+2. the local provider catalog (`data/provider-catalog.json`), matched
+   through `canonicalModel` so a tier/effort suffix (`:free`, `-high`, …)
+   resolves to the same concrete model;
+3. the documented fallback: no limit at all (fail open) for a concrete
+   pick — the context gate is skipped and the status tooltip shows no
+   effective limit. The virtual anchor itself keeps
+   `FALLBACK_VIRTUAL_LIMIT`, because OpenCode compacts off the session
+   model's window and a small virtual window would compact early.
+
+The resolved limits are written to the status file as
+`limits: { context, output, source }` (`source` = `gateway|catalog|fallback`
+or null) and shown in the Model row's tooltip beside the caps note. The
+row's value stays the alias identity, so the user still sees what was
+chosen. Chain gating receives the same context need in both the v2 registry
+chain and the v1 fallback chain (`contextNeed: tokenBudget`).
+
 ## Failover sequence
 
 ```mermaid

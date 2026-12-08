@@ -1062,7 +1062,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
         mode: tier === 'free' ? 'free' : tier === 'go' ? 'go' : 'abs',
         preference: opts.autoPreference,
         media,
-        contextNeed: 0,
+        contextNeed: tokenBudget || 0,
         maxCost: opts.maxCost,
         providers: Array.isArray(opts.availableProviders) && opts.availableProviders.length > 0 ? opts.availableProviders : null,
       });

@@ -20,7 +20,9 @@
  *   variant (manual picker override, same vocabulary | null — effective
  *   effort is variant ?? think), freeExhausted (true|false|null, 12h
  *   free-tier latch), goPercent, goLimited, budgetLimited, source,
- *   suggestOnly, updatedAt (epoch ms).
+ *   suggestOnly, limits ({context, output, source}: the effective limits of
+ *   the concrete model behind the pick's alias, tokens or null), updatedAt
+ *   (epoch ms).
  * - Free-tier latch: `free-quota.json` (per model, `latchEntries`).
  * - Usage snapshot: `usage-limits.json` (see plugin/src/shared/usage.js).
  * - Router-sync file: `routing-sync.json` = {"sync":true|false}; anything
@@ -139,6 +141,26 @@ function capsToolTip(caps) {
   }
   if (!parts.length) return '';
   return ' · ' + parts.join('; ') + ' — Go allowance is shared dollars, not a token budget';
+}
+
+/**
+ * Effective context/completion limit note for the Model row's tooltip.
+ * The row keeps the alias identity (`status.model`); only this note speaks
+ * about the concrete model resolved behind it, plus which precedence layer
+ * answered (`gateway` model list, local `catalog`, or `fallback`).
+ */
+function limitsToolTip(limits) {
+  if (!limits || typeof limits !== 'object') return '';
+  const parts = [];
+  if (typeof limits.context === 'number' && limits.context > 0) {
+    parts.push('context ' + compactTokens(limits.context) + ' tokens');
+  }
+  if (typeof limits.output === 'number' && limits.output > 0) {
+    parts.push('completion ' + compactTokens(limits.output) + ' tokens');
+  }
+  if (!parts.length) return '';
+  const source = str(limits.source);
+  return ' · effective limit ' + parts.join(', ') + (source ? ' (' + source + ')' : '');
 }
 
 function isStale(status, now) {
@@ -331,7 +353,7 @@ function statusRows(snap, rows) {
   rows.push(line({ id: 'model', label: 'Model', icon: ICON.model, value: status.model || '—',
     ...(status.suggestOnly ? { badge: { label: 'suggest only', tone: 'info' } } : {}),
     tooltip: (status.suggestOnly ? 'Suggest-only trial mode — the pick is logged but never applied. ' : '') +
-      str(status.model) + capsToolTip(snap.pickedCaps) }));
+      str(status.model) + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps) }));
   rows.push(line({ id: 'think', label: 'Think', icon: ICON.think, value: thinkLabel(status),
     tooltip: 'Effective effort' + (status.variant ? ' (manual override)' : ' (task default)') }));
   rows.push(line({ id: 'jev', label: 'Jev', icon: ICON.jev, value: status.jev || '—' }));

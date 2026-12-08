@@ -51,6 +51,7 @@ describe('status file helpers', () => {
         'goOk',
         'goPercent',
         'jev',
+        'limits',
         'media',
         'model',
         'sessionID',
