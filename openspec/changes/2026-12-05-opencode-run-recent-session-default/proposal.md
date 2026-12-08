@@ -12,7 +12,7 @@ task, which breaks task-type routing and can send a paid task to a free model.
 ## What Changes
 
 - Declare the OpenCode floor `>=2.4.5` for bundled and external servers; the
-  OpenChamber SDK floor is canary `2.9.1-canary.20261205.48`, stable `>=2.9.0`.
+  OpenChamber SDK floor is canary `2.9.1-canary.20261207.50`, stable `>=2.9.0`.
 - Keep the select-model action as the only default-model source for workflow
   steps; document that `opencode run` recent-session default is not a routing
   fallback.
@@ -24,7 +24,7 @@ task, which breaks task-type routing and can send a paid task to a free model.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.1-canary.20261205.48`.
+- Canary: `@openchamber/sdk` `2.9.1-canary.20261207.50`.
 - Stable: OpenChamber `>=2.9.0` (released 2026-12-05).
 - Minimum OpenCode: `>=2.4.5`, bundled or external (released 2026-12-04).
 

@@ -11,7 +11,7 @@ assumption is a workaround that will stop matching the host contract.
 ## What Changes
 
 - Declare the OpenCode floor `>=2.4.5` for bundled and external servers; the
-  OpenChamber SDK floor is canary `2.9.1-canary.20261205.48`, stable `>=2.9.0`.
+  OpenChamber SDK floor is canary `2.9.1-canary.20261207.50`, stable `>=2.9.0`.
 - Accept the callback's `https` relay as the destination instead of matching a
   configured allowlist.
 - Remove the `experimental.push.relays` configuration and environment variable
@@ -22,7 +22,7 @@ assumption is a workaround that will stop matching the host contract.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.1-canary.20261205.48`.
+- Canary: `@openchamber/sdk` `2.9.1-canary.20261207.50`.
 - Stable: OpenChamber `>=2.9.0` (released 2026-12-05).
 - Minimum OpenCode: `>=2.4.5`, bundled or external (released 2026-12-04).
 

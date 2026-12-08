@@ -13,7 +13,7 @@ for the old connection behavior.
 ## What Changes
 
 - Declare the OpenCode floor `>=2.4.5` for bundled and external servers; the
-  OpenChamber SDK floor is canary `2.9.1-canary.20261205.48`, stable `>=2.9.0`.
+  OpenChamber SDK floor is canary `2.9.1-canary.20261207.50`, stable `>=2.9.0`.
 - Use the saved tool list for new sessions and refresh the quota event source
   from MCP event subscriptions without waiting for a slow first connection.
 - Reconnect on the next call after a drop; do not treat a transient drop as a
@@ -25,7 +25,7 @@ for the old connection behavior.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.1-canary.20261205.48`.
+- Canary: `@openchamber/sdk` `2.9.1-canary.20261207.50`.
 - Stable: OpenChamber `>=2.9.0` (released 2026-12-05).
 - Minimum OpenCode: `>=2.4.5`, bundled or external (released 2026-12-04).
 

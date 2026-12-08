@@ -21,7 +21,7 @@ budget and status rows agree with the header.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.1-canary.20261205.48`.
+- Canary: `@openchamber/sdk` `2.9.1-canary.20261207.50`.
 - Stable: OpenChamber `>=2.9.0` (released 2026-12-05).
 
 ## Capabilities

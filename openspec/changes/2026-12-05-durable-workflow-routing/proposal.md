@@ -26,7 +26,7 @@ manifest cron entry with a local throttle.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.1-canary.20261205.48`.
+- Canary: `@openchamber/sdk` `2.9.1-canary.20261207.50`.
 - Stable: OpenChamber `>=2.9.0` (released 2026-12-05).
 
 ## Capabilities
