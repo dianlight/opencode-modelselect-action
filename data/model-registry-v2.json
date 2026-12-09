@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-09T01:44:06.362146+00:00",
+  "timestamp": "2026-12-09T23:13:20.828905+00:00",
   "models": {
     "all-minilm-l12-v2": {
       "id": "all-minilm-l12-v2",
@@ -1033,26 +1033,6 @@
         }
       ]
     },
-    "flint-40b": {
-      "id": "flint-40b",
-      "name": "Flint 40B Free",
-      "variants": [
-        {
-          "provider": "opencode",
-          "model": "flint-40b-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 262144,
-          "media_in": [
-            "text"
-          ],
-          "output": 65536
-        }
-      ],
-      "score": 63.0
-    },
     "flint-v1-0": {
       "id": "flint-v1-0",
       "name": "recursive/flint-v1.0:free",
@@ -1080,6 +1060,25 @@
           "media_in": [
             "text"
           ]
+        }
+      ]
+    },
+    "flint-v1-1": {
+      "id": "flint-v1-1",
+      "name": "Flint 1.1 Free",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "flint-v1.1-free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 262144,
+          "media_in": [
+            "text"
+          ],
+          "output": 262144
         }
       ]
     },
@@ -4066,6 +4065,22 @@
             "pdf"
           ],
           "output": 270000
+        },
+        {
+          "provider": "opencode-go",
+          "model": "muse-ember-1.1-free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": 270000
         }
       ]
     },
@@ -4796,6 +4811,24 @@
             "go-plus": 90,
             "go-teams": 35
           }
+        }
+      ]
+    },
+    "qwen3-8-omni-flash": {
+      "id": "qwen3-8-omni-flash",
+      "name": "Qwen3.8 Omni Flash",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "qwen3.8-omni-flash",
+          "free": false,
+          "cost": 0.1803,
+          "input_cost": 0.113,
+          "output_cost": 0.382,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
         }
       ]
     },

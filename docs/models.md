@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-09 01:43 UTC**.
+> Last updated: **2026-12-09 23:13 UTC**.
 > LiveBench data: **361 models scored** (46 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
@@ -50,7 +50,7 @@
 | `deepseek-v4-pro` | Go (Paid) | ✅ LiveBench | Plan, Review | 72.6 | 53.6 | 83.9 | 56.4 | 70.3 | $0.66 | $1.98 | $0.99 | 73.3 |
 | `deepseek-v4.1-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 73.3 | 80.4 | 89.1 | 79.8 | — | $0.15 | $0.6 | $0.2625 | 279.2 |
 | `deepseek-v4.1-flash-free` | Free | ✅ LiveBench v2 | Plan, Review | 73.3 | 80.4 | 89.1 | 79.8 | — | Free | Free | Free | — |
-| `flint-40b-free` | Free | 📋 Fallback | UITest, APITest | 63.0 | 72.0 | 70.0 | 5.0 | 65.0 | Free | Free | Free | — |
+| `flint-v1.1-free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `gemini-4-argon` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 80.5 | 85.7 | 95.1 | 69.2 | — | $4 | $20 | $8 | 10.1 |
 | `gemini-decision-1` | Go (Paid) | 📋 Fallback | Plan, Review | 66.0 | 30.0 | 66.0 | 40.0 | 50.0 | $0.1 | $0 | $0.075 | 880.0 |
 | `gemini-embedding-2` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.2 | $0 | $0.15 | — |

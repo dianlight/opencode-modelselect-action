@@ -2,6 +2,10 @@
   "stale_fallback": [],
   "missing_scores": [
     {
+      "model": "flint-v1.1-free",
+      "tier": "Free"
+    },
+    {
       "model": "seaglass-alpha-free",
       "tier": "Free"
     }

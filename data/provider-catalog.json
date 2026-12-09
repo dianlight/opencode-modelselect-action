@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-09T01:44:06.071773+00:00",
+  "timestamp": "2026-12-09T23:13:20.469007+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -685,9 +685,9 @@
     },
     {
       "provider": "opencode",
-      "id": "flint-40b-free",
-      "canonical": "flint-40b",
-      "name": "Flint 40B Free",
+      "id": "flint-v1.1-free",
+      "canonical": "flint-v1-1",
+      "name": "Flint 1.1 Free",
       "class": "free",
       "free": true,
       "input_cost": 0.0,
@@ -700,7 +700,7 @@
       "media_out": [
         "text"
       ],
-      "output": 65536
+      "output": 262144
     },
     {
       "provider": "opencode",
@@ -2255,6 +2255,24 @@
     },
     {
       "provider": "opencode",
+      "id": "qwen3.8-omni-flash",
+      "canonical": "qwen3-8-omni-flash",
+      "name": "Qwen3.8 Omni Flash",
+      "class": "zen",
+      "free": false,
+      "input_cost": 0.113,
+      "output_cost": 0.382,
+      "blended_cost": 0.1803,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
       "id": "qwen3-embedding-8b",
       "canonical": "qwen3-embedding-8b",
       "name": "Qwen3 Embedding 8B",
@@ -3115,6 +3133,28 @@
         "go-plus": 60,
         "go-teams": 20
       }
+    },
+    {
+      "provider": "opencode-go",
+      "id": "muse-ember-1.1-free",
+      "canonical": "muse-ember-1-1",
+      "name": "Muse Ember 1.1 Free",
+      "class": "free",
+      "free": true,
+      "input_cost": 0.0,
+      "output_cost": 0.0,
+      "blended_cost": 0.0,
+      "context": 1048576,
+      "media_in": [
+        "text",
+        "image",
+        "video",
+        "pdf"
+      ],
+      "media_out": [
+        "text"
+      ],
+      "output": 270000
     },
     {
       "provider": "opencode-go",
