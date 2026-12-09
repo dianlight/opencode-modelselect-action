@@ -191,6 +191,12 @@ model_scores:
     overall: 63.0             # composite ~ mean of subscores; consistent with other fast MoE coding models
     reasoning: 70.0           # unverified single source: no GPQA/AIME data; estimate: strong SWE performance implies solid reasoning; discounted for narrow coding focus
     vision: 5.0               # text-only; coding model, no image input (Recursive Flint is text-in/text-out)
+  flint-v1.1-free:
+    coding: 75.0              # unverified single source: HF RecursiveSI/flint-v1.1 card SWE-bench Verified 76.6 / SWE-bench Pro v2 91.5 / Terminal-Bench 2.1 64.5 (vendor-reported, 5-attempt pass@1); BenchLM has a page but 0 covered benchmarks; bumped over flint-40b-free 72.0, discounted to LiveBench v1 coding scale
+    instruction_following: 68.0  # unverified single source: HF card IFEval 96.2 (flint-40b-free: IFEval 95.1 -> fallback IF 65.0); near-ceiling vendor IFEval discounted heavily, no IFBench row
+    overall: 66.0             # unverified single source: no BenchLM/AA overall (BenchLM 0 of 860 benchmarks covered); composite estimate above flint-40b-free 63.0
+    reasoning: 72.0           # unverified single source: no GPQA/AIME/HLE published; estimate from agentic/tool-use gains over flint-40b-free 70.0
+    vision: 5.0               # text-only: HF card "Input / output: Text / text" + OpenCode Zen catalog media_in ["text"]; no vision encoder
   iceman-contributor-free:
     coding: 30.0             # stealth model (Oct 2026); StealthMark 19.2/100 composite; conservative estimate for coding subset
     instruction_following: 35.0  # stealth model; no IF data; StealthMark shows below-most-models performance
@@ -221,13 +227,15 @@ model_scores:
     overall: 65.0             # unverified single source: StealthMark 54.7 (stealthmodels.com via HF card) = deepseek-v4.1-flash 54.7 (LB v2 73.3 / fallback 65.9), discounted to v1
     reasoning: 72.0           # unverified single source: StealthMark General 52.0 + Stitchlight 65.0 (#7/47), no GPQA/HLE; discounted vs deepseek-v4.1-flash 87
     vision: 50.0              # unverified single source: multimodal (HF tags + OpenCode catalog image/video/audio); StealthMark Visual 61.2 discounted, not a v2 design value
-# Missing-score model SKIPPED per Secondary Source Protocol (audit 2026-12-08):
+# Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08 + 2026-12-09):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
 # publishes scores: benchlm.ai/models/<slug>[-free] and
-# artificialanalysis.ai/models/<slug>[-free] return 404, HF API search is empty, and
-# stealthmodels.com has no guide or benchmark row. With no LiveBench-scale source no value
-# may be inserted; re-evaluate once a source publishes data.
+# artificialanalysis.ai/models/<slug>[-free] are 404 / absent from both sitemaps, and HF
+# API search ("seaglass", "seaglass-alpha") is empty. With no LiveBench-scale source no
+# value may be inserted; re-evaluate once a source publishes data.
 #   seaglass-alpha-free - stealth release 2026-11-26, text-only, free for a limited time
-# Resolved this run: subq-savant-1.4-free (vendor eval table at subq.ai) and
+# Resolved 2026-12-08: subq-savant-1.4-free (vendor eval table at subq.ai) and
 # tinsel-alpha-free (StealthMark via HF card) added above as unverified single sources.
+# Resolved 2026-12-09: flint-v1.1-free added above as unverified single source
+# (HF RecursiveSI/flint-v1.1 card + eval-results table; BenchLM page has no scores).
