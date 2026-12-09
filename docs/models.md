@@ -6,8 +6,8 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-08 10:19 UTC**.
-> LiveBench data: **360 models scored** (45 v2, 315 v1-only).
+> Last updated: **2026-12-09 01:43 UTC**.
+> LiveBench data: **361 models scored** (46 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
 > LiveBench v1 fallback snapshot: **2026_06_25**.
@@ -18,19 +18,19 @@
 
 | Task Type | Description | Best Zen | Best Free | Best Go |
 |-----------|-------------|----------|-----------|---------|
-| `plan` (Plan) | Planning, architecture decisions, task decomposition | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
+| `plan` (Plan) | Planning, architecture decisions, task decomposition | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `issue-triage` (Issue Triage) | Triage, label, categorize, route issues | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
-| `review` (Review) | Review PRs, pull requests, diffs | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
+| `review` (Review) | Review PRs, pull requests, diffs | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `ui-design` (UI Design) | UI design, components, layouts, mockups | `opencode/claude-opus-5` (83.3, $5/$25) | `opencode/deepseek-v4.1-flash-free` (79.8, Free) | 🏆 `opencode-go/hy4` (84.0, $0.834/$2.501) |
 | `ui-testing` (UI Testing) | Playwright, Cypress, E2E, frontend tests | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
 | `api-testing` (API Testing) | API testing, integration tests, OpenAPI, Postman | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
 | `docs` (Docs) | Documentation, READMEs, changelogs, docstrings | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
-| `debug` (Debug) | Debugging, reproductions, crash and exception triage | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
+| `debug` (Debug) | Debugging, reproductions, crash and exception triage | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `refactor` (Refactor) | Refactoring, cleanup, tech-debt reduction | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
-| `security` (Security) | Security review, vulnerabilities, hardening | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
+| `security` (Security) | Security review, vulnerabilities, hardening | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `code` (Code) | Code generation, implementation, features | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
-| `mechanical-engineer` (Mechanical Engineer) | Mechanical engineering, calculations, CAD, thermodynamics, materials | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
-| `web-search` (Web Search) | Ricerche approfondite sul web, sintesi multi-fonte | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/deepseek-v4.1-flash-free` (89.1, Free) | 🏆 `opencode-go/deepseek-v4.1-flash-free` (89.1, Free) |
+| `mechanical-engineer` (Mechanical Engineer) | Mechanical engineering, calculations, CAD, thermodynamics, materials | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
+| `web-search` (Web Search) | Ricerche approfondite sul web, sintesi multi-fonte | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `generic` (Generic) | General Q&A, explanations, analysis, everything else | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 | `small-model` (Small Model) | Lightweight utility tasks: commit messages, session titles/renames, summaries | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 
@@ -77,6 +77,7 @@
 | `minimax-m3` | Go (Paid) | ✅ LiveBench | Plan, Review | 67.5 | 51.7 | 76.7 | 50.2 | 66.9 | $0.3 | $1.2 | $0.525 | 128.6 |
 | `minimax-m3.1-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 68.2 | 68.8 | 82.9 | 71.2 | — | $0.15 | $0.6 | $0.2625 | 259.8 |
 | `minimax-m4` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 75.3 | 79.3 | 85.8 | 77.3 | — | $0.8 | $3.1 | $1.375 | 54.8 |
+| `muse-ember-1.1-free` | Free | ✅ LiveBench v2 | Plan, Review | 73.5 | 78.2 | 90.6 | 70.8 | — | Free | Free | Free | — |
 | `muse-spark-1.2-contributor` | Go (Paid) | 📋 Fallback | Plan, Review | 66.0 | 59.3 | 83.0 | 55.0 | 74.0 | $0.1 | $0.2 | $0.125 | 528.0 |
 | `muse-spark-1.3-contributor` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.0 | 84.4 | 89.7 | 74.8 | — | $0.1 | $0.2 | $0.125 | 560.0 |
 | `nemotron-3.5-lightning-free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
@@ -88,6 +89,5 @@
 | `qwen4-max` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 76.6 | 69.8 | 92.2 | 79.1 | — | $1.5 | $4.5 | $2.25 | 34.0 |
 | `seaglass-alpha-free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `step-5` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 57.9 | 67.6 | 83.8 | 70.8 | — | $1 | $2.7 | $1.425 | 40.6 |
-| `subq-savant-1.4-free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
+| `subq-savant-1.4-free` | Free | 📋 Fallback | Plan, Review | 65.0 | 72.0 | 85.0 | 45.0 | 65.0 | Free | Free | Free | — |
 | `text-embedding-3-small` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.02 | $0 | $0.015 | — |
-| `tinsel-alpha-free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |

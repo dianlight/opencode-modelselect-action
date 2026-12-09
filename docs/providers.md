@@ -7,8 +7,8 @@
 | Provider | Class | Models | Free variants | Cheapest paid $/1M |
 |----------|-------|--------|---------------|--------------------|
 | `freemodel` | external | 5 | 0 | — |
-| `google` | external | 2 | 2 | — |
-| `opencode` | zen | 111 | 12 | $0.0075 |
+| `google` | external | 5 | 2 | $0.5625 |
+| `opencode` | zen | 115 | 12 | $0.0075 |
 | `opencode-go` | go | 36 | 3 | $0.0075 |
-| `openrouter` | external | 14 | 10 | — |
+| `openrouter` | external | 157 | 10 | $0.5625 |
 | `vercel-ai-gateway` | external | 5 | 4 | — |
