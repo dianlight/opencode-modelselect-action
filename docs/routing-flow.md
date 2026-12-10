@@ -268,6 +268,23 @@ protocol-compatible chain once and the proxy consumes it in order, with a
 32-attempt runaway guard for a resolver that never reports exhaustion — never
 by a fixed attempt count, so every candidate that can answer gets its chance
 (the Small Model contract). Session-scoped requests stay at one attempt.
+
+Two details keep that walk cheap and honest:
+
+- **Sticky last upstream.** The proxy remembers, per virtual id, the upstream
+  that answered the last stateless call. The next call starts from it while it
+  is still in the resolved chain; if it fails, the walk resumes from the chain
+  start (skipping refs already tried in this request). A warming call therefore
+  costs one upstream request while the same model keeps working.
+- **Shared 429 backoff.** A 429 is the account's free-tier limit, not one
+  model's quota: it writes ONE global latch (the legacy `'*'` entry) for 10
+  minutes, so the whole free side backs off together and recovers together,
+  instead of excluding each model for an hour. The model that triggered it
+  stays in the latch detail. With `verbose`, the proxy also logs one line per
+  upstream candidate (`stateless <virtual>: provider/model -> <status>
+  <retry|terminal> · <short body>`), which is the evidence needed to confirm
+  which limit actually fired.
+
 ### Model unavailable after protocol fail-soft
 
 A protocol-mismatch retry can land on a concrete provider ref. If the host then
@@ -462,7 +479,7 @@ flowchart TD
   Restore{"Pending auto-origin return or successful fail-soft restore?"}:::plugin
   Mark(["Mark session virtual; pin free-first or go-first"]):::plugin
   Resolve(["Resolve model; re-rank same-model variants on refresh"]):::changed
-  LatchCheck{"Fresh latch for candidate? free 12h / rate 1h / auth 1h / paid-limit"}:::changed
+  LatchCheck{"Fresh latch for candidate? free 12h / shared 429 10m / auth 1h / paid-limit"}:::changed
   WriteStatus(["Write status on every resolved pick change"]):::changed
   Stamp(["http.request stamps x-modelselect-* + body.model"]):::plugin
   ReqGuard{"Inventory/catalog miss before dispatch?"}:::changed

@@ -30,6 +30,13 @@ const FREE_QUOTA_TTL_MS = 12 * 60 * 60 * 1000; // fresh for 12h from the first d
 // Transient rate limiting gets a shorter recovery window than spent quota.
 const FREE_RATE_LIMIT_TTL_MS = 60 * 60 * 1000;
 
+// A 429 is an ACCOUNT-wide signal, not a per-model one: the free tier limits
+// the key, so every free model is affected at once. One shared backoff entry
+// (the legacy global `'*'` latch) is written instead of one latch per model,
+// and it clears quickly enough that a burst does not exclude the whole free
+// tier for an hour.
+const SHARED_RATE_LIMIT_TTL_MS = 10 * 60 * 1000;
+
 // Explicit quota wording. A 4xx rejection (or a status-less retry error)
 // latches a model only when the body actually says quota/limit: the proxy
 // relays every terminal upstream error with a generic `upstream_error`
@@ -357,6 +364,7 @@ function isFreeModelRef(ref, modelTable) {
 module.exports = {
   FREE_QUOTA_TTL_MS,
   FREE_RATE_LIMIT_TTL_MS,
+  SHARED_RATE_LIMIT_TTL_MS,
   QUOTA_BODY_RE,
   UPSTREAM_ERROR_BODY_RE,
   EXHAUST_BODY_RE,

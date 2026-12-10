@@ -31,6 +31,7 @@ const {
   classifyFreeFailure,
   isRateLimitSignal,
   mismatchHaystack,
+  SHARED_RATE_LIMIT_TTL_MS,
 } = require('./free-quota');
 
 const FREE_QUOTA_TTL_MS = 12 * 60 * 60 * 1000;
@@ -98,11 +99,13 @@ function decideFailover(input = {}) {
   const freeOutcome = classifyFreeFailure(status, hay);
   if (freeOutcome.exhausted) {
     const rateLimited = freeOutcome.rateLimited || isRateLimitSignal(status, hay);
-    const ttlMs = rateLimited ? FREE_RATE_LIMIT_TTL_MS : FREE_QUOTA_TTL_MS;
+    // A 429 is the account's shared free-tier backoff, not this model's
+    // quota: one global entry, short window.
+    const ttlMs = rateLimited ? SHARED_RATE_LIMIT_TTL_MS : FREE_QUOTA_TTL_MS;
     if (isFree) {
       return {
         kind: rateLimited ? 'rate-limit' : 'free-exhausted',
-        latch: { kind: rateLimited ? 'rate-limit' : 'free-exhausted', ttlMs, perModel: true },
+        latch: { kind: rateLimited ? 'rate-limit' : 'free-exhausted', ttlMs, perModel: !rateLimited },
         retry: true,
         refreshAvailability: true,
         reResolve: true,

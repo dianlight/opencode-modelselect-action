@@ -36,6 +36,7 @@ const {
   readModelTable,
 } = require('../src/shared/freequota');
 const { FREE_QUOTA_FILE, FREE_QUOTA_TTL_MS, freeQuotaFresh } = require('../src/shared/routing');
+const { SHARED_RATE_LIMIT_TTL_MS } = require('../src/shared/core/free-quota');
 
 function tempCache(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -273,7 +274,7 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
     }
   });
 
-  it('uses a one-hour window for a rate-limit signal', () => {
+  it('uses the ten-minute shared backoff for a rate-limit signal', () => {
     const dir = tempCache('modelselect-fq-rate-');
     try {
       const at = Date.now();
@@ -283,9 +284,9 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
         at,
       );
       assert.equal(first.kind, 'rate-limit');
-      assert.equal(first.until, at + FREE_RATE_LIMIT_TTL_MS);
-      assert.equal(isFreeQuotaFresh(dir, at + FREE_RATE_LIMIT_TTL_MS - 1), true);
-      assert.equal(isFreeQuotaFresh(dir, at + FREE_RATE_LIMIT_TTL_MS), false, 'exactly 1h -> expired');
+      assert.equal(first.until, at + SHARED_RATE_LIMIT_TTL_MS);
+      assert.equal(isFreeQuotaFresh(dir, at + SHARED_RATE_LIMIT_TTL_MS - 1), true);
+      assert.equal(isFreeQuotaFresh(dir, at + SHARED_RATE_LIMIT_TTL_MS), false, 'exactly 10m -> expired');
 
       // The first failure controls the active window: a later quota signal
       // does not lengthen or reclassify it.
@@ -295,7 +296,7 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
         at + 60_000,
       );
       assert.equal(later.kind, 'rate-limit');
-      assert.equal(later.until, at + FREE_RATE_LIMIT_TTL_MS);
+      assert.equal(later.until, at + SHARED_RATE_LIMIT_TTL_MS);
       assert.equal(later.updatedAt, at + 60_000);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -405,7 +406,7 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
       markFreeQuota(dir, { model: 'opencode/b-free', kind: 'rate-limit', detail: 'rl' }, at + 1000);
       const raw = readFreeQuota(dir);
       assert.deepEqual(Object.keys(raw.models).sort(), ['opencode/a-free', 'opencode/b-free']);
-      assert.equal(raw.models['opencode/b-free'].until - raw.models['opencode/b-free'].at, FREE_RATE_LIMIT_TTL_MS);
+      assert.equal(raw.models['opencode/b-free'].until - raw.models['opencode/b-free'].at, SHARED_RATE_LIMIT_TTL_MS);
 
       // A model-less mark latches the legacy global '*' key: everything
       // reads fresh.

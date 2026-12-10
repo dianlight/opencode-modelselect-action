@@ -26,6 +26,7 @@ const { resolveModel, normalizeOptions, clearQuotaCache } = require('../src/shar
 const { isFreeQuotaFresh, markFreeQuota } = require('../src/shared/freequota');
 const { FREE_QUOTA_TTL_MS } = require('../src/shared/routing');
 const { FREE_RATE_LIMIT_TTL_MS } = require('../src/shared/freequota');
+const { SHARED_RATE_LIMIT_TTL_MS } = require('../src/shared/core/free-quota');
 const { seedCache, isolateAuth } = require('./helpers');
 
 const CACHE = (dir) => path.join(dir, '.opencode', '.modelselect-cache');
@@ -202,14 +203,14 @@ describe('v2 free-tier fail-soft', () => {
       assert.deepEqual(headersOf(h2), { provider: 'opencode', model: 'free-b-free' }, 'then the remaining free model');
 
       // 3) free-b-free exhausts → every candidate is spent, no more retries.
-      const before = JSON.parse(fs.readFileSync(LATCH(dir), 'utf8')).models['opencode/free-a'];
+      const before = JSON.parse(fs.readFileSync(LATCH(dir), 'utf8')).models['*'];
       await seen['http.response']({
         kind: 'primary',
         sessionID: 's-chain',
         model: { providerID: 'opencode', id: 'free-b-free' },
         response: new Response('rate limited', { status: 429 }),
       });
-      const after = JSON.parse(fs.readFileSync(LATCH(dir), 'utf8')).models['opencode/free-a'];
+      const after = JSON.parse(fs.readFileSync(LATCH(dir), 'utf8')).models['*'];
       assert.equal(after.until, before.until, 'an active window never extends');
       assert.equal(isFreeQuotaFresh(CACHE(dir), undefined, 'opencode/free-b-free'), true);
       const r3 = retryEvent('s-chain', { providerID: 'opencode', id: 'free-b-free' }, { retry: false }, 4);
@@ -221,7 +222,7 @@ describe('v2 free-tier fail-soft', () => {
     }
   });
 
-  it('the requested rate-limit message latches for one hour and arms a failover (virtual)', async () => {
+  it('the requested rate-limit message latches the shared 10m backoff and arms a failover (virtual)', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-fs-rate-'));
     const restore = isolateAuth(dir);
     try {
@@ -234,9 +235,9 @@ describe('v2 free-tier fail-soft', () => {
         response: new Response('Rate limit exceeded. Please try again later.', { status: 429 }),
       });
 
-      const entry = JSON.parse(fs.readFileSync(LATCH(dir), 'utf8')).models['opencode/free-a'];
+      const entry = JSON.parse(fs.readFileSync(LATCH(dir), 'utf8')).models['*'];
       assert.equal(entry.kind, 'rate-limit');
-      assert.equal(entry.until - entry.at, FREE_RATE_LIMIT_TTL_MS);
+      assert.equal(entry.until - entry.at, SHARED_RATE_LIMIT_TTL_MS);
       assert.equal(isFreeQuotaFresh(CACHE(dir), entry.until - 1, 'opencode/free-a'), true);
       assert.equal(isFreeQuotaFresh(CACHE(dir), entry.until, 'opencode/free-a'), false);
 

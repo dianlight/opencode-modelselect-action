@@ -37,7 +37,7 @@ if (!fs.existsSync(v2Cache)) {
 const restoreEnv = isolateAuth(dir);
 for (const [k, v] of Object.entries(scenario.seed?.env || {})) process.env[k] = v;
 
-const seen = { switches: [], synthetics: [], promptsOut: [], added: [], decisions: [] };
+const seen = { switches: [], synthetics: [], promptsOut: [], added: [], decisions: [], allProxyWireModels: [] };
 const providers = new Map();
 for (const id of ['opencode', 'opencode-go']) {
   providers.set(id, {
@@ -235,6 +235,9 @@ const fakeCtx = {
               return null;
             }
           });
+          // Across proxy.request steps (each resets proxyWireBodies above):
+          // the sticky/failover order is only visible in the whole sequence.
+          seen.allProxyWireModels.push(...seen.proxyWireBodies.map((b) => (b ? b.model : undefined)));
           const body = seen.proxyFetch && seen.proxyFetch.init && seen.proxyFetch.init.body;
           if (body) {
             try {
@@ -389,6 +392,7 @@ const fakeCtx = {
         proxyFetchUrls: (seen.proxyFetches || []).map((f) => f.url),
         proxyWireModel: seen.proxyWireBody ? seen.proxyWireBody.model : undefined,
         proxyWireModels: (seen.proxyWireBodies || []).map((b) => (b ? b.model : undefined)),
+        proxyWireModelsAll: seen.allProxyWireModels,
         proxyResponse: seen.proxyResponse,
         catalogMiss,
         statusSources,

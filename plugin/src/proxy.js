@@ -356,6 +356,21 @@ async function startProxy({
   onStatelessFailure,
   verbose,
 } = {}) {
+  // virtualId -> the upstream that answered last time. A stateless call
+  // (warming, title, compaction) starts from it instead of re-walking the
+  // whole ranked chain; a failure falls back to the chain from the start.
+  const lastStatelessRef = new Map();
+  const logCandidate = (virtualId, providerID, model, status, text, verdict) => {
+    if (!verbose) return;
+    const snippet = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const outcome = verdict && verdict.retry
+      ? `retry${verdict.kind ? ' ' + verdict.kind : ''}`
+      : 'terminal';
+    console.log(
+      `[modelselect] stateless ${virtualId}: ${providerID}/${model} -> ${status} ${outcome}` +
+        (snippet ? ` · ${snippet}` : ''),
+    );
+  };
   const server = http.createServer(async (req, res) => {
     try {
       const raw = await readBody(req);
@@ -399,6 +414,7 @@ async function startProxy({
       // (no `chain`) are treated as a one-element chain.
       let statelessChain = null;
       let statelessAt = 0;
+      let stickyFirst = '';
       const originalParsedBody = parsedBody && typeof parsedBody === 'object' ? JSON.parse(JSON.stringify(parsedBody)) : null;
       const isRosettaRequest = stampedVirtual === 'auto-rosetta' || (stateless && virtualId === 'auto-rosetta');
       for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -426,10 +442,27 @@ async function startProxy({
             // The bound comes from the chain itself, capped by the guard.
             attempts = Math.min(statelessChain.length, STATELESS_ATTEMPTS_GUARD);
             statelessAt = 0;
+            // Start from the upstream that answered last time when it is
+            // still in the chain; the first failure drops back to the
+            // original order (the while below starts at index 0).
+            const last = lastStatelessRef.get(virtualId) || '';
+            stickyFirst = last && statelessChain.some((c) => c && c.providerID && c.id && `${c.providerID}/${c.id}` === last)
+              ? last
+              : '';
           }
           let pick = null;
           let fullRef = '';
-          while (statelessAt < statelessChain.length) {
+          if (stickyFirst) {
+            const cand = statelessChain.find(
+              (c) => c && c.providerID && c.id && `${c.providerID}/${c.id}` === stickyFirst,
+            );
+            stickyFirst = '';
+            if (cand && !tried.includes(`${cand.providerID}/${cand.id}`)) {
+              pick = cand;
+              fullRef = `${cand.providerID}/${cand.id}`;
+            }
+          }
+          while (!pick && statelessAt < statelessChain.length) {
             const candidate = statelessChain[statelessAt];
             statelessAt += 1;
             if (!candidate || !candidate.providerID || !candidate.id) continue;
@@ -595,6 +628,7 @@ async function startProxy({
               continue;
             }
             const verdict = classifyStatelessFailure(collected.status, collected.text);
+            logCandidate(virtualId, providerID, model, collected.status, collected.text, verdict);
             if (verdict.retry) {
               lastFailure = collected; // keep raw; will be translated if terminal
               lastFailureProtocol = targetProtocol;
@@ -618,6 +652,9 @@ async function startProxy({
             }
             try {
               const translated = await translateBufferedResponse(collected, targetProtocol, rosettaConverter);
+              if (collected.status < 400 && tried.length) {
+                lastStatelessRef.set(virtualId, tried[tried.length - 1]);
+              }
               relayBuffered(res, translated);
               return;
             } catch (err) {
@@ -648,6 +685,7 @@ async function startProxy({
             // chain failover. The host can then only see a terminal error once
             // `forceFailoverRetry` runs out of candidates.
             const verdict = classifyStatelessFailure(collected.status, collected.text);
+            logCandidate(stampedVirtual || virtualId || '-', providerID, model, collected.status, collected.text, verdict);
             if (isRosettaRequest && verdict.retry) {
               // Latch only a dead-model signal (quota verdict or an auth
               // rejection); a transient 5xx/404 stays excluded by the
@@ -737,6 +775,7 @@ async function startProxy({
           }
           const verdict = classifyStatelessFailure(collected.status, collected.text);
           lastFailure = collected;
+          logCandidate(virtualId, providerID, model, collected.status, collected.text, verdict);
           if (verdict.retry) {
             if (verdict.latch && onStatelessFailure) {
               try {
@@ -758,6 +797,9 @@ async function startProxy({
               );
             }
             continue;
+          }
+          if (collected.status < 400 && tried.length) {
+            lastStatelessRef.set(virtualId, tried[tried.length - 1]);
           }
           relayBuffered(res, collected);
           return;

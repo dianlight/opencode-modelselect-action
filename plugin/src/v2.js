@@ -1313,9 +1313,13 @@ async function setup(ctx) {
       : freeSide
         ? (kind === 'rate-limit' ? 'rate-limit' : 'exhaustion')
         : 'paid-limit';
+    // A 429 is account-wide: one shared backoff entry, not a per-model hour.
+    const shared = latchKind === 'rate-limit';
     markFreeQuota(cacheDir, {
-      model: full,
-      detail: `stateless ${virtualId} ${status}`,
+      model: shared ? null : full,
+      detail: shared
+        ? `stateless ${virtualId} ${status} (${full})`
+        : `stateless ${virtualId} ${status}`,
       kind: latchKind,
     });
     await currentAvailability({ force: true });
@@ -2506,10 +2510,16 @@ async function setup(ctx) {
   // arm the session's failover (virtual or explicit).
   async function noteFreeExhaustion(sessionID, ref, detail, kind = 'exhaustion') {
     const rid = ref && (ref.id ?? ref.modelID);
+    const refName = ref && rid ? `${ref.providerID}/${rid}` : '';
+    // A 429 is account-wide: the free tier limits the key, so every free
+    // model is affected at once. Write ONE shared backoff entry (the legacy
+    // global `'*'` latch) for 10 minutes instead of latching each model for
+    // an hour; the model that triggered it stays in the detail.
+    const shared = kind === 'rate-limit';
     markFreeQuota(cacheDir, {
       kind,
-      model: ref && rid ? `${ref.providerID}/${rid}` : null,
-      detail,
+      model: shared ? null : refName || null,
+      detail: shared && refName ? `${detail} (${refName})` : detail,
     });
     await syncRoutingNow();
     armFailover(sessionID, ref, kind === 'rate-limit' ? 'rate-limited' : 'exhausted');

@@ -161,6 +161,11 @@ function verify(scenario, result) {
       `proxy wire models ${JSON.stringify(seen.proxyWireModels)} != ${JSON.stringify(e.proxyWireModels)}`,
     );
   }
+  if (e.proxyWireModelsAll !== undefined && JSON.stringify(seen.proxyWireModelsAll) !== JSON.stringify(e.proxyWireModelsAll)) {
+    failures.push(
+      `all proxy wire models ${JSON.stringify(seen.proxyWireModelsAll)} != ${JSON.stringify(e.proxyWireModelsAll)}`,
+    );
+  }
   if (e.proxyResponseContains && !String(seen.proxyResponse || '').includes(e.proxyResponseContains)) {
     failures.push(`proxy response ${JSON.stringify(String(seen.proxyResponse || '').slice(0, 200))} missing ${JSON.stringify(e.proxyResponseContains)}`);
   }

@@ -53,6 +53,7 @@ const {
 } = require('./routing');
 const {
   FREE_RATE_LIMIT_TTL_MS,
+  SHARED_RATE_LIMIT_TTL_MS,
   EXHAUST_BODY_RE,
   RATE_LIMIT_BODY_RE,
   RATE_LIMIT_MESSAGE_RE,
@@ -141,14 +142,16 @@ function markFreeQuota(cacheDir, fields = {}, now = Date.now()) {
             : 'exhaustion';
     const knownKinds = ['rate-limit', 'exhaustion', 'paid-limit', 'auth'];
     const windowKind = fresh && knownKinds.includes(prev.kind) ? prev.kind : kind;
-    // A rejected key is not spent quota: keep the short window, like a
-    // rate limit, so a fixed credential recovers within the hour.
+    // A 429 is the account's shared backoff (short window); a rejected key
+    // keeps the hour so a bad credential is not retried every few minutes.
     const ttl =
-      windowKind === 'rate-limit' || windowKind === 'auth'
-        ? FREE_RATE_LIMIT_TTL_MS
-        : windowKind === 'paid-limit'
-          ? PAID_LIMIT_TTL_MS
-          : FREE_QUOTA_TTL_MS;
+      windowKind === 'rate-limit'
+        ? SHARED_RATE_LIMIT_TTL_MS
+        : windowKind === 'auth'
+          ? FREE_RATE_LIMIT_TTL_MS
+          : windowKind === 'paid-limit'
+            ? PAID_LIMIT_TTL_MS
+            : FREE_QUOTA_TTL_MS;
     const at = fresh ? Number(prev.at) : now;
     const until = fresh ? Number(prev.until) : now + ttl;
     const entry = {

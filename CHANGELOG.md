@@ -1,5 +1,15 @@
 ## [Unreleased]
 ### Fixed
+- **A 429 now backs off the account once, not every model for an hour.** The
+  free tier limits the key, not one model, so a rate limit writes a single
+  shared latch (the legacy global `'*'` entry) for 10 minutes; the whole free
+  side recovers together. The triggering model stays in the latch detail.
+- **Stateless calls start from the last upstream that answered.** The proxy
+  remembers the last successful upstream per virtual id and tries it first on
+  the next warming/title/compaction call; only its failure re-walks the chain
+  from the start. Verbose mode now logs one line per upstream candidate with
+  its HTTP status, retry/terminal verdict and a short body excerpt, so the
+  exact limit is visible in the log.
 - **Failover report names the real cause.** A 401 latches with its own `auth`
   kind (1h) instead of `paid-limit`, and the status/chain views say
   `Auth rejected` (or `Paid limit`) instead of `Free tier exhausted` for those
