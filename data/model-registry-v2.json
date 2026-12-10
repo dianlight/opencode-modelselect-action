@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-09T23:13:20.828905+00:00",
+  "timestamp": "2026-12-10T13:42:22.276153+00:00",
   "models": {
     "all-minilm-l12-v2": {
       "id": "all-minilm-l12-v2",
@@ -1748,6 +1748,24 @@
           "cost": null,
           "input_cost": null,
           "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "gemini-nano-banana-3": {
+      "id": "gemini-nano-banana-3",
+      "name": "Nano Banana 3",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "gemini-nano-banana-3",
+          "free": false,
+          "cost": 3.0,
+          "input_cost": 1.5,
+          "output_cost": 7.5,
           "context": null,
           "media_in": [
             "text"
@@ -4059,10 +4077,9 @@
           "output_cost": 0.0,
           "context": 1048576,
           "media_in": [
-            "text",
             "image",
-            "video",
-            "pdf"
+            "pdf",
+            "text"
           ],
           "output": 270000
         },
@@ -4075,10 +4092,9 @@
           "output_cost": 0.0,
           "context": 1048576,
           "media_in": [
-            "text",
             "image",
-            "video",
-            "pdf"
+            "pdf",
+            "text"
           ],
           "output": 270000
         }
@@ -4389,19 +4405,18 @@
     },
     "particle-1": {
       "id": "particle-1",
-      "name": "Particle-1 (free)",
+      "name": "particle-ai/particle-1:free",
       "variants": [
         {
           "provider": "openrouter",
           "model": "particle-ai/particle-1:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 1048576,
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
           "media_in": [
-            "text",
-            "image"
+            "text"
           ]
         }
       ]

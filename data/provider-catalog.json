@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-09T23:13:20.469007+00:00",
+  "timestamp": "2026-12-10T13:42:22.048340+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -948,6 +948,24 @@
       "id": "gemini-nano-banana-2.1",
       "canonical": "gemini-nano-banana-2-1",
       "name": "Nano Banana 2.1",
+      "class": "zen",
+      "free": false,
+      "input_cost": 1.5,
+      "output_cost": 7.5,
+      "blended_cost": 3.0,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "gemini-nano-banana-3",
+      "canonical": "gemini-nano-banana-3",
+      "name": "Nano Banana 3",
       "class": "zen",
       "free": false,
       "input_cost": 1.5,
@@ -2061,10 +2079,9 @@
       "blended_cost": 0.0,
       "context": 1048576,
       "media_in": [
-        "text",
         "image",
-        "video",
-        "pdf"
+        "pdf",
+        "text"
       ],
       "media_out": [
         "text"
@@ -3146,10 +3163,9 @@
       "blended_cost": 0.0,
       "context": 1048576,
       "media_in": [
-        "text",
         "image",
-        "video",
-        "pdf"
+        "pdf",
+        "text"
       ],
       "media_out": [
         "text"
@@ -5114,16 +5130,15 @@
       "provider": "openrouter",
       "id": "particle-ai/particle-1:free",
       "canonical": "particle-1",
-      "name": "Particle-1 (free)",
-      "class": "free",
-      "free": true,
-      "input_cost": 0.0,
-      "output_cost": 0.0,
-      "blended_cost": 0.0,
-      "context": 1048576,
+      "name": "particle-ai/particle-1:free",
+      "class": "external",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
       "media_in": [
-        "text",
-        "image"
+        "text"
       ],
       "media_out": [
         "text"
