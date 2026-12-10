@@ -426,6 +426,114 @@ describe('status view', () => {
     assert.ok(rows.model.tooltip.length <= 200);
     assert.ok(rows.jev.value.length <= 80);
   });
+
+  it('draws the auto chain in reverse from the used model, folding old rows into its tooltip', () => {
+    const view = validate(buildView(snapshot({
+      status: status({ anchor: 'modelselect/auto-free-first', model: 'opencode-go/gemini-4-argon' }),
+      chainView: {
+        found: true,
+        chain: [
+          { model: 'opencode-go/gpt-5.6-luna', status: 'excluded', reason: 'quota latched · retry in 1h 0m', score: 93, cost: 0.5, context: 1050000 },
+          { model: 'opencode-go/gemini-4-argon', status: 'pick', score: 95.1, cost: 8, context: 1048576 },
+          { model: 'opencode/deepseek-v4.1-flash-free', status: 'standby', reason: 'failover #2', score: 90, cost: 0 }
+        ]
+      }
+    })));
+    const rows = rowsById(view);
+    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'chain-0', 'chain-1', 'updated']);
+    assert.equal(rows['chain-0'].label, 'opencode-go/gemini-4-argon');
+    assert.equal(rows['chain-0'].value, 'used');
+    assert.equal(rows['chain-0'].dot, 'success');
+    assert.equal(rows['chain-0'].badge.label, 'auto-free-first');
+    assert.match(rows['chain-0'].tooltip, /#2\/3/);
+    assert.match(rows['chain-0'].tooltip, /Think High/);
+    assert.match(rows['chain-0'].tooltip, /Jev pinned@0\.8/);
+    assert.match(rows['chain-0'].tooltip, /Source auto/);
+    assert.equal(rows['chain-1'].label, 'opencode-go/gpt-5.6-luna');
+    assert.equal(rows['chain-1'].dot, 'error');
+    assert.equal(rows['chain-1'].value, 'blocked');
+    assert.match(rows['chain-1'].badge.label, /retry in 1h 0m/);
+    assert.match(rows['chain-1'].tooltip, /#1 · quota latched/);
+    assert.equal(rows['chain-2'], undefined, 'candidates after the used one are not shown');
+  });
+
+  it('colours a ref the session failed on as failed, with its retry reason', () => {
+    const view = validate(buildView(snapshot({
+      status: status({ anchor: 'modelselect/auto-go-first', model: 'opencode-go/gemini-4-argon' }),
+      failedRefs: [{ ref: 'opencode-go/gpt-5.6-luna', reason: 'rate-limited', until: NOW + 5 * 60000 }],
+      chainView: {
+        found: true,
+        chain: [
+          { model: 'opencode-go/gpt-5.6-luna', status: 'standby', reason: 'failover #1' },
+          { model: 'opencode-go/gemini-4-argon', status: 'pick' }
+        ]
+      }
+    })));
+    const row = rowsById(view)['chain-1'];
+    assert.equal(row.value, 'failed');
+    assert.equal(row.dot, 'error');
+    assert.match(row.badge.label, /rate-limited · retry in 5m 0s/);
+  });
+
+  it('caps the chain and says how many earlier candidates are hidden', () => {
+    const chain = [];
+    for (let i = 0; i < 13; i += 1) {
+      chain.push({ model: 'p/m-' + i, status: i === 12 ? 'pick' : 'standby', reason: 'failover #' + i });
+    }
+    const view = validate(buildView(snapshot({
+      status: status({ anchor: 'modelselect/auto-free-first', model: 'p/m-12' }),
+      chainView: { found: true, chain }
+    })));
+    const shown = view.rows.filter((row) => row.id.startsWith('chain-') && row.id !== 'chain-more');
+    assert.equal(shown.length, 8, 'used row plus seven earlier ones');
+    assert.equal(shown[0].label, 'p/m-12');
+    assert.equal(shown[7].label, 'p/m-5');
+    assert.match(rowsById(view)['chain-more'].text, /\+5 earlier candidates/);
+  });
+
+  it('keeps one used row when the pick is not in the preview chain', () => {
+    const view = validate(buildView(snapshot({
+      status: status({ anchor: 'modelselect/auto-free-first', model: 'opencode/fallback-x' }),
+      chainView: { found: true, chain: [{ model: 'opencode-go/gpt-5.6-luna', status: 'pick' }] }
+    })));
+    const rows = rowsById(view);
+    assert.equal(rows.model.label, 'opencode/fallback-x');
+    assert.equal(rows.model.value, 'auto-free-first');
+    assert.equal(rows.model.badge.label, 'auto');
+    assert.match(rows.model.tooltip, /Think High/);
+    assert.equal(rows['chain-0'], undefined);
+  });
+
+  it('leaves auto-small on the normal rows', () => {
+    const view = validate(buildView(snapshot({
+      status: status({ anchor: 'modelselect/auto-small' }),
+      chainView: { found: true, chain: [{ model: 'opencode/zen-free', status: 'pick' }] }
+    })));
+    const rows = rowsById(view);
+    assert.ok(rows.model);
+    assert.ok(rows.think);
+    assert.equal(rows['chain-0'], undefined);
+  });
+
+  it('keeps the used chain row while many budget rows compete for the cap', () => {
+    const budgets = [];
+    for (let w = 0; w < 8; w += 1) {
+      budgets.push({ id: 'w' + w, models: [{ name: 'm' + w, spent: 1, limit: 10, percent: 10 }] });
+    }
+    const view = validate(buildView(snapshot({
+      status: status({ anchor: 'modelselect/auto-free-first', model: 'a/used' }),
+      chainView: {
+        found: true,
+        chain: [
+          { model: 'a/one', status: 'excluded', reason: 'quota latched' },
+          { model: 'a/used', status: 'pick' }
+        ]
+      },
+      usage: { budgets }
+    })));
+    assert.ok(view.rows.length <= GUEST_STATUS_VIEW_ROWS_MAX);
+    assert.ok(rowsById(view)['chain-0'], 'the used chain row survives the cap');
+  });
 });
 
 describe('formatting helpers', () => {

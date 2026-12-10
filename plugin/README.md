@@ -254,6 +254,7 @@ best-effort per-session status file next to the caches — it never throws:
   "taskType": "review",
   "tier": "free",
   "model": "opencode/muse-spark-free", // "provider/id"
+  "anchor": "modelselect/auto-free-first", // virtual auto-* ref routed through this turn | null
   "jev": "pinned",        // off | pinned | <choice>@<conf> | kept:<reason>
   "goOk": null,           // quota probe: true | false | null (no probe ran)
   "think": "high",        // task-type reasoning effort: default | minimal | low | medium | high | xhigh | null

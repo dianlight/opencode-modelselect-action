@@ -71,6 +71,16 @@ describe('models chain', () => {
     assert.deepEqual(goRow.monthlyUsage, { go: 60, 'go-plus': 240, 'go-teams': 65 });
   });
 
+  it('pins the preference from the auto anchor, like the plugin', () => {
+    const base = { taskType: 'generic', catalogConfig: catalogConfig(), latchData: null, now: NOW };
+    const go = computeModelsView({ ...base, options: { autoPreference: 'free-first' }, anchor: 'modelselect/auto-go-first' });
+    assert.equal(go.side, 'go');
+    const free = computeModelsView({ ...base, options: { autoPreference: 'go-first' }, anchor: 'modelselect/auto-free-first' });
+    assert.equal(free.side, 'free');
+    const rosetta = computeModelsView({ ...base, options: { autoPreference: 'go-first' }, anchor: 'modelselect/auto-rosetta' });
+    assert.equal(rosetta.side, 'go', 'rosetta follows the configured preference');
+  });
+
   it('fails over to the other side when the free model is latched', () => {
     const view = computeModelsView({
       taskType: 'generic',

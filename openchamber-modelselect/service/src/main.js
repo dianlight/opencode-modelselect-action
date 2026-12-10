@@ -8,8 +8,8 @@
  *
  * The host spawns this process (the `contributes.service` grant, `keepRunning`)
  * and binds a loopback port. Roles:
- * - `GET /status?directory=` — the section's answer (`view.js`); POST is a
- *   control event (`routing-sync`, `tier`, `config-reload`).
+ * - `GET /status?directory=&sessionId=` — the section's answer (`view.js`);
+ *   POST is a control event (`routing-sync`, `tier`, `config-reload`).
  * - `GET/POST /config` — the settings panel's whole read/write surface, so the
  *   package needs no `files` capability and no `filesystem` paths.
  * - `GET /chain?task=` — the models preview, computed here (`chain.js`).
@@ -281,7 +281,60 @@ function pickedCaps(config, model) {
   return null;
 }
 
-async function readView(directory) {
+// The chat anchors whose sessions the chain status explains. auto-small is
+// deliberately out: it serves stateless utility calls, not the chat's chain.
+const AUTO_ANCHOR_RE = /^modelselect\/auto-(free-first|go-first|rosetta)$/;
+
+// The chain inputs change only when the plugin refreshes its caches, so a
+// short cache keeps the 2 s status poll from re-reading the registry and the
+// inventory on every tick. Countdowns are rendered with the request's `now`,
+// never with the cache time.
+const CHAIN_INPUTS_TTL_MS = 5000;
+const chainInputs = new Map();
+
+async function readChainInputs(directory, now) {
+  const hit = chainInputs.get(directory);
+  if (hit && now - hit.at < CHAIN_INPUTS_TTL_MS) return hit.value;
+  const [configV2, registry, runtimeInventory] = await Promise.all([
+    store.readConfigV2(directory),
+    store.readRegistry(directory),
+    store.readRuntimeInventory(directory)
+  ]);
+  const value = { configV2, registry, runtimeInventory };
+  chainInputs.set(directory, { at: now, value });
+  return value;
+}
+
+/**
+ * The models-chain preview for an auto-* session, or null.
+ *
+ * The status file carries the anchor the plugin routed through; the preview
+ * itself is the same `computeModelsView` the panel's Models tab uses, with the
+ * anchor pinning the preference. Read only here: no network, no writes.
+ */
+async function readChainFor(directory, status, catalog, latchData, usage, options, now) {
+  const anchor = status && typeof status.anchor === 'string' ? status.anchor : '';
+  if (!AUTO_ANCHOR_RE.test(anchor)) return null;
+  try {
+    const inputs = await readChainInputs(directory, now);
+    return computeModelsView({
+      taskType: status.taskType,
+      catalogConfig: (catalog && catalog.config) || catalog || null,
+      configV2: inputs.configV2,
+      options,
+      latchData,
+      usage,
+      registry: inputs.registry,
+      runtimeInventory: inputs.runtimeInventory,
+      now,
+      anchor
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function readView(directory, sessionID) {
   const now = Date.now();
   if (!directory) {
     reportCardState('no-project', null);
@@ -290,15 +343,29 @@ async function readView(directory) {
   seenDirectories.add(directory);
 
   const cacheDir = store.cacheDirOf(directory);
-  const statuses = await store.listStatuses(cacheDir);
-  const newest = store.newestStatus(statuses);
-  const [syncOn, freeQuota, usage, config, pluginConfig, delivery] = await Promise.all([
+  // The host names the open session on newer hosts; show that session, not
+  // whichever status file happens to be newest in the project. A session with
+  // no status yet stays empty (the plugin routes on its first turn) instead of
+  // borrowing another session's pick. Older hosts send no session id, so the
+  // newest pick stays the fallback.
+  let newest = null;
+  const wanted = String(sessionID || '');
+  if (wanted) {
+    const data = await store.readSessionStatus(directory, wanted);
+    if (data) newest = { sessionID: String(data.sessionID || wanted), data };
+  } else {
+    newest = store.newestStatus(await store.listStatuses(cacheDir));
+  }
+  const activeSession = newest ? newest.sessionID : wanted;
+
+  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs] = await Promise.all([
     store.readRoutingSync(directory),
     store.readLatch(directory),
     store.readUsage(directory),
     store.readJsonAt(directory, path.join(CACHE_REL, 'model-config-cache.json')),
     store.readPluginConfig(),
-    store.readSessionDelivery(directory, newest ? newest.sessionID : '')
+    store.readSessionDelivery(directory, activeSession),
+    store.readFailedRefs(directory, activeSession, now)
   ]);
 
   // The card carries the fix; the section only says it is empty.
@@ -314,12 +381,22 @@ async function readView(directory) {
     reportCardState('ok', null);
   }
 
+  const chainView = await readChainFor(
+    directory,
+    newest && newest.data,
+    config,
+    freeQuota,
+    usage,
+    pluginConfig.entry.options || {},
+    now
+  );
+
   return buildView({
     now: now,
     directory: directory,
     found: Boolean(newest),
     status: newest ? newest.data : null,
-    sessionID: newest ? newest.sessionID : '',
+    sessionID: activeSession || '',
     knownTypes: store.knownTaskTypes(config),
     pickedCaps: pickedCaps(config, newest && newest.data && newest.data.model),
     sync: syncOn,
@@ -327,7 +404,9 @@ async function readView(directory) {
     usage: usage,
     globalEntry: { checked: true, entry: pluginConfig.entry.form !== 'missing' },
     tierOption: tierOf(pluginConfig),
-    delivery: delivery
+    delivery: delivery,
+    chainView: chainView,
+    failedRefs: failedRefs
   });
 }
 
@@ -550,6 +629,12 @@ function readBody(req, max = BODY_MAX) {
 function projectDirectory(url) {
   const raw = url.searchParams.get('directory');
   return raw && path.isAbsolute(raw) ? raw : null;
+}
+
+/** The open session the host names on a status read (OpenChamber >= 2.9). */
+function sessionOf(url) {
+  const raw = url.searchParams.get('sessionId');
+  return raw ? String(raw).slice(0, 200) : '';
 }
 
 function messageOf(err, fallback) {
@@ -915,7 +1000,7 @@ async function handle(req, res) {
         ))
         .catch(() => {});
     }
-    send(res, 200, await readView(directory));
+    send(res, 200, await readView(directory, sessionOf(url)));
     return;
   }
   if (url.pathname === '/status' && req.method === 'POST') {

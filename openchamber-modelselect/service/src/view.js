@@ -7,15 +7,20 @@
  * cache files into that answer and touches no I/O, so the tests can drive
  * every state without a process.
  *
- * Scope: the 2.6.1 source contract sends only `?directory=` and
- * `?locale=` — no session id — so the section is PROJECT-scoped: it shows
- * the newest pick in the project (`status-*.json` with the greatest
- * `updatedAt`), not the session the user is looking at. The live session
- * model/agent the old iframe read from `ready.session` is gone with it.
+ * Scope: the source contract sends `?directory=` and `?locale=`, and
+ * `?sessionId=` on hosts that know the open session (OpenChamber >= 2.9).
+ * With a session id the section shows that session; without one (older
+ * hosts) it falls back to the newest pick in the project
+ * (`status-*.json` with the greatest `updatedAt`). When the shown session
+ * routed through a `modelselect/auto-*` anchor, the view also carries the
+ * models chain from the first candidate up to the model actually used,
+ * drawn in reverse (used first) with one colour per row state and the full
+ * detail in each row's tooltip.
  *
  * Contracts (mirror plugin/src/shared/status.js — keep in sync):
  * - Status file: `<project>/.opencode/.modelselect-cache/status-<sessionID>.json`
- *   Fields: sessionID, taskType, tier, model ("provider/id"), jev, goOk
+ *   Fields: sessionID, taskType, tier, model ("provider/id"), anchor
+ *   ("modelselect/auto-*" the session routed through, or null), jev, goOk
  *   (true|false|null), think (default|minimal|low|medium|high|xhigh|null),
  *   variant (manual picker override, same vocabulary | null — effective
  *   effort is variant ?? think), freeExhausted (true|false|null, 12h
@@ -321,16 +326,53 @@ function note(id, text, tone) {
   return { kind: 'note', id: id, text: cut(text, NOTE_MAX), ...(tone ? { tone: tone } : {}) };
 }
 
-function statusRows(snap, rows) {
+// The chat anchors whose sessions get the chain status. auto-small is
+// deliberately out: it serves stateless utility calls, not the chat's chain.
+const AUTO_ANCHOR_RE = /^modelselect\/auto-(free-first|go-first|rosetta)$/;
+// Chain rows (the used one included) plus at most one "+N earlier" note.
+const CHAIN_ROWS_MAX = 8;
+
+/** The auto-* anchor of a status, or '' when the session is not in auto mode. */
+function autoAnchor(status) {
+  const anchor = status && typeof status.anchor === 'string' ? status.anchor : '';
+  return AUTO_ANCHOR_RE.test(anchor) ? anchor : '';
+}
+
+function anchorId(anchor) {
+  return str(anchor).replace(/^modelselect\//, '');
+}
+
+/** Per-session failed refs by ref, for the tooltip's retry reason. */
+function failedMap(list) {
+  const map = new Map();
+  (Array.isArray(list) ? list : []).forEach((entry) => {
+    if (entry && typeof entry.ref === 'string' && entry.ref) map.set(refKey(entry.ref), entry);
+  });
+  return map;
+}
+
+/**
+ * The comparison key for refs: provider folds case, model id does not
+ * (mirrors the plugin's normalizeRef). The failed-ref ledger is normalized,
+ * the chain's refs come from the registry as written.
+ */
+function refKey(ref) {
+  const s = str(ref).trim();
+  const i = s.indexOf('/');
+  return i < 0 ? s.toLowerCase() : s.slice(0, i).toLowerCase() + '/' + s.slice(i + 1);
+}
+
+function taskRow(snap, rows) {
   const status = snap.status;
-  const now = snap.now;
-  const stale = isStale(status, now);
   const known = Array.isArray(snap.knownTypes) ? snap.knownTypes : [];
   const unlisted = Boolean(known.length && status.taskType && known.indexOf(status.taskType) === -1);
-
   rows.push(line({ id: 'task', label: 'Task', icon: ICON.task, value: status.taskType || '—',
     ...(unlisted ? { badge: { label: 'unlisted task', tone: 'warning' } } : {}),
     ...(unlisted ? { tooltip: 'This task type is not in the plugin model config.' } : {}) }));
+}
+
+function tierRow(snap, rows) {
+  const status = snap.status;
   // The tier is the one option worth changing without the panel: the
   // service writes it to the global config and reloads OpenCode. The row's
   // value is the tier the last turn used; the control shows the stored
@@ -350,24 +392,173 @@ function statusRows(snap, rows) {
       (snap.tierOption
         ? ' · the control sets the plugin tier option (' + snap.tierOption + '; auto = autoPreference)'
         : ''), TEXT_MAX) }));
+}
+
+function modelRow(snap, rows) {
+  const status = snap.status;
   rows.push(line({ id: 'model', label: 'Model', icon: ICON.model, value: status.model || '—',
     ...(status.suggestOnly ? { badge: { label: 'suggest only', tone: 'info' } } : {}),
     tooltip: (status.suggestOnly ? 'Suggest-only trial mode — the pick is logged but never applied. ' : '') +
       str(status.model) + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps) }));
+}
+
+function thinkRow(snap, rows) {
+  const status = snap.status;
   rows.push(line({ id: 'think', label: 'Think', icon: ICON.think, value: thinkLabel(status),
     tooltip: 'Effective effort' + (status.variant ? ' (manual override)' : ' (task default)') }));
-  rows.push(line({ id: 'jev', label: 'Jev', icon: ICON.jev, value: status.jev || '—' }));
-  rows.push(line({ id: 'source', label: 'Source', icon: ICON.source, value: status.source || '—' }));
+}
+
+function jevRow(snap, rows) {
+  rows.push(line({ id: 'jev', label: 'Jev', icon: ICON.jev, value: snap.status.jev || '—' }));
+}
+
+function sourceRow(snap, rows) {
+  rows.push(line({ id: 'source', label: 'Source', icon: ICON.source, value: snap.status.source || '—' }));
+}
+
+function updatedRow(snap, rows) {
+  const status = snap.status;
+  const stale = isStale(status, snap.now);
   rows.push(line({
     id: 'updated',
     label: 'Updated',
     icon: ICON.updated,
-    value: formatAge(now, status.updatedAt),
+    value: formatAge(snap.now, status.updatedAt),
     ...(stale ? { badge: { label: 'last known', tone: 'warning' } } : {}),
     tooltip: 'Session ' + (snap.sessionID || 'unknown') + ' · ' +
       (typeof status.updatedAt === 'number' ? new Date(status.updatedAt).toISOString() : 'no timestamp') +
       (stale ? ' — the pick has not been rewritten for a while (stale by design outside routed turns).' : '')
   }));
+}
+
+/**
+ * One chain row's state: the used model wins, then a ref the session actually
+ * failed on, then the preview's own verdict. Tone is the colour the host draws
+ * (dot + value + badge), so a row reads at a glance and its tooltip explains.
+ */
+function chainState(entry, ctx) {
+  const model = refKey(entry && entry.model);
+  if (model && model === ctx.used) {
+    return { word: 'used', tone: 'success', why: ctx.anchor ? anchorId(ctx.anchor) : 'routed' };
+  }
+  const fail = ctx.failed.get(model);
+  if (fail) {
+    const retry = Number(fail.until) > ctx.now ? ' · retry in ' + formatCountdown(Number(fail.until) - ctx.now) : '';
+    return { word: 'failed', tone: 'error', why: fail.reason + retry };
+  }
+  const reason = str(entry && entry.reason);
+  if (entry && entry.status === 'excluded') {
+    const hard = /latched|rate-limited|quota|spent|inventory/i.test(reason);
+    return { word: 'blocked', tone: hard ? 'error' : 'warning', why: reason || 'excluded' };
+  }
+  if (entry && entry.status === 'standby') {
+    return { word: 'standby', tone: 'info', why: reason || 'next failover' };
+  }
+  if (entry && entry.status === 'pick') {
+    return { word: 'skipped', tone: 'warning', why: 'preview pick, not the one used' };
+  }
+  return { word: 'candidate', tone: 'muted', why: reason };
+}
+
+/** The used row's tooltip carries what the old Model/Think/Jev/Source rows said. */
+function usedDetail(snap, anchor, rank, len) {
+  const status = snap.status;
+  const bits = [];
+  if (anchor) bits.push(anchorId(anchor));
+  if (rank >= 0 && len > 0) bits.push('#' + (rank + 1) + '/' + len);
+  bits.push('Think ' + thinkLabel(status));
+  bits.push('Jev ' + (status.jev || '—'));
+  bits.push('Source ' + (status.source || '—'));
+  return cut(bits.join(' · ') + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps), TEXT_MAX);
+}
+
+/** The rank/cost/capability detail behind one non-used chain row. */
+function chainDetail(entry, rank, state) {
+  const bits = ['#' + (rank + 1)];
+  if (state.why) bits.push(state.why);
+  if (typeof entry.score === 'number') bits.push('score ' + entry.score);
+  if (typeof entry.cost === 'number') bits.push('$' + entry.cost + '/1M');
+  if (typeof entry.context === 'number' && entry.context > 0) {
+    bits.push(compactTokens(entry.context) + ' ctx');
+  }
+  if (entry.bar && entry.bar.label && /Go monthly/.test(entry.bar.label)) {
+    bits.push(entry.bar.label.replace(/^PICK · /, ''));
+  }
+  return cut(bits.join(' · '), TEXT_MAX);
+}
+
+function chainRow(entry, rank, index, ctx, len) {
+  entry = entry || {};
+  const state = chainState(entry, ctx);
+  const used = refKey(entry.model) === ctx.used;
+  return line({
+    id: 'chain-' + index,
+    label: entry.model,
+    icon: used ? ICON.model : ICON.source,
+    dot: state.tone,
+    value: state.word,
+    valueTone: state.tone,
+    ...(state.why ? { badge: { label: state.why, tone: state.tone } } : {}),
+    tooltip: used ? usedDetail(ctx.snap, ctx.anchor, rank, len) : chainDetail(entry, rank, state)
+  });
+}
+
+/**
+ * Chain status for an auto-* session: the preview chain from the first
+ * candidate up to the model actually used, shown in reverse (used first).
+ * A session whose used model is not in the preview keeps one used row.
+ */
+function chainRows(snap, rows, anchor) {
+  const status = snap.status;
+  const used = str(status.model);
+  const view = snap.chainView;
+  const list = view && view.found && Array.isArray(view.chain) ? view.chain : [];
+  const ctx = {
+    snap: snap,
+    used: refKey(used),
+    anchor: anchor,
+    now: snap.now,
+    failed: failedMap(snap.failedRefs)
+  };
+  let index = -1;
+  for (let i = 0; i < list.length; i += 1) {
+    if (list[i] && refKey(list[i].model) === ctx.used) { index = i; break; }
+  }
+  if (index >= 0) {
+    const segment = [];
+    for (let i = index; i >= 0; i -= 1) segment.push({ entry: list[i], rank: i });
+    const shown = segment.slice(0, CHAIN_ROWS_MAX);
+    shown.forEach((item, i) => rows.push(chainRow(item.entry, item.rank, i, ctx, list.length)));
+    const hidden = segment.length - shown.length;
+    if (hidden > 0) {
+      rows.push(note('chain-more', '+' + hidden + ' earlier candidate' + (hidden === 1 ? '' : 's') + ' not shown', 'muted'));
+    }
+    return;
+  }
+  rows.push(line({
+    id: 'model',
+    label: used || '—',
+    icon: ICON.model,
+    dot: 'success',
+    value: anchorId(anchor),
+    badge: { label: 'auto', tone: 'accent' },
+    tooltip: usedDetail(snap, anchor, -1, 0)
+  }));
+}
+
+function statusRows(snap, rows) {
+  const anchor = autoAnchor(snap.status);
+  taskRow(snap, rows);
+  tierRow(snap, rows);
+  if (anchor) {
+    chainRows(snap, rows, anchor);
+  } else {
+    modelRow(snap, rows);
+    thinkRow(snap, rows);
+    jevRow(snap, rows);
+    sourceRow(snap, rows);
+  }
+  updatedRow(snap, rows);
 }
 
 /** The current event-derived line, or '' before the first turn event. */

@@ -164,6 +164,46 @@ describe('status service', () => {
     assert.match(latch.text, /Free tier exhausted — opencode\/deepseek-v4\.1-flash-free — retry in 3h [45]m/);
   });
 
+  it('scopes the view to the session the host names and draws its auto chain', async () => {
+    const autoFile = path.join(fixture.cache, 'status-ses_auto.json');
+    fixture.write(autoFile, {
+      sessionID: 'ses_auto',
+      taskType: 'generic',
+      tier: 'go',
+      model: 'opencode-go/gpt-5.6-luna',
+      anchor: 'modelselect/auto-go-first',
+      jev: 'off',
+      think: 'medium',
+      source: 'cache+v2',
+      updatedAt: Date.now()
+    });
+    try {
+      const scoped = await service.get('/status', { directory: fixture.project, sessionId: 'ses_test' });
+      const scopedRows = Object.fromEntries(scoped.body.rows.map((row) => [row.id, row]));
+      assert.equal(scopedRows.model.value, 'opencode/zen-free',
+        'the named session wins over a newer status file');
+
+      const missing = await service.get('/status', { directory: fixture.project, sessionId: 'ses_missing' });
+      assert.equal(missing.body.rows[0].id, 'no-pick',
+        'a session with no status does not borrow another session pick');
+
+      const auto = await service.get('/status', { directory: fixture.project, sessionId: 'ses_auto' });
+      assert.equal(guestStatusViewSchema.safeParse(auto.body).success, true);
+      const rows = Object.fromEntries(auto.body.rows.map((row) => [row.id, row]));
+      assert.equal(rows['chain-0'].label, 'opencode-go/gpt-5.6-luna');
+      assert.equal(rows['chain-0'].value, 'used');
+      assert.equal(rows['chain-0'].dot, 'success');
+      assert.equal(rows['chain-0'].badge.label, 'auto-go-first');
+      assert.match(rows['chain-0'].tooltip, /Think Medium/);
+      assert.equal(rows['chain-1'].label, 'opencode-go/gemini-4-argon');
+      assert.equal(rows['chain-1'].value, 'blocked');
+      assert.equal(rows['chain-1'].dot, 'warning');
+      assert.equal(rows.model, undefined, 'the old Model row folded into the used chain row');
+    } finally {
+      fs.unlinkSync(autoFile);
+    }
+  });
+
   it('turns the Tier row into a control that writes the plugin option', async () => {
     const before = await service.get('/status', q());
     const tier = before.body.rows.find((r) => r.id === 'tier');

@@ -114,6 +114,7 @@ var require_free_quota = __commonJS(function(exports, module) {
   }
   var FREE_QUOTA_TTL_MS = 12 * 60 * 60 * 1000;
   var FREE_RATE_LIMIT_TTL_MS = 60 * 60 * 1000;
+  var SHARED_RATE_LIMIT_TTL_MS = 10 * 60 * 1000;
   var QUOTA_BODY_RE = /rate\s*limit|too many requests|quota|exhaust|out of (?:credits|quota|capacity)|daily\s*limit|usage\s*limit/i;
   var UPSTREAM_ERROR_BODY_RE = /upstream (?:provider|error)/i;
   var EXHAUST_BODY_RE = new RegExp(`${QUOTA_BODY_RE.source}|${UPSTREAM_ERROR_BODY_RE.source}`, "i");
@@ -335,6 +336,7 @@ var require_free_quota = __commonJS(function(exports, module) {
   module.exports = {
     FREE_QUOTA_TTL_MS,
     FREE_RATE_LIMIT_TTL_MS,
+    SHARED_RATE_LIMIT_TTL_MS,
     QUOTA_BODY_RE,
     UPSTREAM_ERROR_BODY_RE,
     EXHAUST_BODY_RE,
@@ -2455,10 +2457,30 @@ function line(row) {
 function note(id, text, tone) {
   return { kind: "note", id, text: cut(text, NOTE_MAX), ...tone ? { tone } : {} };
 }
-function statusRows(snap, rows) {
+var AUTO_ANCHOR_RE = /^modelselect\/auto-(free-first|go-first|rosetta)$/;
+var CHAIN_ROWS_MAX = 8;
+function autoAnchor(status) {
+  const anchor = status && typeof status.anchor === "string" ? status.anchor : "";
+  return AUTO_ANCHOR_RE.test(anchor) ? anchor : "";
+}
+function anchorId(anchor) {
+  return str(anchor).replace(/^modelselect\//, "");
+}
+function failedMap(list) {
+  const map = new Map;
+  (Array.isArray(list) ? list : []).forEach((entry) => {
+    if (entry && typeof entry.ref === "string" && entry.ref)
+      map.set(refKey(entry.ref), entry);
+  });
+  return map;
+}
+function refKey(ref) {
+  const s = str(ref).trim();
+  const i = s.indexOf("/");
+  return i < 0 ? s.toLowerCase() : s.slice(0, i).toLowerCase() + "/" + s.slice(i + 1);
+}
+function taskRow(snap, rows) {
   const status = snap.status;
-  const now = snap.now;
-  const stale = isStale(status, now);
   const known = Array.isArray(snap.knownTypes) ? snap.knownTypes : [];
   const unlisted = Boolean(known.length && status.taskType && known.indexOf(status.taskType) === -1);
   rows.push(line({
@@ -2469,6 +2491,9 @@ function statusRows(snap, rows) {
     ...unlisted ? { badge: { label: "unlisted task", tone: "warning" } } : {},
     ...unlisted ? { tooltip: "This task type is not in the plugin model config." } : {}
   }));
+}
+function tierRow(snap, rows) {
+  const status = snap.status;
   rows.push(line({
     id: "tier",
     label: "Tier",
@@ -2486,6 +2511,9 @@ function statusRows(snap, rows) {
     } : {},
     tooltip: cut(goHint(status.goOk) + " · last pick used " + (status.tier || "unknown") + (snap.tierOption ? " · the control sets the plugin tier option (" + snap.tierOption + "; auto = autoPreference)" : ""), TEXT_MAX)
   }));
+}
+function modelRow(snap, rows) {
+  const status = snap.status;
   rows.push(line({
     id: "model",
     label: "Model",
@@ -2494,6 +2522,9 @@ function statusRows(snap, rows) {
     ...status.suggestOnly ? { badge: { label: "suggest only", tone: "info" } } : {},
     tooltip: (status.suggestOnly ? "Suggest-only trial mode — the pick is logged but never applied. " : "") + str(status.model) + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps)
   }));
+}
+function thinkRow(snap, rows) {
+  const status = snap.status;
   rows.push(line({
     id: "think",
     label: "Think",
@@ -2501,16 +2532,145 @@ function statusRows(snap, rows) {
     value: thinkLabel(status),
     tooltip: "Effective effort" + (status.variant ? " (manual override)" : " (task default)")
   }));
-  rows.push(line({ id: "jev", label: "Jev", icon: ICON.jev, value: status.jev || "—" }));
-  rows.push(line({ id: "source", label: "Source", icon: ICON.source, value: status.source || "—" }));
+}
+function jevRow(snap, rows) {
+  rows.push(line({ id: "jev", label: "Jev", icon: ICON.jev, value: snap.status.jev || "—" }));
+}
+function sourceRow(snap, rows) {
+  rows.push(line({ id: "source", label: "Source", icon: ICON.source, value: snap.status.source || "—" }));
+}
+function updatedRow(snap, rows) {
+  const status = snap.status;
+  const stale = isStale(status, snap.now);
   rows.push(line({
     id: "updated",
     label: "Updated",
     icon: ICON.updated,
-    value: formatAge(now, status.updatedAt),
+    value: formatAge(snap.now, status.updatedAt),
     ...stale ? { badge: { label: "last known", tone: "warning" } } : {},
     tooltip: "Session " + (snap.sessionID || "unknown") + " · " + (typeof status.updatedAt === "number" ? new Date(status.updatedAt).toISOString() : "no timestamp") + (stale ? " — the pick has not been rewritten for a while (stale by design outside routed turns)." : "")
   }));
+}
+function chainState(entry, ctx) {
+  const model = refKey(entry && entry.model);
+  if (model && model === ctx.used) {
+    return { word: "used", tone: "success", why: ctx.anchor ? anchorId(ctx.anchor) : "routed" };
+  }
+  const fail = ctx.failed.get(model);
+  if (fail) {
+    const retry = Number(fail.until) > ctx.now ? " · retry in " + formatCountdown(Number(fail.until) - ctx.now) : "";
+    return { word: "failed", tone: "error", why: fail.reason + retry };
+  }
+  const reason = str(entry && entry.reason);
+  if (entry && entry.status === "excluded") {
+    const hard = /latched|rate-limited|quota|spent|inventory/i.test(reason);
+    return { word: "blocked", tone: hard ? "error" : "warning", why: reason || "excluded" };
+  }
+  if (entry && entry.status === "standby") {
+    return { word: "standby", tone: "info", why: reason || "next failover" };
+  }
+  if (entry && entry.status === "pick") {
+    return { word: "skipped", tone: "warning", why: "preview pick, not the one used" };
+  }
+  return { word: "candidate", tone: "muted", why: reason };
+}
+function usedDetail(snap, anchor, rank, len) {
+  const status = snap.status;
+  const bits = [];
+  if (anchor)
+    bits.push(anchorId(anchor));
+  if (rank >= 0 && len > 0)
+    bits.push("#" + (rank + 1) + "/" + len);
+  bits.push("Think " + thinkLabel(status));
+  bits.push("Jev " + (status.jev || "—"));
+  bits.push("Source " + (status.source || "—"));
+  return cut(bits.join(" · ") + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps), TEXT_MAX);
+}
+function chainDetail(entry, rank, state) {
+  const bits = ["#" + (rank + 1)];
+  if (state.why)
+    bits.push(state.why);
+  if (typeof entry.score === "number")
+    bits.push("score " + entry.score);
+  if (typeof entry.cost === "number")
+    bits.push("$" + entry.cost + "/1M");
+  if (typeof entry.context === "number" && entry.context > 0) {
+    bits.push(compactTokens(entry.context) + " ctx");
+  }
+  if (entry.bar && entry.bar.label && /Go monthly/.test(entry.bar.label)) {
+    bits.push(entry.bar.label.replace(/^PICK · /, ""));
+  }
+  return cut(bits.join(" · "), TEXT_MAX);
+}
+function chainRow(entry, rank, index, ctx, len) {
+  entry = entry || {};
+  const state = chainState(entry, ctx);
+  const used = refKey(entry.model) === ctx.used;
+  return line({
+    id: "chain-" + index,
+    label: entry.model,
+    icon: used ? ICON.model : ICON.source,
+    dot: state.tone,
+    value: state.word,
+    valueTone: state.tone,
+    ...state.why ? { badge: { label: state.why, tone: state.tone } } : {},
+    tooltip: used ? usedDetail(ctx.snap, ctx.anchor, rank, len) : chainDetail(entry, rank, state)
+  });
+}
+function chainRows(snap, rows, anchor) {
+  const status = snap.status;
+  const used = str(status.model);
+  const view = snap.chainView;
+  const list = view && view.found && Array.isArray(view.chain) ? view.chain : [];
+  const ctx = {
+    snap,
+    used: refKey(used),
+    anchor,
+    now: snap.now,
+    failed: failedMap(snap.failedRefs)
+  };
+  let index = -1;
+  for (let i = 0;i < list.length; i += 1) {
+    if (list[i] && refKey(list[i].model) === ctx.used) {
+      index = i;
+      break;
+    }
+  }
+  if (index >= 0) {
+    const segment = [];
+    for (let i = index;i >= 0; i -= 1)
+      segment.push({ entry: list[i], rank: i });
+    const shown = segment.slice(0, CHAIN_ROWS_MAX);
+    shown.forEach((item, i) => rows.push(chainRow(item.entry, item.rank, i, ctx, list.length)));
+    const hidden = segment.length - shown.length;
+    if (hidden > 0) {
+      rows.push(note("chain-more", "+" + hidden + " earlier candidate" + (hidden === 1 ? "" : "s") + " not shown", "muted"));
+    }
+    return;
+  }
+  rows.push(line({
+    id: "model",
+    label: used || "—",
+    icon: ICON.model,
+    dot: "success",
+    value: anchorId(anchor),
+    badge: { label: "auto", tone: "accent" },
+    tooltip: usedDetail(snap, anchor, -1, 0)
+  }));
+}
+function statusRows(snap, rows) {
+  const anchor = autoAnchor(snap.status);
+  taskRow(snap, rows);
+  tierRow(snap, rows);
+  if (anchor) {
+    chainRows(snap, rows, anchor);
+  } else {
+    modelRow(snap, rows);
+    thinkRow(snap, rows);
+    jevRow(snap, rows);
+    sourceRow(snap, rows);
+  }
+  updatedRow(snap, rows);
 }
 function deliveryLine(delivery) {
   if (!delivery || typeof delivery !== "object")
@@ -2778,7 +2938,7 @@ function usageBar(row, usage, at) {
   }
   return { pct: 45, tone: "muted", label: row.side === "free" ? "free · no quota cap" : "standby" };
 }
-function computeModelsView({ taskType, catalogConfig, configV2, options, latchData, usage, registry, runtimeInventory, now }) {
+function computeModelsView({ taskType, catalogConfig, configV2, options, latchData, usage, registry, runtimeInventory, now, anchor }) {
   const at = typeof now === "number" ? now : Date.now();
   const table = catalogConfig && (catalogConfig["task-types"] || catalogConfig.task_types) || {};
   let key = null;
@@ -2793,7 +2953,9 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   if (!key || !entry)
     return { found: false, taskType: str2(taskType) };
   const tier = str2(optOf(options, "tier", null, "auto")).toLowerCase();
-  const preference = str2(optOf(options, "autoPreference", "auto-preference", "free-first")).toLowerCase();
+  const anchorId = str2(anchor).replace(/^modelselect\//, "");
+  const anchorPreference = anchorId === "auto-go-first" ? "go-first" : anchorId === "auto-free-first" ? "free-first" : "";
+  const preference = anchorPreference || str2(optOf(options, "autoPreference", "auto-preference", "free-first")).toLowerCase();
   const order = preference === "go-first" ? ["go", "free"] : ["free", "go"];
   const maxCost = numOrNull(optOf(options, "maxCost", null, null));
   const fallback = str2(optOf(options, "fallbackModel", "fallback-model", "")).trim();
@@ -4109,7 +4271,45 @@ function pickedCaps(config, model) {
   }
   return null;
 }
-async function readView(directory) {
+var AUTO_ANCHOR_RE2 = /^modelselect\/auto-(free-first|go-first|rosetta)$/;
+var CHAIN_INPUTS_TTL_MS = 5000;
+var chainInputs = new Map;
+async function readChainInputs(directory, now) {
+  const hit = chainInputs.get(directory);
+  if (hit && now - hit.at < CHAIN_INPUTS_TTL_MS)
+    return hit.value;
+  const [configV2, registry, runtimeInventory] = await Promise.all([
+    readConfigV2(directory),
+    readRegistry(directory),
+    readRuntimeInventory(directory)
+  ]);
+  const value = { configV2, registry, runtimeInventory };
+  chainInputs.set(directory, { at: now, value });
+  return value;
+}
+async function readChainFor(directory, status, catalog, latchData, usage, options, now) {
+  const anchor = status && typeof status.anchor === "string" ? status.anchor : "";
+  if (!AUTO_ANCHOR_RE2.test(anchor))
+    return null;
+  try {
+    const inputs = await readChainInputs(directory, now);
+    return computeModelsView({
+      taskType: status.taskType,
+      catalogConfig: catalog && catalog.config || catalog || null,
+      configV2: inputs.configV2,
+      options,
+      latchData,
+      usage,
+      registry: inputs.registry,
+      runtimeInventory: inputs.runtimeInventory,
+      now,
+      anchor
+    });
+  } catch (e) {
+    return null;
+  }
+}
+async function readView(directory, sessionID) {
   const now = Date.now();
   if (!directory) {
     reportCardState("no-project", null);
@@ -4117,15 +4317,24 @@ async function readView(directory) {
   }
   seenDirectories.add(directory);
   const cacheDir = cacheDirOf(directory);
-  const statuses = await listStatuses(cacheDir);
-  const newest = newestStatus(statuses);
-  const [syncOn, freeQuota, usage, config, pluginConfig, delivery] = await Promise.all([
+  let newest = null;
+  const wanted = String(sessionID || "");
+  if (wanted) {
+    const data = await readSessionStatus(directory, wanted);
+    if (data)
+      newest = { sessionID: String(data.sessionID || wanted), data };
+  } else {
+    newest = newestStatus(await listStatuses(cacheDir));
+  }
+  const activeSession = newest ? newest.sessionID : wanted;
+  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs] = await Promise.all([
     readRoutingSync(directory),
     readLatch(directory),
     readUsage(directory),
     readJsonAt(directory, path2.join(CACHE_REL2, "model-config-cache.json")),
     readPluginConfig(),
-    readSessionDelivery(directory, newest ? newest.sessionID : "")
+    readSessionDelivery(directory, activeSession),
+    readFailedRefs(directory, activeSession, now)
   ]);
   if (!pluginConfig.parseOk) {
     reportCardState("config-broken", "The global OpenCode config is not valid JSON, so the settings panel cannot save. Fix " + pluginConfig.path + " and reload OpenCode.");
@@ -4134,12 +4343,13 @@ async function readView(directory) {
   } else {
     reportCardState("ok", null);
   }
+  const chainView = await readChainFor(directory, newest && newest.data, config, freeQuota, usage, pluginConfig.entry.options || {}, now);
   return buildView({
     now,
     directory,
     found: Boolean(newest),
     status: newest ? newest.data : null,
-    sessionID: newest ? newest.sessionID : "",
+    sessionID: activeSession || "",
     knownTypes: knownTaskTypes(config),
     pickedCaps: pickedCaps(config, newest && newest.data && newest.data.model),
     sync: syncOn,
@@ -4147,7 +4357,9 @@ async function readView(directory) {
     usage,
     globalEntry: { checked: true, entry: pluginConfig.entry.form !== "missing" },
     tierOption: tierOf(pluginConfig),
-    delivery
+    delivery,
+    chainView,
+    failedRefs
   });
 }
 function publicOptions(options) {
@@ -4323,6 +4535,10 @@ function readBody(req, max = BODY_MAX) {
 function projectDirectory(url) {
   const raw = url.searchParams.get("directory");
   return raw && path2.isAbsolute(raw) ? raw : null;
+}
+function sessionOf(url) {
+  const raw = url.searchParams.get("sessionId");
+  return raw ? String(raw).slice(0, 200) : "";
 }
 function messageOf(err, fallback) {
   return String(err && err.message || fallback || err).slice(0, 300);
@@ -4638,7 +4854,7 @@ async function handle(req, res) {
       rememberProject(directory);
       listStatuses(cacheDirOf(directory)).then((statuses) => touchSessionMap(cacheDirOf(directory), statuses.map((s) => s.sessionID))).catch(() => {});
     }
-    send(res, 200, await readView(directory));
+    send(res, 200, await readView(directory, sessionOf(url)));
     return;
   }
   if (url.pathname === "/status" && req.method === "POST") {

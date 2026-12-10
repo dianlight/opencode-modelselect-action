@@ -18,6 +18,8 @@
  * - options: the saved modelselect plugin options (camelCase/kebab-case
  *   aliases tolerated, like the plugin).
  * - latchData: the parsed `free-quota.json` (or null when unreadable).
+ * - anchor: the `modelselect/auto-*` ref the session routed through (or null);
+ *   free-first/go-first pin the preference exactly as the plugin does.
  */
 
 import lookupShared from '../../../core/lookup.js';
@@ -188,7 +190,7 @@ function usageBar(row, usage, at) {
 
 // Preview the chain for one task-type. Never throws: bad shapes yield
 // `{ found: false }` and the UI shows the fallback line.
-function computeModelsView({ taskType, catalogConfig, configV2, options, latchData, usage, registry, runtimeInventory, now }) {
+function computeModelsView({ taskType, catalogConfig, configV2, options, latchData, usage, registry, runtimeInventory, now, anchor }) {
   const at = typeof now === 'number' ? now : Date.now();
   const table = (catalogConfig && (catalogConfig['task-types'] || catalogConfig.task_types)) || {};
   let key = null;
@@ -203,7 +205,15 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   if (!key || !entry) return { found: false, taskType: str(taskType) };
 
   const tier = str(optOf(options, 'tier', null, 'auto')).toLowerCase();
-  const preference = str(optOf(options, 'autoPreference', 'auto-preference', 'free-first')).toLowerCase();
+  // The virtual anchor pins the side for free-first/go-first; rosetta (and no
+  // anchor) follows the configured preference, exactly like
+  // preferenceForVirtualId in the plugin.
+  const anchorId = str(anchor).replace(/^modelselect\//, '');
+  const anchorPreference = anchorId === 'auto-go-first'
+    ? 'go-first'
+    : anchorId === 'auto-free-first' ? 'free-first' : '';
+  const preference = anchorPreference ||
+    str(optOf(options, 'autoPreference', 'auto-preference', 'free-first')).toLowerCase();
   const order = preference === 'go-first' ? ['go', 'free'] : ['free', 'go'];
   const maxCost = numOrNull(optOf(options, 'maxCost', null, null));
   const fallback = str(optOf(options, 'fallbackModel', 'fallback-model', '')).trim();

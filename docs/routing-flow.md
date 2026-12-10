@@ -525,6 +525,17 @@ flowchart TD
   classDef changed fill:#ef4444,stroke:#991b1b,color:#ffffff;
 ```
 
+## Status of an auto session
+
+Every routed turn writes `status-<sessionID>.json` with the concrete pick and
+`anchor` (`modelselect/auto-*` while the session stays virtual, null after a
+protocol fail-soft). The extension reads the session the host names on
+`GET /status` (`sessionId`, OpenChamber >= 2.9; newest pick otherwise) and,
+when `anchor` is `auto-free-first`, `auto-go-first` or `auto-rosetta`, draws the
+chain from the first candidate to the used model in reverse. `auto-small` is
+not a chat anchor and gets no chain. The anchor is display provenance only: it
+feeds no routing decision.
+
 ## Documentation sync
 
 When changing routing, failover, protocol handling, provider ownership, or the

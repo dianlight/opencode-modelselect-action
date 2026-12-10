@@ -1,4 +1,18 @@
 ## [Unreleased]
+### Added
+- **Auto chain in the Work Status section.** When the open session is on a
+  `modelselect/auto-*` anchor (`auto-free-first`, `auto-go-first`,
+  `auto-rosetta`), the section lists the models chain from the first
+  candidate to the model actually used, in reverse (used first), each row
+  coloured by its state (used, failed, blocked, standby, skipped) with rank,
+  reason, score, cost and context in its tooltip. The used row's badge names
+  the anchor and its tooltip carries Think, Jev, Source, limits and caps; at
+  most eight chain rows show, plus a `+N earlier candidates` note.
+  `GET /status` now follows the host's `sessionId` when it sends one
+  (OpenChamber >= 2.9) and falls back to the newest project pick on older
+  hosts, and the plugin status file records the session's `anchor`
+  (`modelselect/auto-*` or null).
+
 ### Fixed
 - **A 429 now backs off the account once, not every model for an hour.** The
   free tier limits the key, not one model, so a rate limit writes a single

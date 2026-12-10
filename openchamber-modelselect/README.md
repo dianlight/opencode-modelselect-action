@@ -1,10 +1,10 @@
 # openchamber-modelselect
 
-Work Status section for the modelselect plugin: the host draws the plugin's
-newest pick in the project (task, tier, model, Think effort, Jev reason, Go
-quota) plus the auto-update-router switch. A settings panel edits the plugin
-and extension config, and a session action shows the pick of the session it was
-run on.
+Work Status section for the modelselect plugin: the host draws the pick of
+the open session (task, tier, the models chain when the session is on an
+`auto-*` anchor, Think effort, Jev reason, Go quota) plus the
+auto-update-router switch. A settings panel edits the plugin and extension
+config, and a session action shows the pick of the session it was run on.
 
 The status section is **host-rendered** (`contributes.statusSection.source`) —
 no iframe. One local service (`service/src/main.js`, bundled to
@@ -13,7 +13,7 @@ of file I/O**:
 
 | Path | Who calls it |
 |---|---|
-| `GET /status` | the host, while the section is shown (2 s) |
+| `GET /status` | the host, while the section is shown (2 s), with `directory`, `locale` and the open `sessionId` when the host knows it |
 | `POST /status` | the section's controls: `routing-sync`, `tier`, `config-reload` |
 | `GET/POST /config` | the settings panel: one snapshot, then saves |
 | `GET /chain` | the settings panel's Models tab |
@@ -29,10 +29,11 @@ bundles by hand.
 Requires OpenChamber >= 2.8.1 (web, desktop and phone). That floor carries the
 row icons and header status controls the section uses, the `sessionControl.answers`
 grant and session events the service subscribes to, and the `panel.mobile` opt-in
-plus `ready.device` the phone panel needs. The source contract sends only
-`?directory=` and `?locale=` — no session id — so the section is project-scoped:
-it shows the newest `status-*.json` in the open project. The session action is
-the session-scoped view.
+plus `ready.device` the phone panel needs. The source contract sends
+`?directory=` and `?locale=`, plus `?sessionId=` on hosts that know the open
+session (OpenChamber 2.9 and later); with a session id the section shows that
+session, and without one it falls back to the newest `status-*.json` in the
+open project. The session action is the session-scoped view on every host.
 
 The session map the service writes is what lets the plugin detect OpenChamber
 hosting even for sessions driven from the mobile app (same server, same project).
@@ -80,7 +81,7 @@ Always rebuild + commit all three bundles after editing a source file. The
 extension never compiles TypeScript on the host, so a stale bundle ships stale
 code; CI fails on a bundle that does not match its source.
 
-The SDK is pinned to `@openchamber/sdk` `2.8.1` in `package.json` and `bun.lock`,
+The SDK is pinned to `@openchamber/sdk` `2.8.2` in `package.json` and `bun.lock`,
 matching the `>=2.8.1` engine floor. That stable release documents the phone
 panel opt-in and `ready.device`, so the extension needs no canary host. A bump
 means: change the pin in `package.json`, run the four commands above, and commit
@@ -115,10 +116,18 @@ latch rows stay icon-free. Rows, in order:
   tooltip. When the global OpenCode config has a modelselect entry the row carries a
   `select` (auto / go / free) that writes the plugin option and reloads
   OpenCode, so the tier changes without opening the panel;
-- `Model` — `provider/id`; `suggest only` info badge (and tooltip) while the
-  plugin runs in trial mode;
-- `Think` — effective effort (`High`, `Low (manual, task High)`);
-- `Jev`, `Source`;
+- `Model` (non-auto sessions) — `provider/id`; `suggest only` info badge (and
+  tooltip) while the plugin runs in trial mode;
+- `Think` (non-auto) — effective effort (`High`, `Low (manual, task High)`);
+- `Jev`, `Source` (non-auto);
+- chain rows (`auto-free-first`, `auto-go-first`, `auto-rosetta` sessions) —
+  the preview chain from the first candidate up to the model actually used,
+  drawn in reverse (used first): `used` success, a ref the session failed on
+  `error`, blocked candidates `error`/`warning`, standby `info`, skipped
+  `warning`. The used row's badge names the anchor and its tooltip carries
+  Think, Jev, Source, limits and caps (the rows above fold into it); every
+  other row's tooltip carries rank, reason, score, cost and context. At most
+  eight chain rows plus a `+N earlier candidates` note;
 - `Updated` — the pick's age (`just now`, `4m ago`), `last known` warning
   badge past ~10 min, session id + timestamp in the tooltip;
 - `Go monthly` — a bar from the plugin's `usage-limits.json` snapshot
