@@ -302,6 +302,24 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
     }
   });
 
+  it('uses a one-hour window for a rejected key (auth) and keeps its kind', () => {
+    const dir = tempCache('modelselect-fq-auth-');
+    try {
+      const at = Date.now();
+      const first = markFreeQuota(dir, { kind: 'auth', model: 'p/m', detail: 'http 401' }, at);
+      assert.equal(first.kind, 'auth');
+      assert.equal(first.until, at + FREE_RATE_LIMIT_TTL_MS, 'a fixed credential recovers in an hour');
+      assert.equal(isFreeQuotaFresh(dir, at, 'p/m'), true);
+
+      // A later quota failure keeps the first auth window and kind.
+      const later = markFreeQuota(dir, { kind: 'exhaustion', model: 'p/m', detail: 'again' }, at + 60_000);
+      assert.equal(later.kind, 'auth');
+      assert.equal(later.until, at + FREE_RATE_LIMIT_TTL_MS);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('uses a twelve-hour window for a paid/external limit and keeps its kind', () => {
     const dir = tempCache('modelselect-fq-paid-');
     try {

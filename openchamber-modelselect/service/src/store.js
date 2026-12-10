@@ -16,8 +16,8 @@
  * - Project cache (`<directory>/.opencode/.modelselect-cache/`) is written by
  *   the plugin: `status-<sessionID>.json`, `model-config-cache.json`,
  *   `model-config-v2-cache.json`, `free-quota.json`, `usage-limits.json`,
- *   `routing-sync.json`. The service owns `delivery-<sessionID>.json` (host
- *   turn events) next to them.
+ *   `routing-sync.json`, `failed-refs.json` (read-only here). The service owns
+ *   `delivery-<sessionID>.json` (host turn events) next to them.
  */
 import fsp from 'node:fs/promises';
 import os from 'node:os';
@@ -643,6 +643,29 @@ export async function readSessionDelivery(directory, sessionID) {
   if (!directory || !sessionID) return null;
   const data = await readJsonFile(sessionDeliveryFile(directory, sessionID));
   return (data && typeof data === 'object' && !Array.isArray(data)) ? data : null;
+}
+
+/**
+ * Fresh failed refs for one session, from the plugin's `failed-refs.json`
+ * ledger (TTL-bounded, per session). Read-only: unlike the plugin's reader
+ * this never writes the pruned ledger back, because the service owns no
+ * plugin file. Anything malformed is ignored.
+ */
+export async function readFailedRefs(directory, sessionID, now = Date.now()) {
+  if (!directory || !sessionID) return [];
+  const data = await readJsonAt(directory, path.join(CACHE_REL, 'failed-refs.json'));
+  const sessions = data && typeof data === 'object' && data.sessions && typeof data.sessions === 'object'
+    ? data.sessions : {};
+  const list = Array.isArray(sessions[sessionID]) ? sessions[sessionID] : [];
+  return list
+    .filter((entry) => entry && typeof entry.ref === 'string' && entry.ref &&
+      Number(entry.until) > now)
+    .map((entry) => ({
+      ref: entry.ref,
+      reason: String(entry.reason || 'unavailable').slice(0, 120),
+      at: Number(entry.at) || 0,
+      until: Number(entry.until)
+    }));
 }
 
 export async function writeSessionDelivery(directory, sessionID, state) {

@@ -487,9 +487,11 @@ export function buildView(snap) {
   const fresh = latchEntries(snap.freeQuota).filter((entry) => freeQuotaFresh(entry, now));
   fresh.forEach((entry, index) => {
     if (rows.length >= ROWS_MAX) return;
-    const rateLimited = entry.kind === 'rate-limit';
-    const head = (rateLimited ? 'Rate limited' : 'Free tier exhausted') +
-      (entry.model ? ' — ' + entry.model : '');
+    const kindLabel = entry.kind === 'rate-limit' ? 'Rate limited'
+      : entry.kind === 'auth' ? 'Auth rejected'
+      : entry.kind === 'paid-limit' ? 'Paid limit'
+      : 'Free tier exhausted';
+    const head = kindLabel + (entry.model ? ' — ' + entry.model : '');
     const detail = str(entry.detail).trim();
     const text = head + ' — retry in ' + formatCountdown(Number(entry.until) - now) +
       (detail ? ' · ' + detail : '');

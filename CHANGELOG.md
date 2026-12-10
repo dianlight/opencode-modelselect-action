@@ -1,5 +1,13 @@
 ## [Unreleased]
 ### Fixed
+- **Failover report names the real cause.** A 401 latches with its own `auth`
+  kind (1h) instead of `paid-limit`, and the status/chain views say
+  `Auth rejected` (or `Paid limit`) instead of `Free tier exhausted` for those
+  entries. A later generic host stream error (`error:provider.invalid-output`)
+  never overwrites an already classified reason
+  (`mergeFailureReason` in the shared core), and when the proxy hid the
+  upstream status the fresh per-model latch supplies the cause: an upstream
+  429 reports `rate-limited` instead of the symptom.
 - **Console-connected providers route again (no more `modelselect proxy: no
   upstream for provider 'openrouter'` 502s).** Provider ids are canonicalized
   across the runtime inventory, availability maps and latch/failed-ref ledgers

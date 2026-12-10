@@ -112,8 +112,9 @@ function isFreeQuotaFresh(cacheDir, now, model) {
 
 /**
  * Register a soft error for ONE model. `kind` is `'exhaustion'` for
- * spent quota, `'rate-limit'` for transient rate limiting, or
- * `'paid-limit'` for a paid/external side limit; `model` is
+ * spent quota, `'rate-limit'` for transient rate limiting,
+ * `'paid-limit'` for a paid/external side limit, or `'auth'` for a
+ * rejected key; `model` is
  * the `"provider/model"` key (a missing model latches the legacy global
  * `'*'` entry). While that key's entry is fresh the original `at`,
  * `until`, and `kind` are kept (the window runs from the first
@@ -135,11 +136,15 @@ function markFreeQuota(cacheDir, fields = {}, now = Date.now()) {
         ? 'rate-limit'
         : fields.kind === 'paid-limit'
           ? 'paid-limit'
-          : 'exhaustion';
-    const knownKinds = ['rate-limit', 'exhaustion', 'paid-limit'];
+          : fields.kind === 'auth'
+            ? 'auth'
+            : 'exhaustion';
+    const knownKinds = ['rate-limit', 'exhaustion', 'paid-limit', 'auth'];
     const windowKind = fresh && knownKinds.includes(prev.kind) ? prev.kind : kind;
+    // A rejected key is not spent quota: keep the short window, like a
+    // rate limit, so a fixed credential recovers within the hour.
     const ttl =
-      windowKind === 'rate-limit'
+      windowKind === 'rate-limit' || windowKind === 'auth'
         ? FREE_RATE_LIMIT_TTL_MS
         : windowKind === 'paid-limit'
           ? PAID_LIMIT_TTL_MS

@@ -2601,8 +2601,8 @@ function buildView(snap) {
   fresh.forEach((entry, index) => {
     if (rows.length >= ROWS_MAX)
       return;
-    const rateLimited = entry.kind === "rate-limit";
-    const head = (rateLimited ? "Rate limited" : "Free tier exhausted") + (entry.model ? " — " + entry.model : "");
+    const kindLabel = entry.kind === "rate-limit" ? "Rate limited" : entry.kind === "auth" ? "Auth rejected" : entry.kind === "paid-limit" ? "Paid limit" : "Free tier exhausted";
+    const head = kindLabel + (entry.model ? " — " + entry.model : "");
     const detail = str(entry.detail).trim();
     const text = head + " — retry in " + formatCountdown(Number(entry.until) - now) + (detail ? " · " + detail : "");
     rows.push(note(idOf("free-" + (entry.model || "all") + "-" + index), text, "warning"));
@@ -2740,11 +2740,20 @@ function formatCountdown2(ms) {
     return m + "m " + s % 60 + "s";
   return s + "s";
 }
+function latchLabel(kind) {
+  if (kind === "rate-limit")
+    return "rate-limited";
+  if (kind === "auth")
+    return "auth rejected";
+  if (kind === "paid-limit")
+    return "paid limit";
+  return "quota latched";
+}
 function usageBar(row, usage, at) {
   if (row.status === "excluded") {
     const reason = row.reason || "excluded";
     let tone = "muted";
-    if (/quota latched|rate-limited|over maxCost|no cost data|quota spent|not in runtime inventory/.test(reason))
+    if (/quota latched|rate-limited|auth rejected|paid limit|over maxCost|no cost data|quota spent|not in runtime inventory/.test(reason))
       tone = "err";
     return { pct: 100, tone, label: reason };
   }
@@ -2965,7 +2974,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = hitFor(variant);
       if (hit) {
         view.status = "excluded";
-        view.reason = (hit.kind === "rate-limit" ? "rate-limited" : "quota latched") + " · retry in " + formatCountdown2(hit.until - at);
+        view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
         view.latchText = view.reason;
         return view;
       }
@@ -3088,7 +3097,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = latchHitFor(name);
       if (hit) {
         view.status = "excluded";
-        view.reason = "quota latched · retry in " + formatCountdown2(hit.until - at);
+        view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
         view.latchText = view.reason;
         return view;
       }
@@ -3098,7 +3107,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const hit = latchHitFor(name);
     if (hit) {
       view.status = "excluded";
-      view.reason = (hit.kind === "rate-limit" ? "rate-limited" : "quota latched") + " · retry in " + formatCountdown2(hit.until - at);
+      view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
       view.latchText = view.reason;
       return view;
     }
@@ -4543,7 +4552,7 @@ async function readWaitLiveState(wait) {
   const now = Date.now();
   const latched = latchEntries3(latchData).filter((entry) => freeQuotaFresh3(entry, now)).map((entry) => ({
     model: entry.model || "*",
-    kind: entry.kind === "rate-limit" ? "rate-limit" : "exhaustion",
+    kind: entry.kind === "rate-limit" ? "rate-limit" : entry.kind === "auth" ? "auth" : "exhaustion",
     until: Number(entry.until),
     retryInMs: Math.max(0, Number(entry.until) - now)
   }));

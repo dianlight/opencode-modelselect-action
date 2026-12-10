@@ -143,6 +143,15 @@ function formatCountdown(ms) {
   return s + 's';
 }
 
+// One label per latch kind: a rejected key or a paid-side limit must not
+// read as "free tier exhausted" in the chain view.
+function latchLabel(kind) {
+  if (kind === 'rate-limit') return 'rate-limited';
+  if (kind === 'auth') return 'auth rejected';
+  if (kind === 'paid-limit') return 'paid limit';
+  return 'quota latched';
+}
+
 // Usage-status bar for one chain row: Go rows show the consumed quota
 // window (width = percent, tone by limited/thresholds); free rows have no
 // quota endpoint, so the bar shows their availability instead (fully
@@ -153,7 +162,7 @@ function usageBar(row, usage, at) {
   if (row.status === 'excluded') {
     const reason = row.reason || 'excluded';
     let tone = 'muted';
-    if (/quota latched|rate-limited|over maxCost|no cost data|quota spent|not in runtime inventory/.test(reason)) tone = 'err';
+    if (/quota latched|rate-limited|auth rejected|paid limit|over maxCost|no cost data|quota spent|not in runtime inventory/.test(reason)) tone = 'err';
     return { pct: 100, tone: tone, label: reason };
   }
   const u = usageMonthly(usage);
@@ -382,7 +391,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
         const hit = hitFor(variant);
         if (hit) {
           view.status = 'excluded';
-          view.reason = (hit.kind === 'rate-limit' ? 'rate-limited' : 'quota latched') +
+          view.reason = latchLabel(hit.kind) +
             ' · retry in ' + formatCountdown(hit.until - at);
           view.latchText = view.reason;
           return view;
@@ -491,7 +500,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = latchHitFor(name);
       if (hit) {
         view.status = 'excluded';
-        view.reason = 'quota latched · retry in ' + formatCountdown(hit.until - at);
+        view.reason = latchLabel(hit.kind) + ' · retry in ' + formatCountdown(hit.until - at);
         view.latchText = view.reason;
         return view;
       }
@@ -501,7 +510,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const hit = latchHitFor(name);
     if (hit) {
       view.status = 'excluded';
-      view.reason = (hit.kind === 'rate-limit' ? 'rate-limited' : 'quota latched') +
+      view.reason = latchLabel(hit.kind) +
         ' · retry in ' + formatCountdown(hit.until - at);
       view.latchText = view.reason;
       return view;

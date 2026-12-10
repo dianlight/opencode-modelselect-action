@@ -191,7 +191,11 @@ still-usable chain candidates. Selection-time gate exclusions (for example
 the same reason collapses to `+K more (same reason)`; full detail remains
 available through status/doctor. `<next>` (the model now being used) is never
 itself listed as excluded, and usable chain candidates that were not tried are
-never labelled `not in runtime inventory`. The selection-time fallback summary is
+never labelled `not in runtime inventory`. Each reason is the most specific cause
+known for that ref: a later generic host symptom (`error:provider.invalid-output`)
+never replaces an already classified cause (`auth`, `rate-limited`, …), and when
+the proxy hid the upstream status the fresh per-model latch supplies it (a 429
+shows as `rate-limited`, a 401 as `auth`). The selection-time fallback summary is
 suppressed while the sticky pick is reused.
 
 Every turn the chat shows the used upstream:
@@ -458,7 +462,7 @@ flowchart TD
   Restore{"Pending auto-origin return or successful fail-soft restore?"}:::plugin
   Mark(["Mark session virtual; pin free-first or go-first"]):::plugin
   Resolve(["Resolve model; re-rank same-model variants on refresh"]):::changed
-  LatchCheck{"Fresh latch for candidate? free 12h / rate 1h / paid-limit"}:::changed
+  LatchCheck{"Fresh latch for candidate? free 12h / rate 1h / auth 1h / paid-limit"}:::changed
   WriteStatus(["Write status on every resolved pick change"]):::changed
   Stamp(["http.request stamps x-modelselect-* + body.model"]):::plugin
   ReqGuard{"Inventory/catalog miss before dispatch?"}:::changed

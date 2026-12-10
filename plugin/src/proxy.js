@@ -130,6 +130,9 @@ function classifyStatelessFailure(status, bodyText) {
     return { retry: true, latch: false };
   }
   if (s === 400 && !classified.exhausted) return { retry: false, latch: false };
+  // A rejected key is its own latch kind, never a paid-side limit. Keep the
+  // existing latch-on/off behavior (only a quota-worded body latched before).
+  if (s === 401) return { retry: true, latch: classified.exhausted, kind: 'auth' };
   // Some providers answer HTTP 200 with an error envelope. Only treat it as
   // a model failure when it is clearly an error object, never a payload with
   // an innocuous "error: null" field.

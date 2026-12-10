@@ -817,7 +817,7 @@ async function readWaitLiveState(wait) {
     .filter((entry) => freeQuotaFresh(entry, now))
     .map((entry) => ({
       model: entry.model || '*',
-      kind: entry.kind === 'rate-limit' ? 'rate-limit' : 'exhaustion',
+      kind: entry.kind === 'rate-limit' ? 'rate-limit' : entry.kind === 'auth' ? 'auth' : 'exhaustion',
       until: Number(entry.until),
       retryInMs: Math.max(0, Number(entry.until) - now)
     }));

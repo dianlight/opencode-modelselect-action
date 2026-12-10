@@ -78,11 +78,12 @@ function decideFailover(input = {}) {
     };
   }
 
-  // 3. auth rejection — 401.
+  // 3. auth rejection — 401. Its own latch kind: a rejected key is not a
+  // paid-side limit, and the status view must not call it one.
   if (status === 401) {
     return {
       kind: 'auth',
-      latch: { kind: 'paid-limit', ttlMs: FREE_RATE_LIMIT_TTL_MS, perModel: true },
+      latch: { kind: 'auth', ttlMs: FREE_RATE_LIMIT_TTL_MS, perModel: true },
       retry: true,
       refreshAvailability: true,
       reResolve: true,
@@ -191,5 +192,22 @@ function decideIntercept(input = {}) {
   };
 }
 
-module.exports = { decideFailover, decideIntercept };
+// A host-visible stream error (`error:<type>`) or a bare `unavailable` names
+// a symptom, not a cause. Reasons the table classified (auth, paid-limit,
+// rate-limited, exhausted, catalog-miss) are more specific.
+function isGenericFailureReason(reason) {
+  const s = String(reason ?? '');
+  return !s || s === 'unavailable' || s.startsWith('error:');
+}
+
+// Merge two observations of the SAME model: a generic symptom never replaces
+// an already classified cause; otherwise the latest observation wins.
+function mergeFailureReason(prev, next) {
+  const p = prev == null ? null : String(prev);
+  const n = String(next ?? 'unavailable');
+  if (p && isGenericFailureReason(n) && !isGenericFailureReason(p)) return p;
+  return n;
+}
+
+module.exports = { decideFailover, decideIntercept, isGenericFailureReason, mergeFailureReason };
 module.exports.default = module.exports;

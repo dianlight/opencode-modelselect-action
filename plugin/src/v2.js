@@ -109,7 +109,7 @@ const {
 } = require('./shared/continuation');
 const { normalizeOptions, resolveModel, splitModelRef, endpointFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
 const { nextCandidate, normalizeRef, hasKey } = require('./shared/core/chain');
-const { decideFailover, decideIntercept } = require('./shared/core/failover');
+const { decideFailover, decideIntercept, mergeFailureReason } = require('./shared/core/failover');
 const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
 const { resolveHost, sessionMapHit, sessionMapAnyHit, SESSION_MAP_FILE, SESSION_MAP_TTL_MS } = require('./shared/host');
 const { syncRouting } = require('./shared/routing');
@@ -121,6 +121,7 @@ const {
   isProtocolMismatch,
   markFreeQuota,
   mismatchHaystack,
+  readFreeQuota,
   readModelTable,
 } = require('./shared/freequota');
 const { liveAvailability, normalizeInventory } = require('./shared/live-catalog');
@@ -134,7 +135,7 @@ const {
   recordModelMiss,
 } = require('./shared/runtime-catalog');
 const { canonicalProviderID, canonicalRef } = require('./shared/provider-slug');
-const { classifyModelMissing } = require('./shared/core/free-quota');
+const { classifyModelMissing, latchEntries, latchKeyApplies, freeQuotaFresh } = require('./shared/core/free-quota');
 const { readFailedRefs, readFailedRefKeys, recordFailedRef } = require('./shared/failed-refs');
 
 const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
@@ -1307,7 +1308,11 @@ async function setup(ctx) {
     if (isProtocolMismatch(null, bodyText)) return; // a wire mismatch is not a dead model
     const full = `${providerID}/${model}`;
     const freeSide = isFreeModelRef({ providerID, id: model }, readModelTable(cacheDir));
-    const latchKind = freeSide ? (kind === 'rate-limit' ? 'rate-limit' : 'exhaustion') : 'paid-limit';
+    const latchKind = kind === 'auth'
+      ? 'auth'
+      : freeSide
+        ? (kind === 'rate-limit' ? 'rate-limit' : 'exhaustion')
+        : 'paid-limit';
     markFreeQuota(cacheDir, {
       model: full,
       detail: `stateless ${virtualId} ${status}`,
@@ -2108,6 +2113,7 @@ async function setup(ctx) {
       taskType: taskType || picked.taskType,
       tier: picked.tier,
       model: picked.model,
+      anchor: typeof previous.anchor === 'string' ? previous.anchor : null,
       limits: effectiveLimitFor(picked.model),
       jev: typeof previous.jev === 'string' ? previous.jev : null,
       goOk: typeof previous.goOk === 'boolean' ? previous.goOk : (picked.goOk ?? null),
@@ -2159,8 +2165,36 @@ async function setup(ctx) {
       failureReasons.set(sessionID, reasons);
     }
     const key = normalizeRef(ref);
-    reasons.set(key, String(reason ?? 'unavailable'));
-    recordFailedRef(cacheDir, sessionID, key, reason);
+    const prev = reasons.get(key);
+    // The retry hook runs last and sees only the stream symptom, while an
+    // earlier hook saw the real status: a generic `error:<type>` never
+    // replaces a classified cause (see mergeFailureReason).
+    const next = mergeFailureReason(prev, reason);
+    if (next === prev) return;
+    reasons.set(key, next);
+    recordFailedRef(cacheDir, sessionID, key, next);
+  }
+
+  // The proxy owns upstream failures on rosetta requests: it latches the
+  // real status (429, 401, ...) and only the host-visible stream error
+  // reaches the retry hook. When that error is generic, reuse the fresh
+  // latch so the failover report names the upstream cause instead of the
+  // symptom (`error:provider.invalid-output`).
+  function latchCauseFor(ref) {
+    const key = refString(ref);
+    if (!key || !cacheDir) return null;
+    try {
+      const fresh = latchEntries(readFreeQuota(cacheDir)).filter((e) => freeQuotaFresh(e));
+      const hit = fresh.find((e) => latchKeyApplies(e.key, key));
+      if (!hit) return null;
+      if (hit.kind === 'rate-limit') return 'rate-limited';
+      if (hit.kind === 'auth') return 'auth';
+      if (hit.kind === 'paid-limit') return 'paid-limit';
+      if (hit.kind === 'exhaustion' || hit.kind === 'free-exhausted') return 'exhausted';
+    } catch {
+      // a failed lookup must never break the turn
+    }
+    return null;
   }
 
   // Chat-visible runtime failover report: the refs this episode already
@@ -2438,6 +2472,7 @@ async function setup(ctx) {
           taskType,
           tier: picked.tier,
           model: picked.model,
+          anchor: typeof prev.anchor === 'string' ? prev.anchor : null,
           limits: effectiveLimitFor(picked.model),
           jev: typeof prev.jev === 'string' ? prev.jev : null,
           goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
@@ -2748,6 +2783,7 @@ async function setup(ctx) {
         taskType: picked.taskType,
         tier: picked.tier,
         model: picked.model,
+        anchor: virtualId ? VIRTUAL_PROVIDER + '/' + virtualId : null,
         limits: effectiveLimitFor(picked.model),
         jev,
         goOk: picked.goOk ?? null,
@@ -3279,6 +3315,7 @@ async function setup(ctx) {
               taskType,
               tier: picked.tier,
               model: picked.model,
+              anchor: typeof prev.anchor === 'string' ? prev.anchor : null,
               limits: effectiveLimitFor(picked.model),
               jev: typeof prev.jev === 'string' ? prev.jev : null,
               goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
@@ -3322,6 +3359,7 @@ async function setup(ctx) {
               taskType,
               tier: picked.tier,
               model: picked.model,
+              anchor: null,
               limits: effectiveLimitFor(picked.model),
               jev: typeof prev.jev === 'string' ? prev.jev : null,
               goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
@@ -3353,7 +3391,8 @@ async function setup(ctx) {
       const cause = decision.kind === 'rate-limit' ? 'rate-limited'
         : decision.kind === 'free-exhausted' ? 'exhausted'
         : decision.kind === 'paid-limit' ? 'paid-limit'
-        : `error:${err?.type ?? decision.kind ?? 'error'}`;
+        : decision.kind === 'auth' ? 'auth'
+        : latchCauseFor(ref) ?? `error:${err?.type ?? decision.kind ?? 'error'}`;
       if (ref) armFailover(event.sessionID, ref, cause);
       const forceRetryFromArm = async () => {
         const armedAny = failoverArmed.get(event.sessionID);

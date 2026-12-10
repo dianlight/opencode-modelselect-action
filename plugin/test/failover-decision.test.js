@@ -3,7 +3,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { decideFailover, decideIntercept } = require('../src/shared/core/failover');
+const { decideFailover, decideIntercept, mergeFailureReason } = require('../src/shared/core/failover');
 
 describe('decideFailover', () => {
   it('classifies catalog-miss without latch', () => {
@@ -47,6 +47,7 @@ describe('decideFailover', () => {
     const d = decideFailover({ status: 401, bodyText: 'unauthorized', isFree: false });
     assert.equal(d.kind, 'auth');
     assert.ok(d.latch);
+    assert.equal(d.latch.kind, 'auth', 'a rejected key is not a paid-side limit');
     assert.equal(d.retry, true);
   });
 
@@ -55,6 +56,25 @@ describe('decideFailover', () => {
     assert.equal(d.kind, 'transport');
     assert.equal(d.latch, null);
     assert.equal(d.retry, true);
+  });
+});
+
+describe('mergeFailureReason', () => {
+  it('keeps a classified cause over a later generic stream error', () => {
+    assert.equal(mergeFailureReason('auth', 'error:provider.invalid-output'), 'auth');
+    assert.equal(mergeFailureReason('rate-limited', 'error:provider.invalid-output'), 'rate-limited');
+    assert.equal(mergeFailureReason('exhausted', 'unavailable'), 'exhausted');
+  });
+
+  it('lets a classified cause replace a generic one or another cause', () => {
+    assert.equal(mergeFailureReason(undefined, 'auth'), 'auth');
+    assert.equal(mergeFailureReason('error:provider.invalid-output', 'auth'), 'auth');
+    assert.equal(mergeFailureReason('auth', 'paid-limit'), 'paid-limit');
+  });
+
+  it('keeps the latest when both are generic', () => {
+    assert.equal(mergeFailureReason('error:a', 'error:b'), 'error:b');
+    assert.equal(mergeFailureReason('unavailable', 'error:x'), 'error:x');
   });
 });
 

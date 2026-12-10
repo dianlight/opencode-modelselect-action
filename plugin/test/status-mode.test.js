@@ -44,6 +44,7 @@ describe('status file helpers', () => {
       const raw = JSON.parse(fs.readFileSync(statusFile(cacheDir, 's1'), 'utf8'));
       assert.deepEqual(raw, payload);
       assert.deepEqual(Object.keys(raw).sort(), [
+        'anchor',
         'budgetLimited',
         'configured',
         'freeExhausted',
@@ -296,6 +297,7 @@ describe('v2 routing + sync', () => {
       assert.equal(raw.taskType, 'review');
       assert.equal(raw.tier, 'free');
       assert.equal(raw.model, 'f/b');
+      assert.equal(raw.anchor, 'modelselect/auto-free-first');
       assert.equal(raw.jev, 'pinned');
       assert.equal(raw.goOk, null);
       assert.equal(raw.think, 'high');
