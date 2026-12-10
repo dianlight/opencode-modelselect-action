@@ -227,13 +227,15 @@ model_scores:
     overall: 65.0             # unverified single source: StealthMark 54.7 (stealthmodels.com via HF card) = deepseek-v4.1-flash 54.7 (LB v2 73.3 / fallback 65.9), discounted to v1
     reasoning: 72.0           # unverified single source: StealthMark General 52.0 + Stitchlight 65.0 (#7/47), no GPQA/HLE; discounted vs deepseek-v4.1-flash 87
     vision: 50.0              # unverified single source: multimodal (HF tags + OpenCode catalog image/video/audio); StealthMark Visual 61.2 discounted, not a v2 design value
-# Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08 + 2026-12-09):
+# Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08 + 2026-12-09 + 2026-12-10):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
 # publishes scores: benchlm.ai/models/<slug>[-free] and
 # artificialanalysis.ai/models/<slug>[-free] are 404 / absent from both sitemaps, and HF
 # API search ("seaglass", "seaglass-alpha") is empty. With no LiveBench-scale source no
 # value may be inserted; re-evaluate once a source publishes data.
+# Re-checked 2026-12-10: BenchLM/AA model pages and sitemaps, BenchLM release/blog indexes
+# and HF API still have no seaglass entry; web search finds nothing. No score inserted.
 #   seaglass-alpha-free - stealth release 2026-11-26, text-only, free for a limited time
 # Resolved 2026-12-08: subq-savant-1.4-free (vendor eval table at subq.ai) and
 # tinsel-alpha-free (StealthMark via HF card) added above as unverified single sources.
