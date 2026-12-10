@@ -336,20 +336,36 @@ virtual `modelselect/auto-*` models are the routing switch now):
 
 ## Usage provider (quota)
 
-The service declares `provides: ["quota"]` with an empty `providers` list
-(no credentials are consumed). OpenChamber names it `ext-model-select` and
-lists it on the Usage page. The service answers `POST /quota`
-(`usage.read`) from the plugin's `usage-limits.json` snapshot:
+The service declares `provides: ["quota"]` and lists `opencode` +
+`opencode-go` in `contributes.quota.providers`: after the host's one-time
+approval the service receives the real keys OpenCode holds for those two
+providers, and nothing else. `POST /quota` (`usage.read`) answers with:
 
-- `windows` — Go rolling / weekly / monthly meters (`usedPercent`, `resetAt`)
-- `models` — per-model Console budget windows (`providerID/modelID` →
-  `usedPercent`, `resetAt` from `budgets[].models[]`)
+- `windows` — Go rolling / weekly / monthly meters (`usedPercent`, `resetAt`),
+  refreshed live from the Go usage endpoint with the host key (8 s timeout,
+  one attempt per minute) and from the plugin's `usage-limits.json` snapshot
+  when the live call fails or no key arrives. The live reading is never
+  written over the plugin-owned snapshot.
+- `models` — one entry per canonical model in the routing chains (v2 task
+  table + registry; the v1 catalog when no v2 cache exists), keyed by the
+  canonical id. Its window is titled `<model> [<provider tags>] <usage>`
+  (`GPT 5.6 Luna [GO,ZEN] monthly`, `… retry 8h 24m`, `… no data`), so a model
+  served by several providers reads as one short line; the numeric percent is
+  drawn at its right by the host. The usage is the most binding local state: a
+  fresh latch (soonest retry), else a Console budget, else the Go window, else
+  `unavailable` when no provider is served, else `no data`. Beyond Go there is
+  no per-provider usage endpoint, so nothing is invented.
+
+The host caps the answer at 32 provider windows and 64 models and draws only
+the first window of each entry, so one entry summarizes a model's variants.
+Provider tags are plain text (`GO`, `ZEN`, `GGL`, `ORT`, …): the row renders no
+icons and no tooltips.
 
 The quota call carries no project, so the service answers with the project it
-was last asked about (the section or the panel) and says "open a project so the
-plugin writes one" when it has none. (The host spawns a service with the
-extension folder as its working directory, so reading `process.cwd()` — what
-0.7.0 did — can never find a project cache.)
+was last asked about (the section or the panel) and says "open a project" when
+it has none. (The host spawns a service with the extension folder as its
+working directory, so reading `process.cwd()` — what 0.7.0 did — can never
+find a project cache.)
 
 ## Settings panel
 

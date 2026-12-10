@@ -50,7 +50,8 @@ describe('extension manifest', () => {
       { id: 'quota-probe', cron: '*/5 * * * *' },
     ], 'host wakes replace the refresh timer');
     assert.deepEqual(contributes.service.provides, ['quota'], 'quota provider role');
-    assert.deepEqual(contributes.quota, { providers: [] });
+    assert.deepEqual(contributes.quota, { providers: ['opencode', 'opencode-go'] },
+      'the real OpenCode keys feed the live Go refresh');
     assert.equal(contributes.capabilities, undefined, 'no file grants: the service owns I/O');
     assert.equal(contributes.filesystem, undefined, 'no filesystem paths any more');
     assert.deepEqual(contributes.sessionControl, { answers: true }, 'the service answers requests for the user');

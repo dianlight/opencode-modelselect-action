@@ -47,6 +47,7 @@ import freeQuotaShared from '../../../core/free-quota.js';
 import {
   createServiceHost,
   readSessionEventRequest,
+  readQuotaProviderRequest,
   SESSION_EVENTS_PATH,
   SERVICE_SCHEDULE_PATH,
   readServiceScheduleRequest,
@@ -57,7 +58,8 @@ import {
   readWaitCheckRequest,
 } from '@openchamber/sdk';
 import { buildView, pickSummary, TIER_OPTIONS } from './view.js';
-import { computeModelsView } from './chain.js';
+import { computeModelsView, inventoryKeys } from './chain.js';
+import { buildQuotaUsage, goMetersFromUsage } from './quota.js';
 import { computeFormValues, formMessage, knownValues, PAGE_MESSAGE, PERMISSION_MESSAGE } from './answers.js';
 import * as store from './store.js';
 
@@ -85,6 +87,12 @@ const BODY_MAX = 16 * 1024;
 // A session event carries the form the agent shows, so it needs more room
 // than a control event.
 const EVENT_BODY_MAX = 256 * 1024;
+// Live Go refresh (the provider role hands over the real OpenCode key):
+// same endpoint as the plugin's default, one attempt per minute at most.
+const DEFAULT_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage';
+const LIVE_GO_TIMEOUT_MS = 8000;
+const LIVE_GO_THROTTLE_MS = 60 * 1000;
+let liveGoCache = { token: '', at: 0, tried: false, meters: null };
 const TIER_VALUES = TIER_OPTIONS.map((o) => o.value);
 // Guest SDK session events are turn/presence types only: there is no
 // `delivery` or `activity` event. The turn events carry the state we can show.
@@ -780,80 +788,135 @@ async function handleConfigSave(directory, body) {
   return { status: 400, body: { message: "Save wants kind 'plugin' or 'extension'." } };
 }
 
-// Quota provider (contributes.quota, OpenChamber >= 2.6.2 canary).
-// Reports the OpenCode Go / Console budget data already cached in
-// usage-limits.json so OpenChamber's Usage page can surface it alongside
-// built-in providers. No credentials are consumed (providers: []).
+// Quota provider (contributes.quota). Reports the Go quota plus the state of
+// every model in the routing chains, so OpenChamber's Usage page covers the
+// whole virtual provider instead of only OpenCode Go.
+//
+// The manifest declares `providers: ["opencode", "opencode-go"]`, so the host
+// hands over the real keys OpenCode holds and the Go meters are refreshed
+// live. The local snapshot stays the source for Console budgets, free-tier
+// latches and the chain caches, and answers unchanged when the live call
+// fails or no key arrives. The live meters are never written back over the
+// plugin-owned usage-limits.json.
+//
 // The quota call carries no directory, so the project is the last one this
 // extension was asked about (the section or the panel). The host spawns a
 // service with its package folder as cwd, so cwd is never the project.
-async function handleQuota(bodyText) {
-  let request;
+function goTokenFromCredentials(credentials) {
   try {
-    request = JSON.parse(bodyText || '{}');
+    const bag = credentials && typeof credentials === 'object' ? credentials : {};
+    // Go first (this is Go usage), Zen as the fallback the plugin also uses.
+    for (const id of ['opencode-go', 'opencode']) {
+      const entry = bag[id];
+      if (!entry || typeof entry !== 'object') continue;
+      const token = entry.type === 'api' ? entry.key : (entry.access || entry.key);
+      const clean = String(token || '').trim();
+      if (clean) return clean;
+    }
   } catch (e) {
-    return { ok: false, error: { message: 'The quota request is not JSON.' } };
+    // no usable credential
   }
-  if (!request || typeof request !== 'object' || request.method !== 'usage.read') {
+  return '';
+}
+
+/** Live Go meters via the host credential; null falls back to the snapshot. */
+async function fetchLiveGoMeters(token, usageUrl) {
+  const key = String(token || '').trim();
+  if (!key) return null;
+  const now = Date.now();
+  if (liveGoCache.tried && liveGoCache.token === key &&
+      now - liveGoCache.at < LIVE_GO_THROTTLE_MS) {
+    return liveGoCache.meters;
+  }
+  const impl = globalThis.fetch;
+  if (typeof impl !== 'function') return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), LIVE_GO_TIMEOUT_MS);
+  let meters = null;
+  try {
+    const res = await impl(String(usageUrl || DEFAULT_USAGE_URL), {
+      signal: ctrl.signal,
+      headers: { Authorization: 'Bearer ' + key },
+    });
+    if (res && res.ok) {
+      const data = await res.json().catch(() => null);
+      meters = goMetersFromUsage(data, Date.now());
+    }
+  } catch (e) {
+    meters = null;
+  } finally {
+    clearTimeout(timer);
+  }
+  liveGoCache = { token: key, at: now, tried: true, meters };
+  return meters;
+}
+
+/**
+ * The quota request, with the SDK's wire parser first and the pre-1.0
+ * `{ method }`-only body accepted as a fallback: older hosts sent no
+ * credentials envelope, and refusing them would blank a working card.
+ * Returns null when nothing usable arrives.
+ */
+function readQuotaRequest(bodyText) {
+  try {
+    const parsed = readQuotaProviderRequest(bodyText);
+    if (parsed) return parsed;
+  } catch (e) {
+    // fall through to the lenient read
+  }
+  try {
+    const raw = JSON.parse(bodyText || '{}');
+    if (!raw || typeof raw !== 'object' || raw.method !== 'usage.read') return null;
+    const input = raw.input && typeof raw.input === 'object' ? raw.input : {};
+    return {
+      method: 'usage.read',
+      input: {
+        credentials: input.credentials && typeof input.credentials === 'object'
+          ? input.credentials
+          : {},
+      },
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function handleQuota(bodyText) {
+  const request = readQuotaRequest(bodyText);
+  if (!request || request.method !== 'usage.read') {
     return { ok: false, error: { message: 'Unexpected quota request.' } };
   }
+  const now = Date.now();
   const directory = await store.lastProject();
-  const usage = directory ? await store.readUsage(directory) : null;
-  if (!usage || typeof usage !== 'object') {
-    return {
-      ok: true,
-      data: {
-        ok: true,
-        configured: false,
-        error: 'No usage snapshot yet — open a project so the plugin writes one.',
-        usage: null
-      }
-    };
-  }
-  // The host validates data with quotaProviderSchemasV1.usage: `error` is an
-  // optional string (null is invalid), and windows/models are records, not
-  // null. Sending null used to make OpenChamber reject the whole provider.
-  const windows = {};
-  const go = usage.go && typeof usage.go === 'object' ? usage.go : null;
-  if (go) {
-    ['rolling', 'weekly', 'monthly'].forEach(function (k) {
-      const w = go[k];
-      if (w && typeof w.percent === 'number' && Number.isFinite(w.percent)) {
-        windows[k] = {
-          usedPercent: Math.max(0, Math.min(100, w.percent)),
-          resetAt: typeof w.resetsAt === 'number' && w.resetsAt > 0 ? w.resetsAt : null
-        };
-      }
-    });
-  }
-  const models = {};
-  const budgets = Array.isArray(usage.budgets) ? usage.budgets : [];
-  budgets.forEach(function (b) {
-    if (!b || typeof b !== 'object' || !Array.isArray(b.models)) return;
-    b.models.forEach(function (m) {
-      if (!m || typeof m !== 'object') return;
-      const key = (m.providerID ? m.providerID + '/' : '') + (m.modelID || m.name || '');
-      if (!key) return;
-      const mw = {};
-      if (typeof m.percent === 'number' && Number.isFinite(m.percent)) {
-        mw.monthly = {
-          usedPercent: Math.max(0, Math.min(100, m.percent)),
-          resetAt: typeof m.resetsAt === 'number' && m.resetsAt > 0 ? m.resetsAt : null
-        };
-      }
-      models[key] = { windows: mw };
-    });
+  const cacheDir = directory ? store.cacheDirOf(directory) : '';
+  const [usage, latch, statuses, configV2, registry, catalog, options, inventory] = await Promise.all([
+    directory ? store.readUsage(directory) : null,
+    directory ? store.readLatch(directory) : null,
+    cacheDir ? store.listStatuses(cacheDir) : [],
+    directory ? store.readConfigV2(directory) : null,
+    directory ? store.readRegistry(directory) : null,
+    directory ? store.readCatalog(directory) : null,
+    store.storedPluginOptions(),
+    directory ? store.readRuntimeInventory(directory) : null,
+  ]);
+  const token = goTokenFromCredentials(request.input && request.input.credentials);
+  const liveGo = await fetchLiveGoMeters(
+    token,
+    options && (options.usageUrl || options['usage-url'])
+  );
+  const newest = store.newestStatus(statuses);
+  const data = buildQuotaUsage({
+    configV2: configV2,
+    registry: registry,
+    catalogConfig: catalog && catalog.config,
+    usage: usage,
+    latch: latch,
+    status: newest ? newest.data : null,
+    activeKeys: inventoryKeys(inventory, now),
+    liveGo: liveGo,
+    hasGoKey: Boolean(token),
+    now: now,
   });
-  let anyWindow = false;
-  Object.values(windows).forEach(function (w) { if (w) anyWindow = true; });
-  Object.values(models).forEach(function (mw) { Object.values(mw.windows || {}).forEach(function () { anyWindow = true; }); });
-  const data = {
-    ok: true,
-    configured: anyWindow,
-    planLabel: 'OpenCode Go / Console',
-    usage: { windows: windows, models: models }
-  };
-  if (!anyWindow) data.error = 'Usage snapshot has no readable windows yet.';
   return { ok: true, data: data };
 }
 

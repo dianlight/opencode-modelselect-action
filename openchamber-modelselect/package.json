@@ -45,7 +45,7 @@
         "provides": ["quota"]
       },
       "quota": {
-        "providers": []
+        "providers": ["opencode", "opencode-go"]
       },
       "sessionControl": {
         "answers": true

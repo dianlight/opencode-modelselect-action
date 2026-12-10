@@ -13,6 +13,16 @@
   hosts, and the plugin status file records the session's `anchor`
   (`modelselect/auto-*` or null).
 
+- **The usage card covers the whole virtual provider, not only Go.**
+  `POST /quota` reports the Go rolling/weekly/monthly windows plus one compact
+  entry per model in the routing chains, titled
+  `<model> [<provider tags>] <usage>` (`[GO,ZEN] monthly`, `retry 8h 24m`,
+  `no data`) so a model served by several providers reads as one short line.
+  The usage is the most binding local state (latch, Console budget, Go window,
+  availability). `contributes.quota.providers` now asks the host for the
+  `opencode` and `opencode-go` keys, so Go usage refreshes live (60s throttle)
+  instead of waiting for the cached snapshot.
+
 ### Fixed
 - **A 429 now backs off the account once, not every model for an hour.** The
   free tier limits the key, not one model, so a rate limit writes a single

@@ -565,4 +565,4 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   };
 }
 
-export { computeModelsView };
+export { computeModelsView, inventoryKeys };

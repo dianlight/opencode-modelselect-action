@@ -1782,6 +1782,86 @@ var require_registry = __commonJS(function(exports, module) {
   };
 });
 
+// ../core/probe.js
+var require_probe = __commonJS(function(exports, module) {
+  function pickKey(obj, names) {
+    for (const n of names) {
+      if (obj && obj[n] !== undefined && obj[n] !== null)
+        return obj[n];
+    }
+    return;
+  }
+  function secondsUntil(iso) {
+    const t = Date.parse(iso);
+    if (!Number.isFinite(t))
+      return null;
+    return Math.max(0, Math.round((t - Date.now()) / 1000));
+  }
+  function parseGoUsageWindows(data) {
+    if (!data || typeof data !== "object")
+      return null;
+    const root = data.usage && typeof data.usage === "object" ? data.usage : data;
+    const bag = (root.windows && typeof root.windows === "object" ? root.windows : null) || root;
+    const candidates = [
+      ["rolling", bag.rolling ?? bag.rollingUsage],
+      ["weekly", bag.weekly ?? bag.weeklyUsage],
+      ["monthly", bag.monthly ?? bag.monthlyUsage]
+    ];
+    const windows = [];
+    for (const [name, w] of candidates) {
+      if (!w || typeof w !== "object")
+        continue;
+      const rawPercent = pickKey(w, ["usagePercent", "percent", "usage_percent", "usagePct"]);
+      const percent = typeof rawPercent === "number" && Number.isFinite(rawPercent) ? rawPercent : null;
+      const rawReset = pickKey(w, [
+        "resetInSec",
+        "resetsInSec",
+        "reset_in_sec",
+        "resets_in_seconds",
+        "resetsInSeconds"
+      ]);
+      const rawAt = pickKey(w, ["resetsAt", "resetAt", "reset_at", "resets_at"]);
+      const resetSec = typeof rawReset === "number" && Number.isFinite(rawReset) ? rawReset : typeof rawAt === "string" ? secondsUntil(rawAt) : null;
+      const status = typeof w.status === "string" ? w.status.toLowerCase() : null;
+      windows.push({ name, percent, resetSec, status });
+    }
+    return windows.length ? windows : null;
+  }
+  function goWindowsExhausted(windows) {
+    const blocked = new Set(["limited", "exhausted", "blocked", "rate_limited", "denied"]);
+    return windows.some((w) => w.percent !== null && w.percent >= 100 || w.status !== null && blocked.has(w.status));
+  }
+  function isSessionGate(text) {
+    const t = String(text ?? "").toLowerCase();
+    return t.includes("missingsessionid") || t.includes("only be used in opencode");
+  }
+  function classifyFreeProbe({ status, text, error }) {
+    if (status === null)
+      return { state: "unknown", reason: `free probe unreachable (${error})` };
+    if (status >= 200 && status < 300)
+      return { state: "available", reason: "free probe succeeded" };
+    if (status === 401) {
+      return { state: "authFailed", reason: "free rejected (401): token invalid for free probe" };
+    }
+    if (status === 402 || status === 429 || status === 503 || status === 529) {
+      return { state: "exhausted", reason: `free exhausted (HTTP ${status})` };
+    }
+    if (status === 403 || status === 404) {
+      return { state: "unavailable", reason: `free unavailable (HTTP ${status})` };
+    }
+    if (status === 400 && isSessionGate(text)) {
+      return { state: "selectable", reason: "free usable via OpenCode (session-gated probe)" };
+    }
+    return { state: "unknown", reason: `free probe HTTP ${status}` };
+  }
+  module.exports = {
+    parseGoUsageWindows,
+    goWindowsExhausted,
+    isSessionGate,
+    classifyFreeProbe
+  };
+});
+
 // service/src/store.js
 var exports_store = {};
 __export(exports_store, {
@@ -1839,7 +1919,7 @@ __export(exports_store, {
 // service/src/main.js
 import http from "node:http";
 var import_routing3 = __toESM(require_routing(), 1);
-var import_free_quota2 = __toESM(require_free_quota(), 1);
+var import_free_quota3 = __toESM(require_free_quota(), 1);
 import path2 from "node:path";
 import crypto from "node:crypto";
 // node_modules/@openchamber/sdk/dist/scrollbar-style.js
@@ -2212,7 +2292,38 @@ var CONTROL_ACTIONS = new Set(BROWSER_CONTROL_ACTIONS);
 var SOURCE_CONTROL_PROVIDER_IDLE_MS = 10 * 60000;
 var NOTIFICATIONS_PROVIDER_IDLE_MS = 10 * 60000;
 var TRACKER_PROVIDER_IDLE_MS = 10 * 60000;
+var QUOTA_PROVIDER_WIRE_VERSION = 1;
+var QUOTA_PROVIDER_METHODS = ["usage.read"];
 var QUOTA_PROVIDER_IDLE_MS = 10 * 60000;
+var isQuotaProviderMethod = (value) => QUOTA_PROVIDER_METHODS.some((method) => method === value);
+var readQuotaProviderRequest = (body) => {
+  let wire;
+  try {
+    const parsed = JSON.parse(body);
+    if (Object(parsed) !== parsed || parsed === null)
+      return null;
+    wire = parsed;
+  } catch {
+    return null;
+  }
+  const { v, requestId, method, provider, input } = wire;
+  if (v !== QUOTA_PROVIDER_WIRE_VERSION)
+    return null;
+  if (String(requestId) !== requestId || requestId.length === 0)
+    return null;
+  if (String(provider) !== provider || provider.length === 0)
+    return null;
+  if (String(method) !== method || !isQuotaProviderMethod(method))
+    return null;
+  if (Object(input) !== input || input === null || input === undefined || Array.isArray(input))
+    return null;
+  const { credentials } = input;
+  if (Object(credentials) !== credentials || credentials === null || Array.isArray(credentials))
+    return null;
+  if (Object.values(Object(credentials)).some((credential) => Object(credential) !== credential || credential === null || Array.isArray(credential)))
+    return null;
+  return { v: QUOTA_PROVIDER_WIRE_VERSION, requestId, method, provider, input: { credentials } };
+};
 // node_modules/@openchamber/sdk/dist/service-surface.js
 var SURFACE_CONTROLLERS = ["none", "agent", "user"];
 var CONTROLLERS = new Set(SURFACE_CONTROLLERS);
@@ -3318,6 +3429,376 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   };
 }
 
+// service/src/quota.js
+var import_catalog = __toESM(require_catalog(), 1);
+var import_free_quota2 = __toESM(require_free_quota(), 1);
+var import_probe = __toESM(require_probe(), 1);
+var import_registry2 = __toESM(require_registry(), 1);
+var { canonicalModel } = import_catalog.default;
+var { latchEntries: latchEntries3, freeQuotaFresh: freeQuotaFresh3, latchKeyApplies: latchKeyApplies2 } = import_free_quota2.default;
+var { parseGoUsageWindows } = import_probe.default;
+var { taskTableV2, modelEntry: modelEntry2, variantRows: variantRows2 } = import_registry2.default;
+var MODELS_MAX = 64;
+var NAME_MAX = 128;
+var WINDOW_NAMES = ["rolling", "weekly", "monthly"];
+var BLOCKED_STATUSES = new Set(["limited", "exhausted", "blocked", "rate_limited", "denied"]);
+var PROVIDER_SIGLA = {
+  "opencode-go": "GO",
+  opencode: "ZEN",
+  openrouter: "ORT",
+  "vercel-ai-gateway": "VAI",
+  google: "GGL",
+  freemodel: "FRE",
+  anthropic: "ANT",
+  openai: "OAI",
+  deepinfra: "DPI",
+  groq: "GRQ",
+  mistral: "MIS",
+  xai: "XAI",
+  deepseek: "DSK",
+  qwen: "QWN",
+  github: "GH",
+  cloudflare: "CF",
+  ollama: "OLL"
+};
+function str3(v) {
+  return v == null ? "" : String(v).trim();
+}
+function isObject(v) {
+  return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+}
+function pct(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n))
+    return null;
+  return Math.max(0, Math.min(100, n));
+}
+function at(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+function cut2(s, max) {
+  const t = str3(s);
+  return t.length <= max ? t : t.slice(0, max - 1) + "…";
+}
+function sigla(provider) {
+  const slug = str3(provider).toLowerCase();
+  if (PROVIDER_SIGLA[slug])
+    return PROVIDER_SIGLA[slug];
+  const letters = slug.replace(/[^a-z0-9]/g, "").toUpperCase();
+  return letters.slice(0, 3) || "?";
+}
+function providerRank(provider) {
+  const slug = str3(provider).toLowerCase();
+  if (slug === "opencode-go")
+    return 0;
+  if (slug === "opencode")
+    return 1;
+  return 2;
+}
+function orderedTaskKeys(table) {
+  const keys = Object.keys(table || {});
+  const generic = keys.find((k) => k.toLowerCase() === "generic");
+  return generic ? [generic].concat(keys.filter((k) => k !== generic)) : keys;
+}
+function groupOf(map, list, canonical, name) {
+  const key = canonical || "model";
+  let group = map.get(key);
+  if (!group) {
+    group = { canonical: key, name: str3(name) || key, variants: [], seen: new Set };
+    map.set(key, group);
+    list.push(group);
+  }
+  return group;
+}
+function groupsFromV2(configV2, registry, map, list) {
+  const table = taskTableV2(configV2);
+  if (!table || !registry)
+    return new Set;
+  const covered = new Set;
+  for (const task of orderedTaskKeys(table)) {
+    const entry = table[task];
+    if (!isObject(entry))
+      continue;
+    covered.add(task.toLowerCase());
+    const ids = Array.isArray(entry.models) && entry.models.length ? entry.models : [entry.model];
+    for (const raw of ids) {
+      const id = str3(typeof raw === "string" ? raw : raw && raw.model);
+      if (!id)
+        continue;
+      const regEntry = modelEntry2(registry, id);
+      if (!regEntry)
+        continue;
+      const canonical = canonicalModel(regEntry.id || id) || id;
+      const group = groupOf(map, list, canonical, regEntry.name);
+      for (const row of variantRows2(regEntry)) {
+        if (group.seen.has(row.ref))
+          continue;
+        group.seen.add(row.ref);
+        group.variants.push({
+          provider: row.provider,
+          model: row.model,
+          ref: row.ref,
+          free: row.free === true,
+          class: row.class,
+          cost: row.cost
+        });
+      }
+    }
+  }
+  return covered;
+}
+function groupsFromCatalog(catalogConfig, covered, map, list) {
+  const table = catalogConfig && (catalogConfig["task-types"] || catalogConfig.taskTypes) || {};
+  for (const task of orderedTaskKeys(table)) {
+    if (covered.has(task.toLowerCase()))
+      continue;
+    const entry = table[task];
+    if (!isObject(entry))
+      continue;
+    for (const side of ["go", "free"]) {
+      const rows = Array.isArray(entry[side + "_ranked"]) ? entry[side + "_ranked"] : [];
+      for (const row of rows) {
+        const ref = str3(row && row.model);
+        if (!ref)
+          continue;
+        const slash = ref.indexOf("/");
+        const provider = slash > 0 ? ref.slice(0, slash) : "—";
+        const model = slash > 0 ? ref.slice(slash + 1) : ref;
+        const cost = typeof row.blended_cost === "number" && Number.isFinite(row.blended_cost) ? row.blended_cost : null;
+        const canonical = canonicalModel(ref) || ref;
+        const group = groupOf(map, list, canonical, canonical);
+        if (group.seen.has(ref))
+          continue;
+        group.seen.add(ref);
+        group.variants.push({
+          provider,
+          model,
+          ref,
+          free: side === "free" || cost === 0,
+          class: side === "free" || cost === 0 ? "free" : "paid",
+          cost
+        });
+      }
+    }
+  }
+}
+function chainGroups({ configV2, registry, catalogConfig }) {
+  const map = new Map;
+  const list = [];
+  try {
+    const covered = groupsFromV2(configV2, registry, map, list);
+    groupsFromCatalog(catalogConfig, covered, map, list);
+  } catch (e) {
+    return [];
+  }
+  return list;
+}
+function goMetersFromPayload(data, now) {
+  try {
+    const windows = parseGoUsageWindows(data);
+    if (!windows || !windows.length)
+      return null;
+    const out = {};
+    let any = false;
+    for (const w of windows) {
+      if (!w || WINDOW_NAMES.indexOf(w.name) === -1)
+        continue;
+      const percent = pct(w.percent);
+      out[w.name] = {
+        percent,
+        limited: typeof w.status === "string" && BLOCKED_STATUSES.has(w.status) || percent !== null && percent >= 100,
+        resetsAt: typeof w.resetSec === "number" && Number.isFinite(w.resetSec) ? now + w.resetSec * 1000 : null
+      };
+      if (percent !== null)
+        any = true;
+    }
+    return any ? out : null;
+  } catch (e) {
+    return null;
+  }
+}
+function goWindow(go) {
+  if (!isObject(go))
+    return null;
+  const named = (name) => {
+    const m = go[name];
+    if (!isObject(m))
+      return null;
+    const percent = pct(m.percent);
+    if (percent === null)
+      return null;
+    return { name, percent, limited: m.limited === true, resetsAt: at(m.resetsAt) };
+  };
+  const monthly = named("monthly");
+  if (monthly)
+    return monthly;
+  let worst = null;
+  for (const name of WINDOW_NAMES) {
+    const w = named(name);
+    if (w && (!worst || w.percent > worst.percent))
+      worst = w;
+  }
+  return worst;
+}
+function budgetFor(usage, variant) {
+  const budgets = usage && Array.isArray(usage.budgets) ? usage.budgets : [];
+  for (const b of budgets) {
+    if (!isObject(b) || !Array.isArray(b.models))
+      continue;
+    for (const m of b.models) {
+      if (!isObject(m))
+        continue;
+      const provider = str3(m.providerID).toLowerCase();
+      const model = str3(m.modelID);
+      if (provider && provider !== str3(variant.provider).toLowerCase())
+        continue;
+      if (model && model !== variant.model)
+        continue;
+      if (!provider && !model)
+        continue;
+      const limit = typeof m.limit === "number" && Number.isFinite(m.limit) && m.limit > 0 ? m.limit : null;
+      const spent = typeof m.spent === "number" && Number.isFinite(m.spent) ? m.spent : null;
+      const percent = pct(m.percent) ?? (limit !== null && spent !== null ? Math.max(0, Math.min(100, spent / limit * 100)) : null);
+      return { id: str3(b.id), percent, spent, limit, resetsAt: at(m.resetsAt) };
+    }
+  }
+  return null;
+}
+function latchFor(fresh, variant) {
+  for (const entry of fresh) {
+    if (!entry.model || latchKeyApplies2(entry.key, variant.ref))
+      return entry;
+  }
+  return null;
+}
+function groupEntry(group, ctx) {
+  const rows = group.variants.map((variant) => {
+    const isGo = str3(variant.provider).toLowerCase() === "opencode-go";
+    return {
+      variant,
+      latch: latchFor(ctx.fresh, variant),
+      budget: budgetFor(ctx.usage, variant),
+      go: isGo ? ctx.go : null,
+      unavailable: Boolean(ctx.activeKeys && !ctx.activeKeys.has(variant.ref))
+    };
+  });
+  const providers = [];
+  for (const row of rows) {
+    if (providers.indexOf(row.variant.provider) === -1)
+      providers.push(row.variant.provider);
+  }
+  providers.sort((a, b) => providerRank(a) - providerRank(b) || a.localeCompare(b));
+  const tags = providers.map(sigla).join(",");
+  const active = rows.filter((row) => !row.unavailable);
+  const pool = active.length ? active : rows;
+  const latched = pool.filter((row) => row.latch).sort((a, b) => (at(a.latch.until) ?? Infinity) - (at(b.latch.until) ?? Infinity));
+  const budgeted = pool.filter((row) => row.budget && row.budget.percent !== null).sort((a, b) => b.budget.percent - a.budget.percent);
+  const goRow = pool.find((row) => row.go);
+  let label = "no data";
+  let percent = null;
+  let reset = null;
+  let spend = null;
+  if (latched.length) {
+    const until = at(latched[0].latch.until);
+    label = "retry " + (until ? formatCountdown(until - ctx.now) : "soon");
+    percent = 100;
+    reset = until;
+  } else if (budgeted.length) {
+    const budget = budgeted[0].budget;
+    label = "budget";
+    percent = budget.percent;
+    reset = budget.resetsAt;
+    if (budget.spent !== null)
+      spend = { kind: "spend", spent: budget.spent, limit: budget.limit };
+  } else if (goRow) {
+    label = goRow.go.name;
+    percent = goRow.go.percent;
+    reset = goRow.go.resetsAt;
+  } else if (!active.length) {
+    label = "unavailable";
+  }
+  const window2 = { usedPercent: percent };
+  if (reset)
+    window2.resetAt = reset;
+  if (spend)
+    window2.value = spend;
+  return {
+    key: cut2(group.canonical, NAME_MAX),
+    title: cut2(group.name + " [" + (tags || "?") + "] " + label, NAME_MAX),
+    window: window2
+  };
+}
+function buildQuotaUsage(input) {
+  const opts = isObject(input) ? input : {};
+  const now = typeof opts.now === "number" && Number.isFinite(opts.now) ? opts.now : Date.now();
+  const status = isObject(opts.status) ? opts.status : null;
+  const usage = isObject(opts.usage) ? opts.usage : null;
+  const liveGo = isObject(opts.liveGo) ? opts.liveGo : null;
+  const go = {};
+  const cachedGo = usage && isObject(usage.go) ? usage.go : null;
+  if (cachedGo) {
+    for (const name of WINDOW_NAMES)
+      if (isObject(cachedGo[name]))
+        go[name] = cachedGo[name];
+  }
+  if (liveGo) {
+    for (const name of WINDOW_NAMES)
+      if (isObject(liveGo[name]))
+        go[name] = liveGo[name];
+  }
+  const activeKeys = opts.activeKeys instanceof Set ? opts.activeKeys : null;
+  const windows = {};
+  let anyWindow = false;
+  for (const name of WINDOW_NAMES) {
+    const meter = isObject(go[name]) ? go[name] : null;
+    const percent = meter ? pct(meter.percent) : null;
+    if (!meter || percent === null)
+      continue;
+    windows["Go " + name] = {
+      usedPercent: percent,
+      resetAt: at(meter.resetsAt)
+    };
+    anyWindow = true;
+  }
+  if (!anyWindow && status && pct(status.goPercent) !== null) {
+    windows["Go monthly"] = { usedPercent: pct(status.goPercent), resetAt: null };
+    anyWindow = true;
+  }
+  let fresh = [];
+  try {
+    fresh = latchEntries3(opts.latch || {}).filter((entry) => freeQuotaFresh3(entry, now));
+  } catch (e) {
+    fresh = [];
+  }
+  const goValue = goWindow(go) || (status && pct(status.goPercent) !== null ? { name: "monthly", percent: pct(status.goPercent), limited: status.goLimited === true, resetsAt: null } : null);
+  const entries = chainGroups(opts).map((group) => groupEntry(group, {
+    now,
+    fresh,
+    usage,
+    go: goValue,
+    activeKeys
+  }));
+  const kept = entries.slice(0, MODELS_MAX);
+  const models = {};
+  for (const entry of kept)
+    models[entry.key] = { windows: { [entry.title]: entry.window } };
+  const configured = Boolean(opts.hasGoKey) || anyWindow || kept.some((entry) => entry.window.usedPercent !== null);
+  const data = {
+    ok: true,
+    configured,
+    planLabel: "Go quota + chain models",
+    usage: { windows, models }
+  };
+  if (!configured)
+    data.error = "No OpenCode key or usage snapshot yet.";
+  return data;
+}
+function goMetersFromUsage(data, now) {
+  const atMs = typeof now === "number" && Number.isFinite(now) ? now : Date.now();
+  return goMetersFromPayload(data, atMs);
+}
+
 // service/src/answers.js
 var PERMISSION_MESSAGE = "Model select allowed this once. Ask the user to allow it always if it should repeat.";
 var PAGE_MESSAGE = "Model select cannot answer a page — answer it in the app to continue this turn.";
@@ -3514,7 +3995,7 @@ function sanitizeSessionID(id) {
   const clean = String(id == null ? "default" : id).replace(/[^A-Za-z0-9-_]/g, "_").slice(0, 128);
   return clean || "default";
 }
-function str3(v) {
+function str4(v) {
   return v == null ? "" : String(v);
 }
 function shallowCopy(obj) {
@@ -3908,8 +4389,8 @@ function saveExtensionConfig(directory, values) {
     const next = current && typeof current === "object" && !Array.isArray(current) ? shallowCopy(current) : {};
     next.autoSmallModel = Boolean(values.autoSmallModel);
     next.autoWalkthroughModel = Boolean(values.autoWalkthroughModel);
-    next.smallModelTask = str3(values.smallModelTask) || "small-model";
-    next.walkthroughModelTask = str3(values.walkthroughModelTask) || "review";
+    next.smallModelTask = str4(values.smallModelTask) || "small-model";
+    next.walkthroughModelTask = str4(values.walkthroughModelTask) || "review";
     next.sessionAnswers = values.sessionAnswers === true;
     await writeJsonAt(null, MODELSELECT_CONFIG_PATH, next);
     return next;
@@ -4103,7 +4584,7 @@ async function lastProject() {
 
 // service/src/main.js
 var { syncRouting } = import_routing3.default;
-var { latchEntries: latchEntries3, freeQuotaFresh: freeQuotaFresh3 } = import_free_quota2.default;
+var { latchEntries: latchEntries4, freeQuotaFresh: freeQuotaFresh4 } = import_free_quota3.default;
 var {
   CACHE_REL: CACHE_REL2,
   SESSION_MAP_FILE: SESSION_MAP_FILE2
@@ -4117,6 +4598,10 @@ var SCHEDULE_QUOTA_PROBE = "quota-probe";
 var SCHEDULE_IDS = new Set([SCHEDULE_ROUTING_REFRESH, SCHEDULE_QUOTA_PROBE]);
 var BODY_MAX = 16 * 1024;
 var EVENT_BODY_MAX = 256 * 1024;
+var DEFAULT_USAGE_URL = "https://opencode.ai/zen/go/v1/usage";
+var LIVE_GO_TIMEOUT_MS = 8000;
+var LIVE_GO_THROTTLE_MS = 60 * 1000;
+var liveGoCache = { token: "", at: 0, tried: false, meters: null };
 var TIER_VALUES = TIER_OPTIONS.map((o) => o.value);
 var TURN_EVENT_TYPES = new Set(["turn-started", "turn-finished", "turn-failed"]);
 var DELIVERY_PREVIEW_MAX = 160;
@@ -4679,81 +5164,106 @@ async function handleConfigSave(directory, body) {
   }
   return { status: 400, body: { message: "Save wants kind 'plugin' or 'extension'." } };
 }
-async function handleQuota(bodyText) {
-  let request;
+function goTokenFromCredentials(credentials) {
   try {
-    request = JSON.parse(bodyText || "{}");
+    const bag = credentials && typeof credentials === "object" ? credentials : {};
+    for (const id of ["opencode-go", "opencode"]) {
+      const entry = bag[id];
+      if (!entry || typeof entry !== "object")
+        continue;
+      const token = entry.type === "api" ? entry.key : entry.access || entry.key;
+      const clean = String(token || "").trim();
+      if (clean)
+        return clean;
+    }
+  } catch (e) {}
+  return "";
+}
+async function fetchLiveGoMeters(token, usageUrl) {
+  const key = String(token || "").trim();
+  if (!key)
+    return null;
+  const now = Date.now();
+  if (liveGoCache.tried && liveGoCache.token === key && now - liveGoCache.at < LIVE_GO_THROTTLE_MS) {
+    return liveGoCache.meters;
+  }
+  const impl = globalThis.fetch;
+  if (typeof impl !== "function")
+    return null;
+  const ctrl = new AbortController;
+  const timer = setTimeout(() => ctrl.abort(), LIVE_GO_TIMEOUT_MS);
+  let meters = null;
+  try {
+    const res = await impl(String(usageUrl || DEFAULT_USAGE_URL), {
+      signal: ctrl.signal,
+      headers: { Authorization: "Bearer " + key }
+    });
+    if (res && res.ok) {
+      const data = await res.json().catch(() => null);
+      meters = goMetersFromUsage(data, Date.now());
+    }
   } catch (e) {
-    return { ok: false, error: { message: "The quota request is not JSON." } };
+    meters = null;
+  } finally {
+    clearTimeout(timer);
   }
-  if (!request || typeof request !== "object" || request.method !== "usage.read") {
-    return { ok: false, error: { message: "Unexpected quota request." } };
-  }
-  const directory = await lastProject();
-  const usage = directory ? await readUsage(directory) : null;
-  if (!usage || typeof usage !== "object") {
+  liveGoCache = { token: key, at: now, tried: true, meters };
+  return meters;
+}
+function readQuotaRequest(bodyText) {
+  try {
+    const parsed = readQuotaProviderRequest(bodyText);
+    if (parsed)
+      return parsed;
+  } catch (e) {}
+  try {
+    const raw = JSON.parse(bodyText || "{}");
+    if (!raw || typeof raw !== "object" || raw.method !== "usage.read")
+      return null;
+    const input = raw.input && typeof raw.input === "object" ? raw.input : {};
     return {
-      ok: true,
-      data: {
-        ok: true,
-        configured: false,
-        error: "No usage snapshot yet — open a project so the plugin writes one.",
-        usage: null
+      method: "usage.read",
+      input: {
+        credentials: input.credentials && typeof input.credentials === "object" ? input.credentials : {}
       }
     };
+  } catch (e) {
+    return null;
   }
-  const windows = {};
-  const go = usage.go && typeof usage.go === "object" ? usage.go : null;
-  if (go) {
-    ["rolling", "weekly", "monthly"].forEach(function(k) {
-      const w = go[k];
-      if (w && typeof w.percent === "number" && Number.isFinite(w.percent)) {
-        windows[k] = {
-          usedPercent: Math.max(0, Math.min(100, w.percent)),
-          resetAt: typeof w.resetsAt === "number" && w.resetsAt > 0 ? w.resetsAt : null
-        };
-      }
-    });
+}
+async function handleQuota(bodyText) {
+  const request = readQuotaRequest(bodyText);
+  if (!request || request.method !== "usage.read") {
+    return { ok: false, error: { message: "Unexpected quota request." } };
   }
-  const models = {};
-  const budgets = Array.isArray(usage.budgets) ? usage.budgets : [];
-  budgets.forEach(function(b) {
-    if (!b || typeof b !== "object" || !Array.isArray(b.models))
-      return;
-    b.models.forEach(function(m) {
-      if (!m || typeof m !== "object")
-        return;
-      const key = (m.providerID ? m.providerID + "/" : "") + (m.modelID || m.name || "");
-      if (!key)
-        return;
-      const mw = {};
-      if (typeof m.percent === "number" && Number.isFinite(m.percent)) {
-        mw.monthly = {
-          usedPercent: Math.max(0, Math.min(100, m.percent)),
-          resetAt: typeof m.resetsAt === "number" && m.resetsAt > 0 ? m.resetsAt : null
-        };
-      }
-      models[key] = { windows: mw };
-    });
+  const now = Date.now();
+  const directory = await lastProject();
+  const cacheDir = directory ? cacheDirOf(directory) : "";
+  const [usage, latch, statuses, configV2, registry, catalog, options, inventory] = await Promise.all([
+    directory ? readUsage(directory) : null,
+    directory ? readLatch(directory) : null,
+    cacheDir ? listStatuses(cacheDir) : [],
+    directory ? readConfigV2(directory) : null,
+    directory ? readRegistry(directory) : null,
+    directory ? readCatalog(directory) : null,
+    storedPluginOptions(),
+    directory ? readRuntimeInventory(directory) : null
+  ]);
+  const token = goTokenFromCredentials(request.input && request.input.credentials);
+  const liveGo = await fetchLiveGoMeters(token, options && (options.usageUrl || options["usage-url"]));
+  const newest = newestStatus(statuses);
+  const data = buildQuotaUsage({
+    configV2,
+    registry,
+    catalogConfig: catalog && catalog.config,
+    usage,
+    latch,
+    status: newest ? newest.data : null,
+    activeKeys: inventoryKeys(inventory, now),
+    liveGo,
+    hasGoKey: Boolean(token),
+    now
   });
-  let anyWindow = false;
-  Object.values(windows).forEach(function(w) {
-    if (w)
-      anyWindow = true;
-  });
-  Object.values(models).forEach(function(mw) {
-    Object.values(mw.windows || {}).forEach(function() {
-      anyWindow = true;
-    });
-  });
-  const data = {
-    ok: true,
-    configured: anyWindow,
-    planLabel: "OpenCode Go / Console",
-    usage: { windows, models }
-  };
-  if (!anyWindow)
-    data.error = "Usage snapshot has no readable windows yet.";
   return { ok: true, data };
 }
 async function handleSchedule(bodyText) {
@@ -4780,7 +5290,7 @@ async function readWaitLiveState(wait) {
     directory ? readRoutingSync(directory) : Promise.resolve(false)
   ]);
   const now = Date.now();
-  const latched = latchEntries3(latchData).filter((entry) => freeQuotaFresh3(entry, now)).map((entry) => ({
+  const latched = latchEntries4(latchData).filter((entry) => freeQuotaFresh4(entry, now)).map((entry) => ({
     model: entry.model || "*",
     kind: entry.kind === "rate-limit" ? "rate-limit" : entry.kind === "auth" ? "auth" : "exhaustion",
     until: Number(entry.until),

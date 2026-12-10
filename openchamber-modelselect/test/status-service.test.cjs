@@ -516,8 +516,15 @@ describe('status service', () => {
       const data = res.body.data;
       assert.equal(data.ok, true);
       assert.equal(data.configured, true);
-      assert.equal(data.usage.windows.monthly.usedPercent, 42);
-      assert.deepEqual(data.usage.models, {}, 'the fixture has no Console budgets');
+      assert.equal(data.usage.windows['Go monthly'].usedPercent, 42);
+      // One entry per canonical model, titled with its provider tags.
+      const models = data.usage.models;
+      const luna = models['gpt-5-6-luna'];
+      const lunaTitle = Object.keys(luna.windows)[0];
+      assert.equal(lunaTitle, 'gpt-5-6-luna [GO] monthly');
+      assert.equal(luna.windows[lunaTitle].usedPercent, 42);
+      const deepseekTitle = Object.keys(models['deepseek-v4-1-flash'].windows)[0];
+      assert.match(deepseekTitle, /^deepseek-v4-1-flash \[ZEN\] retry /);
       // OpenChamber rejects the whole provider when nulls or an `error: null`
       // leak onto the wire — keep this payload aligned with the host schema.
       const parsed = quotaProviderSchemasV1.usage.safeParse(data);
