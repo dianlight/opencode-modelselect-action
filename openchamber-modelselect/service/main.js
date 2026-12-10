@@ -1807,6 +1807,7 @@ __export(exports_store, {
   readCatalog: () => readCatalog,
   readConfigV2: () => readConfigV2,
   readExtensionConfig: () => readExtensionConfig,
+  readFailedRefs: () => readFailedRefs,
   readJsonAt: () => readJsonAt,
   readJsonFile: () => readJsonFile,
   readLatch: () => readLatch,
@@ -3845,6 +3846,19 @@ async function readSessionDelivery(directory, sessionID) {
     return null;
   const data = await readJsonFile(sessionDeliveryFile(directory, sessionID));
   return data && typeof data === "object" && !Array.isArray(data) ? data : null;
+}
+async function readFailedRefs(directory, sessionID, now = Date.now()) {
+  if (!directory || !sessionID)
+    return [];
+  const data = await readJsonAt(directory, path.join(CACHE_REL, "failed-refs.json"));
+  const sessions = data && typeof data === "object" && data.sessions && typeof data.sessions === "object" ? data.sessions : {};
+  const list = Array.isArray(sessions[sessionID]) ? sessions[sessionID] : [];
+  return list.filter((entry) => entry && typeof entry.ref === "string" && entry.ref && Number(entry.until) > now).map((entry) => ({
+    ref: entry.ref,
+    reason: String(entry.reason || "unavailable").slice(0, 120),
+    at: Number(entry.at) || 0,
+    until: Number(entry.until)
+  }));
 }
 async function writeSessionDelivery(directory, sessionID, state) {
   if (!directory || !sessionID)
