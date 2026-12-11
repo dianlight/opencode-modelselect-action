@@ -106,7 +106,7 @@ module.exports = {
                 // so only the entry itself is asserted.
                 alpha: { windows: {} },
                 beta: {
-                  windows: { 'beta [ORT] unavailable': { usedPercent: null } },
+                  windows: { 'beta[ORT] unavailable': { usedPercent: null } },
                 },
               },
             },

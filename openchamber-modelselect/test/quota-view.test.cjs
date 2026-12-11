@@ -65,7 +65,7 @@ describe('quota usage', () => {
     }));
     validate(data);
     assert.deepEqual(Object.keys(data.usage.models), ['alpha']);
-    assert.equal(titleOf(data, 'alpha'), 'alpha [GO,ZEN] monthly');
+    assert.equal(titleOf(data, 'alpha'), 'alpha[GO,ZEN] monthly');
     const window = data.usage.models.alpha.windows[titleOf(data, 'alpha')];
     assert.equal(window.usedPercent, 40);
     assert.equal(window.resetAt, NOW + 3600 * 1000);
@@ -89,7 +89,7 @@ describe('quota usage', () => {
     }));
     validate(data);
     const title = titleOf(data, 'alpha');
-    assert.equal(title, 'alpha [GO,ZEN] retry 1h 30m');
+    assert.equal(title, 'alpha[GO,ZEN] retry 1h 30m');
     const window = data.usage.models.alpha.windows[title];
     assert.equal(window.usedPercent, 100);
     assert.equal(window.resetAt, NOW + 90 * 60 * 1000);
@@ -130,7 +130,7 @@ describe('quota usage', () => {
     }));
     validate(data);
     const title = titleOf(data, 'alpha');
-    assert.equal(title, 'alpha [GO,ZEN] budget');
+    assert.equal(title, 'alpha[GO,ZEN] budget');
     const window = data.usage.models.alpha.windows[title];
     assert.equal(window.usedPercent, 50);
     assert.deepEqual(window.value, { kind: 'spend', spent: 5, limit: 10 });
@@ -141,7 +141,7 @@ describe('quota usage', () => {
     const data = build(Object.assign(v2(alpha()), { activeKeys: new Set() }));
     validate(data);
     const title = titleOf(data, 'alpha');
-    assert.equal(title, 'alpha [GO,ZEN] unavailable');
+    assert.equal(title, 'alpha[GO,ZEN] unavailable');
     assert.equal(data.usage.models.alpha.windows[title].usedPercent, null);
   });
 
@@ -187,7 +187,7 @@ describe('quota usage', () => {
     });
     validate(data);
     assert.deepEqual(Object.keys(data.usage.models), ['alpha']);
-    assert.equal(titleOf(data, 'alpha'), 'alpha [GO,ZEN] no data');
+    assert.equal(titleOf(data, 'alpha'), 'alpha[GO,ZEN] no data');
   });
 
   it('reports no data honestly and stays unconfigured without a key', () => {
@@ -196,7 +196,18 @@ describe('quota usage', () => {
     assert.equal(data.configured, false);
     assert.equal(typeof data.error, 'string');
     assert.deepEqual(Object.keys(data.usage.windows), []);
-    assert.equal(titleOf(data, 'alpha'), 'alpha [GO,ZEN] no data');
+    assert.equal(titleOf(data, 'alpha'), 'alpha[GO,ZEN] no data');
+  });
+
+  it('titles with the model slug, never the registry display name', () => {
+    const models = alpha();
+    models.alpha.name = 'Alpha Pretty Name';
+    const data = build(Object.assign(v2(models), {
+      usage: { go: { monthly: { percent: 40, limited: false, resetsAt: NOW + 1000 } } },
+    }));
+    validate(data);
+    assert.equal(titleOf(data, 'alpha'), 'alpha[GO,ZEN] monthly');
+    assert.doesNotMatch(titleOf(data, 'alpha'), /Alpha Pretty Name/);
   });
 
   it('uses a short tag for an unknown provider', () => {
@@ -212,7 +223,7 @@ describe('quota usage', () => {
     };
     const data = build(v2(models));
     validate(data);
-    assert.match(titleOf(data, 'alpha'), /^alpha \[GO,ZEN,WEI\]/);
+    assert.match(titleOf(data, 'alpha'), /^alpha\[GO,ZEN,WEI\]/);
   });
 
   it('keeps at most the host cap of 64 model entries', () => {

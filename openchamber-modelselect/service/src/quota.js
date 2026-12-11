@@ -9,9 +9,10 @@
  * - provider windows: the Go rolling / weekly / monthly meters (a live
  *   refresh wins window by window over the cached snapshot);
  * - one model entry per canonical model in the routing chains, titled
- *   `<model> [<provider siglas>] <usage>` so a model served by several
+ *   `<model-slug>[<provider siglas>] <usage>` so a model served by several
  *   providers reads as one short line, with the numeric value drawn at the
- *   right by the host.
+ *   right by the host. The slug (not the display name) is the identity the
+ *   routing and the rest of modelselect use, so the line stays unambiguous.
  *
  * Host contract (verified in the OpenChamber 2.8 bundle): `models` is a flat
  * record with no nesting, the Usage page draws only the FIRST window of each
@@ -109,11 +110,11 @@ function orderedTaskKeys(table) {
 
 // --- chain models ----------------------------------------------------------
 
-function groupOf(map, list, canonical, name) {
+function groupOf(map, list, canonical) {
   const key = canonical || 'model';
   let group = map.get(key);
   if (!group) {
-    group = { canonical: key, name: str(name) || key, variants: [], seen: new Set() };
+    group = { canonical: key, variants: [], seen: new Set() };
     map.set(key, group);
     list.push(group);
   }
@@ -138,7 +139,7 @@ function groupsFromV2(configV2, registry, map, list) {
       const regEntry = modelEntry(registry, id);
       if (!regEntry) continue;
       const canonical = canonicalModel(regEntry.id || id) || id;
-      const group = groupOf(map, list, canonical, regEntry.name);
+      const group = groupOf(map, list, canonical);
       for (const row of variantRows(regEntry)) {
         if (group.seen.has(row.ref)) continue;
         group.seen.add(row.ref);
@@ -175,7 +176,7 @@ function groupsFromCatalog(catalogConfig, covered, map, list) {
           ? row.blended_cost
           : null;
         const canonical = canonicalModel(ref) || ref;
-        const group = groupOf(map, list, canonical, canonical);
+        const group = groupOf(map, list, canonical);
         if (group.seen.has(ref)) continue;
         group.seen.add(ref);
         group.variants.push({
@@ -345,7 +346,7 @@ function groupEntry(group, ctx) {
   if (spend) window.value = spend;
   return {
     key: cut(group.canonical, NAME_MAX),
-    title: cut(group.name + ' [' + (tags || '?') + '] ' + label, NAME_MAX),
+    title: cut(group.canonical + '[' + (tags || '?') + '] ' + label, NAME_MAX),
     window,
   };
 }

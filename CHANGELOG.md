@@ -16,8 +16,10 @@
 - **The usage card covers the whole virtual provider, not only Go.**
   `POST /quota` reports the Go rolling/weekly/monthly windows plus one compact
   entry per model in the routing chains, titled
-  `<model> [<provider tags>] <usage>` (`[GO,ZEN] monthly`, `retry 8h 24m`,
-  `no data`) so a model served by several providers reads as one short line.
+  `<model-slug>[<provider tags>] <usage>` (`gpt-5-6-luna[GO,ZEN] monthly`,
+  `retry 8h 24m`, `no data`) so a model served by several providers reads as one
+  short line. The slug is the identity the rest of modelselect uses, not the
+  registry display name.
   The usage is the most binding local state (latch, Console budget, Go window,
   availability). `contributes.quota.providers` now asks the host for the
   `opencode` and `opencode-go` keys, so Go usage refreshes live (60s throttle)

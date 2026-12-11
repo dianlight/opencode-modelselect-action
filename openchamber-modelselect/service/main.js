@@ -3501,11 +3501,11 @@ function orderedTaskKeys(table) {
   const generic = keys.find((k) => k.toLowerCase() === "generic");
   return generic ? [generic].concat(keys.filter((k) => k !== generic)) : keys;
 }
-function groupOf(map, list, canonical, name) {
+function groupOf(map, list, canonical) {
   const key = canonical || "model";
   let group = map.get(key);
   if (!group) {
-    group = { canonical: key, name: str3(name) || key, variants: [], seen: new Set };
+    group = { canonical: key, variants: [], seen: new Set };
     map.set(key, group);
     list.push(group);
   }
@@ -3530,7 +3530,7 @@ function groupsFromV2(configV2, registry, map, list) {
       if (!regEntry)
         continue;
       const canonical = canonicalModel(regEntry.id || id) || id;
-      const group = groupOf(map, list, canonical, regEntry.name);
+      const group = groupOf(map, list, canonical);
       for (const row of variantRows2(regEntry)) {
         if (group.seen.has(row.ref))
           continue;
@@ -3567,7 +3567,7 @@ function groupsFromCatalog(catalogConfig, covered, map, list) {
         const model = slash > 0 ? ref.slice(slash + 1) : ref;
         const cost = typeof row.blended_cost === "number" && Number.isFinite(row.blended_cost) ? row.blended_cost : null;
         const canonical = canonicalModel(ref) || ref;
-        const group = groupOf(map, list, canonical, canonical);
+        const group = groupOf(map, list, canonical);
         if (group.seen.has(ref))
           continue;
         group.seen.add(ref);
@@ -3725,7 +3725,7 @@ function groupEntry(group, ctx) {
     window2.value = spend;
   return {
     key: cut2(group.canonical, NAME_MAX),
-    title: cut2(group.name + " [" + (tags || "?") + "] " + label, NAME_MAX),
+    title: cut2(group.canonical + "[" + (tags || "?") + "] " + label, NAME_MAX),
     window: window2
   };
 }

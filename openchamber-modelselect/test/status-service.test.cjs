@@ -521,10 +521,10 @@ describe('status service', () => {
       const models = data.usage.models;
       const luna = models['gpt-5-6-luna'];
       const lunaTitle = Object.keys(luna.windows)[0];
-      assert.equal(lunaTitle, 'gpt-5-6-luna [GO] monthly');
+      assert.equal(lunaTitle, 'gpt-5-6-luna[GO] monthly');
       assert.equal(luna.windows[lunaTitle].usedPercent, 42);
       const deepseekTitle = Object.keys(models['deepseek-v4-1-flash'].windows)[0];
-      assert.match(deepseekTitle, /^deepseek-v4-1-flash \[ZEN\] retry /);
+      assert.match(deepseekTitle, /^deepseek-v4-1-flash\[ZEN\] retry /);
       // OpenChamber rejects the whole provider when nulls or an `error: null`
       // leak onto the wire — keep this payload aligned with the host schema.
       const parsed = quotaProviderSchemasV1.usage.safeParse(data);

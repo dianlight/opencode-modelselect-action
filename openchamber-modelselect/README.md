@@ -348,10 +348,11 @@ providers, and nothing else. `POST /quota` (`usage.read`) answers with:
   written over the plugin-owned snapshot.
 - `models` — one entry per canonical model in the routing chains (v2 task
   table + registry; the v1 catalog when no v2 cache exists), keyed by the
-  canonical id. Its window is titled `<model> [<provider tags>] <usage>`
-  (`GPT 5.6 Luna [GO,ZEN] monthly`, `… retry 8h 24m`, `… no data`), so a model
+  canonical id. Its window is titled `<model-slug>[<provider tags>] <usage>`
+  (`gpt-5-6-luna[GO,ZEN] monthly`, `… retry 8h 24m`, `… no data`), so a model
   served by several providers reads as one short line; the numeric percent is
-  drawn at its right by the host. The usage is the most binding local state: a
+  drawn at its right by the host. The slug, not the display name, is the model
+  identity used everywhere else in modelselect. The usage is the most binding local state: a
   fresh latch (soonest retry), else a Console budget, else the Go window, else
   `unavailable` when no provider is served, else `no data`. Beyond Go there is
   no per-provider usage endpoint, so nothing is invented.
