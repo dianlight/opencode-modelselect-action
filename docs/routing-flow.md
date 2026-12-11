@@ -195,8 +195,14 @@ never labelled `not in runtime inventory`. Each reason is the most specific caus
 known for that ref: a later generic host symptom (`error:provider.invalid-output`)
 never replaces an already classified cause (`auth`, `rate-limited`, …), and when
 the proxy hid the upstream status the fresh per-model latch supplies it (a 429
-shows as `rate-limited`, a 401 as `auth`). The selection-time fallback summary is
-suppressed while the sticky pick is reused.
+shows as `rate-limited`, a 401 as `auth`). A model refusal / content-filter
+rejection shows as `refusal` and an upstream request-shape validation failure
+(`provider.invalid-request`, e.g. `[validation_error] input/5/output: must be
+string`) as `invalid-request`; both retry on the next chain candidate and never
+latch quota, since neither says the model is dead (another provider's policy or
+endpoint may accept the same prompt/history). The selection-time fallback
+summary is suppressed while the sticky pick is reused, and it never prints
+`; using <ref>` when `<ref>` is itself in its excluded list.
 
 Every turn the chat shows the used upstream:
 `[modelselect: task=… tier=… → <provider>/<model> $<cost>/1M #<pos>/<len>]`
