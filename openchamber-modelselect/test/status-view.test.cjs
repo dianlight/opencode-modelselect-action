@@ -118,7 +118,7 @@ describe('status view', () => {
     assert.deepEqual(Object.keys(rows), ['task', 'tier', 'model', 'think', 'jev', 'source', 'updated']);
     assert.equal(rows.task.value, 'bugfix');
     assert.equal(rows.tier.value, 'free');
-    assert.equal(rows.tier.dot, 'error', 'goOk=false is an exhausted Go tier');
+    assert.equal(rows.tier.dot, undefined, 'the Go tier state lives in the tooltip, not a dot');
     assert.match(rows.tier.tooltip, /exhausted/);
     assert.equal(rows.model.value, 'opencode/zen-free');
     assert.equal(rows.think.value, 'High');
@@ -156,7 +156,7 @@ describe('status view', () => {
   it('marks a suggest-only pick without inventing an Auto badge', () => {
     const rows = rowsById(validate(buildView(snapshot({ status: status({ suggestOnly: true, goOk: null }) }))));
     assert.equal(rows.model.badge.label, 'suggest only');
-    assert.equal(rows.tier.dot, 'muted');
+    assert.equal(rows.tier.dot, undefined);
     assert.equal(rows.task.badge, undefined);
   });
 
@@ -348,7 +348,8 @@ describe('status view', () => {
     const delivery = { activity: 'failed', at: NOW - 1000, reply: '', error: 'provider refused the turn' };
     const rows = rowsById(validate(buildView(snapshot({ delivery: delivery }))));
     assert.equal(rows.delivery.value, 'failed');
-    assert.equal(rows.delivery.dot, 'error');
+    assert.equal(rows.delivery.dot, undefined);
+    assert.equal(rows.delivery.valueTone, 'error');
     assert.match(rows.delivery.tooltip, /provider refused the turn/);
     assert.doesNotMatch(rows.delivery.tooltip, /Done:/);
   });
@@ -443,17 +444,16 @@ describe('status view', () => {
     assert.deepEqual(Object.keys(rows), ['task', 'tier', 'chain-0', 'chain-1', 'updated']);
     assert.equal(rows['chain-0'].label, 'opencode-go/gemini-4-argon');
     assert.equal(rows['chain-0'].value, 'used');
-    assert.equal(rows['chain-0'].dot, 'success');
+    assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
     assert.equal(rows['chain-0'].badge.label, 'auto-free-first');
     assert.match(rows['chain-0'].tooltip, /#2\/3/);
     assert.match(rows['chain-0'].tooltip, /Think High/);
     assert.match(rows['chain-0'].tooltip, /Jev pinned@0\.8/);
     assert.match(rows['chain-0'].tooltip, /Source auto/);
     assert.equal(rows['chain-1'].label, 'opencode-go/gpt-5.6-luna');
-    assert.equal(rows['chain-1'].dot, 'error');
     assert.equal(rows['chain-1'].value, 'blocked');
-    assert.match(rows['chain-1'].badge.label, /retry in 1h 0m/);
-    assert.match(rows['chain-1'].tooltip, /#1 · quota latched/);
+    assert.equal(rows['chain-1'].badge, undefined, 'a non-used chain row does not repeat its reason');
+    assert.match(rows['chain-1'].tooltip, /#1 · quota latched · retry in 1h 0m/);
     assert.equal(rows['chain-2'], undefined, 'candidates after the used one are not shown');
   });
 
@@ -471,8 +471,9 @@ describe('status view', () => {
     })));
     const row = rowsById(view)['chain-1'];
     assert.equal(row.value, 'failed');
-    assert.equal(row.dot, 'error');
-    assert.match(row.badge.label, /rate-limited · retry in 5m 0s/);
+    assert.equal(row.dot, undefined);
+    assert.equal(row.badge, undefined);
+    assert.match(row.tooltip, /rate-limited · retry in 5m 0s/);
   });
 
   it('caps the chain and says how many earlier candidates are hidden', () => {

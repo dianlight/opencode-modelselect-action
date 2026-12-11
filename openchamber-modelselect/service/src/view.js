@@ -378,7 +378,6 @@ function tierRow(snap, rows) {
   // value is the tier the last turn used; the control shows the stored
   // option, so the tooltip names both.
   rows.push(line({ id: 'tier', label: 'Tier', icon: ICON.tier, value: status.tier || '—',
-    dot: status.goOk === true ? 'success' : status.goOk === false ? 'error' : 'muted',
     ...(snap.tierOption ? {
       actions: [{
         kind: 'select',
@@ -434,7 +433,8 @@ function updatedRow(snap, rows) {
 /**
  * One chain row's state: the used model wins, then a ref the session actually
  * failed on, then the preview's own verdict. Tone is the colour the host draws
- * (dot + value + badge), so a row reads at a glance and its tooltip explains.
+ * on the value, so a row reads at a glance and its tooltip explains; the
+ * reason is never repeated as a badge next to the row.
  */
 function chainState(entry, ctx) {
   const model = refKey(entry && entry.model);
@@ -495,10 +495,9 @@ function chainRow(entry, rank, index, ctx, len) {
     id: 'chain-' + index,
     label: entry.model,
     icon: used ? ICON.model : ICON.source,
-    dot: state.tone,
     value: state.word,
     valueTone: state.tone,
-    ...(state.why ? { badge: { label: state.why, tone: state.tone } } : {}),
+    ...(used && state.why ? { badge: { label: state.why, tone: state.tone } } : {}),
     tooltip: used ? usedDetail(ctx.snap, ctx.anchor, rank, len) : chainDetail(entry, rank, state)
   });
 }
@@ -582,7 +581,7 @@ function deliveryRow(snap, rows) {
     label: 'Delivery',
     icon: ICON.delivery,
     value: activity,
-    dot: activity === 'failed' ? 'error' : activity === 'idle' ? 'success' : 'info',
+    valueTone: activity === 'failed' ? 'error' : activity === 'idle' ? 'success' : 'info',
     tooltip: 'Host session event' + (at ? ' at ' + new Date(at).toISOString() : '') +
       ' · ' + lineText
   }));

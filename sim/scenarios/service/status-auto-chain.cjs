@@ -19,8 +19,8 @@ module.exports = {
       status: 200,
       jsonContains: {
         rows: [
-          { id: 'chain-0', label: 'opencode-go/gpt-5.6-luna', value: 'used', dot: 'success' },
-          { id: 'chain-1', label: 'opencode-go/gemini-4-argon', value: 'blocked', dot: 'warning' }
+          { id: 'chain-0', label: 'opencode-go/gpt-5.6-luna', value: 'used', badge: { label: 'auto-go-first' } },
+          { id: 'chain-1', label: 'opencode-go/gemini-4-argon', value: 'blocked' }
         ]
       }
     }]
