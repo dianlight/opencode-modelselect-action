@@ -184,6 +184,14 @@ function verify(scenario, result) {
   if (e.runtimeInventoryNotContains && String(seen.runtimeInventory || '').includes(e.runtimeInventoryNotContains)) {
     failures.push(`runtime-inventory.json should not contain ${JSON.stringify(e.runtimeInventoryNotContains)}`);
   }
+  for (const want of [].concat(e.exclusionLogContains || [])) {
+    if (!String(seen.exclusionLog || '').includes(want)) {
+      failures.push(`exclusion-log.json ${JSON.stringify(String(seen.exclusionLog || '').slice(0, 200))} missing ${JSON.stringify(want)}`);
+    }
+  }
+  if (e.exclusionLogNotContains && String(seen.exclusionLog || '').includes(e.exclusionLogNotContains)) {
+    failures.push(`exclusion-log.json should not contain ${JSON.stringify(e.exclusionLogNotContains)}`);
+  }
   if (e.statusSourceContains && !String(seen.statusSources || '').includes(e.statusSourceContains)) {
     failures.push(`status source missing ${JSON.stringify(e.statusSourceContains)}: ${JSON.stringify(seen.statusSources)}`);
   }

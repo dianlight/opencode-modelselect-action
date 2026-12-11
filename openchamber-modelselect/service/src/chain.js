@@ -27,6 +27,7 @@ import modelRefShared from '../../../core/model-ref.js';
 import budgetShared from '../../../core/budget.js';
 import freeQuotaShared from '../../../core/free-quota.js';
 import registryShared from '../../../core/registry.js';
+import exclusionShared from '../../../core/exclusion-log.js';
 import { usageMonthly } from './view.js';
 
 const { entryFor } = lookupShared;
@@ -34,6 +35,7 @@ const { firstPaidModel } = modelRefShared;
 const { selectWithinBudget } = budgetShared;
 const { latchEntries, freeQuotaFresh, latchKeyApplies } = freeQuotaShared;
 const { taskEntryV2, modelEntry, variantRows, buildV2Chain } = registryShared;
+const { exclusionFor, formatExclusionLog } = exclusionShared;
 
 function str(v) { return v == null ? '' : String(v); }
 
@@ -190,7 +192,7 @@ function usageBar(row, usage, at) {
 
 // Preview the chain for one task-type. Never throws: bad shapes yield
 // `{ found: false }` and the UI shows the fallback line.
-function computeModelsView({ taskType, catalogConfig, configV2, options, latchData, usage, registry, runtimeInventory, now, anchor }) {
+function computeModelsView({ taskType, catalogConfig, configV2, options, latchData, usage, registry, runtimeInventory, exclusionLog, now, anchor }) {
   const at = typeof now === 'number' ? now : Date.now();
   const table = (catalogConfig && (catalogConfig['task-types'] || catalogConfig.task_types)) || {};
   let key = null;
@@ -255,6 +257,24 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   const goReason = 'go quota spent' + (goVeto.resetsAt
     ? ' · resets ' + formatCountdown(goVeto.resetsAt - at)
     : '');
+
+  // Persisted failure evidence for excluded rows: the gate that excluded the
+  // row plus the plugin's redacted error log when one is fresh for that ref.
+  // The panel only paints; the copy-ready text is assembled here.
+  const attachExclusions = (rows) => {
+    (Array.isArray(rows) ? rows : []).forEach((row) => {
+      if (!row || !row.model) return;
+      const entry = exclusionFor(exclusionLog, row.model, at);
+      if (!entry) return;
+      row.exclusion = entry;
+      row.logText = formatExclusionLog(entry, {
+        gate: row.gate || '',
+        now: at,
+        goPercent: row.gate === 'go-quota' ? goVeto.percent : null,
+        maxCost: row.gate === 'maxCost' ? maxCost : null,
+      });
+    });
+  };
 
   // Provider-model v2: the task names ONE model id and the registry lists its
   // free/paid provider variants. Preview that chain when the registry is
@@ -401,6 +421,8 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
         const hit = hitFor(variant);
         if (hit) {
           view.status = 'excluded';
+          view.gate = 'latch';
+          view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
           view.reason = latchLabel(hit.kind) +
             ' · retry in ' + formatCountdown(hit.until - at);
           view.latchText = view.reason;
@@ -408,21 +430,25 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
         }
         if (!providerAllowed(variant.provider)) {
           view.status = 'excluded';
+          view.gate = 'provider';
           view.reason = 'provider not allowed';
           return view;
         }
         if (goBlocked(variant.provider)) {
           view.status = 'excluded';
+          view.gate = 'go-quota';
           view.reason = goReason;
           return view;
         }
         if (maxCost !== null && (view.cost === null || view.cost > maxCost)) {
           view.status = 'excluded';
+          view.gate = 'maxCost';
           view.reason = view.cost === null ? 'no cost data (cap set)' : 'over maxCost $' + maxCost;
           return view;
         }
         if (availability.models && !availability.models.has(variant.ref)) {
           view.status = 'excluded';
+          view.gate = 'inventory';
           view.reason = 'not in runtime inventory';
           return view;
         }
@@ -432,10 +458,12 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
           return view;
         }
         view.status = 'excluded';
+        view.gate = 'runtime';
         view.reason = 'unavailable in this runtime';
         return view;
       });
     rows.forEach((r) => { r.bar = usageBar(r, usage, at); });
+    attachExclusions(rows);
     const fallbackPick = !pickName && fallback ? fallback : null;
     let blocked = '';
     if (!pickName) {
@@ -487,6 +515,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     // The bar is computed here, not in the panel: usage is a service
     // concern (the panel has no snapshot of its own any more).
     rows.forEach((r) => { r.bar = usageBar(r, usage, at); });
+    attachExclusions(rows);
     return rows;
   }
 
@@ -510,6 +539,8 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = latchHitFor(name);
       if (hit) {
         view.status = 'excluded';
+        view.gate = 'latch';
+        view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
         view.reason = latchLabel(hit.kind) + ' · retry in ' + formatCountdown(hit.until - at);
         view.latchText = view.reason;
         return view;
@@ -520,6 +551,8 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const hit = latchHitFor(name);
     if (hit) {
       view.status = 'excluded';
+      view.gate = 'latch';
+      view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
       view.reason = latchLabel(hit.kind) +
         ' · retry in ' + formatCountdown(hit.until - at);
       view.latchText = view.reason;
@@ -527,21 +560,25 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     }
     if (maxCost !== null && (cost === null || cost > maxCost)) {
       view.status = 'excluded';
+      view.gate = 'maxCost';
       view.reason = cost === null ? 'no cost data (cap set)' : 'over maxCost $' + maxCost;
       return view;
     }
     if (!providerAllowed(parts.provider)) {
       view.status = 'excluded';
+      view.gate = 'provider';
       view.reason = 'provider not allowed';
       return view;
     }
     if (goBlocked(parts.provider)) {
       view.status = 'excluded';
+      view.gate = 'go-quota';
       view.reason = goReason;
       return view;
     }
     if (availability.models && !availability.models.has(name)) {
       view.status = 'excluded';
+      view.gate = 'inventory';
       view.reason = 'not in runtime inventory';
       return view;
     }
@@ -552,6 +589,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       return view;
     }
     view.status = 'excluded';
+    view.gate = s !== side ? 'off-side' : 'runtime';
     view.reason = s !== side ? 'off-side · ' + sideNote : 'unavailable in this runtime';
     return view;
   }

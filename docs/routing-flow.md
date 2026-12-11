@@ -319,6 +319,21 @@ recovered model can be retried within the same sitting. `free-quota.json` and
 episode signature (session + sorted tried refs + reasons + next ref) instead
 of the rendered line; the HTTP interception signature still resets per prompt.
 
+### Exclusion log
+
+`<cacheDir>/exclusion-log.json` is the bounded, redacted error evidence behind
+an excluded model in the Models tab: per model ref, the first detection, the
+window (at least one hour after the last event, or the quota latch's own
+deadline when that is longer), a count and the last four events (source,
+classified kind, HTTP status, redacted message and response body).
+`core/exclusion-log.js` owns the format, merge and redaction; the plugin
+records it from the `http.request` catalog-miss guard, the `http.response`
+classifier and the `retry` hook. `GET /chain` reads it through the service and
+attaches a fresh entry to each row by ref, together with the gate that
+excluded the row, so the panel can open the detail and copy the log. Bodies are
+truncated to 2 KB and credentials are redacted before they are persisted; the
+file never holds a transcript.
+
 ## Runtime inventory and upstream resolution
 
 Chain gates and the proxy resolve picks against ONE canonical provider form.

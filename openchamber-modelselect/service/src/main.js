@@ -95,8 +95,10 @@ const LIVE_GO_THROTTLE_MS = 60 * 1000;
 let liveGoCache = { token: '', at: 0, tried: false, meters: null };
 const TIER_VALUES = TIER_OPTIONS.map((o) => o.value);
 // Guest SDK session events are turn/presence types only: there is no
-// `delivery` or `activity` event. The turn events carry the state we can show.
+// `delivery` or `activity` event. The turn events carry the state we can show,
+// and an ask is the agent waiting on the user.
 const TURN_EVENT_TYPES = new Set(['turn-started', 'turn-finished', 'turn-failed']);
+const ASK_EVENT_TYPES = new Set(['permission-asked', 'question-asked']);
 // A view row/toast never needs the full 64k reply the host may send.
 const DELIVERY_PREVIEW_MAX = 160;
 
@@ -325,6 +327,7 @@ async function readChainFor(directory, status, catalog, latchData, usage, option
   if (!AUTO_ANCHOR_RE.test(anchor)) return null;
   try {
     const inputs = await readChainInputs(directory, now);
+    const exclusionLog = await store.readExclusionLog(directory);
     return computeModelsView({
       taskType: status.taskType,
       catalogConfig: (catalog && catalog.config) || catalog || null,
@@ -334,6 +337,7 @@ async function readChainFor(directory, status, catalog, latchData, usage, option
       usage,
       registry: inputs.registry,
       runtimeInventory: inputs.runtimeInventory,
+      exclusionLog,
       now,
       anchor
     });
@@ -457,14 +461,15 @@ async function readConfig(directory, sessionID) {
 }
 
 async function readChain(directory, taskType) {
-  const [catalog, configV2, registry, options, latch, usage, inventory] = await Promise.all([
+  const [catalog, configV2, registry, options, latch, usage, inventory, exclusionLog] = await Promise.all([
     store.readCatalog(directory),
     store.readConfigV2(directory),
     store.readRegistry(directory),
     store.storedPluginOptions(),
     store.readLatch(directory),
     store.readUsage(directory),
-    store.readRuntimeInventory(directory)
+    store.readRuntimeInventory(directory),
+    store.readExclusionLog(directory)
   ]);
   return computeModelsView({
     taskType: taskType,
@@ -475,6 +480,7 @@ async function readChain(directory, taskType) {
     usage: usage,
     registry: registry,
     runtimeInventory: inventory,
+    exclusionLog: exclusionLog,
     now: Date.now()
   });
 }
@@ -551,6 +557,14 @@ async function answerQuestion(event, content, directory) {
 function deliveryFromEvent(event, content) {
   const at = typeof event.at === 'number' && Number.isFinite(event.at) ? event.at : Date.now();
   const text = (v) => String(v == null ? '' : v).trim().slice(0, DELIVERY_PREVIEW_MAX);
+  if (event.type === 'permission-asked') {
+    const action = content && content.type === 'permission-asked' ? text(content.action) : '';
+    return { activity: 'waiting', at: at, reply: action, error: '' };
+  }
+  if (event.type === 'question-asked') {
+    const ask = content && content.type === 'question-asked' ? content.ask : null;
+    return { activity: 'waiting', at: at, reply: ask ? text(ask.title) : '', error: '' };
+  }
   if (event.type === 'turn-started') {
     return { activity: 'running', at: at, reply: '', error: '' };
   }
@@ -576,7 +590,12 @@ async function handleSessionEvent(bodyText) {
   }
   // Turn state is observed regardless of the answers switch: it is a read of
   // what the host already told us, not an action taken on the user's behalf.
-  if (TURN_EVENT_TYPES.has(event.type) && event.session && event.session.id) {
+  // An ask is recorded as waiting only while the service leaves it to the
+  // user; when answers are on it settles the ask, so the turn stays running.
+  const answersOn = await store.sessionAnswersEnabled();
+  const recordsDelivery = TURN_EVENT_TYPES.has(event.type) ||
+    (!answersOn && ASK_EVENT_TYPES.has(event.type));
+  if (recordsDelivery && event.session && event.session.id) {
     try {
       await store.writeSessionDelivery(directory, event.session.id,
         deliveryFromEvent(event, request.content));
@@ -587,7 +606,7 @@ async function handleSessionEvent(bodyText) {
   }
   // The switch is off by default: the host keeps posting events (the manifest
   // grant is static), and every ask is dropped here unanswered.
-  if (!(await store.sessionAnswersEnabled())) {
+  if (!answersOn) {
     return { status: 200, body: { ok: true } };
   }
   if (event.type === 'permission-asked') {

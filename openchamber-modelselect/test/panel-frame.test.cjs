@@ -157,6 +157,7 @@ function loadFrame({ fixture, service }) {
   const sent = [];
   const fileCalls = [];
   const resizeCalls = [];
+  const copied = [];
   const { port1 } = new MessageChannel();
   const parent = port1;
   parent.postMessage = (m) => { sent.push(m); }; // guest -> host, captured
@@ -194,6 +195,7 @@ function loadFrame({ fixture, service }) {
   const sandbox = {
     window: fakeWindow,
     document: fakeDocument,
+    navigator: { clipboard: { writeText: (text) => { copied.push(String(text)); return Promise.resolve(); } } },
     Element: FakeElement,
     HTMLElement: FakeElement,
     HTMLStyleElement: FakeElement,
@@ -288,7 +290,7 @@ function loadFrame({ fixture, service }) {
     await settle();
   };
   const styles = () => findAll(head, (n) => n.tagName === 'style').map((n) => n.textContent).join('\n');
-  return { root, sent, fileCalls, resizeCalls, pump, settle, ready, styles };
+  return { root, sent, fileCalls, resizeCalls, copied, pump, settle, ready, styles };
 }
 
 describe('panel frame', () => {
@@ -507,6 +509,69 @@ describe('panel frame', () => {
       assert.match(textOf(rowFor('gpt-5.6-luna')), /allow Go \$60 \/ Plus \$240 \/ Teams \$65/);
     } finally {
       modelsService.stop();
+    }
+  });
+
+  it('opens the exclusion detail and copies the error log', async () => {
+    const now = Date.now();
+    const detailFixture = makeFixture({
+      status: { taskType: 'generic' },
+      exclusionLog: {
+        version: 1,
+        entries: [{
+          ref: 'opencode/deepseek-v4.1-flash-free',
+          at: now - 60 * 1000,
+          until: now + 3 * 3600 * 1000,
+          updatedAt: now - 30 * 1000,
+          kind: 'free-exhausted',
+          status: 429,
+          source: 'http.response',
+          count: 2,
+          events: [{
+            at: now - 60 * 1000,
+            kind: 'free-exhausted',
+            status: 429,
+            source: 'http.response',
+            message: 'Rate limit exceeded',
+            body: 'HTTP 429: free tier rate limit exceeded',
+          }],
+        }],
+      },
+    });
+    const detailService = await startService(detailFixture);
+    try {
+      const frame = loadFrame({ fixture: detailFixture, service: detailService });
+      await frame.ready();
+      findTab(frame.root, 'models').click();
+      await frame.settle();
+
+      const rowFor = (name) => findAll(frame.root, (n) =>
+        hasClass(n, 'mp-mo') && textOf(n).includes(name))[0];
+      const whyBtn = findAll(rowFor('deepseek-v4.1-flash-free'), (n) => hasClass(n, 'mp-mo-whybtn'))[0];
+      assert.ok(whyBtn, 'excluded row has no detail icon');
+      assert.equal(whyBtn.attrs['aria-expanded'], 'false');
+      whyBtn.click();
+      assert.equal(whyBtn.attrs['aria-expanded'], 'true');
+
+      const rowText = textOf(rowFor('deepseek-v4.1-flash-free'));
+      assert.match(rowText, /free-quota latch/);
+      assert.match(rowText, /HTTP 429/);
+      assert.match(rowText, /HTTP 429: free tier rate limit exceeded/);
+
+      const copy = findAll(rowFor('deepseek-v4.1-flash-free'), (n) => hasClass(n, 'mp-mo-copy'))[0];
+      copy.click();
+      await frame.settle();
+      assert.equal(frame.copied.length, 1);
+      assert.match(frame.copied[0], /cause: free-exhausted · gate: free-quota latch/);
+      assert.match(frame.copied[0], /body:\nHTTP 429: free tier rate limit exceeded/);
+
+      // A row excluded by the cap has its gate in the detail even without a
+      // recorded error log.
+      const gemini = rowFor('gemini-4-argon');
+      findAll(gemini, (n) => hasClass(n, 'mp-mo-whybtn'))[0].click();
+      assert.match(textOf(gemini), /maxCost cap/);
+    } finally {
+      detailService.stop();
     }
   });
 

@@ -754,6 +754,15 @@ export function readUsage(directory) {
 }
 
 /**
+ * The plugin's bounded exclusion log (`exclusion-log.json`): redacted error
+ * evidence per model ref, read for the Models tab's exclusion detail. The
+ * service only reads it; the plugin owns the file.
+ */
+export function readExclusionLog(directory) {
+  return readJsonAt(directory, path.join(CACHE_REL, 'exclusion-log.json'));
+}
+
+/**
  * Plugin's fresh runtime `/api/model` snapshot (`runtime-inventory.json`),
  * used by the chain preview to mark variants the local server cannot serve.
  */

@@ -1802,6 +1802,247 @@ var require_registry = __commonJS(function(exports, module) {
   };
 });
 
+// ../core/exclusion-log.js
+var require_exclusion_log = __commonJS(function(exports, module) {
+  var { normalizeRef } = require_chain();
+  var { latchKeyApplies } = require_free_quota();
+  var EXCLUSION_LOG_BASENAME = "exclusion-log.json";
+  var EXCLUSION_LOG_FILE = ".opencode/.modelselect-cache/" + EXCLUSION_LOG_BASENAME;
+  var EXCLUSION_MAX_REFS = 100;
+  var EXCLUSION_MAX_EVENTS = 4;
+  var EXCLUSION_BODY_MAX = 2048;
+  var EXCLUSION_MESSAGE_MAX = 400;
+  var EXCLUSION_DEFAULT_TTL_MS = 60 * 60 * 1000;
+  var EXCLUSION_GATE_LABELS = {
+    latch: "free-quota latch",
+    "go-quota": "Go quota",
+    maxCost: "maxCost cap",
+    provider: "provider allowlist",
+    inventory: "runtime inventory",
+    "off-side": "off-side selection",
+    runtime: "runtime availability"
+  };
+  function exclusionGateLabel(gate) {
+    return EXCLUSION_GATE_LABELS[gate] || str(gate);
+  }
+  function str(v) {
+    return v == null ? "" : String(v);
+  }
+  function isObject(v) {
+    return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+  }
+  function numOrNull(v) {
+    if (v === null || v === undefined || v === "")
+      return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  function cut(s, max) {
+    const t = str(s);
+    return t.length <= max ? t : t.slice(0, max - 1) + "…";
+  }
+  var REDACTIONS = [
+    [/\b(Bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [redacted]"],
+    [/\b(?:sk|pk|rk|ak)-[A-Za-z0-9_-]{8,}/g, "[redacted-key]"],
+    [
+      /\b((?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|token|secret|authorization|password)\b\s*["']?\s*[:=]\s*["']?)[^\s"',;}]{6,}/gi,
+      "$1[redacted]"
+    ]
+  ];
+  function redactLog(text) {
+    let out = str(text);
+    try {
+      for (const [pattern, replacement] of REDACTIONS)
+        out = out.replace(pattern, replacement);
+    } catch (e) {
+      return "";
+    }
+    return out;
+  }
+  function normalizeEvent(raw) {
+    if (!isObject(raw))
+      return null;
+    const at = Number(raw.at);
+    if (!Number.isFinite(at))
+      return null;
+    return {
+      at,
+      kind: str(raw.kind) || "error",
+      status: numOrNull(raw.status),
+      source: str(raw.source),
+      message: cut(redactLog(raw.message), EXCLUSION_MESSAGE_MAX),
+      body: cut(redactLog(raw.body), EXCLUSION_BODY_MAX)
+    };
+  }
+  function exclusionEntries(raw) {
+    if (!isObject(raw))
+      return [];
+    const list = Array.isArray(raw.entries) ? raw.entries : [];
+    const out = [];
+    for (const e of list) {
+      if (!isObject(e))
+        continue;
+      const ref = normalizeRef(e.ref);
+      const at = Number(e.at);
+      const until = Number(e.until);
+      if (!ref || !Number.isFinite(at) || !Number.isFinite(until))
+        continue;
+      const events = [];
+      const rawEvents = Array.isArray(e.events) ? e.events : [];
+      for (const item of rawEvents) {
+        const event = normalizeEvent(item);
+        if (event)
+          events.push(event);
+      }
+      out.push({
+        ref,
+        at,
+        until,
+        updatedAt: Number(e.updatedAt) || at,
+        kind: str(e.kind) || "error",
+        status: numOrNull(e.status),
+        source: str(e.source),
+        count: Number(e.count) > 0 ? Number(e.count) : events.length,
+        events: events.slice(-EXCLUSION_MAX_EVENTS)
+      });
+    }
+    return out;
+  }
+  function exclusionFor(entries, model, now) {
+    const list = Array.isArray(entries) ? entries : exclusionEntries(entries);
+    const key = str(model).trim();
+    if (!key)
+      return null;
+    const t = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    let best = null;
+    for (const entry of list) {
+      if (!(Number(entry.until) > t))
+        continue;
+      if (!latchKeyApplies(entry.ref, key))
+        continue;
+      if (!best || Number(entry.updatedAt) > Number(best.updatedAt))
+        best = entry;
+    }
+    return best;
+  }
+  function recordExclusionEntry(raw, fields, now) {
+    const t = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    const f = isObject(fields) ? fields : {};
+    const ref = normalizeRef(f.ref);
+    const entries = exclusionEntries(raw).filter((e) => Number(e.until) > t);
+    if (!ref || ref === "/")
+      return { version: 1, entries };
+    const wanted = numOrNull(f.until);
+    const event = normalizeEvent({
+      at: t,
+      kind: f.kind,
+      status: f.status,
+      source: f.source,
+      message: f.message,
+      body: f.body
+    });
+    const index = entries.findIndex((e) => e.ref === ref);
+    const prev = index >= 0 ? entries[index] : null;
+    const until = Math.max(prev ? Number(prev.until) || 0 : 0, wanted !== null && wanted > t ? wanted : 0, t + EXCLUSION_DEFAULT_TTL_MS);
+    const entry = prev ? {
+      ref,
+      at: prev.at,
+      until,
+      updatedAt: t,
+      kind: event.kind,
+      status: event.status,
+      source: event.source,
+      count: prev.count + 1,
+      events: [...prev.events, event].slice(-EXCLUSION_MAX_EVENTS)
+    } : {
+      ref,
+      at: t,
+      until,
+      updatedAt: t,
+      kind: event.kind,
+      status: event.status,
+      source: event.source,
+      count: 1,
+      events: [event]
+    };
+    if (index >= 0)
+      entries[index] = entry;
+    else
+      entries.push(entry);
+    entries.sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt));
+    return { version: 1, entries: entries.slice(0, EXCLUSION_MAX_REFS) };
+  }
+  function iso(ms) {
+    const n = Number(ms);
+    return Number.isFinite(n) && n > 0 ? new Date(n).toISOString() : "unknown";
+  }
+  function formatCountdown(ms) {
+    const s = Math.max(0, Math.ceil(Number(ms) / 1000));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor(s % 3600 / 60);
+    if (h > 0)
+      return h + "h " + m + "m";
+    if (m > 0)
+      return m + "m " + s % 60 + "s";
+    return s + "s";
+  }
+  function formatExclusionLog(entry, options) {
+    const e = entry && typeof entry === "object" ? entry : {};
+    const o = isObject(options) ? options : {};
+    const now = Number.isFinite(Number(o.now)) ? Number(o.now) : Date.now();
+    const lines = [];
+    lines.push("model: " + str(e.ref));
+    const cause = str(e.kind) + (o.gate ? " · gate: " + exclusionGateLabel(o.gate) : "");
+    lines.push("cause: " + cause);
+    if (e.status !== null && e.status !== undefined)
+      lines.push("status: HTTP " + e.status);
+    lines.push("detected: " + iso(e.at));
+    const left = Number(e.until) - now;
+    lines.push("expires: " + iso(e.until) + (left > 0 ? " (retry in " + formatCountdown(left) + ")" : ""));
+    if (o.goPercent !== null && o.goPercent !== undefined)
+      lines.push("go monthly: " + Math.round(Number(o.goPercent)) + "%");
+    if (o.maxCost !== null && o.maxCost !== undefined)
+      lines.push("maxCost: $" + o.maxCost + "/1M");
+    lines.push("events: " + (Number(e.count) || (Array.isArray(e.events) ? e.events.length : 0)));
+    const events = Array.isArray(e.events) ? e.events : [];
+    events.forEach((event, i) => {
+      lines.push("");
+      const head = [
+        "[" + (i + 1) + "]",
+        iso(event.at),
+        str(event.source) || "unknown",
+        str(event.kind) || "error",
+        event.status !== null && event.status !== undefined ? "HTTP " + event.status : ""
+      ].filter(Boolean).join(" · ");
+      lines.push(head);
+      if (event.message)
+        lines.push("message: " + event.message);
+      if (event.body) {
+        lines.push("body:");
+        lines.push(event.body);
+      }
+    });
+    return lines.join(`
+`);
+  }
+  module.exports = {
+    EXCLUSION_LOG_BASENAME,
+    EXCLUSION_LOG_FILE,
+    EXCLUSION_MAX_REFS,
+    EXCLUSION_MAX_EVENTS,
+    EXCLUSION_BODY_MAX,
+    EXCLUSION_MESSAGE_MAX,
+    EXCLUSION_DEFAULT_TTL_MS,
+    EXCLUSION_GATE_LABELS,
+    exclusionGateLabel,
+    redactLog,
+    exclusionEntries,
+    exclusionFor,
+    recordExclusionEntry,
+    formatExclusionLog
+  };
+});
+
 // ../core/probe.js
 var require_probe = __commonJS(function(exports, module) {
   function pickKey(obj, names) {
@@ -1908,6 +2149,7 @@ __export(exports_store, {
   pruneStaleSessionFiles: () => pruneStaleSessionFiles,
   readCatalog: () => readCatalog,
   readConfigV2: () => readConfigV2,
+  readExclusionLog: () => readExclusionLog,
   readExtensionConfig: () => readExtensionConfig,
   readFailedRefs: () => readFailedRefs,
   readJsonAt: () => readJsonAt,
@@ -1942,7 +2184,7 @@ var import_routing3 = __toESM(require_routing(), 1);
 var import_free_quota3 = __toESM(require_free_quota(), 1);
 import path2 from "node:path";
 import crypto from "node:crypto";
-// node_modules/@openchamber/sdk/dist/scrollbar-style.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/scrollbar-style.js
 var GUEST_SCROLLING_ATTRIBUTE = "data-oc-scrolling";
 var GUEST_SCROLLBAR_CSS = `
 :root {
@@ -2001,11 +2243,11 @@ function installGuestScrollbarActivity(doc) {
   }, { capture: true, passive: true });
 }
 var GUEST_SCROLLBAR_SCRIPT = `(${installGuestScrollbarActivity.toString()})(document);`;
-// node_modules/@openchamber/sdk/dist/manifest.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/manifest.js
 var GUEST_PROVIDER_LOGO_BYTES_MAX = 1024 * 1024;
 var TRACKER_URL_TOKENS = ["{id}", "{segment}", "{segments+}"];
 var TRACKER_URL_TOKEN_SET = new Set(TRACKER_URL_TOKENS);
-// node_modules/@openchamber/sdk/dist/session-events.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/session-events.js
 var GUEST_SESSION_EVENT_TYPES = [
   "turn-finished",
   "turn-failed",
@@ -2090,7 +2332,7 @@ var readSessionEventRequest = (body) => {
   }
   return request;
 };
-// node_modules/@openchamber/sdk/dist/service-host.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-host.js
 var SERVICE_HOST_PATH = "/service/call";
 var OPENCHAMBER_HOST_CALLBACK_URL_ENV = "OPENCHAMBER_HOST_CALLBACK_URL";
 var SERVICE_HOST_TIMEOUT_MS = 30000;
@@ -2168,7 +2410,7 @@ var createServiceHost = ({ env }) => {
     setMark: (target, mark) => call("marks.set", { target, mark })
   };
 };
-// node_modules/@openchamber/sdk/dist/waits.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/waits.js
 var WAITS_START_PATH = "/waits/start";
 var WAITS_CHECK_PATH = "/waits/check";
 var WAITS_WIRE_VERSION = 1;
@@ -2238,9 +2480,9 @@ var readWaitCheckRequest = (body) => {
   }
   return { v: WAITS_WIRE_VERSION, requestId, waits };
 };
-// node_modules/@openchamber/sdk/dist/file-editor.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/file-editor.js
 var patternExpressions = new Map;
-// node_modules/@openchamber/sdk/dist/contract.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/contract.js
 var GUEST_FILE_STAT_KINDS = ["file", "directory", "other", "missing"];
 var GUEST_GENERATE_LATE_KEEP_MS = 60 * 60000;
 var HOST_REQUEST_ERROR_CODES = [
@@ -2292,7 +2534,7 @@ var HOST_PUSH_TYPES = new Set([
   "microphone-audio",
   "microphone-ended"
 ]);
-// node_modules/@openchamber/sdk/dist/service-providers.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-providers.js
 var BROWSER_CONTROL_ACTIONS = [
   "browser.open",
   "browser.snapshot",
@@ -2344,7 +2586,7 @@ var readQuotaProviderRequest = (body) => {
     return null;
   return { v: QUOTA_PROVIDER_WIRE_VERSION, requestId, method, provider, input: { credentials } };
 };
-// node_modules/@openchamber/sdk/dist/service-surface.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-surface.js
 var SURFACE_CONTROLLERS = ["none", "agent", "user"];
 var CONTROLLERS = new Set(SURFACE_CONTROLLERS);
 // service/src/view.js
@@ -2915,11 +3157,13 @@ var import_model_ref = __toESM(require_model_ref(), 1);
 var import_budget = __toESM(require_budget(), 1);
 var import_free_quota = __toESM(require_free_quota(), 1);
 var import_registry = __toESM(require_registry(), 1);
+var import_exclusion_log = __toESM(require_exclusion_log(), 1);
 var { entryFor } = import_lookup.default;
 var { firstPaidModel } = import_model_ref.default;
 var { selectWithinBudget } = import_budget.default;
 var { latchEntries: latchEntries2, freeQuotaFresh: freeQuotaFresh2, latchKeyApplies } = import_free_quota.default;
 var { taskEntryV2, modelEntry, variantRows, buildV2Chain } = import_registry.default;
+var { exclusionFor, formatExclusionLog } = import_exclusion_log.default;
 function str2(v) {
   return v == null ? "" : String(v);
 }
@@ -3067,7 +3311,7 @@ function usageBar(row, usage, at) {
   }
   return { pct: 45, tone: "muted", label: row.side === "free" ? "free · no quota cap" : "standby" };
 }
-function computeModelsView({ taskType, catalogConfig, configV2, options, latchData, usage, registry, runtimeInventory, now, anchor }) {
+function computeModelsView({ taskType, catalogConfig, configV2, options, latchData, usage, registry, runtimeInventory, exclusionLog, now, anchor }) {
   const at = typeof now === "number" ? now : Date.now();
   const table = catalogConfig && (catalogConfig["task-types"] || catalogConfig.task_types) || {};
   let key = null;
@@ -3115,6 +3359,22 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   const chainProviders = allowedProviders.length ? allowedProviders : null;
   const goBlocked = (provider) => goVeto.veto && str2(provider).toLowerCase() === "opencode-go";
   const goReason = "go quota spent" + (goVeto.resetsAt ? " · resets " + formatCountdown2(goVeto.resetsAt - at) : "");
+  const attachExclusions = (rows) => {
+    (Array.isArray(rows) ? rows : []).forEach((row) => {
+      if (!row || !row.model)
+        return;
+      const entry = exclusionFor(exclusionLog, row.model, at);
+      if (!entry)
+        return;
+      row.exclusion = entry;
+      row.logText = formatExclusionLog(entry, {
+        gate: row.gate || "",
+        now: at,
+        goPercent: row.gate === "go-quota" ? goVeto.percent : null,
+        maxCost: row.gate === "maxCost" ? maxCost : null
+      });
+    });
+  };
   const v2Task = registry ? taskEntryV2(configV2 || {}, taskType) : null;
   if (v2Task) {
     const v2 = previewV2(v2Task);
@@ -3266,27 +3526,33 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = hitFor(variant);
       if (hit) {
         view.status = "excluded";
+        view.gate = "latch";
+        view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
         view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
         view.latchText = view.reason;
         return view;
       }
       if (!providerAllowed(variant.provider)) {
         view.status = "excluded";
+        view.gate = "provider";
         view.reason = "provider not allowed";
         return view;
       }
       if (goBlocked(variant.provider)) {
         view.status = "excluded";
+        view.gate = "go-quota";
         view.reason = goReason;
         return view;
       }
       if (maxCost !== null && (view.cost === null || view.cost > maxCost)) {
         view.status = "excluded";
+        view.gate = "maxCost";
         view.reason = view.cost === null ? "no cost data (cap set)" : "over maxCost $" + maxCost;
         return view;
       }
       if (availability.models && !availability.models.has(variant.ref)) {
         view.status = "excluded";
+        view.gate = "inventory";
         view.reason = "not in runtime inventory";
         return view;
       }
@@ -3296,12 +3562,14 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
         return view;
       }
       view.status = "excluded";
+      view.gate = "runtime";
       view.reason = "unavailable in this runtime";
       return view;
     });
     rows.forEach((r) => {
       r.bar = usageBar(r, usage, at);
     });
+    attachExclusions(rows);
     const fallbackPick = !pickName && fallback ? fallback : null;
     let blocked = "";
     if (!pickName) {
@@ -3359,6 +3627,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     rows.forEach((r) => {
       r.bar = usageBar(r, usage, at);
     });
+    attachExclusions(rows);
     return rows;
   }
   function describeRow(row, s) {
@@ -3389,6 +3658,8 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = latchHitFor(name);
       if (hit) {
         view.status = "excluded";
+        view.gate = "latch";
+        view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
         view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
         view.latchText = view.reason;
         return view;
@@ -3399,27 +3670,33 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const hit = latchHitFor(name);
     if (hit) {
       view.status = "excluded";
+      view.gate = "latch";
+      view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
       view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
       view.latchText = view.reason;
       return view;
     }
     if (maxCost !== null && (cost === null || cost > maxCost)) {
       view.status = "excluded";
+      view.gate = "maxCost";
       view.reason = cost === null ? "no cost data (cap set)" : "over maxCost $" + maxCost;
       return view;
     }
     if (!providerAllowed(parts.provider)) {
       view.status = "excluded";
+      view.gate = "provider";
       view.reason = "provider not allowed";
       return view;
     }
     if (goBlocked(parts.provider)) {
       view.status = "excluded";
+      view.gate = "go-quota";
       view.reason = goReason;
       return view;
     }
     if (availability.models && !availability.models.has(name)) {
       view.status = "excluded";
+      view.gate = "inventory";
       view.reason = "not in runtime inventory";
       return view;
     }
@@ -3430,6 +3707,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       return view;
     }
     view.status = "excluded";
+    view.gate = s !== side ? "off-side" : "runtime";
     view.reason = s !== side ? "off-side · " + sideNote : "unavailable in this runtime";
     return view;
   }
@@ -4583,6 +4861,9 @@ function readLatch(directory) {
 function readUsage(directory) {
   return readJsonAt(directory, path.join(CACHE_REL, "usage-limits.json"));
 }
+function readExclusionLog(directory) {
+  return readJsonAt(directory, path.join(CACHE_REL, "exclusion-log.json"));
+}
 function readRuntimeInventory(directory) {
   return readJsonAt(directory, path.join(CACHE_REL, "runtime-inventory.json"));
 }
@@ -4622,6 +4903,7 @@ var LIVE_GO_THROTTLE_MS = 60 * 1000;
 var liveGoCache = { token: "", at: 0, tried: false, meters: null };
 var TIER_VALUES = TIER_OPTIONS.map((o) => o.value);
 var TURN_EVENT_TYPES = new Set(["turn-started", "turn-finished", "turn-failed"]);
+var ASK_EVENT_TYPES = new Set(["permission-asked", "question-asked"]);
 var DELIVERY_PREVIEW_MAX = 160;
 var RELOAD_PATH = "/api/location/reload";
 var DEFAULT_PORT = 4096;
@@ -4796,6 +5078,7 @@ async function readChainFor(directory, status, catalog, latchData, usage, option
     return null;
   try {
     const inputs = await readChainInputs(directory, now);
+    const exclusionLog = await readExclusionLog(directory);
     return computeModelsView({
       taskType: status.taskType,
       catalogConfig: catalog && catalog.config || catalog || null,
@@ -4805,6 +5088,7 @@ async function readChainFor(directory, status, catalog, latchData, usage, option
       usage,
       registry: inputs.registry,
       runtimeInventory: inputs.runtimeInventory,
+      exclusionLog,
       now,
       anchor
     });
@@ -4899,14 +5183,15 @@ async function readConfig(directory, sessionID) {
   };
 }
 async function readChain(directory, taskType) {
-  const [catalog, configV2, registry, options, latch, usage, inventory] = await Promise.all([
+  const [catalog, configV2, registry, options, latch, usage, inventory, exclusionLog] = await Promise.all([
     readCatalog(directory),
     readConfigV2(directory),
     readRegistry(directory),
     storedPluginOptions(),
     readLatch(directory),
     readUsage(directory),
-    readRuntimeInventory(directory)
+    readRuntimeInventory(directory),
+    readExclusionLog(directory)
   ]);
   return computeModelsView({
     taskType,
@@ -4917,6 +5202,7 @@ async function readChain(directory, taskType) {
     usage,
     registry,
     runtimeInventory: inventory,
+    exclusionLog,
     now: Date.now()
   });
 }
@@ -4966,6 +5252,14 @@ async function answerQuestion(event, content, directory) {
 function deliveryFromEvent(event, content) {
   const at = typeof event.at === "number" && Number.isFinite(event.at) ? event.at : Date.now();
   const text = (v) => String(v == null ? "" : v).trim().slice(0, DELIVERY_PREVIEW_MAX);
+  if (event.type === "permission-asked") {
+    const action = content && content.type === "permission-asked" ? text(content.action) : "";
+    return { activity: "waiting", at, reply: action, error: "" };
+  }
+  if (event.type === "question-asked") {
+    const ask = content && content.type === "question-asked" ? content.ask : null;
+    return { activity: "waiting", at, reply: ask ? text(ask.title) : "", error: "" };
+  }
   if (event.type === "turn-started") {
     return { activity: "running", at, reply: "", error: "" };
   }
@@ -4986,7 +5280,9 @@ async function handleSessionEvent(bodyText) {
   if (!servesDirectory(directory)) {
     return { status: 200, body: { ok: true } };
   }
-  if (TURN_EVENT_TYPES.has(event.type) && event.session && event.session.id) {
+  const answersOn = await sessionAnswersEnabled();
+  const recordsDelivery = TURN_EVENT_TYPES.has(event.type) || !answersOn && ASK_EVENT_TYPES.has(event.type);
+  if (recordsDelivery && event.session && event.session.id) {
     try {
       await writeSessionDelivery(directory, event.session.id, deliveryFromEvent(event, request.content));
     } catch (e) {
@@ -4994,7 +5290,7 @@ async function handleSessionEvent(bodyText) {
 `);
     }
   }
-  if (!await sessionAnswersEnabled()) {
+  if (!answersOn) {
     return { status: 200, body: { ok: true } };
   }
   if (event.type === "permission-asked") {

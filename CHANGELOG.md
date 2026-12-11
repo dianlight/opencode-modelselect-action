@@ -25,6 +25,15 @@
   `opencode` and `opencode-go` keys, so Go usage refreshes live (60s throttle)
   instead of waiting for the cached snapshot.
 
+- **Exclusion detail in the Models tab.** An excluded row now carries an
+  alert icon that opens the cause, the gate (latch, Go quota, cap, provider
+  allowlist, inventory, off-side), the latch window and the plugin's redacted
+  error log (HTTP status, message, response body) inline, with a `Copy log`
+  button. The plugin persists the evidence in a bounded
+  `exclusion-log.json` (2 KB bodies, four events per ref, one hour after the
+  last event or the latch window, credentials redacted) and `GET /chain`
+  attaches it per row.
+
 ### Fixed
 - **A 429 now backs off the account once, not every model for an hour.** The
   free tier limits the key, not one model, so a rate limit writes a single

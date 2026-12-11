@@ -323,3 +323,76 @@ describe('models chain — provider-model v2', () => {
     assert.match(free.reason, /not in runtime inventory/);
   });
 });
+
+describe('models chain — exclusion evidence', () => {
+  const entry = (ref, until) => ({
+    ref,
+    at: NOW - 60 * 1000,
+    until,
+    updatedAt: NOW - 30 * 1000,
+    kind: 'free-exhausted',
+    status: 429,
+    source: 'http.response',
+    count: 2,
+    events: [{
+      at: NOW - 60 * 1000,
+      kind: 'free-exhausted',
+      status: 429,
+      source: 'http.response',
+      message: 'Rate limit exceeded',
+      body: 'HTTP 429: rate limit exceeded for the free tier',
+    }],
+  });
+
+  it('attaches the redacted log and the gate to a latched row', () => {
+    const view = computeModelsView({
+      taskType: 'generic',
+      catalogConfig: catalogConfig(),
+      options: { autoPreference: 'free-first' },
+      latchData: latch('opencode/deepseek-free', NOW + 3 * 3600 * 1000),
+      exclusionLog: { version: 1, entries: [entry('opencode/deepseek-free', NOW + 3 * 3600 * 1000)] },
+      now: NOW,
+    });
+    const row = view.chain.find((r) => r.model === 'opencode/deepseek-free');
+    assert.equal(row.status, 'excluded');
+    assert.equal(row.gate, 'latch');
+    assert.equal(row.exclusion.ref, 'opencode/deepseek-free');
+    assert.equal(row.exclusion.status, 429);
+    assert.match(row.logText, /model: opencode\/deepseek-free/);
+    assert.match(row.logText, /cause: free-exhausted · gate: free-quota latch/);
+    assert.match(row.logText, /status: HTTP 429/);
+    assert.match(row.logText, /body:\nHTTP 429: rate limit exceeded for the free tier/);
+  });
+
+  it('ignores expired evidence but keeps the exclusion reason', () => {
+    const view = computeModelsView({
+      taskType: 'generic',
+      catalogConfig: catalogConfig(),
+      options: { autoPreference: 'free-first' },
+      latchData: latch('opencode/deepseek-free', NOW + 3 * 3600 * 1000),
+      exclusionLog: { version: 1, entries: [entry('opencode/deepseek-free', NOW - 1)] },
+      now: NOW,
+    });
+    const row = view.chain.find((r) => r.model === 'opencode/deepseek-free');
+    assert.equal(row.status, 'excluded');
+    assert.equal(row.gate, 'latch');
+    assert.equal(row.exclusion, undefined);
+    assert.equal(row.logText, undefined);
+  });
+
+  it('labels the maxCost gate and puts the cap in the copied log', () => {
+    const view = computeModelsView({
+      taskType: 'generic',
+      catalogConfig: catalogConfig(),
+      options: { tier: 'go', maxCost: 2 },
+      latchData: null,
+      exclusionLog: { version: 1, entries: [entry('opencode-go/gemini-4-argon', NOW + 3600 * 1000)] },
+      now: NOW,
+    });
+    const row = view.chain.find((r) => r.model === 'opencode-go/gemini-4-argon');
+    assert.equal(row.status, 'excluded');
+    assert.equal(row.gate, 'maxCost');
+    assert.match(row.logText, /gate: maxCost cap/);
+    assert.match(row.logText, /maxCost: \$2\/1M/);
+  });
+});

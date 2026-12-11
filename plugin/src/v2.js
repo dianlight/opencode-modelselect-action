@@ -137,6 +137,7 @@ const {
 const { canonicalProviderID, canonicalRef } = require('./shared/provider-slug');
 const { classifyModelMissing, latchEntries, latchKeyApplies, freeQuotaFresh } = require('./shared/core/free-quota');
 const { readFailedRefs, readFailedRefKeys, recordFailedRef } = require('./shared/failed-refs');
+const { recordExclusion } = require('./shared/exclusion-log');
 
 const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
 const rosetta = require('./shared/rosetta-translate');
@@ -2960,6 +2961,12 @@ async function setup(ctx) {
         recordFailureReason(sessionID, failingRef, 'catalog-miss');
         markTried(sessionID, failingRef);
         recordModelMiss(cacheDir, failingRef, { source: 'http.request' });
+        recordExclusion(cacheDir, {
+          ref: failingRef,
+          kind: 'catalog-miss',
+          source: 'http.request',
+          message: 'model not in runtime inventory',
+        });
         try {
           const picked = await resolveSessionPick(sessionID, { preference, availability: await currentAvailability({ force: true, sessionID }) });
           const nextPick = pickFrom(picked, pick.media);
@@ -3097,6 +3104,14 @@ async function setup(ctx) {
       const ref = refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick);
       const freeSide = isFreeModelRef(ref, readModelTable(cacheDir));
       const decision = decideFailover({ status: res.status, bodyText: text, error: null, isFree: freeSide });
+      recordExclusion(cacheDir, {
+        ref: refString(ref),
+        kind: decision.kind,
+        status: res.status,
+        source: 'http.response',
+        body: text,
+        until: decision.latch ? Date.now() + decision.latch.ttlMs : 0,
+      });
       if (decision.kind === 'catalog-miss') {
         recordModelMiss(cacheDir, refString(ref), { source: 'http.response' });
         armFailover(event.sessionID, ref, 'catalog-miss');
@@ -3191,6 +3206,12 @@ async function setup(ctx) {
         recordFailureReason(sessionID, missingRef, 'catalog-miss');
         markTried(sessionID, missingRef);
         recordModelMiss(cacheDir, missingRef, { source: 'retry' });
+        recordExclusion(cacheDir, {
+          ref: missingRef,
+          kind: 'catalog-miss',
+          source: 'retry',
+          message: 'model not in runtime inventory',
+        });
         protocolRetry.delete(sessionID);
         try {
           const virtualId =
@@ -3409,6 +3430,14 @@ async function setup(ctx) {
         : decision.kind === 'refusal' ? 'refusal'
         : decision.kind === 'invalid-request' ? 'invalid-request'
         : latchCauseFor(ref) ?? `error:${err?.type ?? decision.kind ?? 'error'}`;
+      recordExclusion(cacheDir, {
+        ref: refString(ref),
+        kind: decision.kind,
+        status: errStatus,
+        source: 'retry',
+        message: err?.message ? String(err.message) : String(err?.type ?? ''),
+        until: decision.latch ? Date.now() + decision.latch.ttlMs : 0,
+      });
       if (ref) armFailover(event.sessionID, ref, cause);
       const forceRetryFromArm = async () => {
         const armedAny = failoverArmed.get(event.sessionID);

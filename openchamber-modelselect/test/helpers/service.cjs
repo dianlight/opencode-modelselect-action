@@ -158,6 +158,9 @@ function makeFixture(overrides) {
   if (overrides.runtimeInventory !== undefined) {
     write(path.join(cache, 'runtime-inventory.json'), overrides.runtimeInventory);
   }
+  if (overrides.exclusionLog !== undefined) {
+    write(path.join(cache, 'exclusion-log.json'), overrides.exclusionLog);
+  }
   if (overrides.files && typeof overrides.files === 'object') {
     for (const [rel, value] of Object.entries(overrides.files)) {
       write(path.join(root, rel), value);

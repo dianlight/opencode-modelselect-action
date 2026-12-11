@@ -424,7 +424,11 @@ the drawer instead of calling `setHeight`:
   shown as `failover #N` standbys, not exclusions. Excluded rows
   are grayed with the reason (`quota latched · retry in …`,
   `go quota spent · resets …`, `over maxCost $…`,
-  `not in runtime inventory`, `provider not allowed`, `no cost data`).
+  `not in runtime inventory`, `provider not allowed`, `no cost data`)
+  and carry an alert icon that opens the exclusion detail inline: the
+  cause, the gate, the latch window, and the plugin's redacted error log
+  (`exclusion-log.json`, status + message + response body) with a
+  **Copy log** button.
   The pick gets a PICK badge; when every variant is blocked the preview
   shows the configured fallback instead and names the blockers. The task combo sits inline with a themed eye / eye-off button
   that hides/shows the excluded rows. The chain mirrors

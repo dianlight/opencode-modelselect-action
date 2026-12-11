@@ -350,6 +350,12 @@ const fakeCtx = {
     } catch {
       runtimeInventory = '';
     }
+    let exclusionLog = '';
+    try {
+      exclusionLog = fs.readFileSync(path.join(dir, '.opencode', '.modelselect-cache', 'exclusion-log.json'), 'utf8');
+    } catch {
+      exclusionLog = '';
+    }
     let statusSources = '';
     let statusLimits = '';
     try {
@@ -399,6 +405,7 @@ const fakeCtx = {
         statusLimits,
         freeQuota,
         runtimeInventory,
+        exclusionLog,
       },
       error: null,
     };

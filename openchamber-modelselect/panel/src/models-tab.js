@@ -10,6 +10,9 @@
 import { el, str, clearNode, svgIcon, MEDIA_TIPS, MEDIA_ICON_FOR, toPromise, noop } from './dom.js';
 import { errText } from './api.js';
 import { mkSelect } from './fields.js';
+import exclusionShared from '../../../core/exclusion-log.js';
+
+const { exclusionGateLabel } = exclusionShared;
 
 function typeOptions(types) {
   const seen = {};
@@ -67,7 +70,108 @@ function modalityIcons(row, right, ctx) {
   });
 }
 
-function modelRow(row, ctx) {
+function isoTime(ms) {
+  const n = Number(ms);
+  return Number.isFinite(n) && n > 0 ? new Date(n).toISOString() : '';
+}
+
+function gateLabel(gate) {
+  return exclusionGateLabel(gate);
+}
+
+/** The plain-text log the copy button hands over: the service's log when the
+ * plugin recorded one, otherwise the cause + latch facts the row already has. */
+function exclusionText(row) {
+  if (row.logText) return row.logText;
+  const lines = ['model: ' + row.model];
+  lines.push('cause: ' + (row.reason || 'excluded'));
+  if (row.gate) lines.push('gate: ' + gateLabel(row.gate));
+  if (row.latch) {
+    if (row.latch.kind) lines.push('latch: ' + row.latch.kind);
+    if (row.latch.detail) lines.push('detail: ' + row.latch.detail);
+    if (row.latch.at) lines.push('detected: ' + isoTime(row.latch.at));
+    if (row.latch.until) lines.push('expires: ' + isoTime(row.latch.until));
+  }
+  return lines.join('\n');
+}
+
+/** Clipboard write with a hidden-textarea fallback; resolves true on success. */
+function copyText(text) {
+  const fallback = () => {
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand ? document.execCommand('copy') : false;
+      document.body.removeChild(area);
+      return Promise.resolve(Boolean(ok));
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+  };
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard &&
+        typeof navigator.clipboard.writeText === 'function') {
+      return toPromise(() => navigator.clipboard.writeText(text)).then(() => true, fallback);
+    }
+  } catch (e) { /* fall through to the textarea */ }
+  return fallback();
+}
+
+function addDetail(row, key, value, grid) {
+  if (value === '' || value === null || value === undefined) return;
+  const k = el('span', 'mp-mo-detail-key');
+  k.textContent = key;
+  const v = el('span', 'mp-mo-detail-val');
+  v.textContent = String(value);
+  grid.append(k, v);
+}
+
+/** The exclusion detail: structured cause first, then the redacted log. */
+function exclusionDetail(row, ctx) {
+  const detail = el('div', 'mp-mo-detail');
+  const grid = el('div', 'mp-mo-detail-grid');
+  addDetail(row, 'cause', row.reason || 'excluded', grid);
+  addDetail(row, 'gate', gateLabel(row.gate), grid);
+  if (row.latch) {
+    addDetail(row, 'latch', row.latch.kind, grid);
+    addDetail(row, 'detail', row.latch.detail, grid);
+    addDetail(row, 'latched at', isoTime(row.latch.at), grid);
+    addDetail(row, 'retry at', isoTime(row.latch.until), grid);
+  }
+  if (row.exclusion) {
+    addDetail(row, 'status', row.exclusion.status !== null && row.exclusion.status !== undefined
+      ? 'HTTP ' + row.exclusion.status : '', grid);
+    addDetail(row, 'events', row.exclusion.count, grid);
+    addDetail(row, 'logged at', isoTime(row.exclusion.at), grid);
+    addDetail(row, 'expires', isoTime(row.exclusion.until), grid);
+  }
+  detail.append(grid);
+
+  if (row.logText || row.latch || row.exclusion) {
+    const log = el('pre', 'mp-mo-log');
+    log.textContent = exclusionText(row);
+    detail.append(log);
+  }
+
+  const copy = el('button', 'mp-mo-copy');
+  copy.type = 'button';
+  copy.textContent = 'Copy log';
+  copy.addEventListener('click', () => {
+    copyText(exclusionText(row)).then((ok) => {
+      toast(ctx, ok ? 'Log copied' : 'Could not copy the log');
+    });
+  });
+  detail.append(copy);
+  return detail;
+}
+
+function modelRow(row, ctx, expanded) {
+  const key = row.model;
   const wrap = el('div', 'mp-mo' + (row.status === 'excluded' ? ' excluded' : ''));
   const head = el('div', 'mp-mo-head');
   const name = el('span', 'mp-mo-name');
@@ -87,6 +191,28 @@ function modelRow(row, ctx) {
     const why = el('span', 'mp-mo-why');
     why.textContent = row.reason;
     right.append(why);
+  }
+  let detail = null;
+  if (row.status === 'excluded') {
+    const isOpen = () => expanded.has(key);
+    const whyBtn = el('button', 'mp-mo-whybtn');
+    whyBtn.type = 'button';
+    whyBtn.appendChild(svgIcon('alert', ''));
+    const paintBtn = () => {
+      try {
+        whyBtn.setAttribute('aria-label', isOpen() ? 'Hide exclusion detail' : 'Why excluded');
+        whyBtn.setAttribute('aria-expanded', String(isOpen()));
+        whyBtn.setAttribute('title', isOpen() ? 'Hide exclusion detail' : 'Why excluded');
+      } catch (e) { /* labels are best-effort */ }
+    };
+    whyBtn.addEventListener('click', () => {
+      if (isOpen()) expanded.delete(key); else expanded.add(key);
+      if (detail) detail.hidden = !isOpen();
+      wrap.className = 'mp-mo excluded' + (isOpen() ? ' open' : '');
+      paintBtn();
+    });
+    paintBtn();
+    right.append(whyBtn);
   }
   head.append(right);
   wrap.append(head);
@@ -134,6 +260,12 @@ function modelRow(row, ctx) {
     latch.textContent = row.latchText;
     wrap.append(latch);
   }
+  if (row.status === 'excluded') {
+    detail = exclusionDetail(row, ctx);
+    detail.hidden = !expanded.has(key);
+    if (!detail.hidden) wrap.className = 'mp-mo excluded open';
+    wrap.append(detail);
+  }
   return wrap;
 }
 
@@ -143,6 +275,7 @@ export function mountModelsTab(pane, snapshot, ctx) {
   const state = {
     task: initialTask(types, snapshot.pluginConfig.entry.options, snapshot.sessionTask),
     showExcluded: true,
+    expanded: new Set(),
     view: null,
     error: ''
   };
@@ -210,7 +343,7 @@ export function mountModelsTab(pane, snapshot, ctx) {
         : (view.chain.length ? 'All rows excluded — toggle the eye to show them.' : 'No ranked rows for this task.');
       chainWrap.append(empty);
     }
-    rows.forEach((row) => { chainWrap.append(modelRow(row, ctx)); });
+    rows.forEach((row) => { chainWrap.append(modelRow(row, ctx, state.expanded)); });
     ctx.fitHeight();
   };
 
