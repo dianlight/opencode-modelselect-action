@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-11
+
+x-minOpenchamberSdk:
+  canary: "none (no new host surface)"
+  stable: ">=2.8.1"

@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2026-12-11
+
+x-minOpenchamberSdk:
+  canary: "2.9.2-canary.20261210.53"
+  stable: "none (OpenCode 2.5.1 floor only; 2.9.1 bundles 2.4.6)"
+
+x-minOpenCode: ">=2.5.1"
