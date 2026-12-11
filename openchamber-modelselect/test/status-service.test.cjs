@@ -144,7 +144,7 @@ describe('status service', () => {
     for (const row of res.body.rows) rows[row.id] = row;
     assert.equal(rows.task.value, 'bugfix');
     assert.equal(rows.task.badge, undefined, 'bugfix is a known task type');
-    assert.equal(rows.tier.dot, 'success');
+    assert.equal(rows.tier.dot, undefined, 'no decorative dot on the tier row');
     assert.equal(rows.tier.value, 'free');
     assert.equal(rows.model.value, 'opencode/zen-free');
     assert.equal(rows.usage.content.kind, 'bar');
@@ -192,12 +192,13 @@ describe('status service', () => {
       const rows = Object.fromEntries(auto.body.rows.map((row) => [row.id, row]));
       assert.equal(rows['chain-0'].label, 'opencode-go/gpt-5.6-luna');
       assert.equal(rows['chain-0'].value, 'used');
-      assert.equal(rows['chain-0'].dot, 'success');
+      assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
       assert.equal(rows['chain-0'].badge.label, 'auto-go-first');
       assert.match(rows['chain-0'].tooltip, /Think Medium/);
       assert.equal(rows['chain-1'].label, 'opencode-go/gemini-4-argon');
       assert.equal(rows['chain-1'].value, 'blocked');
-      assert.equal(rows['chain-1'].dot, 'warning');
+      assert.equal(rows['chain-1'].badge, undefined, 'a non-used chain row does not repeat its reason');
+      assert.match(rows['chain-1'].tooltip, /#1 · over maxCost \$3/);
       assert.equal(rows.model, undefined, 'the old Model row folded into the used chain row');
     } finally {
       fs.unlinkSync(autoFile);

@@ -128,6 +128,8 @@ var require_free_quota = __commonJS(function(exports, module) {
   var PROTOCOL_MISMATCH_RE = /model\s+does\s+not\s+support\s+this\s+protocol|modelprotocolunsupported|provider request failed with http 404|no such model|model .* does not exist/i;
   var BARE_404_RE = /(^|\D)404(\D|$)/;
   var ROUTE_CONTEXT_RE = /model|provider|endpoint|protocol|route|no such/i;
+  var REFUSAL_RE = /content[_\-\s]?filter|content[_\-\s]?policy|["']?refusal["']?\s*:|(?:finish|stop)_reason["']?\s*:\s*["']?refusal|["']type["']?\s*:\s*["']refusal|refusal\s+evidence|model\s+refused|request\s+refused/i;
+  var INVALID_REQUEST_RE = /provider\.invalid-request|invalidrequest|validation_error|validation\s+failed|input\/\d+\/\w+[^\n]{0,80}must\s+be\s+(?:string|array|object)/i;
   function mismatchHaystack(error, bodyText) {
     const parts = [];
     const seen = new Set;
@@ -177,6 +179,20 @@ var require_free_quota = __commonJS(function(exports, module) {
   function classifyModelMissing(error, bodyText) {
     try {
       return MODEL_MISSING_RE.test(mismatchHaystack(error, bodyText));
+    } catch {
+      return false;
+    }
+  }
+  function isRefusal(error, bodyText) {
+    try {
+      return REFUSAL_RE.test(mismatchHaystack(error, bodyText));
+    } catch {
+      return false;
+    }
+  }
+  function isInvalidRequest(error, bodyText) {
+    try {
+      return INVALID_REQUEST_RE.test(mismatchHaystack(error, bodyText));
     } catch {
       return false;
     }
@@ -348,9 +364,13 @@ var require_free_quota = __commonJS(function(exports, module) {
     DEPRECATED_MODEL_RE,
     MODEL_MISSING_RE,
     PROTOCOL_MISMATCH_RE,
+    REFUSAL_RE,
+    INVALID_REQUEST_RE,
     mismatchHaystack,
     classifyModelMissing,
     isProtocolMismatch,
+    isRefusal,
+    isInvalidRequest,
     classifyFreeExhaustion,
     classifyFreeFailure,
     isRateLimitSignal,
@@ -2610,7 +2630,6 @@ function tierRow(snap, rows) {
     label: "Tier",
     icon: ICON.tier,
     value: status.tier || "—",
-    dot: status.goOk === true ? "success" : status.goOk === false ? "error" : "muted",
     ...snap.tierOption ? {
       actions: [{
         kind: "select",
@@ -2721,10 +2740,9 @@ function chainRow(entry, rank, index, ctx, len) {
     id: "chain-" + index,
     label: entry.model,
     icon: used ? ICON.model : ICON.source,
-    dot: state.tone,
     value: state.word,
     valueTone: state.tone,
-    ...state.why ? { badge: { label: state.why, tone: state.tone } } : {},
+    ...used && state.why ? { badge: { label: state.why, tone: state.tone } } : {},
     tooltip: used ? usedDetail(ctx.snap, ctx.anchor, rank, len) : chainDetail(entry, rank, state)
   });
 }
@@ -2803,7 +2821,7 @@ function deliveryRow(snap, rows) {
     label: "Delivery",
     icon: ICON.delivery,
     value: activity,
-    dot: activity === "failed" ? "error" : activity === "idle" ? "success" : "info",
+    valueTone: activity === "failed" ? "error" : activity === "idle" ? "success" : "info",
     tooltip: "Host session event" + (at ? " at " + new Date(at).toISOString() : "") + " · " + lineText
   }));
 }
