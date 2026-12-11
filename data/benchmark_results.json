@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T13:42:20.059667+00:00",
+  "timestamp": "2026-12-11T07:58:41.642360+00:00",
   "livebench_snapshot": "2026-11-06",
   "livebench_source": "https://livebench.ai/data/20261106/table.csv",
   "livebench_v1_snapshot": "2026_06_25",
@@ -987,16 +987,6 @@
         "rank": 73
       },
       {
-        "model": "gpt-5-nano",
-        "score": 48.4,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 352.0,
-        "rank": 74
-      },
-      {
         "model": "claude-haiku-4-5",
         "score": 41.9,
         "source": "livebench",
@@ -1004,7 +994,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "gpt-5.4-mini",
@@ -1014,7 +1004,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "iceman-free",
@@ -1024,7 +1014,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "gpt-5.4-nano",
@@ -1034,7 +1024,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 78
+        "rank": 77
       }
     ],
     "issue-triage": [
@@ -1459,16 +1449,6 @@
         "rank": 42
       },
       {
-        "model": "gpt-5-nano",
-        "score": 56.0,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 407.27,
-        "rank": 43
-      },
-      {
         "model": "claude-opus-4-5",
         "score": 50.6,
         "source": "livebench",
@@ -1476,7 +1456,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.06,
-        "rank": 44
+        "rank": 43
       },
       {
         "model": "jev-1.13",
@@ -1486,7 +1466,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 45
+        "rank": 44
       },
       {
         "model": "jev-1.13-free",
@@ -1496,7 +1476,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 46
+        "rank": 45
       },
       {
         "model": "gemini-decision-1",
@@ -1506,7 +1486,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 666.67,
-        "rank": 47
+        "rank": 46
       },
       {
         "model": "jev-1.14",
@@ -1516,7 +1496,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 48
+        "rank": 47
       },
       {
         "model": "claude-haiku-4-5",
@@ -1526,7 +1506,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.55,
-        "rank": 49
+        "rank": 48
       },
       {
         "model": "gpt-5.4-mini",
@@ -1536,7 +1516,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 22.87,
-        "rank": 50
+        "rank": 49
       },
       {
         "model": "gpt-5.4-nano",
@@ -1546,7 +1526,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 76.11,
-        "rank": 51
+        "rank": 50
       },
       {
         "model": "iceman-free",
@@ -1556,7 +1536,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 52
+        "rank": 51
       }
     ],
     "review": [
@@ -2291,16 +2271,6 @@
         "rank": 73
       },
       {
-        "model": "gpt-5-nano",
-        "score": 48.4,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 352.0,
-        "rank": 74
-      },
-      {
         "model": "claude-haiku-4-5",
         "score": 41.9,
         "source": "livebench",
@@ -2308,7 +2278,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "gpt-5.4-mini",
@@ -2318,7 +2288,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "iceman-free",
@@ -2328,7 +2298,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "gpt-5.4-nano",
@@ -2338,7 +2308,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 78
+        "rank": 77
       }
     ],
     "ui-design": [
@@ -3043,16 +3013,6 @@
         "rank": 70
       },
       {
-        "model": "gpt-5-nano",
-        "score": 16.5,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 120.0,
-        "rank": 71
-      },
-      {
         "model": "gpt-5.4-nano",
         "score": 14.4,
         "source": "livebench",
@@ -3060,7 +3020,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 31.14,
-        "rank": 72
+        "rank": 71
       },
       {
         "model": "big-pickle",
@@ -3070,7 +3030,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 72
       },
       {
         "model": "jev-1.13",
@@ -3080,7 +3040,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 158.73,
-        "rank": 74
+        "rank": 73
       },
       {
         "model": "iceman-free",
@@ -3090,7 +3050,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "jev-1.13-free",
@@ -3100,7 +3060,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -3110,7 +3070,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "flint-v1.1-free",
@@ -3120,7 +3080,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 78
+        "rank": 77
       }
     ],
     "ui-testing": [
@@ -3815,16 +3775,6 @@
         "rank": 69
       },
       {
-        "model": "gpt-5-nano",
-        "score": 44.0,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 320.0,
-        "rank": 70
-      },
-      {
         "model": "gpt-5.4-nano",
         "score": 41.0,
         "source": "livebench",
@@ -3832,7 +3782,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 88.65,
-        "rank": 71
+        "rank": 70
       },
       {
         "model": "gpt-5.4-mini",
@@ -3842,7 +3792,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 23.76,
-        "rank": 72
+        "rank": 71
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -3852,7 +3802,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 72
       },
       {
         "model": "jev-1.13",
@@ -3862,7 +3812,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 74
+        "rank": 73
       },
       {
         "model": "iceman-free",
@@ -3872,7 +3822,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "jev-1.13-free",
@@ -3882,7 +3832,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "gemini-decision-1",
@@ -3892,7 +3842,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 400.0,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "jev-1.14",
@@ -3902,7 +3852,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 78
+        "rank": 77
       }
     ],
     "api-testing": [
@@ -4597,16 +4547,6 @@
         "rank": 69
       },
       {
-        "model": "gpt-5-nano",
-        "score": 44.0,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 320.0,
-        "rank": 70
-      },
-      {
         "model": "gpt-5.4-nano",
         "score": 41.0,
         "source": "livebench",
@@ -4614,7 +4554,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 88.65,
-        "rank": 71
+        "rank": 70
       },
       {
         "model": "gpt-5.4-mini",
@@ -4624,7 +4564,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 23.76,
-        "rank": 72
+        "rank": 71
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -4634,7 +4574,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 72
       },
       {
         "model": "jev-1.13",
@@ -4644,7 +4584,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 74
+        "rank": 73
       },
       {
         "model": "iceman-free",
@@ -4654,7 +4594,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "jev-1.13-free",
@@ -4664,7 +4604,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "gemini-decision-1",
@@ -4674,7 +4614,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 400.0,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "jev-1.14",
@@ -4684,7 +4624,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 78
+        "rank": 77
       }
     ],
     "docs": [
@@ -5109,16 +5049,6 @@
         "rank": 42
       },
       {
-        "model": "gpt-5-nano",
-        "score": 56.0,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 407.27,
-        "rank": 43
-      },
-      {
         "model": "claude-opus-4-5",
         "score": 50.6,
         "source": "livebench",
@@ -5126,7 +5056,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.06,
-        "rank": 44
+        "rank": 43
       },
       {
         "model": "jev-1.13",
@@ -5136,7 +5066,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 45
+        "rank": 44
       },
       {
         "model": "jev-1.13-free",
@@ -5146,7 +5076,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 46
+        "rank": 45
       },
       {
         "model": "gemini-decision-1",
@@ -5156,7 +5086,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 666.67,
-        "rank": 47
+        "rank": 46
       },
       {
         "model": "jev-1.14",
@@ -5166,7 +5096,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 48
+        "rank": 47
       },
       {
         "model": "claude-haiku-4-5",
@@ -5176,7 +5106,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.55,
-        "rank": 49
+        "rank": 48
       },
       {
         "model": "gpt-5.4-mini",
@@ -5186,7 +5116,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 22.87,
-        "rank": 50
+        "rank": 49
       },
       {
         "model": "gpt-5.4-nano",
@@ -5196,7 +5126,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 76.11,
-        "rank": 51
+        "rank": 50
       },
       {
         "model": "iceman-free",
@@ -5206,7 +5136,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 52
+        "rank": 51
       }
     ],
     "debug": [
@@ -5941,16 +5871,6 @@
         "rank": 73
       },
       {
-        "model": "gpt-5-nano",
-        "score": 48.4,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 352.0,
-        "rank": 74
-      },
-      {
         "model": "claude-haiku-4-5",
         "score": 41.9,
         "source": "livebench",
@@ -5958,7 +5878,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "gpt-5.4-mini",
@@ -5968,7 +5888,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "iceman-free",
@@ -5978,7 +5898,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "gpt-5.4-nano",
@@ -5988,7 +5908,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 78
+        "rank": 77
       }
     ],
     "refactor": [
@@ -6683,16 +6603,6 @@
         "rank": 69
       },
       {
-        "model": "gpt-5-nano",
-        "score": 44.0,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 320.0,
-        "rank": 70
-      },
-      {
         "model": "gpt-5.4-nano",
         "score": 41.0,
         "source": "livebench",
@@ -6700,7 +6610,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 88.65,
-        "rank": 71
+        "rank": 70
       },
       {
         "model": "gpt-5.4-mini",
@@ -6710,7 +6620,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 23.76,
-        "rank": 72
+        "rank": 71
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -6720,7 +6630,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 72
       },
       {
         "model": "jev-1.13",
@@ -6730,7 +6640,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 74
+        "rank": 73
       },
       {
         "model": "iceman-free",
@@ -6740,7 +6650,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "jev-1.13-free",
@@ -6750,7 +6660,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "gemini-decision-1",
@@ -6760,7 +6670,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 400.0,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "jev-1.14",
@@ -6770,7 +6680,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 78
+        "rank": 77
       }
     ],
     "security": [
@@ -7505,16 +7415,6 @@
         "rank": 73
       },
       {
-        "model": "gpt-5-nano",
-        "score": 48.4,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 352.0,
-        "rank": 74
-      },
-      {
         "model": "claude-haiku-4-5",
         "score": 41.9,
         "source": "livebench",
@@ -7522,7 +7422,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "gpt-5.4-mini",
@@ -7532,7 +7432,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "iceman-free",
@@ -7542,7 +7442,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "gpt-5.4-nano",
@@ -7552,7 +7452,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 78
+        "rank": 77
       }
     ],
     "code": [
@@ -8247,16 +8147,6 @@
         "rank": 69
       },
       {
-        "model": "gpt-5-nano",
-        "score": 44.0,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 320.0,
-        "rank": 70
-      },
-      {
         "model": "gpt-5.4-nano",
         "score": 41.0,
         "source": "livebench",
@@ -8264,7 +8154,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 88.65,
-        "rank": 71
+        "rank": 70
       },
       {
         "model": "gpt-5.4-mini",
@@ -8274,7 +8164,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 23.76,
-        "rank": 72
+        "rank": 71
       },
       {
         "model": "nemotron-3.5-lightning-free",
@@ -8284,7 +8174,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 73
+        "rank": 72
       },
       {
         "model": "jev-1.13",
@@ -8294,7 +8184,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 74
+        "rank": 73
       },
       {
         "model": "iceman-free",
@@ -8304,7 +8194,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "jev-1.13-free",
@@ -8314,7 +8204,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "gemini-decision-1",
@@ -8324,7 +8214,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 400.0,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "jev-1.14",
@@ -8334,7 +8224,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 952.38,
-        "rank": 78
+        "rank": 77
       }
     ],
     "mechanical-engineer": [
@@ -9069,16 +8959,6 @@
         "rank": 73
       },
       {
-        "model": "gpt-5-nano",
-        "score": 48.4,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 352.0,
-        "rank": 74
-      },
-      {
         "model": "claude-haiku-4-5",
         "score": 41.9,
         "source": "livebench",
@@ -9086,7 +8966,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "gpt-5.4-mini",
@@ -9096,7 +8976,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "iceman-free",
@@ -9106,7 +8986,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "gpt-5.4-nano",
@@ -9116,7 +8996,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 78
+        "rank": 77
       }
     ],
     "web-search": [
@@ -9851,16 +9731,6 @@
         "rank": 73
       },
       {
-        "model": "gpt-5-nano",
-        "score": 48.4,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 352.0,
-        "rank": 74
-      },
-      {
         "model": "claude-haiku-4-5",
         "score": 41.9,
         "source": "livebench",
@@ -9868,7 +9738,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.95,
-        "rank": 75
+        "rank": 74
       },
       {
         "model": "gpt-5.4-mini",
@@ -9878,7 +9748,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 17.07,
-        "rank": 76
+        "rank": 75
       },
       {
         "model": "iceman-free",
@@ -9888,7 +9758,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 77
+        "rank": 76
       },
       {
         "model": "gpt-5.4-nano",
@@ -9898,7 +9768,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 50.59,
-        "rank": 78
+        "rank": 77
       }
     ],
     "generic": [
@@ -10323,16 +10193,6 @@
         "rank": 42
       },
       {
-        "model": "gpt-5-nano",
-        "score": 56.0,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 407.27,
-        "rank": 43
-      },
-      {
         "model": "claude-opus-4-5",
         "score": 50.6,
         "source": "livebench",
@@ -10340,7 +10200,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.06,
-        "rank": 44
+        "rank": 43
       },
       {
         "model": "jev-1.13",
@@ -10350,7 +10210,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 45
+        "rank": 44
       },
       {
         "model": "jev-1.13-free",
@@ -10360,7 +10220,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 46
+        "rank": 45
       },
       {
         "model": "gemini-decision-1",
@@ -10370,7 +10230,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 666.67,
-        "rank": 47
+        "rank": 46
       },
       {
         "model": "jev-1.14",
@@ -10380,7 +10240,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 48
+        "rank": 47
       },
       {
         "model": "claude-haiku-4-5",
@@ -10390,7 +10250,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.55,
-        "rank": 49
+        "rank": 48
       },
       {
         "model": "gpt-5.4-mini",
@@ -10400,7 +10260,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 22.87,
-        "rank": 50
+        "rank": 49
       },
       {
         "model": "gpt-5.4-nano",
@@ -10410,7 +10270,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 76.11,
-        "rank": 51
+        "rank": 50
       },
       {
         "model": "iceman-free",
@@ -10420,7 +10280,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 52
+        "rank": 51
       }
     ],
     "small-model": [
@@ -10845,16 +10705,6 @@
         "rank": 42
       },
       {
-        "model": "gpt-5-nano",
-        "score": 56.0,
-        "source": "livebench",
-        "input_cost": 0.05,
-        "output_cost": 0.4,
-        "blended_cost": 0.1375,
-        "value": 407.27,
-        "rank": 43
-      },
-      {
         "model": "claude-opus-4-5",
         "score": 50.6,
         "source": "livebench",
@@ -10862,7 +10712,7 @@
         "output_cost": 25.0,
         "blended_cost": 10.0,
         "value": 5.06,
-        "rank": 44
+        "rank": 43
       },
       {
         "model": "jev-1.13",
@@ -10872,7 +10722,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 45
+        "rank": 44
       },
       {
         "model": "jev-1.13-free",
@@ -10882,7 +10732,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 46
+        "rank": 45
       },
       {
         "model": "gemini-decision-1",
@@ -10892,7 +10742,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.075,
         "value": 666.67,
-        "rank": 47
+        "rank": 46
       },
       {
         "model": "jev-1.14",
@@ -10902,7 +10752,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0315,
         "value": 1587.3,
-        "rank": 48
+        "rank": 47
       },
       {
         "model": "claude-haiku-4-5",
@@ -10912,7 +10762,7 @@
         "output_cost": 5.0,
         "blended_cost": 2.0,
         "value": 20.55,
-        "rank": 49
+        "rank": 48
       },
       {
         "model": "gpt-5.4-mini",
@@ -10922,7 +10772,7 @@
         "output_cost": 4.5,
         "blended_cost": 1.6875,
         "value": 22.87,
-        "rank": 50
+        "rank": 49
       },
       {
         "model": "gpt-5.4-nano",
@@ -10932,7 +10782,7 @@
         "output_cost": 1.25,
         "blended_cost": 0.4625,
         "value": 76.11,
-        "rank": 51
+        "rank": 50
       },
       {
         "model": "iceman-free",
@@ -10942,7 +10792,7 @@
         "output_cost": 0.0,
         "blended_cost": 0.0,
         "value": null,
-        "rank": 52
+        "rank": 51
       }
     ]
   }

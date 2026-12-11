@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-10T13:42:22.276153+00:00",
+  "timestamp": "2026-12-11T07:58:42.955045+00:00",
   "models": {
     "all-minilm-l12-v2": {
       "id": "all-minilm-l12-v2",
@@ -2396,25 +2396,6 @@
         }
       ],
       "score": 78.5
-    },
-    "gpt-5-nano": {
-      "id": "gpt-5-nano",
-      "name": "GPT-5 Nano",
-      "variants": [
-        {
-          "provider": "opencode",
-          "model": "gpt-5-nano",
-          "free": false,
-          "cost": 0.1375,
-          "input_cost": 0.05,
-          "output_cost": 0.4,
-          "context": null,
-          "media_in": [
-            "text"
-          ]
-        }
-      ],
-      "score": 48.0
     },
     "gpt-6-1-sol": {
       "id": "gpt-6-1-sol",
@@ -5490,6 +5471,18 @@
       "id": "seedream-5-5",
       "name": "Seedream 5.5",
       "variants": [
+        {
+          "provider": "opencode",
+          "model": "seedream-5.5",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        },
         {
           "provider": "openrouter",
           "model": "bytedance-seed/seedream-5-5",

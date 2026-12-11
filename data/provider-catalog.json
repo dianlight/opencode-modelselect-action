@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T13:42:22.048340+00:00",
+  "timestamp": "2026-12-11T07:58:42.575343+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -1400,24 +1400,6 @@
     },
     {
       "provider": "opencode",
-      "id": "gpt-5-nano",
-      "canonical": "gpt-5-nano",
-      "name": "GPT-5 Nano",
-      "class": "zen",
-      "free": false,
-      "input_cost": 0.05,
-      "output_cost": 0.4,
-      "blended_cost": 0.1375,
-      "context": null,
-      "media_in": [
-        "text"
-      ],
-      "media_out": [
-        "text"
-      ]
-    },
-    {
-      "provider": "opencode",
       "id": "gpt-6.1-sol",
       "canonical": "gpt-6-1-sol",
       "name": "GPT-6.1 Sol",
@@ -2353,6 +2335,24 @@
       "id": "seedance-2.5-flash",
       "canonical": "seedance-2-5-flash",
       "name": "Seedance 2.5 Flash",
+      "class": "zen",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "seedream-5.5",
+      "canonical": "seedream-5-5",
+      "name": "Seedream 5.5",
       "class": "zen",
       "free": false,
       "input_cost": null,
