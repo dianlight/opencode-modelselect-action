@@ -147,8 +147,9 @@ describe('status service', () => {
     assert.equal(rows.tier.dot, undefined, 'no decorative dot on the tier row');
     assert.equal(rows.tier.value, 'free');
     assert.equal(rows.model.value, 'opencode/zen-free');
-    assert.equal(rows.usage.content.kind, 'bar');
-    assert.equal(rows.usage.value, '42%');
+    assert.equal(rows.usage, undefined, 'the Go monthly row is gone');
+    assert.equal(rows.exhausted.value, '1');
+    assert.equal(rows.exhausted.actions[0].id, 'exhausted-toggle');
     assert.equal(rows.task.icon, 'task-line');
     assert.equal(rows.router, undefined, 'the router switch is not a row');
     assert.deepEqual(res.body.controls, [{
@@ -158,10 +159,10 @@ describe('status service', () => {
       value: 'on',
       options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]
     }]);
-    const latch = res.body.rows.find((row) => row.kind === 'note');
+    const latch = res.body.rows.find((row) => row.id === 'exhausted');
     // The countdown truncates the seconds, so the window reads "3h 5m" in
     // its first second and "3h 4m" for the minute after that.
-    assert.match(latch.text, /Free tier exhausted — opencode\/deepseek-v4\.1-flash-free — retry in 3h [45]m/);
+    assert.match(latch.tooltip, /next retry in 3h [45]m/);
   });
 
   it('scopes the view to the session the host names and draws its auto chain', async () => {
@@ -189,17 +190,24 @@ describe('status service', () => {
 
       const auto = await service.get('/status', { directory: fixture.project, sessionId: 'ses_auto' });
       assert.equal(guestStatusViewSchema.safeParse(auto.body).success, true);
-      const rows = Object.fromEntries(auto.body.rows.map((row) => [row.id, row]));
+      let rows = Object.fromEntries(auto.body.rows.map((row) => [row.id, row]));
       assert.equal(rows['chain-0'].label, 'opencode-go/gpt-5.6-luna');
       assert.equal(rows['chain-0'].value, 'used');
       assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
       assert.equal(rows['chain-0'].badge.label, 'auto-go-first');
       assert.match(rows['chain-0'].tooltip, /Think Medium/);
+      assert.equal(rows['chain-1'], undefined, 'the model list starts closed');
+      assert.match(rows['chain-0'].actions[0].label, /^Show all /);
+      assert.equal(rows.model, undefined, 'the old Model row folded into the used chain row');
+
+      await service.post('/status', q(), { id: 'models-toggle' });
+      const opened = await service.get('/status', { directory: fixture.project, sessionId: 'ses_auto' });
+      rows = Object.fromEntries(opened.body.rows.map((row) => [row.id, row]));
       assert.equal(rows['chain-1'].label, 'opencode-go/gemini-4-argon');
       assert.equal(rows['chain-1'].value, 'blocked');
       assert.equal(rows['chain-1'].badge, undefined, 'a non-used chain row does not repeat its reason');
       assert.match(rows['chain-1'].tooltip, /#1 · over maxCost \$3/);
-      assert.equal(rows.model, undefined, 'the old Model row folded into the used chain row');
+      await service.post('/status', q(), { id: 'models-toggle' });
     } finally {
       fs.unlinkSync(autoFile);
     }
@@ -259,6 +267,24 @@ describe('status service', () => {
     assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { sync: true });
     const back = await service.get('/status', q());
     assert.equal(back.body.controls.find((c) => c.id === 'routing-sync').value, 'on');
+  });
+
+  it('toggles the Exhausted details and forces an update from the status rows', async () => {
+    const toggle = await service.post('/status', q(), { id: 'exhausted-toggle' });
+    assert.deepEqual(toggle.body, { ok: true });
+    const open = await service.get('/status', q());
+    const openRow = open.body.rows.find((r) => r.id === 'exhausted');
+    assert.equal(openRow.actions[0].label, 'Hide details');
+    assert.ok(open.body.rows.some((r) => r.id === 'exhausted-0'), 'details are listed while open');
+
+    await service.post('/status', q(), { id: 'exhausted-toggle' });
+    const closed = await service.get('/status', q());
+    assert.equal(closed.body.rows.find((r) => r.id === 'exhausted').actions[0].label, 'Show details');
+
+    const refresh = await service.post('/status', q(), { id: 'status-refresh' });
+    assert.equal(refresh.status, 200);
+    assert.equal(refresh.body.ok, true);
+    assert.equal(refresh.body.synced, true, 'the fixture router is on');
   });
 
   it('answers a bad control with a message the host can toast', async () => {

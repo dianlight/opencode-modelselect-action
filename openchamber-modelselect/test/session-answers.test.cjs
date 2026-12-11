@@ -313,6 +313,28 @@ describe('event-driven delivery state', () => {
     assert.match(delivery.tooltip, /provider refused the turn/);
   });
 
+  it('records an ask as waiting while answers are off', async () => {
+    const res = await service.post(EVENTS_PATH, {}, turnEvent('permission-asked', {
+      event: Object.assign(event('permission-asked').event, {
+        project: { directory: fixture.project },
+        permission: { requestId: 'perm_9' },
+      }),
+      content: {
+        type: 'permission-asked',
+        sessionTitle: 'Fix the parser',
+        action: 'bash',
+        resources: ['rm -rf build'],
+        message: null,
+      },
+    }));
+    assert.equal(res.status, 200);
+    assert.deepEqual(record(), { activity: 'waiting', at: 1730000000000, reply: 'bash', error: '' });
+    const status = await service.get('/status', { directory: fixture.project });
+    const delivery = status.body.rows.find((row) => row.id === 'delivery');
+    assert.equal(delivery.value, 'waiting');
+    assert.equal(delivery.dot, 'warning');
+  });
+
   it('ignores a turn event from a project the service does not serve', async () => {
     const body = event('turn-started', {
       event: Object.assign(event('turn-started').event, {

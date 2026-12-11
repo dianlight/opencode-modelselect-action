@@ -393,6 +393,8 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       : (preference === 'go-first' ? 'go' : 'free');
     const rank = new Map();
     ordered.forEach((c, i) => rank.set(c.ref, i));
+    const usableRank = new Map();
+    usable.forEach((c, i) => usableRank.set(c.ref, i));
     const rows = all.slice()
       .sort((a, b) => (rank.has(a.ref) ? rank.get(a.ref) : 1000) - (rank.has(b.ref) ? rank.get(b.ref) : 1000))
       .map((variant) => {
@@ -454,7 +456,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
         }
         if (rank.has(variant.ref)) {
           view.status = 'standby';
-          view.reason = 'failover #' + (rank.get(variant.ref) + 1);
+          view.reason = 'failover #' + (usableRank.get(variant.ref) + 1) + ' of ' + usable.length;
           return view;
         }
         view.status = 'excluded';
@@ -585,7 +587,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const rank = chainKeys.indexOf(name);
     if (rank !== -1) {
       view.status = 'standby';
-      view.reason = 'failover #' + (rank + 1);
+      view.reason = 'failover #' + (rank + 1) + ' of ' + chainKeys.length;
       return view;
     }
     view.status = 'excluded';

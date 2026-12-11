@@ -301,6 +301,16 @@ const AUTO_ANCHOR_RE = /^modelselect\/auto-(free-first|go-first|rosetta)$/;
 // never with the cache time.
 const CHAIN_INPUTS_TTL_MS = 5000;
 const chainInputs = new Map();
+// Status-view toggles (model list, exhausted details), per project. The host
+// polls the view, so the open/closed state has to live here between reads.
+const statusUi = new Map();
+
+function uiStateOf(directory) {
+  if (!statusUi.has(directory)) {
+    statusUi.set(directory, { modelsOpen: false, exhaustedOpen: false });
+  }
+  return statusUi.get(directory);
+}
 
 async function readChainInputs(directory, now) {
   const hit = chainInputs.get(directory);
@@ -418,7 +428,8 @@ async function readView(directory, sessionID) {
     tierOption: tierOf(pluginConfig),
     delivery: delivery,
     chainView: chainView,
-    failedRefs: failedRefs
+    failedRefs: failedRefs,
+    ui: uiStateOf(directory)
   });
 }
 
@@ -710,6 +721,26 @@ async function handleControl(directory, body) {
       void maybeSyncRouting(directory, true).catch(() => {});
     }
     return { status: 200, body: { ok: true } };
+  }
+  if (event.id === 'models-toggle' || event.id === 'exhausted-toggle') {
+    const state = uiStateOf(directory);
+    if (event.id === 'models-toggle') state.modelsOpen = !state.modelsOpen;
+    else state.exhaustedOpen = !state.exhaustedOpen;
+    return { status: 200, body: { ok: true } };
+  }
+  if (event.id === 'status-refresh') {
+    // Force update: drop the short chain-input cache and the routing-sync
+    // throttle, then sync routing.json once when the router is on.
+    chainInputs.delete(directory);
+    syncAt.delete(directory);
+    let syncOn = false;
+    try {
+      syncOn = await store.readRoutingSync(directory);
+    } catch (e) {
+      syncOn = false;
+    }
+    if (syncOn) void maybeSyncRouting(directory, true).catch(() => {});
+    return { status: 200, body: { ok: true, synced: syncOn } };
   }
   if (event.id === 'tier') {
     if (!TIER_VALUES.includes(event.value)) {

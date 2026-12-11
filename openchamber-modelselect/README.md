@@ -14,7 +14,7 @@ of file I/O**:
 | Path | Who calls it |
 |---|---|
 | `GET /status` | the host, while the section is shown (2 s), with `directory`, `locale` and the open `sessionId` when the host knows it |
-| `POST /status` | the section's controls: `routing-sync`, `tier`, `config-reload` |
+| `POST /status` | the section's controls: `routing-sync`, `tier`, `models-toggle`, `exhausted-toggle`, `status-refresh`, `config-reload` |
 | `GET/POST /config` | the settings panel: one snapshot, then saves |
 | `GET /chain` | the settings panel's Models tab |
 | `GET /pick` | the background session action |
@@ -106,8 +106,8 @@ tones, never CSS, and the answer must match `guestStatusViewSchema` or the
 whole section is refused. `requiresProject` hides the section when nothing is
 open. Every fixed row carries a Remixicon `icon` name (`task-line`,
 `stack-line`, `cpu-line`, `brain-line`, `lightbulb-line`, `git-branch-line`,
-`time-line`, `pie-chart-2-line`) so it is recognizable at a glance; budget and
-latch rows stay icon-free. Rows, in order:
+`time-line`) so it is recognizable at a glance; budget and Exhausted-detail
+rows stay icon-free. Rows, in order:
 
 - `Task` — status-file task type, `unlisted task` warning badge when it is
   absent from `model-config-cache.json`;
@@ -116,29 +116,38 @@ latch rows stay icon-free. Rows, in order:
   tooltip. When the global OpenCode config has a modelselect entry the row carries a
   `select` (auto / go / free) that writes the plugin option and reloads
   OpenCode, so the tier changes without opening the panel;
+- `Delivery` — the host turn event for the session: `running` (info),
+  `idle` (success), `failed` (error), `waiting` (warning, an ask left to the
+  user when answers are off) or `retrying` (warning, a running turn with a
+  failed ref inside its retry window), with an activity icon and the same tone
+  as a dot; the reply preview, error, or retry ref + countdown is in the
+  tooltip. The host schema draws static rows only, so the icon cannot animate;
 - `Model` (non-auto sessions) — `provider/id`; `suggest only` info badge (and
   tooltip) while the plugin runs in trial mode;
 - `Think` (non-auto) — effective effort (`High`, `Low (manual, task High)`);
 - `Jev`, `Source` (non-auto);
 - chain rows (`auto-free-first`, `auto-go-first`, `auto-rosetta` sessions) —
-  the preview chain from the first candidate up to the model actually used,
+  the used model titles a closed list; its `Show all N` button opens the
+  preview chain from the first candidate up to the model actually used,
   drawn in reverse (used first): `used` success, a ref the session failed on
   `error`, blocked candidates `error`/`warning`, standby `info`, skipped
   `warning`. The used row's badge names the anchor and its tooltip carries
   Think, Jev, Source, limits and caps (the rows above fold into it); every
-  other row's tooltip carries rank, reason, score, cost and context. At most
-  eight chain rows plus a `+N earlier candidates` note;
+  other row's tooltip carries rank, reason, side, score, cost, context,
+  output and the usage bar label. At most eight chain rows plus a
+  `+N earlier candidates` note. The `Hide list` button folds it again;
 - `Updated` — the pick's age (`just now`, `4m ago`), `last known` warning
-  badge past ~10 min, session id + timestamp in the tooltip;
-- `Go monthly` — a bar from the plugin's `usage-limits.json` snapshot
-  (width = consumed percent, tone by limited/thresholds, resets in the
-  tooltip); hidden without usable data;
+  badge past ~10 min, session id + timestamp in the tooltip, and a
+  `Force update` action that drops the service's short caches and syncs
+  `routing.json` once when the router is on;
 - one line per model under each Console budget (`<budget> — <model>`:
   `$spent / $limit`, progress bar tone by consumed percent, reset in the
   tooltip); hidden when the snapshot has no budget model data;
-- one `note` per fresh free-tier latch (`Free tier exhausted — <model> —
-  retry in 2h 15m · <detail>`, `Rate limited` for the 1h window), the
-  countdown recomputed on every poll;
+- one generic `Exhausted` row (`value` = the number of fresh free-tier
+  latches, warning dot). Its `Show details` button opens one `note` per latch
+  (`Free tier exhausted — <model> — retry in 2h 15m · <detail>`,
+  `Rate limited` for the 1h window), the countdown recomputed on every poll;
+  `Hide details` folds them again;
 - The router switch is **not a row**: `Auto-update router` is a header
   `controls` select (On / Off, id `routing-sync`), so it never spends one of the
   16 rows — the freed slot goes to a budget or latch row.

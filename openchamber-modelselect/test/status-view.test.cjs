@@ -129,11 +129,9 @@ describe('status view', () => {
   });
 
   it('gives every fixed row a schema-valid Remixicon name', () => {
-    const view = validate(buildView(snapshot({
-      usage: { go: { monthly: { percent: 42, limited: false } } }
-    })));
+    const view = validate(buildView(snapshot()));
     const rows = rowsById(view);
-    const fixed = ['task', 'tier', 'model', 'think', 'jev', 'source', 'updated', 'usage'];
+    const fixed = ['task', 'tier', 'model', 'think', 'jev', 'source', 'updated'];
     for (const id of fixed) {
       assert.equal(typeof rows[id].icon, 'string', id + ' has an icon');
       assert.match(rows[id].icon, GUEST_STATUS_VIEW_ICON, id + ' icon matches the SDK icon pattern');
@@ -160,29 +158,10 @@ describe('status view', () => {
     assert.equal(rows.task.badge, undefined);
   });
 
-  it('draws the Go monthly bar with threshold tones', () => {
-    const warn = rowsById(validate(buildView(snapshot({
+  it('no longer draws a Go monthly row: the Console budgets carry the quota', () => {
+    const view = validate(buildView(snapshot({
       usage: { go: { monthly: { percent: 82.4, limited: false, resetsAt: NOW + 3600 * 1000 } } }
-    })))).usage;
-    assert.equal(warn.content.kind, 'bar');
-    assert.equal(warn.content.tone, 'warning');
-    assert.equal(warn.value, '82%');
-    assert.match(warn.tooltip, /resets in 1h 0m/);
-
-    const err = rowsById(validate(buildView(snapshot({
-      usage: { go: { monthly: { percent: 100, limited: true, resetsAt: null } } }
-    })))).usage;
-    assert.equal(err.content.tone, 'error');
-    assert.equal(err.valueTone, 'error');
-
-    const ok = rowsById(validate(buildView(snapshot({
-      usage: { go: { weekly: { percent: 12, limited: false, resetsAt: null } } }
-    })))).usage;
-    assert.equal(ok.content.tone, 'success');
-  });
-
-  it('hides the bar without usable usage data', () => {
-    const view = validate(buildView(snapshot({ usage: { go: { monthly: { percent: null } } } })));
+    })));
     assert.equal(rowsById(view).usage, undefined);
   });
 
@@ -286,7 +265,7 @@ describe('status view', () => {
     assert.match(budgets[2].value, /^\$3\.00 \/ \$10\.00$/);
   });
 
-  it('lists fresh free-tier latches with a live countdown and drops expired ones', () => {
+  it('folds fresh free-tier latches into one Exhausted row and drops expired ones', () => {
     const view = validate(buildView(snapshot({
       freeQuota: {
         version: 2,
@@ -297,11 +276,28 @@ describe('status view', () => {
         }
       }
     })));
-    const notes = view.rows.filter((row) => row.kind === 'note');
+    const row = rowsById(view).exhausted;
+    assert.equal(row.value, '2', 'two fresh latches, the expired one is dropped');
+    assert.equal(row.dot, 'warning');
+    assert.equal(row.actions[0].id, 'exhausted-toggle');
+    assert.match(row.tooltip, /next retry in 5m 30s/);
+
+    const open = validate(buildView(snapshot({
+      freeQuota: {
+        version: 2,
+        models: {
+          'opencode/zen-free': { at: NOW - 60000, until: NOW + 2 * 3600 * 1000 + 15 * 60000, kind: 'exhaustion', detail: 'quota spent' },
+          'opencode/rate-limited': { at: NOW - 60000, until: NOW + 5 * 60 * 1000 + 30000, kind: 'rate-limit' }
+        }
+      },
+      ui: { exhaustedOpen: true }
+    })));
+    const notes = open.rows.filter((r) => r.kind === 'note');
     assert.equal(notes.length, 2);
     assert.match(notes[0].text, /Free tier exhausted — opencode\/zen-free — retry in 2h 15m · quota spent/);
     assert.match(notes[1].text, /Rate limited — opencode\/rate-limited — retry in 5m 30s/);
     assert.equal(notes[0].tone, 'warning');
+    assert.equal(notes[0].id, 'exhausted-0');
   });
 
   it('turns the Tier row into a select only when the entry exists', () => {
@@ -348,10 +344,37 @@ describe('status view', () => {
     const delivery = { activity: 'failed', at: NOW - 1000, reply: '', error: 'provider refused the turn' };
     const rows = rowsById(validate(buildView(snapshot({ delivery: delivery }))));
     assert.equal(rows.delivery.value, 'failed');
-    assert.equal(rows.delivery.dot, undefined);
+    assert.equal(rows.delivery.dot, 'error');
+    assert.equal(rows.delivery.icon, 'error-warning-line');
     assert.equal(rows.delivery.valueTone, 'error');
     assert.match(rows.delivery.tooltip, /provider refused the turn/);
     assert.doesNotMatch(rows.delivery.tooltip, /Done:/);
+  });
+
+  it('shows a waiting ask and a running turn retrying a failed ref', () => {
+    const waiting = rowsById(validate(buildView(snapshot({
+      delivery: { activity: 'waiting', at: NOW - 1000, reply: 'bash', error: '' }
+    })))).delivery;
+    assert.equal(waiting.value, 'waiting');
+    assert.equal(waiting.icon, 'time-line');
+    assert.equal(waiting.dot, 'warning');
+    assert.match(waiting.tooltip, /waiting — bash/);
+
+    const retrying = rowsById(validate(buildView(snapshot({
+      delivery: { activity: 'running', at: NOW - 1000, reply: '', error: '' },
+      failedRefs: [{ ref: 'opencode-go/gpt-5.6-luna', reason: 'rate-limited', until: NOW + 5 * 60000 }]
+    })))).delivery;
+    assert.equal(retrying.value, 'retrying');
+    assert.equal(retrying.icon, 'refresh-line');
+    assert.equal(retrying.dot, 'warning');
+    assert.match(retrying.tooltip, /retrying opencode-go\/gpt-5\.6-luna · retry in 5m 0s/);
+  });
+
+  it('gives the Updated row a force-update action', () => {
+    const row = rowsById(validate(buildView(snapshot()))).updated;
+    assert.equal(row.actions[0].kind, 'button');
+    assert.equal(row.actions[0].id, 'status-refresh');
+    assert.match(row.tooltip, /Force update re-reads the routing inputs/);
   });
 
   it('moves the router out of the rows into a unique header control', () => {
@@ -375,9 +398,13 @@ describe('status view', () => {
     for (let i = 0; i < 20; i++) {
       models['opencode/model-' + i] = { at: NOW - 60000, until: NOW + 3600000, kind: 'exhaustion' };
     }
-    const view = validate(buildView(snapshot({ freeQuota: { version: 2, models } })));
-    assert.equal(view.rows.length, GUEST_STATUS_VIEW_ROWS_MAX);
-    assert.equal(routerControl(view).value, 'on');
+    const collapsed = validate(buildView(snapshot({ freeQuota: { version: 2, models } })));
+    assert.equal(rowsById(collapsed).exhausted.value, '20');
+    assert.ok(collapsed.rows.length < GUEST_STATUS_VIEW_ROWS_MAX, 'one row, not twenty notes');
+
+    const open = validate(buildView(snapshot({ freeQuota: { version: 2, models }, ui: { exhaustedOpen: true } })));
+    assert.equal(open.rows.length, GUEST_STATUS_VIEW_ROWS_MAX);
+    assert.equal(routerControl(open).value, 'on');
   });
 
   it('exposes the router as a header select with on/off values', () => {
@@ -428,9 +455,33 @@ describe('status view', () => {
     assert.ok(rows.jev.value.length <= 80);
   });
 
+  it('keeps the model list closed around the used model and opens it from its toggle', () => {
+    const chain = [
+      { model: 'a/one', status: 'standby', reason: 'failover #1 of 3', side: 'free', score: 90, cost: 0, context: 200000, bar: { label: 'free · no quota cap' } },
+      { model: 'a/two', status: 'excluded', reason: 'quota latched' },
+      { model: 'a/used', status: 'pick' }
+    ];
+    const base = {
+      status: status({ anchor: 'modelselect/auto-free-first', model: 'a/used' }),
+      chainView: { found: true, chain }
+    };
+    const closed = rowsById(validate(buildView(snapshot(base))));
+    assert.equal(closed['chain-0'].label, 'a/used', 'the used model titles the list');
+    assert.equal(closed['chain-1'], undefined, 'the other models stay folded away');
+    assert.equal(closed['chain-0'].actions[0].id, 'models-toggle');
+    assert.match(closed['chain-0'].actions[0].label, /Show all 3/);
+
+    const open = rowsById(validate(buildView(snapshot(Object.assign({ ui: { modelsOpen: true } }, base)))));
+    assert.equal(open['chain-0'].actions[0].label, 'Hide list');
+    assert.equal(open['chain-2'].label, 'a/one');
+    assert.match(open['chain-2'].tooltip,
+      /#1 · failover #1 of 3 · free tier · score 90 · \$0\/1M · 200k ctx · free · no quota cap/);
+  });
+
   it('draws the auto chain in reverse from the used model, folding old rows into its tooltip', () => {
     const view = validate(buildView(snapshot({
       status: status({ anchor: 'modelselect/auto-free-first', model: 'opencode-go/gemini-4-argon' }),
+      ui: { modelsOpen: true },
       chainView: {
         found: true,
         chain: [
@@ -460,6 +511,7 @@ describe('status view', () => {
   it('colours a ref the session failed on as failed, with its retry reason', () => {
     const view = validate(buildView(snapshot({
       status: status({ anchor: 'modelselect/auto-go-first', model: 'opencode-go/gemini-4-argon' }),
+      ui: { modelsOpen: true },
       failedRefs: [{ ref: 'opencode-go/gpt-5.6-luna', reason: 'rate-limited', until: NOW + 5 * 60000 }],
       chainView: {
         found: true,
@@ -483,6 +535,7 @@ describe('status view', () => {
     }
     const view = validate(buildView(snapshot({
       status: status({ anchor: 'modelselect/auto-free-first', model: 'p/m-12' }),
+      ui: { modelsOpen: true },
       chainView: { found: true, chain }
     })));
     const shown = view.rows.filter((row) => row.id.startsWith('chain-') && row.id !== 'chain-more');

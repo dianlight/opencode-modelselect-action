@@ -2184,7 +2184,7 @@ var import_routing3 = __toESM(require_routing(), 1);
 var import_free_quota3 = __toESM(require_free_quota(), 1);
 import path2 from "node:path";
 import crypto from "node:crypto";
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/scrollbar-style.js
+// node_modules/@openchamber/sdk/dist/scrollbar-style.js
 var GUEST_SCROLLING_ATTRIBUTE = "data-oc-scrolling";
 var GUEST_SCROLLBAR_CSS = `
 :root {
@@ -2243,11 +2243,11 @@ function installGuestScrollbarActivity(doc) {
   }, { capture: true, passive: true });
 }
 var GUEST_SCROLLBAR_SCRIPT = `(${installGuestScrollbarActivity.toString()})(document);`;
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/manifest.js
+// node_modules/@openchamber/sdk/dist/manifest.js
 var GUEST_PROVIDER_LOGO_BYTES_MAX = 1024 * 1024;
 var TRACKER_URL_TOKENS = ["{id}", "{segment}", "{segments+}"];
 var TRACKER_URL_TOKEN_SET = new Set(TRACKER_URL_TOKENS);
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/session-events.js
+// node_modules/@openchamber/sdk/dist/session-events.js
 var GUEST_SESSION_EVENT_TYPES = [
   "turn-finished",
   "turn-failed",
@@ -2332,7 +2332,7 @@ var readSessionEventRequest = (body) => {
   }
   return request;
 };
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-host.js
+// node_modules/@openchamber/sdk/dist/service-host.js
 var SERVICE_HOST_PATH = "/service/call";
 var OPENCHAMBER_HOST_CALLBACK_URL_ENV = "OPENCHAMBER_HOST_CALLBACK_URL";
 var SERVICE_HOST_TIMEOUT_MS = 30000;
@@ -2410,7 +2410,7 @@ var createServiceHost = ({ env }) => {
     setMark: (target, mark) => call("marks.set", { target, mark })
   };
 };
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/waits.js
+// node_modules/@openchamber/sdk/dist/waits.js
 var WAITS_START_PATH = "/waits/start";
 var WAITS_CHECK_PATH = "/waits/check";
 var WAITS_WIRE_VERSION = 1;
@@ -2480,9 +2480,9 @@ var readWaitCheckRequest = (body) => {
   }
   return { v: WAITS_WIRE_VERSION, requestId, waits };
 };
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/file-editor.js
+// node_modules/@openchamber/sdk/dist/file-editor.js
 var patternExpressions = new Map;
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/contract.js
+// node_modules/@openchamber/sdk/dist/contract.js
 var GUEST_FILE_STAT_KINDS = ["file", "directory", "other", "missing"];
 var GUEST_GENERATE_LATE_KEEP_MS = 60 * 60000;
 var HOST_REQUEST_ERROR_CODES = [
@@ -2534,7 +2534,7 @@ var HOST_PUSH_TYPES = new Set([
   "microphone-audio",
   "microphone-ended"
 ]);
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-providers.js
+// node_modules/@openchamber/sdk/dist/service-providers.js
 var BROWSER_CONTROL_ACTIONS = [
   "browser.open",
   "browser.snapshot",
@@ -2586,7 +2586,7 @@ var readQuotaProviderRequest = (body) => {
     return null;
   return { v: QUOTA_PROVIDER_WIRE_VERSION, requestId, method, provider, input: { credentials } };
 };
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-surface.js
+// node_modules/@openchamber/sdk/dist/service-surface.js
 var SURFACE_CONTROLLERS = ["none", "agent", "user"];
 var CONTROLLERS = new Set(SURFACE_CONTROLLERS);
 // service/src/view.js
@@ -2607,8 +2607,15 @@ var ICON = {
   jev: "lightbulb-line",
   source: "git-branch-line",
   updated: "time-line",
-  usage: "pie-chart-2-line",
-  delivery: "pulse-line"
+  delivery: "pulse-line",
+  exhausted: "error-warning-line"
+};
+var DELIVERY_ICON = {
+  running: "loader-4-line",
+  idle: "check-line",
+  failed: "error-warning-line",
+  waiting: "time-line",
+  retrying: "refresh-line"
 };
 var ROUTING_OPTIONS = [{ value: "on", label: "On" }, { value: "off", label: "Off" }];
 var TIER_OPTIONS = [
@@ -2623,10 +2630,6 @@ function str(v) {
 function cut(s, max) {
   const t = str(s);
   return t.length <= max ? t : t.slice(0, max - 1) + "…";
-}
-function idOf(s) {
-  const clean = str(s).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
-  return "r-" + (clean.replace(/^[^a-z]+/, "") || "x").slice(0, 36);
 }
 function value(v) {
   const s = cut(v, VALUE_MAX);
@@ -2801,17 +2804,6 @@ function usageMonthly(usage) {
     return null;
   }
 }
-function usageTone(percent, limited) {
-  if (limited || percent >= 100)
-    return "error";
-  if (percent >= 70)
-    return "warning";
-  return "success";
-}
-function usageDetail(u, now) {
-  const resets = typeof u.resetsAt === "number" && u.resetsAt > 0 ? " — resets in " + formatCountdown(u.resetsAt - now) : "";
-  return cut("Go monthly quota " + Math.round(u.percent) + "%" + (u.limited ? " — limited" : "") + resets, TEXT_MAX);
-}
 function line(row) {
   return {
     kind: "line",
@@ -2920,7 +2912,13 @@ function updatedRow(snap, rows) {
     icon: ICON.updated,
     value: formatAge(snap.now, status.updatedAt),
     ...stale ? { badge: { label: "last known", tone: "warning" } } : {},
-    tooltip: "Session " + (snap.sessionID || "unknown") + " · " + (typeof status.updatedAt === "number" ? new Date(status.updatedAt).toISOString() : "no timestamp") + (stale ? " — the pick has not been rewritten for a while (stale by design outside routed turns)." : "")
+    actions: [{
+      kind: "button",
+      id: "status-refresh",
+      label: "Force update",
+      variant: "outline"
+    }],
+    tooltip: "Session " + (snap.sessionID || "unknown") + " · " + (typeof status.updatedAt === "number" ? new Date(status.updatedAt).toISOString() : "no timestamp") + " · Force update re-reads the routing inputs and syncs routing.json when the router is on." + (stale ? " The pick has not been rewritten for a while (stale by design outside routed turns)." : "")
   }));
 }
 function chainState(entry, ctx) {
@@ -2962,6 +2960,8 @@ function chainDetail(entry, rank, state) {
   const bits = ["#" + (rank + 1)];
   if (state.why)
     bits.push(state.why);
+  if (entry.side)
+    bits.push(entry.side === "free" ? "free tier" : "Go tier");
   if (typeof entry.score === "number")
     bits.push("score " + entry.score);
   if (typeof entry.cost === "number")
@@ -2969,7 +2969,10 @@ function chainDetail(entry, rank, state) {
   if (typeof entry.context === "number" && entry.context > 0) {
     bits.push(compactTokens(entry.context) + " ctx");
   }
-  if (entry.bar && entry.bar.label && /Go monthly/.test(entry.bar.label)) {
+  if (typeof entry.output === "number" && entry.output > 0) {
+    bits.push(compactTokens(entry.output) + " out");
+  }
+  if (entry.bar && entry.bar.label) {
     bits.push(entry.bar.label.replace(/^PICK · /, ""));
   }
   return cut(bits.join(" · "), TEXT_MAX);
@@ -3011,10 +3014,20 @@ function chainRows(snap, rows, anchor) {
     const segment = [];
     for (let i = index;i >= 0; i -= 1)
       segment.push({ entry: list[i], rank: i });
-    const shown = segment.slice(0, CHAIN_ROWS_MAX);
+    const open = Boolean(snap.ui && snap.ui.modelsOpen);
+    const shown = open ? segment.slice(0, CHAIN_ROWS_MAX) : segment.slice(0, 1);
+    const start = rows.length;
     shown.forEach((item, i) => rows.push(chainRow(item.entry, item.rank, i, ctx, list.length)));
+    if (segment.length > 1) {
+      rows[start].actions = [{
+        kind: "button",
+        id: "models-toggle",
+        label: open ? "Hide list" : "Show all " + segment.length,
+        variant: "outline"
+      }];
+    }
     const hidden = segment.length - shown.length;
-    if (hidden > 0) {
+    if (open && hidden > 0) {
       rows.push(note("chain-more", "+" + hidden + " earlier candidate" + (hidden === 1 ? "" : "s") + " not shown", "muted"));
     }
     return;
@@ -3033,6 +3046,7 @@ function statusRows(snap, rows) {
   const anchor = autoAnchor(snap.status);
   taskRow(snap, rows);
   tierRow(snap, rows);
+  deliveryRow(snap, rows);
   if (anchor) {
     chainRows(snap, rows, anchor);
   } else {
@@ -3047,25 +3061,70 @@ function deliveryLine(delivery) {
   if (!delivery || typeof delivery !== "object")
     return "";
   const activity = str(delivery.activity);
-  if (["running", "idle", "failed"].indexOf(activity) === -1)
+  if (["running", "idle", "failed", "waiting"].indexOf(activity) === -1)
     return "";
   const detail = activity === "failed" ? str(delivery.error) : str(delivery.reply);
   return cut(activity + (detail ? " — " + detail : ""), DELIVERY_MAX);
+}
+function deliveryState(snap) {
+  const activity = str(snap.delivery && snap.delivery.activity);
+  if (activity !== "running")
+    return { activity, retry: null };
+  const now = typeof snap.now === "number" ? snap.now : Date.now();
+  const retry = (Array.isArray(snap.failedRefs) ? snap.failedRefs : []).filter((entry) => entry && Number(entry.until) > now).sort((a, b) => Number(a.until) - Number(b.until))[0] || null;
+  return retry ? { activity: "retrying", retry } : { activity, retry: null };
 }
 function deliveryRow(snap, rows) {
   const lineText = deliveryLine(snap.delivery);
   if (!lineText || rows.length >= ROWS_MAX)
     return;
-  const activity = str(snap.delivery.activity);
+  const state = deliveryState(snap);
+  const activity = state.activity;
   const at = typeof snap.delivery.at === "number" && Number.isFinite(snap.delivery.at) ? snap.delivery.at : null;
+  const tone = activity === "failed" ? "error" : activity === "idle" ? "success" : activity === "waiting" || activity === "retrying" ? "warning" : "info";
+  const detail = state.retry ? "retrying " + (state.retry.ref || "a failed model") + " · retry in " + formatCountdown(Number(state.retry.until) - snap.now) : lineText;
   rows.push(line({
     id: "delivery",
     label: "Delivery",
-    icon: ICON.delivery,
+    icon: DELIVERY_ICON[activity] || ICON.delivery,
+    dot: tone,
     value: activity,
-    valueTone: activity === "failed" ? "error" : activity === "idle" ? "success" : "info",
-    tooltip: "Host session event" + (at ? " at " + new Date(at).toISOString() : "") + " · " + lineText
+    valueTone: tone,
+    tooltip: "Host session event" + (at ? " at " + new Date(at).toISOString() : "") + " · " + detail
   }));
+}
+function latchKindLabel(entry) {
+  return entry.kind === "rate-limit" ? "Rate limited" : entry.kind === "auth" ? "Auth rejected" : entry.kind === "paid-limit" ? "Paid limit" : "Free tier exhausted";
+}
+function exhaustedRow(snap, rows, fresh) {
+  if (!fresh.length || rows.length >= ROWS_MAX)
+    return;
+  const open = Boolean(snap.ui && snap.ui.exhaustedOpen);
+  const next = Math.min.apply(null, fresh.map((entry) => Number(entry.until)));
+  const kinds = fresh.map((entry) => latchKindLabel(entry) + (entry.model ? " " + entry.model : "")).join(" · ");
+  rows.push(line({
+    id: "exhausted",
+    label: "Exhausted",
+    icon: ICON.exhausted,
+    dot: "warning",
+    value: String(fresh.length),
+    actions: [{
+      kind: "button",
+      id: "exhausted-toggle",
+      label: open ? "Hide details" : "Show details",
+      variant: "outline"
+    }],
+    tooltip: cut(kinds + " · next retry in " + formatCountdown(next - snap.now), TEXT_MAX)
+  }));
+  if (!open)
+    return;
+  fresh.forEach((entry, index) => {
+    if (rows.length >= ROWS_MAX)
+      return;
+    const detail = str(entry.detail).trim();
+    const text = latchKindLabel(entry) + (entry.model ? " — " + entry.model : "") + " — retry in " + formatCountdown(Number(entry.until) - snap.now) + (detail ? " · " + detail : "");
+    rows.push(note("exhausted-" + index, text, "warning"));
+  });
 }
 function pickSummary(status, now, delivery) {
   if (!status)
@@ -3114,31 +3173,10 @@ function buildView(snap) {
     }
   } else if (snap.status) {
     statusRows(snap, rows);
-    deliveryRow(snap, rows);
-  }
-  const u = usageMonthly(snap.usage);
-  if (u) {
-    rows.push(line({
-      id: "usage",
-      label: "Go monthly",
-      icon: ICON.usage,
-      content: { kind: "bar", value: u.percent, tone: usageTone(u.percent, u.limited) },
-      value: Math.round(u.percent) + "%",
-      valueTone: u.limited ? "error" : undefined,
-      tooltip: usageDetail(u, now)
-    }));
   }
   budgetRows(snap.usage, rows, now);
   const fresh = latchEntries(snap.freeQuota).filter((entry) => freeQuotaFresh(entry, now));
-  fresh.forEach((entry, index) => {
-    if (rows.length >= ROWS_MAX)
-      return;
-    const kindLabel = entry.kind === "rate-limit" ? "Rate limited" : entry.kind === "auth" ? "Auth rejected" : entry.kind === "paid-limit" ? "Paid limit" : "Free tier exhausted";
-    const head = kindLabel + (entry.model ? " — " + entry.model : "");
-    const detail = str(entry.detail).trim();
-    const text = head + " — retry in " + formatCountdown(Number(entry.until) - now) + (detail ? " · " + detail : "");
-    rows.push(note(idOf("free-" + (entry.model || "all") + "-" + index), text, "warning"));
-  });
+  exhaustedRow(snap, rows, fresh);
   return {
     rows: rows.slice(0, ROWS_MAX),
     controls: [{
@@ -3498,6 +3536,8 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const side = pickRow ? pickRow.class === "free" ? "free" : "go" : preference === "go-first" ? "go" : "free";
     const rank = new Map;
     ordered.forEach((c, i) => rank.set(c.ref, i));
+    const usableRank = new Map;
+    usable.forEach((c, i) => usableRank.set(c.ref, i));
     const rows = all.slice().sort((a, b) => (rank.has(a.ref) ? rank.get(a.ref) : 1000) - (rank.has(b.ref) ? rank.get(b.ref) : 1000)).map((variant) => {
       const rowSide = variant.class === "free" ? "free" : "go";
       const view = {
@@ -3558,7 +3598,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       }
       if (rank.has(variant.ref)) {
         view.status = "standby";
-        view.reason = "failover #" + (rank.get(variant.ref) + 1);
+        view.reason = "failover #" + (usableRank.get(variant.ref) + 1) + " of " + usable.length;
         return view;
       }
       view.status = "excluded";
@@ -3703,7 +3743,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const rank = chainKeys.indexOf(name);
     if (rank !== -1) {
       view.status = "standby";
-      view.reason = "failover #" + (rank + 1);
+      view.reason = "failover #" + (rank + 1) + " of " + chainKeys.length;
       return view;
     }
     view.status = "excluded";
@@ -5059,6 +5099,13 @@ function pickedCaps(config, model) {
 var AUTO_ANCHOR_RE2 = /^modelselect\/auto-(free-first|go-first|rosetta)$/;
 var CHAIN_INPUTS_TTL_MS = 5000;
 var chainInputs = new Map;
+var statusUi = new Map;
+function uiStateOf(directory) {
+  if (!statusUi.has(directory)) {
+    statusUi.set(directory, { modelsOpen: false, exhaustedOpen: false });
+  }
+  return statusUi.get(directory);
+}
 async function readChainInputs(directory, now) {
   const hit = chainInputs.get(directory);
   if (hit && now - hit.at < CHAIN_INPUTS_TTL_MS)
@@ -5146,7 +5193,8 @@ async function readView(directory, sessionID) {
     tierOption: tierOf(pluginConfig),
     delivery,
     chainView,
-    failedRefs
+    failedRefs,
+    ui: uiStateOf(directory)
   });
 }
 function publicOptions(options) {
@@ -5384,6 +5432,27 @@ async function handleControl(directory, body) {
       maybeSyncRouting(directory, true).catch(() => {});
     }
     return { status: 200, body: { ok: true } };
+  }
+  if (event.id === "models-toggle" || event.id === "exhausted-toggle") {
+    const state = uiStateOf(directory);
+    if (event.id === "models-toggle")
+      state.modelsOpen = !state.modelsOpen;
+    else
+      state.exhaustedOpen = !state.exhaustedOpen;
+    return { status: 200, body: { ok: true } };
+  }
+  if (event.id === "status-refresh") {
+    chainInputs.delete(directory);
+    syncAt.delete(directory);
+    let syncOn = false;
+    try {
+      syncOn = await readRoutingSync(directory);
+    } catch (e) {
+      syncOn = false;
+    }
+    if (syncOn)
+      maybeSyncRouting(directory, true).catch(() => {});
+    return { status: 200, body: { ok: true, synced: syncOn } };
   }
   if (event.id === "tier") {
     if (!TIER_VALUES.includes(event.value)) {

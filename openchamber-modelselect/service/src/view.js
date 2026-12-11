@@ -33,7 +33,7 @@
  * - Router-sync file: `routing-sync.json` = {"sync":true|false}; anything
  *   else means ON.
  * - Delivery file: `delivery-<sessionID>.json` (service-owned, from host turn
- *   events): `{ activity: running|idle|failed, at, reply, error }`.
+ *   events): `{ activity: running|idle|failed|waiting, at, reply, error }`.
  *
  * Every string is clamped to the schema's limits (ids match
  * `^[a-z][a-z0-9-]{0,39}$`), colours are theme tones only, and the router
@@ -63,8 +63,17 @@ const ICON = {
   jev: 'lightbulb-line',
   source: 'git-branch-line',
   updated: 'time-line',
-  usage: 'pie-chart-2-line',
-  delivery: 'pulse-line'
+  delivery: 'pulse-line',
+  exhausted: 'error-warning-line'
+};
+
+/** One icon per delivery activity; the row also carries its tone as a dot. */
+const DELIVERY_ICON = {
+  running: 'loader-4-line',
+  idle: 'check-line',
+  failed: 'error-warning-line',
+  waiting: 'time-line',
+  retrying: 'refresh-line'
 };
 
 /** The router switch is a header control, keeping the service's control id. */
@@ -87,12 +96,6 @@ function str(v) {
 function cut(s, max) {
   const t = str(s);
   return t.length <= max ? t : t.slice(0, max - 1) + '…';
-}
-
-/** A row id: lower-case, `-` for anything else, first char a letter. */
-function idOf(s) {
-  const clean = str(s).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
-  return 'r-' + (clean.replace(/^[^a-z]+/, '') || 'x').slice(0, 36);
 }
 
 /** A `value` cell: never empty (the schema requires 1+ characters). */
@@ -218,9 +221,9 @@ function budgetTone(pct) {
 /**
  * One per-model budget row: label, value, bar, tooltip.
  *
- * The id is index-based, never derived from the data: `idOf` truncates, so a
- * long budget id or model name overran the host's 40-char row-id cap and two
- * rows could truncate onto the same id — `guestStatusViewSchema` rejects the
+ * The id is index-based, never derived from the data: a data-derived id
+ * truncates, so a long budget id or model name overran the host's 40-char
+ * row-id cap and two rows could truncate onto the same id — `guestStatusViewSchema` rejects the
  * whole answer on an oversized or duplicated id, blanking the section. The
  * budget id and model name stay in `label`/`tooltip`, where there is room.
  */
@@ -291,19 +294,6 @@ export function usageMonthly(usage) {
   } catch (e) {
     return null;
   }
-}
-
-function usageTone(percent, limited) {
-  if (limited || percent >= 100) return 'error';
-  if (percent >= 70) return 'warning';
-  return 'success';
-}
-
-function usageDetail(u, now) {
-  const resets = typeof u.resetsAt === 'number' && u.resetsAt > 0
-    ? ' — resets in ' + formatCountdown(u.resetsAt - now) : '';
-  return cut('Go monthly quota ' + Math.round(u.percent) + '%' +
-    (u.limited ? ' — limited' : '') + resets, TEXT_MAX);
 }
 
 function line(row) {
@@ -424,9 +414,16 @@ function updatedRow(snap, rows) {
     icon: ICON.updated,
     value: formatAge(snap.now, status.updatedAt),
     ...(stale ? { badge: { label: 'last known', tone: 'warning' } } : {}),
+    actions: [{
+      kind: 'button',
+      id: 'status-refresh',
+      label: 'Force update',
+      variant: 'outline'
+    }],
     tooltip: 'Session ' + (snap.sessionID || 'unknown') + ' · ' +
       (typeof status.updatedAt === 'number' ? new Date(status.updatedAt).toISOString() : 'no timestamp') +
-      (stale ? ' — the pick has not been rewritten for a while (stale by design outside routed turns).' : '')
+      ' · Force update re-reads the routing inputs and syncs routing.json when the router is on.' +
+      (stale ? ' The pick has not been rewritten for a while (stale by design outside routed turns).' : '')
   }));
 }
 
@@ -476,12 +473,16 @@ function usedDetail(snap, anchor, rank, len) {
 function chainDetail(entry, rank, state) {
   const bits = ['#' + (rank + 1)];
   if (state.why) bits.push(state.why);
+  if (entry.side) bits.push(entry.side === 'free' ? 'free tier' : 'Go tier');
   if (typeof entry.score === 'number') bits.push('score ' + entry.score);
   if (typeof entry.cost === 'number') bits.push('$' + entry.cost + '/1M');
   if (typeof entry.context === 'number' && entry.context > 0) {
     bits.push(compactTokens(entry.context) + ' ctx');
   }
-  if (entry.bar && entry.bar.label && /Go monthly/.test(entry.bar.label)) {
+  if (typeof entry.output === 'number' && entry.output > 0) {
+    bits.push(compactTokens(entry.output) + ' out');
+  }
+  if (entry.bar && entry.bar.label) {
     bits.push(entry.bar.label.replace(/^PICK · /, ''));
   }
   return cut(bits.join(' · '), TEXT_MAX);
@@ -526,10 +527,22 @@ function chainRows(snap, rows, anchor) {
   if (index >= 0) {
     const segment = [];
     for (let i = index; i >= 0; i -= 1) segment.push({ entry: list[i], rank: i });
-    const shown = segment.slice(0, CHAIN_ROWS_MAX);
+    // The used model is the list's title: closed it is the only row, open it
+    // reveals the earlier candidates (capped at CHAIN_ROWS_MAX).
+    const open = Boolean(snap.ui && snap.ui.modelsOpen);
+    const shown = open ? segment.slice(0, CHAIN_ROWS_MAX) : segment.slice(0, 1);
+    const start = rows.length;
     shown.forEach((item, i) => rows.push(chainRow(item.entry, item.rank, i, ctx, list.length)));
+    if (segment.length > 1) {
+      rows[start].actions = [{
+        kind: 'button',
+        id: 'models-toggle',
+        label: open ? 'Hide list' : 'Show all ' + segment.length,
+        variant: 'outline'
+      }];
+    }
     const hidden = segment.length - shown.length;
-    if (hidden > 0) {
+    if (open && hidden > 0) {
       rows.push(note('chain-more', '+' + hidden + ' earlier candidate' + (hidden === 1 ? '' : 's') + ' not shown', 'muted'));
     }
     return;
@@ -549,6 +562,7 @@ function statusRows(snap, rows) {
   const anchor = autoAnchor(snap.status);
   taskRow(snap, rows);
   tierRow(snap, rows);
+  deliveryRow(snap, rows);
   if (anchor) {
     chainRows(snap, rows, anchor);
   } else {
@@ -564,27 +578,96 @@ function statusRows(snap, rows) {
 function deliveryLine(delivery) {
   if (!delivery || typeof delivery !== 'object') return '';
   const activity = str(delivery.activity);
-  if (['running', 'idle', 'failed'].indexOf(activity) === -1) return '';
+  if (['running', 'idle', 'failed', 'waiting'].indexOf(activity) === -1) return '';
   const detail = activity === 'failed' ? str(delivery.error) : str(delivery.reply);
   return cut(activity + (detail ? ' — ' + detail : ''), DELIVERY_MAX);
+}
+
+/**
+ * Delivery activity with the retry layer on top: a running turn that already
+ * has a failed ref inside its retry window reads as `retrying`, with the ref
+ * and countdown in the row detail.
+ */
+function deliveryState(snap) {
+  const activity = str(snap.delivery && snap.delivery.activity);
+  if (activity !== 'running') return { activity: activity, retry: null };
+  const now = typeof snap.now === 'number' ? snap.now : Date.now();
+  const retry = (Array.isArray(snap.failedRefs) ? snap.failedRefs : [])
+    .filter((entry) => entry && Number(entry.until) > now)
+    .sort((a, b) => Number(a.until) - Number(b.until))[0] || null;
+  return retry ? { activity: 'retrying', retry: retry } : { activity: activity, retry: null };
 }
 
 /** One Delivery row; absent entirely until a host turn event arrives. */
 function deliveryRow(snap, rows) {
   const lineText = deliveryLine(snap.delivery);
   if (!lineText || rows.length >= ROWS_MAX) return;
-  const activity = str(snap.delivery.activity);
+  const state = deliveryState(snap);
+  const activity = state.activity;
   const at = typeof snap.delivery.at === 'number' && Number.isFinite(snap.delivery.at)
     ? snap.delivery.at : null;
+  const tone = activity === 'failed' ? 'error'
+    : activity === 'idle' ? 'success'
+    : activity === 'waiting' || activity === 'retrying' ? 'warning'
+    : 'info';
+  const detail = state.retry
+    ? 'retrying ' + (state.retry.ref || 'a failed model') +
+      ' · retry in ' + formatCountdown(Number(state.retry.until) - snap.now)
+    : lineText;
   rows.push(line({
     id: 'delivery',
     label: 'Delivery',
-    icon: ICON.delivery,
+    icon: DELIVERY_ICON[activity] || ICON.delivery,
+    dot: tone,
     value: activity,
-    valueTone: activity === 'failed' ? 'error' : activity === 'idle' ? 'success' : 'info',
+    valueTone: tone,
     tooltip: 'Host session event' + (at ? ' at ' + new Date(at).toISOString() : '') +
-      ' · ' + lineText
+      ' · ' + detail
   }));
+}
+
+/** Human name for a latch kind, shared by the Exhausted row and its details. */
+function latchKindLabel(entry) {
+  return entry.kind === 'rate-limit' ? 'Rate limited'
+    : entry.kind === 'auth' ? 'Auth rejected'
+    : entry.kind === 'paid-limit' ? 'Paid limit'
+    : 'Free tier exhausted';
+}
+
+/**
+ * One generic Exhausted row for every fresh latch. Closed it only says how
+ * many there are; its toggle opens one detail note per latch, each with the
+ * live countdown recomputed on every poll (the service is the clock).
+ */
+function exhaustedRow(snap, rows, fresh) {
+  if (!fresh.length || rows.length >= ROWS_MAX) return;
+  const open = Boolean(snap.ui && snap.ui.exhaustedOpen);
+  const next = Math.min.apply(null, fresh.map((entry) => Number(entry.until)));
+  const kinds = fresh.map((entry) => latchKindLabel(entry) +
+    (entry.model ? ' ' + entry.model : '')).join(' · ');
+  rows.push(line({
+    id: 'exhausted',
+    label: 'Exhausted',
+    icon: ICON.exhausted,
+    dot: 'warning',
+    value: String(fresh.length),
+    actions: [{
+      kind: 'button',
+      id: 'exhausted-toggle',
+      label: open ? 'Hide details' : 'Show details',
+      variant: 'outline'
+    }],
+    tooltip: cut(kinds + ' · next retry in ' + formatCountdown(next - snap.now), TEXT_MAX)
+  }));
+  if (!open) return;
+  fresh.forEach((entry, index) => {
+    if (rows.length >= ROWS_MAX) return;
+    const detail = str(entry.detail).trim();
+    const text = latchKindLabel(entry) + (entry.model ? ' — ' + entry.model : '') +
+      ' — retry in ' + formatCountdown(Number(entry.until) - snap.now) +
+      (detail ? ' · ' + detail : '');
+    rows.push(note('exhausted-' + index, text, 'warning'));
+  });
 }
 
 /**
@@ -635,6 +718,7 @@ export function pickSummary(status, now, delivery) {
  * - `tierOption` the plugin's stored `tier` option (or null when there is no
  *   entry) — present turns the Tier row into a select control
  * - `delivery` the service's event-derived record for the newest pick's session
+ * - `ui` `{ modelsOpen, exhaustedOpen }` toggle state kept by the service
  */
 export function buildView(snap) {
   const now = typeof snap.now === 'number' ? snap.now : Date.now();
@@ -653,40 +737,16 @@ export function buildView(snap) {
     }
   } else if (snap.status) {
     statusRows(snap, rows);
-    deliveryRow(snap, rows);
-  }
-
-  const u = usageMonthly(snap.usage);
-  if (u) {
-    rows.push(line({
-      id: 'usage',
-      label: 'Go monthly',
-      icon: ICON.usage,
-      content: { kind: 'bar', value: u.percent, tone: usageTone(u.percent, u.limited) },
-      value: Math.round(u.percent) + '%',
-      valueTone: u.limited ? 'error' : undefined,
-      tooltip: usageDetail(u, now)
-    }));
   }
 
   // Per-model Console budget windows: spent / limit + progress bar.
   budgetRows(snap.usage, rows, now);
 
-  // One note per fresh latch: quota spent or rate limited, with the live
-  // countdown recomputed on every poll (the service is the clock now).
+  // Fresh latches are folded into one generic "Exhausted N" row: the details
+  // (kind, model, countdown) live behind its toggle, so many latches never
+  // spend the 16-row budget one note each.
   const fresh = latchEntries(snap.freeQuota).filter((entry) => freeQuotaFresh(entry, now));
-  fresh.forEach((entry, index) => {
-    if (rows.length >= ROWS_MAX) return;
-    const kindLabel = entry.kind === 'rate-limit' ? 'Rate limited'
-      : entry.kind === 'auth' ? 'Auth rejected'
-      : entry.kind === 'paid-limit' ? 'Paid limit'
-      : 'Free tier exhausted';
-    const head = kindLabel + (entry.model ? ' — ' + entry.model : '');
-    const detail = str(entry.detail).trim();
-    const text = head + ' — retry in ' + formatCountdown(Number(entry.until) - now) +
-      (detail ? ' · ' + detail : '');
-    rows.push(note(idOf('free-' + (entry.model || 'all') + '-' + index), text, 'warning'));
-  });
+  exhaustedRow(snap, rows, fresh);
 
   // The router switch is a header control, not a row: it keeps the
   // `routing-sync` id and on/off values the service already handles, so it

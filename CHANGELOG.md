@@ -34,6 +34,20 @@
   last event or the latch window, credentials redacted) and `GET /chain`
   attaches it per row.
 
+### Changed
+- **Work Status rows are collapsible and quieter.** The auto chain now opens
+  closed around the used model (its title) with a `Show all N` / `Hide list`
+  button; the `Go monthly` row is gone (the per-model Console budget rows
+  carry the same quota); fresh free-tier latches fold into one generic
+  `Exhausted N` row whose `Show details` opens one note per latch; the
+  `Updated` row carries a `Force update` action that drops the service's short
+  caches and syncs `routing.json` once when the router is on. The `Delivery`
+  row moved next to the Tier select and now carries an activity icon and a
+  tone dot (`running` info, `idle` success, `failed` error, `waiting` and
+  `retrying` warning). Standby chain rows
+  explain their place (`failover #N of M`) and their tooltip adds side,
+  output and the usage-bar label.
+
 ### Fixed
 - **A 429 now backs off the account once, not every model for an hour.** The
   free tier limits the key, not one model, so a rate limit writes a single

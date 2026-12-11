@@ -3,9 +3,12 @@
 module.exports = {
   id: 'service/status-header-control-and-icons',
   component: 'service',
-  title: 'status answers carry fixed-row icons and a header router control',
+  title: 'status answers carry fixed-row icons, an Exhausted accordion and a header router control',
   steps: [
     { method: 'GET', path: '/status', query: { directory: '{{project}}' } },
+    { method: 'POST', path: '/status', query: { directory: '{{project}}' }, body: { id: 'exhausted-toggle' } },
+    { method: 'GET', path: '/status', query: { directory: '{{project}}' } },
+    { method: 'POST', path: '/status', query: { directory: '{{project}}' }, body: { id: 'status-refresh' } },
     { method: 'POST', path: '/status', query: { directory: '{{project}}' }, body: { id: 'routing-sync', value: 'off' } },
     { method: 'GET', path: '/status', query: { directory: '{{project}}' } },
   ],
@@ -14,10 +17,26 @@ module.exports = {
       {
         status: 200,
         jsonContains: {
-          rows: [{ id: 'task', icon: 'task-line' }, { id: 'model', icon: 'cpu-line' }],
+          rows: [
+            { id: 'task', icon: 'task-line' },
+            { id: 'model', icon: 'cpu-line' },
+            { id: 'exhausted', actions: [{ id: 'exhausted-toggle', label: 'Show details' }] },
+            { id: 'updated', actions: [{ id: 'status-refresh' }] },
+          ],
           controls: [{ kind: 'select', id: 'routing-sync', value: 'on', options: [{ value: 'on' }, { value: 'off' }] }],
         },
       },
+      { status: 200, jsonContains: { ok: true } },
+      {
+        status: 200,
+        jsonContains: {
+          rows: [
+            { id: 'exhausted', actions: [{ id: 'exhausted-toggle', label: 'Hide details' }] },
+            { id: 'exhausted-0' },
+          ],
+        },
+      },
+      { status: 200, jsonContains: { ok: true, synced: true } },
       { status: 200, jsonContains: { ok: true } },
       { status: 200, jsonContains: { controls: [{ id: 'routing-sync', value: 'off' }] } },
     ],
