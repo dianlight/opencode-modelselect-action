@@ -31,7 +31,7 @@
  */
 
 const http = require('node:http');
-const { classifyModelMissing, classifyFreeFailure, isProtocolMismatch } = require('./shared/core/free-quota');
+const { classifyModelMissing, classifyFreeFailure, isProtocolMismatch, isRefusal, isInvalidRequest } = require('./shared/core/free-quota');
 const rosetta = require('./shared/rosetta-translate');
 
 const HEADER_PROVIDER = 'x-modelselect-provider';
@@ -128,6 +128,18 @@ function classifyStatelessFailure(status, bodyText) {
   const classified = classifyFreeFailure(s, text);
   if (isProtocolMismatch(null, text) || classifyModelMissing(null, text)) {
     return { retry: true, latch: false };
+  }
+  // Refusal / request-shape validation: this candidate cannot answer (its
+  // policy refused, or its endpoint rejected the history shape), but the
+  // next candidate re-shapes/re-judges the same request. Never latch —
+  // neither signal says the model is dead. A 200 refusal is structural
+  // only (`content_filter` finish, `refusal` part/field) so a normal
+  // answer discussing refusals is never retried away.
+  if (isRefusal(null, text)) {
+    return { retry: true, latch: false, kind: 'refusal' };
+  }
+  if (isInvalidRequest(null, text)) {
+    return { retry: true, latch: false, kind: 'invalid-request' };
   }
   if (s === 400 && !classified.exhausted) return { retry: false, latch: false };
   // A rejected key is its own latch kind, never a paid-side limit. Keep the

@@ -401,4 +401,41 @@ describe('classifyStatelessFailure (stateless proxy)', () => {
     assert.equal(verdict.latch, true);
     assert.equal(verdict.kind, 'exhaustion');
   });
+
+  it('retries a 400 validation failure on the next candidate without latching', () => {
+    const verdict = classifyStatelessFailure(
+      400,
+      JSON.stringify({
+        error: {
+          type: 'provider.invalid-request',
+          message: 'Upstream request failed: [validation_error] Validation failed: input/5/output: must be string; input/5/output: must be array',
+        },
+      }),
+    );
+    assert.deepEqual(verdict, { retry: true, latch: false, kind: 'invalid-request' });
+  });
+
+  it('retries a content-filter refusal without latching', () => {
+    const verdict = classifyStatelessFailure(
+      403,
+      JSON.stringify({ error: { code: 'content_filter', message: 'request refused by content policy' } }),
+    );
+    assert.deepEqual(verdict, { retry: true, latch: false, kind: 'refusal' });
+  });
+
+  it('retries a buffered 200 refusal finish without latching', () => {
+    const verdict = classifyStatelessFailure(
+      200,
+      JSON.stringify({ choices: [{ finish_reason: 'content_filter', message: { content: null } }] }),
+    );
+    assert.deepEqual(verdict, { retry: true, latch: false, kind: 'refusal' });
+  });
+
+  it('does not retry a normal 200 answer that merely discusses refusals', () => {
+    const verdict = classifyStatelessFailure(
+      200,
+      JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'Model refusals and content policies explained.' } }] }),
+    );
+    assert.equal(verdict.retry, false);
+  });
 });

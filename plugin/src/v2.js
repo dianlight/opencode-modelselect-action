@@ -1306,6 +1306,10 @@ async function setup(ctx) {
   async function noteStatelessFailure({ virtualId, providerID, model, status, bodyText, kind }) {
     if (!providerID || !model) return;
     if (isProtocolMismatch(null, bodyText)) return; // a wire mismatch is not a dead model
+    // Refusals and request-shape validation are per-candidate/request
+    // signals, not a dead model — the proxy already retried/raised the
+    // next candidate, so there is nothing to latch here.
+    if (kind === 'refusal' || kind === 'invalid-request') return;
     const full = `${providerID}/${model}`;
     const freeSide = isFreeModelRef({ providerID, id: model }, readModelTable(cacheDir));
     const latchKind = kind === 'auth'
@@ -3402,6 +3406,8 @@ async function setup(ctx) {
         : decision.kind === 'free-exhausted' ? 'exhausted'
         : decision.kind === 'paid-limit' ? 'paid-limit'
         : decision.kind === 'auth' ? 'auth'
+        : decision.kind === 'refusal' ? 'refusal'
+        : decision.kind === 'invalid-request' ? 'invalid-request'
         : latchCauseFor(ref) ?? `error:${err?.type ?? decision.kind ?? 'error'}`;
       if (ref) armFailover(event.sessionID, ref, cause);
       const forceRetryFromArm = async () => {

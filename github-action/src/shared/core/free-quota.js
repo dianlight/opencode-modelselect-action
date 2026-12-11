@@ -115,6 +115,28 @@ const PROTOCOL_MISMATCH_RE =
 const BARE_404_RE = /(^|\D)404(\D|$)/;
 const ROUTE_CONTEXT_RE = /model|provider|endpoint|protocol|route|no such/i;
 
+// Model refusal / content-filter rejection. Providers surface this in
+// several shapes: a `content_filter` finish/stop reason, a `refusal` content
+// part or message field, a `content_policy` error code, or the host's
+// "Additional refusal evidence may be unavailable or omitted" note. It is
+// NOT quota and must never latch: another chain candidate (different
+// provider/policy) may answer the same prompt. Deliberately structural
+// tokens only — a successful answer merely discussing refusals in prose
+// must not match.
+const REFUSAL_RE =
+  /content[_\-\s]?filter|content[_\-\s]?policy|["']?refusal["']?\s*:|(?:finish|stop)_reason["']?\s*:\s*["']?refusal|["']type["']?\s*:\s*["']refusal|refusal\s+evidence|model\s+refused|request\s+refused/i;
+
+// Upstream request-shape validation failure (e.g. Zen answering HTTP 400
+// `provider.invalid-request`: "[validation_error] Validation failed:
+// input/5/output: must be string; input/5/output: must be array"). The
+// rejected history item is provider/protocol-specific — a failover that
+// re-shapes the request for another endpoint may accept it — so it retries
+// on the next candidate but NEVER latches quota: the same history would
+// otherwise poison a healthy model for 12h. Generic malformed-payload 400s
+// without validation/invalid-request wording stay unclassified.
+const INVALID_REQUEST_RE =
+  /provider\.invalid-request|invalidrequest|validation_error|validation\s+failed|input\/\d+\/\w+[^\n]{0,80}must\s+be\s+(?:string|array|object)/i;
+
 /**
  * True when a failure is a wire-protocol mismatch rather than a model
  * error. Accepts the retry-hook error shape (`{ type, message, status }`),
@@ -175,6 +197,31 @@ function mismatchHaystack(error, bodyText) {
 function classifyModelMissing(error, bodyText) {
   try {
     return MODEL_MISSING_RE.test(mismatchHaystack(error, bodyText));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * True when a failure is a model refusal / content-filter rejection.
+ * Accepts the same nested shapes as `isProtocolMismatch`; never throws.
+ */
+function isRefusal(error, bodyText) {
+  try {
+    return REFUSAL_RE.test(mismatchHaystack(error, bodyText));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * True when an upstream failure is a request-shape validation rejection
+ * (`provider.invalid-request` / `validation_error`). Accepts the same
+ * nested shapes; never throws.
+ */
+function isInvalidRequest(error, bodyText) {
+  try {
+    return INVALID_REQUEST_RE.test(mismatchHaystack(error, bodyText));
   } catch {
     return false;
   }
@@ -377,9 +424,13 @@ module.exports = {
   DEPRECATED_MODEL_RE,
   MODEL_MISSING_RE,
   PROTOCOL_MISMATCH_RE,
+  REFUSAL_RE,
+  INVALID_REQUEST_RE,
   mismatchHaystack,
   classifyModelMissing,
   isProtocolMismatch,
+  isRefusal,
+  isInvalidRequest,
   classifyFreeExhaustion,
   classifyFreeFailure,
   isRateLimitSignal,

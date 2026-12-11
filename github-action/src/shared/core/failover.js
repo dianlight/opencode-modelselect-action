@@ -9,7 +9,8 @@
  * decision object so hook-local classification drift cannot occur.
  *
  *   kind: 'catalog-miss' | 'protocol-mismatch' | 'rate-limit' |
- *         'free-exhausted' | 'paid-limit' | 'auth' | 'transport' | 'unknown' |
+ *         'free-exhausted' | 'paid-limit' | 'auth' | 'refusal' |
+ *         'invalid-request' | 'transport' | 'unknown' |
  *         'intercept' | 'intercept-declined' | 'intercept-error'
  *   latch: { kind, ttlMs, perModel } | null
  *   retry: boolean
@@ -31,6 +32,8 @@ const {
   classifyFreeFailure,
   isRateLimitSignal,
   mismatchHaystack,
+  isRefusal,
+  isInvalidRequest,
   SHARED_RATE_LIMIT_TTL_MS,
 } = require('./free-quota');
 
@@ -94,6 +97,21 @@ function decideFailover(input = {}) {
     };
   }
 
+  // 3b. model refusal / content-filter — never latches: this model's
+  // policy refused, another candidate's may not. Checked before quota so a
+  // refusal body that mentions a limit cannot latch a healthy model.
+  if (isRefusal(error != null ? error : bodyText, bodyText)) {
+    return {
+      kind: 'refusal',
+      latch: null,
+      retry: true,
+      refreshAvailability: false,
+      reResolve: true,
+      report: { level: 'warning', cause: 'refusal' },
+      terminal: false,
+    };
+  }
+
   // 4. free-quota / rate-limit classification. Include error haystack so
   // nested retry-hook messages (e.g. "exceeded your quota") are classified.
   const freeOutcome = classifyFreeFailure(status, hay);
@@ -121,6 +139,23 @@ function decideFailover(input = {}) {
       refreshAvailability: true,
       reResolve: true,
       report: { level: 'warning', cause: 'paid-limit' },
+      terminal: false,
+    };
+  }
+
+  // 4b. upstream request-shape validation (`provider.invalid-request`,
+  // e.g. "input/5/output: must be string") — never latches. Checked AFTER
+  // quota so a deprecated-model InvalidRequest (which the quota classifier
+  // treats as exhaustion) keeps its latch. Another candidate re-shapes the
+  // request for its own endpoint and may accept the same history.
+  if (isInvalidRequest(error != null ? error : bodyText, bodyText)) {
+    return {
+      kind: 'invalid-request',
+      latch: null,
+      retry: true,
+      refreshAvailability: false,
+      reResolve: true,
+      report: { level: 'warning', cause: 'invalid-request' },
       terminal: false,
     };
   }

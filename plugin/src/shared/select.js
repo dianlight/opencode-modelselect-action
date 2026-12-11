@@ -190,7 +190,16 @@ function exclusionParts(excluded, limit = Infinity) {
 function formatFallbackSummary(excluded, fallbackModel, limit = Infinity) {
   const parts = exclusionParts(excluded, limit);
   if (!parts) return '';
-  const tail = fallbackModel ? `; using ${fallbackModel}` : '';
+  // Never claim "using X" for an X that is itself in the excluded list:
+  // the printed reason already says why it cannot serve, so echoing it as
+  // the fallback reads as a contradiction (and the dispatch that follows
+  // is guaranteed to fail). The caller still dispatches the configured
+  // fallback — an explicit user pin outranks the report — but the summary
+  // omits the tail instead of blessing a known-dead ref.
+  const excludedRefs = new Set(
+    (Array.isArray(excluded) ? excluded : []).map((e) => (e && e.ref ? refKey(e.ref) : '')).filter(Boolean),
+  );
+  const tail = fallbackModel && !excludedRefs.has(refKey(fallbackModel)) ? `; using ${fallbackModel}` : '';
   return `[modelselect] no usable model — checked ${parts.count}: ${parts.text}${tail}`;
 }
 

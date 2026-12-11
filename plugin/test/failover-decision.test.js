@@ -57,6 +57,62 @@ describe('decideFailover', () => {
     assert.equal(d.latch, null);
     assert.equal(d.retry, true);
   });
+
+  it('classifies a content-filter refusal without latch', () => {
+    const d = decideFailover({
+      status: 400,
+      bodyText: JSON.stringify({ error: { code: 'content_filter', message: 'flagged by content policy' } }),
+      isFree: true,
+    });
+    assert.equal(d.kind, 'refusal');
+    assert.equal(d.latch, null);
+    assert.equal(d.retry, true);
+  });
+
+  it('classifies a refusal finish reason without latch', () => {
+    const d = decideFailover({
+      status: 200,
+      error: { type: 'provider.invalid-output', message: 'finish_reason: refusal' },
+      isFree: false,
+    });
+    assert.equal(d.kind, 'refusal');
+    assert.equal(d.latch, null);
+    assert.equal(d.retry, true);
+  });
+
+  it('classifies an upstream validation failure without latch', () => {
+    const d = decideFailover({
+      status: 400,
+      error: {
+        type: 'provider.invalid-request',
+        message: 'Upstream request failed: [validation_error] Validation failed: input/5/output: must be string; input/5/output: must be array; input/5/output: must match a schema in anyOf',
+      },
+      isFree: true,
+    });
+    assert.equal(d.kind, 'invalid-request');
+    assert.equal(d.latch, null);
+    assert.equal(d.retry, true);
+  });
+
+  it('keeps the deprecated-model exhaustion latch ahead of invalid-request', () => {
+    const d = decideFailover({
+      status: 400,
+      bodyText: 'InvalidRequest: Model exo-free has been deprecated.',
+      isFree: true,
+    });
+    assert.equal(d.kind, 'free-exhausted');
+    assert.ok(d.latch);
+  });
+
+  it('keeps quota classification ahead of a generic invalid-request wording', () => {
+    const d = decideFailover({
+      status: 429,
+      bodyText: 'validation_error: rate limit exceeded',
+      isFree: true,
+    });
+    assert.equal(d.kind, 'rate-limit');
+    assert.ok(d.latch);
+  });
 });
 
 describe('mergeFailureReason', () => {
