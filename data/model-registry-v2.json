@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-11T07:58:42.955045+00:00",
+  "timestamp": "2026-12-12T01:25:01.920989+00:00",
   "models": {
     "all-minilm-l12-v2": {
       "id": "all-minilm-l12-v2",
@@ -680,6 +680,24 @@
         }
       ]
     },
+    "d1-2-ultra": {
+      "id": "d1-2-ultra",
+      "name": "liquid/d1.2-ultra",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "liquid/d1.2-ultra",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "d1-3-ultra": {
       "id": "d1-3-ultra",
       "name": "d1.3-ultra",
@@ -1079,6 +1097,30 @@
             "text"
           ],
           "output": 262144
+        },
+        {
+          "provider": "openrouter",
+          "model": "recursive/flint-v1.1:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 262144,
+          "media_in": [
+            "text"
+          ]
+        },
+        {
+          "provider": "vercel-ai-gateway",
+          "model": "recursive/flint-v1.1",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 262144,
+          "media_in": [
+            "text"
+          ]
         }
       ]
     },
@@ -2481,6 +2523,24 @@
         }
       ]
     },
+    "gpt-6-3-astra": {
+      "id": "gpt-6-3-astra",
+      "name": "GPT-6.3 Astra",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "gpt-6.3-astra",
+          "free": false,
+          "cost": 16.0,
+          "input_cost": 8.0,
+          "output_cost": 40.0,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "gpt-6-astra": {
       "id": "gpt-6-astra",
       "name": "GPT-6 Astra",
@@ -2993,6 +3053,24 @@
           "free": false,
           "cost": null,
           "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "grok-voice-tts-1-0": {
+      "id": "grok-voice-tts-1-0",
+      "name": "Grok Voice TTS 1.0",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "grok-voice-tts-1.0",
+          "free": false,
+          "cost": null,
+          "input_cost": 15.0,
           "output_cost": null,
           "context": null,
           "media_in": [
@@ -4078,6 +4156,36 @@
             "text"
           ],
           "output": 270000
+        },
+        {
+          "provider": "openrouter",
+          "model": "meta/muse-ember-1.1:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video",
+            "pdf",
+            "audio"
+          ]
+        },
+        {
+          "provider": "vercel-ai-gateway",
+          "model": "meta/muse-ember-1.1",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "pdf"
+          ]
         }
       ]
     },
@@ -5659,6 +5767,20 @@
             "pdf"
           ],
           "output": 4194304
+        },
+        {
+          "provider": "vercel-ai-gateway",
+          "model": "subquadratic/subq-savant-1.4",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 4194304,
+          "media_in": [
+            "text",
+            "image",
+            "pdf"
+          ]
         }
       ]
     },

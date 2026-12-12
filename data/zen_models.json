@@ -3,7 +3,7 @@
     {
       "id": "big-pickle",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Big Pickle",
       "type": "chat",
@@ -84,7 +84,7 @@
     {
       "id": "mimo-v2.6-flash-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "MiMo-V2.6-Flash Free",
       "canonical_id": "xiaomi/mimo-v2.6-flash",
@@ -182,7 +182,7 @@
     {
       "id": "deepseek-v4.1-flash-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "DeepSeek V4.1 Flash Free",
       "canonical_id": "deepseek/deepseek-v4.1-flash-1017",
@@ -280,7 +280,7 @@
     {
       "id": "claude-fable-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Fable 5",
       "canonical_id": "anthropic/claude-fable-5",
@@ -411,7 +411,7 @@
     {
       "id": "jev-1.13",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Jev 1.13",
       "type": "decision",
@@ -481,7 +481,7 @@
     {
       "id": "claude-fable-5-1",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Fable 5.1",
       "canonical_id": "anthropic/claude-fable-5-1",
@@ -610,7 +610,7 @@
     {
       "id": "claude-haiku-4-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Haiku 4.5",
       "canonical_id": "anthropic/claude-haiku-4-5",
@@ -733,7 +733,7 @@
     {
       "id": "claude-haiku-5-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Haiku 5.5",
       "canonical_id": "anthropic/claude-haiku-5-5",
@@ -890,7 +890,7 @@
     {
       "id": "claude-opus-4-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Opus 4.5",
       "canonical_id": "anthropic/claude-opus-4-5",
@@ -1018,7 +1018,7 @@
     {
       "id": "claude-opus-4-6",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Opus 4.6",
       "canonical_id": "anthropic/claude-opus-4-6",
@@ -1147,7 +1147,7 @@
     {
       "id": "claude-opus-4-7",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Opus 4.7",
       "canonical_id": "anthropic/claude-opus-4-7",
@@ -1274,7 +1274,7 @@
     {
       "id": "claude-opus-4-8",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Opus 4.8",
       "canonical_id": "anthropic/claude-opus-4-8",
@@ -1418,7 +1418,7 @@
     {
       "id": "claude-opus-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Opus 5",
       "canonical_id": "anthropic/claude-opus-5",
@@ -1562,7 +1562,7 @@
     {
       "id": "claude-opus-5-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Opus 5.5",
       "canonical_id": "anthropic/claude-opus-5-5",
@@ -1704,7 +1704,7 @@
     {
       "id": "claude-sonnet-4-6",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Sonnet 4.6",
       "canonical_id": "anthropic/claude-sonnet-4-6",
@@ -1833,7 +1833,7 @@
     {
       "id": "claude-sonnet-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Sonnet 5",
       "canonical_id": "anthropic/claude-sonnet-5",
@@ -1960,7 +1960,7 @@
     {
       "id": "claude-sonnet-5-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Sonnet 5.5",
       "canonical_id": "anthropic/claude-sonnet-5-5",
@@ -2089,7 +2089,7 @@
     {
       "id": "deepseek-v4.1-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "DeepSeek V4.1 Flash 1017",
       "canonical_id": "deepseek/deepseek-v4.1-flash-1017",
@@ -2190,7 +2190,7 @@
     {
       "id": "deepseek-v4-pro",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "DeepSeek V4 Pro",
       "canonical_id": "deepseek/deepseek-v4-pro",
@@ -2286,7 +2286,7 @@
     {
       "id": "gemini-3.5-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 3.5 Flash",
       "canonical_id": "google/gemini-3.5-flash",
@@ -2429,7 +2429,7 @@
     {
       "id": "gemini-3.5-flash-lite",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 3.5 Flash Lite",
       "canonical_id": "google/gemini-3.5-flash-lite",
@@ -2591,7 +2591,7 @@
     {
       "id": "gemini-3.6-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 3.6 Flash",
       "canonical_id": "google/gemini-3.6-flash",
@@ -2771,7 +2771,7 @@
     {
       "id": "gemini-3.7-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 3.7 Flash",
       "canonical_id": "google/gemini-3.7-flash",
@@ -2923,7 +2923,7 @@
     {
       "id": "gemini-3.8-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 3.8 Flash",
       "canonical_id": "google/gemini-3.8-flash",
@@ -3104,7 +3104,7 @@
     {
       "id": "gemini-4-argon",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 4 Argon",
       "canonical_id": "google/gemini-4-argon",
@@ -3276,7 +3276,7 @@
     {
       "id": "glm-5.3",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GLM-5.3",
       "canonical_id": "zhipuai/glm-5.3",
@@ -3368,7 +3368,7 @@
     {
       "id": "glm-5.3-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GLM-5.3-Flash",
       "canonical_id": "zhipuai/glm-5.3-flash",
@@ -3465,7 +3465,7 @@
     {
       "id": "gpt-5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5",
       "canonical_id": "openai/gpt-5",
@@ -3604,7 +3604,7 @@
     {
       "id": "gpt-5-codex",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5 Codex",
       "canonical_id": "openai/gpt-5-codex",
@@ -3705,7 +3705,7 @@
     {
       "id": "gpt-5.1",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.1",
       "canonical_id": "openai/gpt-5.1",
@@ -3844,7 +3844,7 @@
     {
       "id": "gpt-5.1-codex",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.1 Codex",
       "canonical_id": "openai/gpt-5.1-codex",
@@ -3945,7 +3945,7 @@
     {
       "id": "gpt-5.1-codex-max",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.1 Codex Max",
       "canonical_id": "openai/gpt-5.1-codex-max",
@@ -4047,7 +4047,7 @@
     {
       "id": "gpt-5.1-codex-mini",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.1 Codex Mini",
       "canonical_id": "openai/gpt-5.1-codex-mini",
@@ -4148,7 +4148,7 @@
     {
       "id": "gpt-5.2",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.2",
       "canonical_id": "openai/gpt-5.2",
@@ -4288,7 +4288,7 @@
     {
       "id": "gpt-5.2-codex",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.2 Codex",
       "canonical_id": "openai/gpt-5.2-codex",
@@ -4391,7 +4391,7 @@
     {
       "id": "gpt-5.3-codex",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.3 Codex",
       "canonical_id": "openai/gpt-5.3-codex",
@@ -4495,7 +4495,7 @@
     {
       "id": "gpt-5.3-codex-spark",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.3 Codex Spark",
       "canonical_id": "openai/gpt-5.3-codex-spark",
@@ -4581,7 +4581,7 @@
     {
       "id": "gpt-5.4",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.4",
       "canonical_id": "openai/gpt-5.4",
@@ -4746,7 +4746,7 @@
     {
       "id": "gpt-5.4-mini",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.4 Mini",
       "canonical_id": "openai/gpt-5.4-mini",
@@ -4888,7 +4888,7 @@
     {
       "id": "gpt-5.4-nano",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.4 Nano",
       "canonical_id": "openai/gpt-5.4-nano",
@@ -5018,7 +5018,7 @@
     {
       "id": "gpt-5.4-pro",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.4 Pro",
       "canonical_id": "openai/gpt-5.4-pro",
@@ -5136,7 +5136,7 @@
     {
       "id": "gpt-5.5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.5",
       "canonical_id": "openai/gpt-5.5",
@@ -5301,7 +5301,7 @@
     {
       "id": "gpt-5.5-pro",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.5 Pro",
       "canonical_id": "openai/gpt-5.5-pro",
@@ -5430,7 +5430,7 @@
     {
       "id": "gpt-5.6-luna",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.6 Luna",
       "canonical_id": "openai/gpt-5.6-luna",
@@ -5611,7 +5611,7 @@
     {
       "id": "gpt-5.6-sol",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.6 Sol",
       "canonical_id": "openai/gpt-5.6-sol",
@@ -5792,7 +5792,7 @@
     {
       "id": "gpt-6-astra",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-6 Astra",
       "canonical_id": "openai/gpt-6-astra",
@@ -5983,7 +5983,7 @@
     {
       "id": "gpt-6-sol",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-6 Sol",
       "canonical_id": "openai/gpt-6-sol",
@@ -6164,7 +6164,7 @@
     {
       "id": "gpt-6.1-sol",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-6.1 Sol",
       "canonical_id": "openai/gpt-6.1-sol",
@@ -6355,7 +6355,7 @@
     {
       "id": "gpt-6-luna",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-6 Luna",
       "canonical_id": "openai/gpt-6-luna",
@@ -6536,7 +6536,7 @@
     {
       "id": "gpt-5.6-terra",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-5.6 Terra",
       "canonical_id": "openai/gpt-5.6-terra",
@@ -6717,7 +6717,7 @@
     {
       "id": "gpt-image-2.5-sunburst",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT Image 2.5 Sunburst",
       "canonical_id": "openai/gpt-image-2.5-sunburst",
@@ -6813,7 +6813,7 @@
     {
       "id": "grok-4.5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Grok 4.5",
       "canonical_id": "xai/grok-4.5",
@@ -6941,7 +6941,7 @@
     {
       "id": "grok-4.6",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Grok 4.6",
       "canonical_id": "xai/grok-4.6",
@@ -7071,7 +7071,7 @@
     {
       "id": "grok-4.7",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Grok 4.7",
       "canonical_id": "xai/grok-4.7",
@@ -7204,7 +7204,7 @@
     {
       "id": "grok-build-0.1",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Grok Build 0.1",
       "canonical_id": "xai/grok-build-0.1",
@@ -7291,7 +7291,7 @@
     {
       "id": "kimi-k3",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Kimi K3",
       "canonical_id": "moonshotai/kimi-k3",
@@ -7406,7 +7406,7 @@
     {
       "id": "minimax-m2.5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "MiniMax-M2.5",
       "canonical_id": "minimax/MiniMax-M2.5",
@@ -7487,7 +7487,7 @@
     {
       "id": "minimax-m2.7",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "MiniMax-M2.7",
       "canonical_id": "minimax/MiniMax-M2.7",
@@ -7568,7 +7568,7 @@
     {
       "id": "minimax-m3",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "MiniMax-M3",
       "canonical_id": "minimax/MiniMax-M3",
@@ -7663,7 +7663,7 @@
     {
       "id": "muse-spark-1.2",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Muse Spark 1.2",
       "canonical_id": "meta/muse-spark-1.2",
@@ -7756,7 +7756,7 @@
     {
       "id": "muse-spark-1.3",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Muse Spark 1.3",
       "canonical_id": "meta/muse-spark-1.3",
@@ -7852,7 +7852,7 @@
     {
       "id": "muse-wonder-1.0",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Muse Wonder",
       "canonical_id": "meta/muse-wonder-1.0",
@@ -7949,7 +7949,7 @@
     {
       "id": "mistral-large-4",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Mistral Large 4",
       "canonical_id": "mistral/mistral-large-4",
@@ -8045,7 +8045,7 @@
     {
       "id": "qwen3.5-plus",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Qwen3.5 Plus",
       "canonical_id": "alibaba/qwen3.5-plus",
@@ -8142,7 +8142,7 @@
     {
       "id": "qwen3.6-plus",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Qwen3.6 Plus",
       "canonical_id": "alibaba/qwen3.6-plus",
@@ -8246,7 +8246,7 @@
     {
       "id": "qwen3.8-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Qwen3.8 Flash",
       "canonical_id": "alibaba/qwen3.8-flash",
@@ -8357,7 +8357,7 @@
     {
       "id": "qwen3.8-max",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Qwen3.8 Max",
       "canonical_id": "alibaba/qwen3.8-max",
@@ -8461,7 +8461,7 @@
     {
       "id": "gpt-live-1",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-Live 1",
       "canonical_id": "openai/gpt-live-1",
@@ -8528,7 +8528,7 @@
     {
       "id": "iceman-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Iceman Free",
       "type": "chat",
@@ -8600,7 +8600,7 @@
     {
       "id": "nemotron-3.5-super-vl-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Nemotron 3.5 Super VL Free",
       "canonical_id": "nvidia/nemotron-3.5-super-vl-120b-a12b",
@@ -8691,7 +8691,7 @@
     {
       "id": "jev-1.13-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Jev 1.13 Free",
       "type": "decision",
@@ -8761,7 +8761,7 @@
     {
       "id": "nemotron-3.5-lightning-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Nemotron 3.5 Lightning Free",
       "canonical_id": "nvidia/nemotron-3.5-lightning",
@@ -8843,7 +8843,7 @@
     {
       "id": "muse-ember-1.0",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Muse Ember 1.0",
       "canonical_id": "meta/muse-ember-1.0",
@@ -8960,7 +8960,7 @@
     {
       "id": "claude-fable-5-2",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Claude Fable 5.2",
       "canonical_id": "anthropic/claude-fable-5-2",
@@ -9102,7 +9102,7 @@
     {
       "id": "gemini-4-carbon",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 4 Carbon",
       "canonical_id": "google/gemini-4-carbon",
@@ -9274,7 +9274,7 @@
     {
       "id": "gemini-decision-1",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini Decision 1",
       "type": "decision",
@@ -9375,7 +9375,7 @@
     {
       "id": "gpt-6-luna-decision",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-6 Luna Decision",
       "type": "decision",
@@ -9481,7 +9481,7 @@
     {
       "id": "gemini-4-hydrogen",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 4 Hydrogen",
       "canonical_id": "google/gemini-4-hydrogen",
@@ -9650,7 +9650,7 @@
     {
       "id": "gemini-nano-banana-2.1",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Nano Banana 2.1",
       "canonical_id": "google/gemini-nano-banana-2.1",
@@ -9772,7 +9772,7 @@
     {
       "id": "hy4-flash-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Hy4 flash Free",
       "canonical_id": "tencent/hy4-flash",
@@ -9858,7 +9858,7 @@
     {
       "id": "grok-imagine-image-2.0",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Grok Imagine Image 2.0",
       "canonical_id": "xai/grok-imagine-image-2.0",
@@ -10011,7 +10011,7 @@
     {
       "id": "gpt-6.2-sol",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-6.2 Sol",
       "canonical_id": "openai/gpt-6.2-sol",
@@ -10207,7 +10207,7 @@
     {
       "id": "gpt-6.2-astra",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-6.2 Astra",
       "canonical_id": "openai/gpt-6.2-astra",
@@ -10403,7 +10403,7 @@
     {
       "id": "gemini-4-neon",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini 4 Neon",
       "canonical_id": "google/gemini-4-neon",
@@ -10575,7 +10575,7 @@
     {
       "id": "seedance-2.5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Seedance 2.5",
       "canonical_id": "bytedance-seed/seedance-2.5",
@@ -10672,7 +10672,7 @@
     {
       "id": "text-embedding-3-small",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "text-embedding-3-small",
       "type": "embedding",
@@ -10740,7 +10740,7 @@
     {
       "id": "text-embedding-3-large",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "text-embedding-3-large",
       "type": "embedding",
@@ -10808,7 +10808,7 @@
     {
       "id": "gemini-embedding-001",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini Embedding 001",
       "type": "embedding",
@@ -10877,7 +10877,7 @@
     {
       "id": "gemini-embedding-2",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini Embedding 2",
       "type": "embedding",
@@ -10946,7 +10946,7 @@
     {
       "id": "codestral-embed",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Codestral Embed",
       "type": "embedding",
@@ -11014,7 +11014,7 @@
     {
       "id": "mistral-embed",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Mistral Embed",
       "type": "embedding",
@@ -11082,7 +11082,7 @@
     {
       "id": "qwen3-embedding-8b",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Qwen3 Embedding 8B",
       "type": "embedding",
@@ -11150,7 +11150,7 @@
     {
       "id": "bge-m3",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "BGE M3",
       "type": "embedding",
@@ -11218,7 +11218,7 @@
     {
       "id": "cohere-embed-v5-fast",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Embed 5 Fast",
       "type": "embedding",
@@ -11286,7 +11286,7 @@
     {
       "id": "cohere-embed-v5-pro",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Embed 5 Pro",
       "type": "embedding",
@@ -11354,7 +11354,7 @@
     {
       "id": "voyage-4",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "voyage-4",
       "type": "embedding",
@@ -11422,7 +11422,7 @@
     {
       "id": "voyage-code-4",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "voyage-code-4",
       "type": "embedding",
@@ -11490,7 +11490,7 @@
     {
       "id": "gemini-omni-1.2-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Gemini Omni 1.2 Flash",
       "canonical_id": "google/gemini-omni-1.2-flash",
@@ -11577,7 +11577,7 @@
     {
       "id": "gpt-live-1.1",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-Live 1.1",
       "canonical_id": "openai/gpt-live-1.1",
@@ -11643,7 +11643,7 @@
     {
       "id": "jev-1.14",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Jev 1.14",
       "type": "decision",
@@ -11713,7 +11713,7 @@
     {
       "id": "grok-imagine-video-1.5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Grok Imagine Video 1.5",
       "canonical_id": "xai/grok-imagine-video-1.5",
@@ -11798,7 +11798,7 @@
     {
       "id": "grok-imagine-video-1.5-lite",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Grok Imagine Video 1.5 Lite",
       "canonical_id": "xai/grok-imagine-video-1.5-lite",
@@ -11882,7 +11882,7 @@
     {
       "id": "kimi-k3.1-pro",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Kimi K3.1 Pro",
       "canonical_id": "moonshotai/kimi-k3.1-pro",
@@ -11995,7 +11995,7 @@
     {
       "id": "gpt-transcribe",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "GPT-Transcribe",
       "canonical_id": "openai/gpt-transcribe",
@@ -12061,7 +12061,7 @@
     {
       "id": "grok-voice-transcribe-2.0",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Grok Voice Transcribe 2.0",
       "canonical_id": "xai/grok-voice-transcribe-2.0",
@@ -12123,7 +12123,7 @@
     {
       "id": "seaglass-alpha-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Seaglass Alpha Free",
       "type": "chat",
@@ -12207,7 +12207,7 @@
     {
       "id": "subq-savant-1.4-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "SubQ Savant 1.4 Free",
       "canonical_id": "subquadratic/subq-savant-1.4",
@@ -12306,7 +12306,7 @@
     {
       "id": "deepseek-v4.1-flash-ultra-fast",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "DeepSeek V4.1 Flash Ultra Fast",
       "canonical_id": "deepseek/deepseek-v4.1-flash-1017",
@@ -12407,7 +12407,7 @@
     {
       "id": "amazon-ergo-1.0",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Amazon Ergo 1.0",
       "canonical_id": "amazon/ergo-1.0",
@@ -12500,7 +12500,7 @@
     {
       "id": "qwen3.8-omni-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Qwen3.8 Omni Flash",
       "canonical_id": "alibaba/qwen3.8-omni-flash",
@@ -12621,7 +12621,7 @@
     {
       "id": "muse-ember-1.1-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Muse Ember 1.1 Free",
       "canonical_id": "meta/muse-ember-1.1",
@@ -12713,7 +12713,7 @@
     {
       "id": "flint-v1.1-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Flint 1.1 Free",
       "canonical_id": "recursive/flint-v1.1",
@@ -12800,7 +12800,7 @@
     {
       "id": "seedance-2.5-flash",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Seedance 2.5 Flash",
       "canonical_id": "bytedance-seed/seedance-2.5-flash",
@@ -12878,7 +12878,7 @@
     {
       "id": "veo-3.1",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Veo 3.1",
       "canonical_id": "google/veo-3.1-generate-preview",
@@ -12946,7 +12946,7 @@
     {
       "id": "veo-3.1-fast",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Veo 3.1 Fast",
       "canonical_id": "google/veo-3.1-fast-generate-preview",
@@ -13022,7 +13022,7 @@
     {
       "id": "gemini-nano-banana-3",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Nano Banana 3",
       "canonical_id": "google/gemini-nano-banana-3",
@@ -13138,12 +13138,13 @@
         "cached_write": null,
         "free": false,
         "source": "native-cost"
-      }
+      },
+      "endpoint": "https://opencode.ai/inference/google/v1beta/models/gemini-nano-banana-3:generateContent"
     },
     {
       "id": "seedream-5.5",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Seedream 5.5",
       "canonical_id": "bytedance-seed/seedream-5.5",
@@ -13218,14 +13219,288 @@
           }
         }
       },
-      "recommended_api": "images"
+      "recommended_api": "images",
+      "endpoint": "https://opencode.ai/inference/openrouter/api/v1/images"
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "object": "model",
+      "created": 1797038684,
+      "owned_by": "opencode",
+      "name": "GPT-6.3 Astra",
+      "canonical_id": "openai/gpt-6.3-astra",
+      "type": "chat",
+      "description": "OpenAI's flagship reasoning model for complex coding, visual design, research and professional work, with native audio understanding.",
+      "family": "gpt-astra",
+      "open_weights": false,
+      "knowledge": "2026-05-18",
+      "release_date": "2026-12-11",
+      "last_updated": "2026-12-11",
+      "modalities": {
+        "input": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+          "application/pdf",
+          "audio/wav",
+          "audio/mpeg",
+          "audio/mp4",
+          "audio/webm",
+          "audio/ogg",
+          "audio/pcm"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "cache": {
+          "implicit": true
+        },
+        "structured_output": true,
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": true,
+        "effort_updates": true,
+        "service_tier": [
+          "priority"
+        ],
+        "batch": true
+      },
+      "limit": {
+        "context": 1050000,
+        "input": 922000,
+        "output": 128000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 8,
+            "cache": {
+              "read": 0.4,
+              "write": {
+                "30m": 10,
+                "12h": 20
+              }
+            },
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 16,
+                "cache": {
+                  "read": 0.8,
+                  "write": {
+                    "30m": 20,
+                    "12h": 40
+                  }
+                }
+              }
+            ]
+          },
+          "output": {
+            "price": 40,
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 60
+              }
+            ]
+          }
+        },
+        "audio": {
+          "input": {
+            "price": 8,
+            "cache": {
+              "read": 0.4,
+              "write": {
+                "30m": 10,
+                "12h": 20
+              }
+            },
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 16,
+                "cache": {
+                  "read": 0.8,
+                  "write": {
+                    "30m": 20,
+                    "12h": 40
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "multipliers": [
+          {
+            "when": {
+              "service_tier": {
+                "equals": "priority"
+              }
+            },
+            "factor": {
+              "text": 2,
+              "audio": 2
+            }
+          },
+          {
+            "when": {
+              "batch": {
+                "equals": true
+              }
+            },
+            "factor": {
+              "text": 0.5,
+              "audio": 0.5
+            }
+          }
+        ]
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://opencode.ai/inference/openai/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": [
+                "auto",
+                "none",
+                "required",
+                "tool"
+              ],
+              "search": true,
+              "freeform": [
+                "text",
+                "lark",
+                "regex"
+              ],
+              "updates": [
+                "add",
+                "remove",
+                "replace"
+              ],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "responses",
+      "pricing": {
+        "input": "$8.0",
+        "output": "$40.0",
+        "cached_read": "$0.4",
+        "cached_write": null,
+        "free": false,
+        "source": "native-cost"
+      },
+      "endpoint": "https://opencode.ai/inference/openai/v1/responses"
+    },
+    {
+      "id": "grok-voice-tts-1.0",
+      "object": "model",
+      "created": 1797038684,
+      "owned_by": "opencode",
+      "name": "Grok Voice TTS 1.0",
+      "canonical_id": "xai/grok-tts",
+      "type": "speech",
+      "description": "Convert text into spoken audio with a single API call. The API supports a rich set of expressive voices, inline speech tags for fine-grained delivery control, and output formats from high-fidelity MP3 to telephony-optimized \u03bc-law.",
+      "family": "grok-tts",
+      "open_weights": false,
+      "release_date": "2026-03-16",
+      "last_updated": "2026-03-16",
+      "modalities": {
+        "input": [
+          "text"
+        ],
+        "output": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/pcm"
+        ]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": false
+        },
+        "reasoning": {
+          "supported": false
+        },
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": false,
+        "effort_updates": false
+      },
+      "limit": {
+        "context": 15000,
+        "output": 15000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "unit": "character",
+            "price": 15
+          }
+        }
+      },
+      "api": {
+        "speech": {
+          "base_url": "https://opencode.ai/inference/openai/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/opencode/speech"
+          }
+        }
+      },
+      "recommended_api": "speech",
+      "pricing": {
+        "input": "$15.0",
+        "output": null,
+        "cached_read": null,
+        "cached_write": null,
+        "free": false,
+        "source": "native-cost"
+      }
     }
   ],
   "free": [
     {
       "id": "big-pickle",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Big Pickle",
       "type": "chat",
@@ -13306,7 +13581,7 @@
     {
       "id": "mimo-v2.6-flash-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "MiMo-V2.6-Flash Free",
       "canonical_id": "xiaomi/mimo-v2.6-flash",
@@ -13404,7 +13679,7 @@
     {
       "id": "deepseek-v4.1-flash-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "DeepSeek V4.1 Flash Free",
       "canonical_id": "deepseek/deepseek-v4.1-flash-1017",
@@ -13502,7 +13777,7 @@
     {
       "id": "iceman-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Iceman Free",
       "type": "chat",
@@ -13574,7 +13849,7 @@
     {
       "id": "nemotron-3.5-super-vl-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Nemotron 3.5 Super VL Free",
       "canonical_id": "nvidia/nemotron-3.5-super-vl-120b-a12b",
@@ -13665,7 +13940,7 @@
     {
       "id": "jev-1.13-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Jev 1.13 Free",
       "type": "decision",
@@ -13735,7 +14010,7 @@
     {
       "id": "nemotron-3.5-lightning-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Nemotron 3.5 Lightning Free",
       "canonical_id": "nvidia/nemotron-3.5-lightning",
@@ -13817,7 +14092,7 @@
     {
       "id": "hy4-flash-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Hy4 flash Free",
       "canonical_id": "tencent/hy4-flash",
@@ -13903,7 +14178,7 @@
     {
       "id": "seaglass-alpha-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Seaglass Alpha Free",
       "type": "chat",
@@ -13987,7 +14262,7 @@
     {
       "id": "subq-savant-1.4-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "SubQ Savant 1.4 Free",
       "canonical_id": "subquadratic/subq-savant-1.4",
@@ -14086,7 +14361,7 @@
     {
       "id": "muse-ember-1.1-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Muse Ember 1.1 Free",
       "canonical_id": "meta/muse-ember-1.1",
@@ -14178,7 +14453,7 @@
     {
       "id": "flint-v1.1-free",
       "object": "model",
-      "created": 1796975902,
+      "created": 1797038684,
       "owned_by": "opencode",
       "name": "Flint 1.1 Free",
       "canonical_id": "recursive/flint-v1.1",

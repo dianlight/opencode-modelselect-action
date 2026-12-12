@@ -6,8 +6,8 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-11 07:58 UTC**.
-> LiveBench data: **361 models scored** (46 v2, 315 v1-only).
+> Last updated: **2026-12-12 01:24 UTC**.
+> LiveBench data: **362 models scored** (47 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
 > LiveBench v1 fallback snapshot: **2026_06_25**.
@@ -21,7 +21,7 @@
 | `plan` (Plan) | Planning, architecture decisions, task decomposition | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `issue-triage` (Issue Triage) | Triage, label, categorize, route issues | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 | `review` (Review) | Review PRs, pull requests, diffs | `opencode/gpt-5-codex` (96.1, $1.07/$8.5) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
-| `ui-design` (UI Design) | UI design, components, layouts, mockups | `opencode/claude-opus-5` (83.3, $5/$25) | `opencode/deepseek-v4.1-flash-free` (79.8, Free) | 🏆 `opencode-go/hy4` (84.0, $0.834/$2.501) |
+| `ui-design` (UI Design) | UI design, components, layouts, mockups | `opencode/gpt-6.3-astra` (84.3, $8/$40) | `opencode/deepseek-v4.1-flash-free` (79.8, Free) | 🏆 `opencode-go/hy4` (84.0, $0.834/$2.501) |
 | `ui-testing` (UI Testing) | Playwright, Cypress, E2E, frontend tests | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
 | `api-testing` (API Testing) | API testing, integration tests, OpenAPI, Postman | `opencode/gpt-6.2-astra` (91.9, $8/$40) | `opencode/deepseek-v4.1-flash-free` (80.4, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
 | `docs` (Docs) | Documentation, READMEs, changelogs, docstrings | `opencode/gpt-5` (81.6, $1.07/$8.5) | `opencode/mimo-v2.6-flash-free` (72.0, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |

@@ -8,7 +8,7 @@
 |----------|-------|--------|---------------|--------------------|
 | `freemodel` | external | 5 | 0 | — |
 | `google` | external | 5 | 2 | $0.5625 |
-| `opencode` | zen | 117 | 12 | $0.0075 |
+| `opencode` | zen | 119 | 12 | $0.0075 |
 | `opencode-go` | go | 37 | 4 | $0.0075 |
-| `openrouter` | external | 157 | 9 | $0.5625 |
-| `vercel-ai-gateway` | external | 5 | 4 | — |
+| `openrouter` | external | 160 | 11 | $0.5625 |
+| `vercel-ai-gateway` | external | 8 | 7 | — |
