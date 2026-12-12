@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-12T01:25:01.637263+00:00",
+  "timestamp": "2026-12-12T23:49:39.199974+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -2331,25 +2331,6 @@
     },
     {
       "provider": "opencode",
-      "id": "seaglass-alpha-free",
-      "canonical": "seaglass-alpha",
-      "name": "Seaglass Alpha Free",
-      "class": "free",
-      "free": true,
-      "input_cost": 0.0,
-      "output_cost": 0.0,
-      "blended_cost": 0.0,
-      "context": 1048576,
-      "media_in": [
-        "text"
-      ],
-      "media_out": [
-        "text"
-      ],
-      "output": 131072
-    },
-    {
-      "provider": "opencode",
       "id": "seedance-2.5",
       "canonical": "seedance-2-5",
       "name": "Seedance 2.5",
@@ -2921,7 +2902,7 @@
       "input_cost": 0.07,
       "output_cost": 0.281,
       "blended_cost": 0.1228,
-      "context": 1048576,
+      "context": 1048320,
       "media_in": [
         "text",
         "image"
@@ -3808,42 +3789,6 @@
       "id": "parallel/decisions-fast",
       "canonical": "decisions-fast",
       "name": "Decisions Fast",
-      "class": "external",
-      "free": false,
-      "input_cost": null,
-      "output_cost": null,
-      "blended_cost": null,
-      "context": null,
-      "media_in": [
-        "text"
-      ],
-      "media_out": [
-        "text"
-      ]
-    },
-    {
-      "provider": "openrouter",
-      "id": "nace-ai/drex-max",
-      "canonical": "drex",
-      "name": "Drex Max",
-      "class": "external",
-      "free": false,
-      "input_cost": null,
-      "output_cost": null,
-      "blended_cost": null,
-      "context": null,
-      "media_in": [
-        "text"
-      ],
-      "media_out": [
-        "text"
-      ]
-    },
-    {
-      "provider": "openrouter",
-      "id": "nace-ai/drex-max-finance",
-      "canonical": "drex-max-finance",
-      "name": "Drex Max Finance",
       "class": "external",
       "free": false,
       "input_cost": null,
