@@ -4,6 +4,6 @@ skip_specs: true
 
 x-minOpenchamberSdk:
   canary: "2.9.2-canary.20261209.52"
-  stable: "none (OpenCode >=2.5.0 floor only; 2.9.1 bundles 2.4.6)"
+  stable: ">=2.10.0"
 
 x-minOpenCode: ">=2.5.0"

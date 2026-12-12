@@ -19,11 +19,9 @@ assuming a fresh connection per session.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.2-canary.20261209.52`.
-- Stable: none yet — no stable OpenChamber release carries the pooled-MCP
-  surface (stable `>=2.9.1` still bundles Open Code `2.4.6`). The floor for
-  stable adopters is Open Code `>=2.5.0` only.
-- Minimum Open Code: `>=2.5.0` (released 2026-12-09).
+- Stable: OpenChamber `>=2.10.0` (bundles OpenCode `2.5.1`, which carries pooled remote MCP connections).
+- Canary floor (original): `@openchamber/sdk` `2.9.2-canary.20261209.52`.
+- Minimum OpenCode: `>=2.5.0` (released 2026-12-09).
 
 ## Capabilities
 

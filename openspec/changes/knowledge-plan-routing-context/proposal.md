@@ -2,14 +2,14 @@
 
 ## Why
 
-OpenChamber 2.9.2 canary lets extensions read Project Knowledge plans and todos.
+OpenChamber 2.10.0 (stable) lets extensions read Project Knowledge plans and todos.
 The plugin currently detects task type from the prompt and cached agent docs
 only, so a saved plan that already states the task class is ignored.
 
 ## What Changes
 
 - Read the project's current plan and todo text through the host SDK when the
-  canary surface is available.
+  host surface is available.
 - Use the text as a routing hint for task-type detection, behind the existing
   task-type precedence and agent-task map.
 - Record the hint source in the pick without persisting plan or todo text in
@@ -18,15 +18,15 @@ only, so a saved plan that already states the task class is ignored.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.2-canary.20261210.53`.
-- Stable: none yet — the Project Knowledge read surface is not in 2.9.1.
+- Stable: OpenChamber `>=2.10.0` (SDK exports `GuestKnowledge*` / Project Knowledge reads).
+- Canary floor (original): `@openchamber/sdk` `2.9.2-canary.20261210.53`.
 
 ## Capabilities
 
 ### New Capabilities
 
 - `knowledge-plan-routing-context-canary`: Project Knowledge plans and todos as
-  routing hints. Canary-only until the read surface is stable.
+  routing hints.
 
 ### Modified Capabilities
 

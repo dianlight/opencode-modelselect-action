@@ -2,7 +2,7 @@
 
 ## Why
 
-OpenChamber 2.9.2 canary lets a tool card open its extension's panel with
+OpenChamber 2.10.0 (stable) lets a tool card open its extension's panel with
 `card.open`. The modelselect pick card currently shows the pick but gives the
 user no contract-supported way to reach the Models tab from that card.
 
@@ -15,15 +15,15 @@ user no contract-supported way to reach the Models tab from that card.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.2-canary.20261210.53`.
-- Stable: none yet — `card.open` is not available in OpenChamber 2.9.1.
+- Stable: OpenChamber `>=2.10.0` (tool cards can open an extension panel with `card.open`).
+- Canary floor (original): `@openchamber/sdk` `2.9.2-canary.20261210.53`.
 
 ## Capabilities
 
 ### New Capabilities
 
 - `modelselect-tool-card-panel-open-canary`: opening the modelselect panel from a
-  tool card with task context. Canary-only until `card.open` is stable.
+  tool card with task context.
 
 ### Modified Capabilities
 

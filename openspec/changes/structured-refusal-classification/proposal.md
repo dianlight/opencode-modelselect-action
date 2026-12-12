@@ -20,8 +20,8 @@ answered normally.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.2-canary.20261210.53`.
-- Stable: none yet — no stable OpenChamber release carries OpenCode 2.5.1.
+- Stable: OpenChamber `>=2.10.0` (bundles OpenCode `2.5.1`).
+- Canary floor (original): `@openchamber/sdk` `2.9.2-canary.20261210.53`.
 - Minimum OpenCode: `>=2.5.1`.
 
 ## Capabilities
@@ -29,8 +29,7 @@ answered normally.
 ### New Capabilities
 
 - `structured-refusal-classification-canary`: how explicit content-filter results
-  take precedence over inferred refusal signals. Canary-only until OpenCode 2.5.1
-  ships in a stable OpenChamber release.
+  take precedence over inferred refusal signals.
 
 ### Modified Capabilities
 

@@ -1,6 +1,7 @@
 schema: spec-driven
-created: 2026-12-11
+created: 2026-12-12
 
 x-minOpenchamberSdk:
   canary: "2.9.2-canary.20261210.53"
-  stable: "none (card.open is not in 2.9.1)"
+  stable: ">=2.10.0"
+x-minOpenCode: ">=2.5.1"
