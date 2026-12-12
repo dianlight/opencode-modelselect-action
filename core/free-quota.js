@@ -136,6 +136,17 @@ const REFUSAL_RE =
 const INVALID_REQUEST_RE =
   /provider\.invalid-request|invalidrequest|validation_error|validation\s+failed|input\/\d+\/\w+[^\n]{0,80}must\s+be\s+(?:string|array|object)/i;
 
+// Truncated/malformed provider stream (the host's
+// `provider.invalid-output`: "OpenAI Chat stream ended without
+// finish_reason", or a stream that closed with no terminal event). The
+// upstream answered HTTP 200 then died mid-stream — that says nothing
+// about quota or the model being dead, only that THIS candidate's stream
+// cannot complete the turn, so it retries on the next chain candidate
+// and never latches. Structural tokens only (error type / the SDK's
+// fixed wording), never a prose match.
+const INVALID_OUTPUT_RE =
+  /provider\.invalid-output|invalidprovideroutput|stream\s+ended\s+without\s+(?:finish_reason|a\s+terminal\s+event)|ended\s+without\s+finish_reason/i;
+
 /**
  * True when a failure is a wire-protocol mismatch rather than a model
  * error. Accepts the retry-hook error shape (`{ type, message, status }`),
@@ -221,6 +232,19 @@ function isRefusal(error, bodyText) {
 function isInvalidRequest(error, bodyText) {
   try {
     return INVALID_REQUEST_RE.test(mismatchHaystack(error, bodyText));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * True when a failure is a truncated provider stream (`provider.invalid-output`:
+ * the 200 stream ended without a finish reason / terminal event). Accepts the
+ * same nested shapes as `isProtocolMismatch`; never throws.
+ */
+function isInvalidOutput(error, bodyText) {
+  try {
+    return INVALID_OUTPUT_RE.test(mismatchHaystack(error, bodyText));
   } catch {
     return false;
   }
@@ -425,11 +449,13 @@ module.exports = {
   PROTOCOL_MISMATCH_RE,
   REFUSAL_RE,
   INVALID_REQUEST_RE,
+  INVALID_OUTPUT_RE,
   mismatchHaystack,
   classifyModelMissing,
   isProtocolMismatch,
   isRefusal,
   isInvalidRequest,
+  isInvalidOutput,
   classifyFreeExhaustion,
   classifyFreeFailure,
   isRateLimitSignal,

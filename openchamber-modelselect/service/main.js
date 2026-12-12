@@ -130,6 +130,7 @@ var require_free_quota = __commonJS(function(exports, module) {
   var ROUTE_CONTEXT_RE = /model|provider|endpoint|protocol|route|no such/i;
   var REFUSAL_RE = /content[_\-\s]?filter|content[_\-\s]?policy|["']?refusal["']?\s*:|(?:finish|stop)_reason["']?\s*:\s*["']?refusal|["']type["']?\s*:\s*["']refusal|refusal\s+evidence|model\s+refused|request\s+refused/i;
   var INVALID_REQUEST_RE = /provider\.invalid-request|invalidrequest|validation_error|validation\s+failed|input\/\d+\/\w+[^\n]{0,80}must\s+be\s+(?:string|array|object)/i;
+  var INVALID_OUTPUT_RE = /provider\.invalid-output|invalidprovideroutput|stream\s+ended\s+without\s+(?:finish_reason|a\s+terminal\s+event)|ended\s+without\s+finish_reason/i;
   function mismatchHaystack(error, bodyText) {
     const parts = [];
     const seen = new Set;
@@ -193,6 +194,13 @@ var require_free_quota = __commonJS(function(exports, module) {
   function isInvalidRequest(error, bodyText) {
     try {
       return INVALID_REQUEST_RE.test(mismatchHaystack(error, bodyText));
+    } catch {
+      return false;
+    }
+  }
+  function isInvalidOutput(error, bodyText) {
+    try {
+      return INVALID_OUTPUT_RE.test(mismatchHaystack(error, bodyText));
     } catch {
       return false;
     }
@@ -366,11 +374,13 @@ var require_free_quota = __commonJS(function(exports, module) {
     PROTOCOL_MISMATCH_RE,
     REFUSAL_RE,
     INVALID_REQUEST_RE,
+    INVALID_OUTPUT_RE,
     mismatchHaystack,
     classifyModelMissing,
     isProtocolMismatch,
     isRefusal,
     isInvalidRequest,
+    isInvalidOutput,
     classifyFreeExhaustion,
     classifyFreeFailure,
     isRateLimitSignal,

@@ -94,6 +94,40 @@ describe('decideFailover', () => {
     assert.equal(d.retry, true);
   });
 
+  it('classifies a truncated stream (invalid-output) as retry without latch', () => {
+    const d = decideFailover({
+      status: 200,
+      error: { type: 'provider.invalid-output', message: 'OpenAI Chat stream ended without finish_reason' },
+      isFree: true,
+    });
+    assert.equal(d.kind, 'invalid-output');
+    assert.equal(d.latch, null);
+    assert.equal(d.retry, true);
+    assert.equal(d.reResolve, true);
+    assert.equal(d.terminal, false);
+  });
+
+  it('classifies a stream that ended without a terminal event as invalid-output', () => {
+    const d = decideFailover({
+      status: 200,
+      error: { type: 'provider.invalid-output', message: 'upstream stream ended without a terminal event' },
+      isFree: false,
+    });
+    assert.equal(d.kind, 'invalid-output');
+    assert.equal(d.latch, null);
+    assert.equal(d.retry, true);
+  });
+
+  it('keeps quota classification ahead of invalid-output wording', () => {
+    const d = decideFailover({
+      status: 429,
+      bodyText: 'provider.invalid-output: rate limit exceeded',
+      isFree: true,
+    });
+    assert.equal(d.kind, 'rate-limit');
+    assert.ok(d.latch);
+  });
+
   it('keeps the deprecated-model exhaustion latch ahead of invalid-request', () => {
     const d = decideFailover({
       status: 400,
@@ -119,6 +153,7 @@ describe('mergeFailureReason', () => {
   it('keeps a classified cause over a later generic stream error', () => {
     assert.equal(mergeFailureReason('auth', 'error:provider.invalid-output'), 'auth');
     assert.equal(mergeFailureReason('rate-limited', 'error:provider.invalid-output'), 'rate-limited');
+    assert.equal(mergeFailureReason('rate-limited', 'invalid-output'), 'rate-limited');
     assert.equal(mergeFailureReason('exhausted', 'unavailable'), 'exhausted');
   });
 

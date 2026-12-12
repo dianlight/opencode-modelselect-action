@@ -31,7 +31,7 @@
  */
 
 const http = require('node:http');
-const { classifyModelMissing, classifyFreeFailure, isProtocolMismatch, isRefusal, isInvalidRequest } = require('./shared/core/free-quota');
+const { classifyModelMissing, classifyFreeFailure, isProtocolMismatch, isRefusal, isInvalidRequest, isInvalidOutput } = require('./shared/core/free-quota');
 const rosetta = require('./shared/rosetta-translate');
 
 const HEADER_PROVIDER = 'x-modelselect-provider';
@@ -140,6 +140,13 @@ function classifyStatelessFailure(status, bodyText) {
   }
   if (isInvalidRequest(null, text)) {
     return { retry: true, latch: false, kind: 'invalid-request' };
+  }
+  // Truncated stream surfaced inside a buffered 200 body (an embedded
+  // invalid-output envelope): this candidate's stream cannot complete,
+  // the next candidate's may. Never latch. The error-envelope gate keeps
+  // a normal answer merely discussing stream truncation from retrying.
+  if (s >= 200 && s < 300 && /"error"\s*:\s*\{/.test(text) && isInvalidOutput(null, text)) {
+    return { retry: true, latch: false, kind: 'invalid-output' };
   }
   if (s === 400 && !classified.exhausted) return { retry: false, latch: false };
   // A rejected key is its own latch kind, never a paid-side limit. Keep the

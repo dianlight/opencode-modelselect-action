@@ -431,6 +431,22 @@ describe('classifyStatelessFailure (stateless proxy)', () => {
     assert.deepEqual(verdict, { retry: true, latch: false, kind: 'refusal' });
   });
 
+  it('retries a buffered 200 invalid-output envelope without latching', () => {
+    const verdict = classifyStatelessFailure(
+      200,
+      JSON.stringify({ error: { type: 'provider.invalid-output', message: 'OpenAI Chat stream ended without finish_reason' } }),
+    );
+    assert.deepEqual(verdict, { retry: true, latch: false, kind: 'invalid-output' });
+  });
+
+  it('does not retry a normal 200 answer that merely discusses truncated streams', () => {
+    const verdict = classifyStatelessFailure(
+      200,
+      JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'A stream ended without finish_reason means the provider died mid-answer.' } }] }),
+    );
+    assert.equal(verdict.retry, false);
+  });
+
   it('does not retry a normal 200 answer that merely discusses refusals', () => {
     const verdict = classifyStatelessFailure(
       200,

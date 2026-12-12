@@ -200,7 +200,13 @@ rejection shows as `refusal` and an upstream request-shape validation failure
 (`provider.invalid-request`, e.g. `[validation_error] input/5/output: must be
 string`) as `invalid-request`; both retry on the next chain candidate and never
 latch quota, since neither says the model is dead (another provider's policy or
-endpoint may accept the same prompt/history). The selection-time fallback
+endpoint may accept the same prompt/history). A truncated provider stream
+(`provider.invalid-output`, e.g. "OpenAI Chat stream ended without
+finish_reason" — a 200 stream that died mid-answer) shows as `invalid-output`
+and retries the same way, never latching: the next candidate's stream may
+complete the turn. The retry tail names the concrete failed ref from the
+session's last pick even on turn 1 / concurrent aux steps, never the virtual
+anchor itself, so the cascade always excludes a real candidate. The selection-time fallback
 summary is suppressed while the sticky pick is reused, and it never prints
 `; using <ref>` when `<ref>` is itself in its excluded list.
 

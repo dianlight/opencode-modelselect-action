@@ -423,7 +423,17 @@ function taskTypeForVirtualId(id, taskType) {
  */
 function refForFailure(sessionID, eventModel, virtualSessions, lastVirtualPick) {
   if (eventModel && typeof eventModel === 'object' && !isVirtualRef(eventModel)) return eventModel;
-  if (sessionID && virtualSessions && virtualSessions.has(sessionID) && lastVirtualPick) {
+  // A virtual event model names no wire side, so the session's last resolved
+  // pick is the ref that actually failed — even when this session is not
+  // (yet) in the virtual set: on turn 1 a retry can fire before `context`
+  // populated it, and concurrent aux steps share the session. Arming the
+  // virtual anchor itself as the failed ref would exclude no concrete
+  // candidate and stall the cascade on the same pick.
+  const virtualKnown =
+    (virtualSessions && sessionID && virtualSessions.has(sessionID)) ||
+    !eventModel ||
+    isVirtualRef(eventModel);
+  if (virtualKnown && sessionID && lastVirtualPick) {
     const pick = lastVirtualPick.get(sessionID);
     if (pick) return pick;
   }
@@ -1310,7 +1320,7 @@ async function setup(ctx) {
     // Refusals and request-shape validation are per-candidate/request
     // signals, not a dead model — the proxy already retried/raised the
     // next candidate, so there is nothing to latch here.
-    if (kind === 'refusal' || kind === 'invalid-request') return;
+    if (kind === 'refusal' || kind === 'invalid-request' || kind === 'invalid-output') return;
     const full = `${providerID}/${model}`;
     const freeSide = isFreeModelRef({ providerID, id: model }, readModelTable(cacheDir));
     const latchKind = kind === 'auth'
@@ -3429,6 +3439,7 @@ async function setup(ctx) {
         : decision.kind === 'auth' ? 'auth'
         : decision.kind === 'refusal' ? 'refusal'
         : decision.kind === 'invalid-request' ? 'invalid-request'
+        : decision.kind === 'invalid-output' ? (latchCauseFor(ref) ?? 'invalid-output')
         : latchCauseFor(ref) ?? `error:${err?.type ?? decision.kind ?? 'error'}`;
       recordExclusion(cacheDir, {
         ref: refString(ref),

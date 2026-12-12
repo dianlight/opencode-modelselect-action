@@ -67,6 +67,17 @@
   (`mergeFailureReason` in the shared core), and when the proxy hid the
   upstream status the fresh per-model latch supplies the cause: an upstream
   429 reports `rate-limited` instead of the symptom.
+- **Truncated streams are now a first-class failover cause.**
+  `provider.invalid-output` ("OpenAI Chat stream ended without
+  finish_reason") classifies as `invalid-output` in the shared failover
+  table: retry on the next chain candidate, never latch quota, and the
+  report names `invalid-output` instead of the generic
+  `error:provider.invalid-output`. The proxy's stateless classifier does
+  the same for buffered 200 invalid-output envelopes. The retry tail also
+  names the concrete failed ref from the session's last pick even when
+  the virtual session is not yet marked (turn 1 / concurrent aux steps),
+  instead of arming the virtual anchor itself and stalling the cascade
+  on the same pick.
 - **Console-connected providers route again (no more `modelselect proxy: no
   upstream for provider 'openrouter'` 502s).** Provider ids are canonicalized
   across the runtime inventory, availability maps and latch/failed-ref ledgers

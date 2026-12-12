@@ -10,7 +10,7 @@
  *
  *   kind: 'catalog-miss' | 'protocol-mismatch' | 'rate-limit' |
  *         'free-exhausted' | 'paid-limit' | 'auth' | 'refusal' |
- *         'invalid-request' | 'transport' | 'unknown' |
+ *         'invalid-request' | 'invalid-output' | 'transport' | 'unknown' |
  *         'intercept' | 'intercept-declined' | 'intercept-error'
  *   latch: { kind, ttlMs, perModel } | null
  *   retry: boolean
@@ -34,6 +34,7 @@ const {
   mismatchHaystack,
   isRefusal,
   isInvalidRequest,
+  isInvalidOutput,
   SHARED_RATE_LIMIT_TTL_MS,
 } = require('./free-quota');
 
@@ -160,6 +161,23 @@ function decideFailover(input = {}) {
     };
   }
 
+  // 4c. truncated provider stream (`provider.invalid-output`: "OpenAI Chat
+  // stream ended without finish_reason") — never latches. The upstream
+  // answered 200 then died mid-stream; the next candidate's stream may
+  // complete the same turn. Checked after quota/invalid-request so a
+  // quota-worded body keeps its latch.
+  if (isInvalidOutput(error != null ? error : bodyText, bodyText)) {
+    return {
+      kind: 'invalid-output',
+      latch: null,
+      retry: true,
+      refreshAvailability: false,
+      reResolve: true,
+      report: { level: 'warning', cause: 'invalid-output' },
+      terminal: false,
+    };
+  }
+
   // 5. transport / 5xx without quota wording.
   if (status != null && status >= 500) {
     return {
@@ -231,12 +249,14 @@ function decideIntercept(input = {}) {
   };
 }
 
-// A host-visible stream error (`error:<type>`) or a bare `unavailable` names
-// a symptom, not a cause. Reasons the table classified (auth, paid-limit,
-// rate-limited, exhausted, catalog-miss) are more specific.
+// A host-visible stream error (`error:<type>`, or its classified form
+// `invalid-output`) or a bare `unavailable` names a symptom, not a cause.
+// Reasons the table classified (auth, paid-limit, rate-limited, exhausted,
+// catalog-miss) are more specific — and a fresh latch cause (429/401 the
+// proxy hid behind the stream error) still wins over the symptom.
 function isGenericFailureReason(reason) {
   const s = String(reason ?? '');
-  return !s || s === 'unavailable' || s.startsWith('error:');
+  return !s || s === 'unavailable' || s === 'invalid-output' || s.startsWith('error:');
 }
 
 // Merge two observations of the SAME model: a generic symptom never replaces
