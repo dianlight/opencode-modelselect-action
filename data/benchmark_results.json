@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-12T23:49:38.406133+00:00",
+  "timestamp": "2026-12-13T12:23:10.954831+00:00",
   "livebench_snapshot": "2026-11-06",
   "livebench_source": "https://livebench.ai/data/20261106/table.csv",
   "livebench_v1_snapshot": "2026_06_25",
-  "zen_models_count": 118,
+  "zen_models_count": 120,
   "go_models_count": 37,
   "cost_blend": {
     "input_weight": 0.75,

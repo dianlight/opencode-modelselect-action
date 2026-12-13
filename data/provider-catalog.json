@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-12T23:49:39.199974+00:00",
+  "timestamp": "2026-12-13T12:23:11.558028+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -1949,6 +1949,24 @@
     },
     {
       "provider": "opencode",
+      "id": "kokoro-82m",
+      "canonical": "kokoro-82m",
+      "name": "Kokoro 82M",
+      "class": "zen",
+      "free": false,
+      "input_cost": 0.99,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
       "id": "mimo-v2.6-flash-free",
       "canonical": "mimo-v2-6-flash",
       "name": "MiMo-V2.6-Flash Free",
@@ -2373,6 +2391,24 @@
       "class": "zen",
       "free": false,
       "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "sonic-3",
+      "canonical": "sonic-3",
+      "name": "Sonic 3",
+      "class": "zen",
+      "free": false,
+      "input_cost": 65.0,
       "output_cost": null,
       "blended_cost": null,
       "context": null,

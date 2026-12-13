@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-12T23:49:39.495074+00:00",
+  "timestamp": "2026-12-13T12:23:11.861634+00:00",
   "models": {
     "all-minilm-l12-v2": {
       "id": "all-minilm-l12-v2",
@@ -3528,6 +3528,24 @@
       ],
       "score": 69.4
     },
+    "kokoro-82m": {
+      "id": "kokoro-82m",
+      "name": "Kokoro 82M",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "kokoro-82m",
+          "free": false,
+          "cost": null,
+          "input_cost": 0.99,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "krea-2": {
       "id": "krea-2",
       "name": "Krea 2 Medium",
@@ -5578,6 +5596,24 @@
           "free": false,
           "cost": null,
           "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "sonic-3": {
+      "id": "sonic-3",
+      "name": "Sonic 3",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "sonic-3",
+          "free": false,
+          "cost": null,
+          "input_cost": 65.0,
           "output_cost": null,
           "context": null,
           "media_in": [
