@@ -40,9 +40,20 @@ if (!files.length) {
 }
 
 const drifted = [];
+const extras = [];
 
 for (const dest of DESTS) {
   fs.mkdirSync(dest, { recursive: true });
+  if (check) {
+    // A vendored copy whose core/ source was deleted would otherwise pass
+    // silently: the loop below only visits files that still exist in core/.
+    const expected = new Set(files);
+    for (const present of fs.readdirSync(dest).filter((f) => f.endsWith('.js')).sort()) {
+      if (!expected.has(present)) {
+        extras.push(path.relative(ROOT, path.join(dest, present)));
+      }
+    }
+  }
   for (const file of files) {
     const source = fs.readFileSync(path.join(SRC, file), 'utf8');
     const built =
@@ -61,12 +72,17 @@ for (const dest of DESTS) {
 }
 
 if (check) {
+  if (extras.length) {
+    console.error('build-core: vendored core copies have no core/ source (orphans):');
+    for (const e of extras) console.error(`  ${e}`);
+    console.error('remove them, or restore the core/ source they were built from');
+  }
   if (drifted.length) {
     console.error('build-core: vendored core copies are stale:');
     for (const d of drifted) console.error(`  ${d}`);
     console.error('run: node scripts/build-core.js (or: mise run build-core)');
-    process.exit(1);
   }
+  if (drifted.length || extras.length) process.exit(1);
   console.log(`build-core: ${files.length} files x ${DESTS.length} destinations in sync.`);
 } else {
   console.log(`build-core: done (${files.length} files x ${DESTS.length} destinations).`);
