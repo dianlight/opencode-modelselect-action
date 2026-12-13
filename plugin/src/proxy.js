@@ -31,8 +31,13 @@
  */
 
 const http = require('node:http');
+const zlib = require('node:zlib');
+const { promisify } = require('node:util');
 const { classifyModelMissing, classifyFreeFailure, isProtocolMismatch, isRefusal, isInvalidRequest, isInvalidOutput } = require('./shared/core/free-quota');
 const rosetta = require('./shared/rosetta-translate');
+
+const gunzip = promisify(zlib.gunzip);
+const gzip = promisify(zlib.gzip);
 
 const HEADER_PROVIDER = 'x-modelselect-provider';
 const HEADER_MODEL = 'x-modelselect-model';
@@ -40,7 +45,9 @@ const HEADER_ENDPOINT = 'x-modelselect-endpoint';
 const HEADER_ENDPOINT_PATH = 'x-modelselect-endpoint-path';
 const HEADER_VIRTUAL = 'x-modelselect-virtual';
 
-// Hop-by-hop / framing headers that must never be forwarded.
+// Hop-by-hop / framing headers that must never be forwarded. content-encoding
+// is owned by the proxy: a gzip body is re-encoded deliberately (see below),
+// any other encoding is rejected, so the inbound value is never copied.
 const SKIP_REQUEST_HEADERS = new Set([
   'host',
   'connection',
@@ -52,6 +59,7 @@ const SKIP_REQUEST_HEADERS = new Set([
   'transfer-encoding',
   'upgrade',
   'content-length',
+  'content-encoding',
   HEADER_PROVIDER,
   HEADER_MODEL,
   HEADER_ENDPOINT,
@@ -59,9 +67,37 @@ const SKIP_REQUEST_HEADERS = new Set([
   HEADER_VIRTUAL,
 ]);
 
+// Inbound credentials belong to the caller, never to the upstream: the
+// upstream is authenticated by its own captured headers or getToken(provider).
+// A full header allowlist is not feasible here (the proxy fronts arbitrary
+// OpenAI/Anthropic/Google-compatible providers with their own protocol
+// headers), so the contract is "credential-shaped names never pass" plus
+// provider headers winning over caller headers.
+const CREDENTIAL_REQUEST_HEADERS = new Set([
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'cookie2',
+  'x-api-key',
+  'api-key',
+]);
+const CREDENTIAL_HEADER_RE = /(?:^|[-_])(?:authorization|cookie|api[-_]?key|token|secret|password)(?:$|[-_])/;
+
+function isCredentialHeader(name) {
+  const lk = String(name).toLowerCase();
+  return CREDENTIAL_REQUEST_HEADERS.has(lk) || CREDENTIAL_HEADER_RE.test(lk);
+}
+
 const SKIP_RESPONSE_HEADERS = new Set(['content-length', 'transfer-encoding', 'connection', 'content-encoding']);
 
 const MAX_BODY_BYTES = 50 * 1024 * 1024;
+const MAX_UPSTREAM_BODY_BYTES = 50 * 1024 * 1024;
+// Stateless calls (Small Model, title/generate/compaction) are short buffered
+// requests, so both bounds are safe there. Session traffic streams and has no
+// proxy-side timeout: a long generation is bounded by the host, and only a
+// downstream disconnect aborts it.
+const UPSTREAM_ATTEMPT_TIMEOUT_MS = 60 * 1000;
+const STATELESS_WALK_DEADLINE_MS = 180 * 1000;
 // Runaway guard for a stateless failover walk. The real bound is the chain
 // the resolver returns (one ranked list, walked to exhaustion): the Small
 // Model must succeed whenever ANY model in that chain can answer, so a fixed
@@ -69,13 +105,13 @@ const MAX_BODY_BYTES = 50 * 1024 * 1024;
 // `small-model` chain — silently dropped candidates that could have replied.
 const STATELESS_ATTEMPTS_GUARD = 32;
 
-function readBody(req) {
+function readBody(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         reject(new Error('request body too large'));
         try {
           req.destroy();
@@ -89,6 +125,42 @@ function readBody(req) {
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
+}
+
+// Request body compression. OpenCode >=2.4.3 gzips bodies to OpenCode
+// endpoints; only gzip is decoded, anything else is rejected explicitly
+// instead of forwarding bytes the proxy cannot inspect or rewrite.
+const GZIP_ENCODINGS = new Set(['gzip', 'x-gzip']);
+
+function requestContentEncoding(headers) {
+  const raw = headers['content-encoding'];
+  if (raw === undefined || raw === null || raw === '') return { kind: 'none' };
+  const tokens = String(raw)
+    .split(',')
+    .map((t) => t.trim().toLowerCase())
+    .filter((t) => t && t !== 'identity');
+  if (!tokens.length) return { kind: 'none' };
+  if (tokens.length === 1 && GZIP_ENCODINGS.has(tokens[0])) return { kind: 'gzip' };
+  return { kind: 'unsupported', encoding: tokens.join(', ') };
+}
+
+// Per-upstream-request abort signal: aborts with the downstream request and,
+// for bounded (stateless) attempts, with the attempt timeout. Node >=20 has
+// AbortSignal.timeout; AbortSignal.any exists from 20.3, so keep a manual
+// fallback for the floor.
+function abortSignalWithTimeout(parent, timeoutMs) {
+  if (!timeoutMs || timeoutMs === Infinity) return parent;
+  const timeout = AbortSignal.timeout(timeoutMs);
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([parent, timeout]);
+  const controller = new AbortController();
+  for (const signal of [parent, timeout]) {
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+      break;
+    }
+    signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
+  }
+  return controller.signal;
 }
 
 // Our registered baseURL ends in /v1 and the driver appends the protocol
@@ -167,15 +239,33 @@ function classifyStatelessFailure(status, bodyText) {
   return { retry: false, latch: false };
 }
 
-async function collectUpstream(upstreamRes) {
+async function collectUpstream(upstreamRes, maxBytes = MAX_UPSTREAM_BODY_BYTES) {
   const headers = {};
   upstreamRes.headers.forEach((v, k) => {
     if (SKIP_RESPONSE_HEADERS.has(String(k).toLowerCase())) return;
     headers[k] = v;
   });
   const chunks = [];
-  for await (const chunk of upstreamRes.body || []) chunks.push(chunk);
-  const body = Buffer.concat(chunks.map((c) => Buffer.from(c)));
+  let size = 0;
+  for await (const chunk of upstreamRes.body || []) {
+    const buf = Buffer.from(chunk);
+    size += buf.length;
+    if (size > maxBytes) {
+      // Stop reading at the cap: never buffer an unbounded body, never relay
+      // a truncated one as success. Throwing out of the for-await closes the
+      // iterator; an explicit cancel covers web ReadableStream bodies.
+      const err = new Error(`upstream response body exceeded ${maxBytes} bytes`);
+      err.code = 'UPSTREAM_BODY_TOO_LARGE';
+      try {
+        if (typeof upstreamRes.body?.cancel === 'function') await upstreamRes.body.cancel(err);
+      } catch {
+        // the iterator return path still closes it
+      }
+      throw err;
+    }
+    chunks.push(buf);
+  }
+  const body = Buffer.concat(chunks);
   return { status: upstreamRes.status, headers, body, text: body.toString('utf8') };
 }
 
@@ -183,6 +273,28 @@ function relayBuffered(res, collected) {
   res.writeHead(collected.status, collected.headers);
   res.end(collected.body);
   return true;
+}
+
+// Write with backpressure, but never wait for a 'drain' a closed socket will
+// not emit: resolve false when the downstream goes away.
+function writeChunk(res, chunk) {
+  return new Promise((resolve) => {
+    if (res.destroyed || res.writableEnded) {
+      resolve(false);
+      return;
+    }
+    if (res.write(chunk)) {
+      resolve(true);
+      return;
+    }
+    const done = () => {
+      res.off('drain', done);
+      res.off('close', done);
+      resolve(!res.destroyed && !res.writableEnded);
+    };
+    res.once('drain', done);
+    res.once('close', done);
+  });
 }
 
 async function relayStreaming(res, upstreamRes) {
@@ -193,14 +305,22 @@ async function relayStreaming(res, upstreamRes) {
   });
   res.writeHead(upstreamRes.status, headers);
   if (upstreamRes.body) {
-    for await (const chunk of upstreamRes.body) {
-      if (!res.write(chunk)) await new Promise((r) => res.once('drain', r));
+    try {
+      for await (const chunk of upstreamRes.body) {
+        if (!(await writeChunk(res, chunk))) break;
+      }
+    } catch {
+      // Downstream disappeared or the upstream was aborted: stop quietly.
     }
   }
-  res.end();
+  try {
+    if (!res.writableEnded && !res.destroyed) res.end();
+  } catch {
+    // socket already gone
+  }
 }
 
-async function* iterateBody(body) {
+async function* iterateBody(body, signal) {
   if (!body) return;
   if (typeof body[Symbol.asyncIterator] === 'function') {
     for await (const chunk of body) yield chunk;
@@ -216,16 +336,23 @@ async function* iterateBody(body) {
         if (value) yield value;
       }
     } finally {
-      try { reader.releaseLock(); } catch {}
+      try {
+        // On abort, cancel the source instead of only releasing the lock:
+        // releaseLock leaves the upstream stream running.
+        if (signal?.aborted) await reader.cancel();
+        else reader.releaseLock();
+      } catch {
+        // already closed
+      }
     }
     return;
   }
 }
 
-async function* parseUpstreamSSEStream(protocol, body) {
+async function* parseUpstreamSSEStream(protocol, body, signal) {
   const decoder = new TextDecoder();
   let buf = '';
-  for await (const chunk of iterateBody(body)) {
+  for await (const chunk of iterateBody(body, signal)) {
     buf += decoder.decode(chunk, { stream: true });
     const parsed = rosetta.parseSSE(buf);
     buf = parsed.rest;
@@ -251,7 +378,7 @@ const TERMINAL_RESPONSES_EVENTS = new Set([
   'error',
 ]);
 
-async function relayTranslatedStreaming(res, upstreamRes, protocol, converter) {
+async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, signal) {
   const headers = {};
   upstreamRes.headers.forEach((v, k) => {
     if (SKIP_RESPONSE_HEADERS.has(String(k).toLowerCase())) return;
@@ -264,12 +391,11 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter) {
     if (res.destroyed || res.writableEnded) return false;
     const sse = rosetta.serializeResponsesEvent(event);
     if (!sse) return true;
-    if (!res.write(sse)) await new Promise((r) => res.once('drain', r));
-    return true;
+    return writeChunk(res, sse);
   };
   let terminal = false;
   try {
-    const upstreamEvents = parseUpstreamSSEStream(protocol, upstreamRes.body);
+    const upstreamEvents = parseUpstreamSSEStream(protocol, upstreamRes.body, signal);
     for await (const outEvent of rosetta.translateStream(protocol, converter, upstreamEvents)) {
       // Client disconnected: stop consuming upstream instead of translating
       // into a closed socket.
@@ -362,8 +488,9 @@ async function translateBufferedResponse(collected, protocol, converter) {
 
 /**
  * Start the proxy. `getUpstream(providerID)` returns
- * `{ baseURL, headers } | null`; `getToken()` returns the bearer token
- * ('' when none — the request then goes out without one, same as today).
+ * `{ baseURL, headers } | null`; `getToken(providerID)` returns the bearer
+ * token for that provider ('' when none — the request then goes out without
+ * one, same as today).
  * Resolves `{ port, close }`. The listening socket is unref'd so unit
  * tests don't hang on exit; the OpenCode host stays alive on its own.
  */
@@ -374,25 +501,79 @@ async function startProxy({
   isVirtualModel,
   onStatelessFailure,
   verbose,
+  maxRequestBodyBytes = MAX_BODY_BYTES,
+  maxUpstreamBodyBytes = MAX_UPSTREAM_BODY_BYTES,
+  upstreamAttemptTimeoutMs = UPSTREAM_ATTEMPT_TIMEOUT_MS,
+  statelessWalkDeadlineMs = STATELESS_WALK_DEADLINE_MS,
 } = {}) {
   // virtualId -> the upstream that answered last time. A stateless call
   // (warming, title, compaction) starts from it instead of re-walking the
   // whole ranked chain; a failure falls back to the chain from the start.
   const lastStatelessRef = new Map();
+  // Never log a body snippet: only the status, verdict and body length.
   const logCandidate = (virtualId, providerID, model, status, text, verdict) => {
     if (!verbose) return;
-    const snippet = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const length = Buffer.byteLength(String(text ?? ''), 'utf8');
     const outcome = verdict && verdict.retry
       ? `retry${verdict.kind ? ' ' + verdict.kind : ''}`
       : 'terminal';
     console.log(
-      `[modelselect] stateless ${virtualId}: ${providerID}/${model} -> ${status} ${outcome}` +
-        (snippet ? ` · ${snippet}` : ''),
+      `[modelselect] stateless ${virtualId}: ${providerID}/${model} -> ${status} ${outcome} · ${length}b`,
     );
   };
   const server = http.createServer(async (req, res) => {
+    // One abort controller per downstream request. Upstream attempts derive
+    // from it, so a client disconnect cancels the in-flight fetch and body.
+    const downstreamAbort = new AbortController();
+    const abortDownstream = () => {
+      if (downstreamAbort.signal.aborted) return;
+      const reason = new Error('downstream client closed');
+      reason.code = 'DOWNSTREAM_CLOSED';
+      downstreamAbort.abort(reason);
+    };
+    // A normal end fires 'close' too; only a premature close means the
+    // caller is gone.
+    res.on('close', () => {
+      if (!res.writableEnded) abortDownstream();
+    });
+    req.on('error', abortDownstream);
     try {
-      const raw = await readBody(req);
+      const raw = await readBody(req, maxRequestBodyBytes);
+      const encoding = requestContentEncoding(req.headers);
+      if (encoding.kind === 'unsupported') {
+        sendJson(res, 400, {
+          error: {
+            message: `modelselect proxy: unsupported request content-encoding '${encoding.encoding}'`,
+            type: 'modelselect_request_encoding',
+            code: 'modelselect_request_encoding',
+          },
+        });
+        return;
+      }
+      // Decode before inspection or rewriting. A body that cannot be decoded
+      // is an explicit request error: it is never forwarded (possibly
+      // corrupt) and no candidate can fix it, because the model identity
+      // lives inside the undecodable bytes. The output is capped like the
+      // compressed input, so a decompression bomb is rejected, not buffered.
+      let bodyBytes = raw;
+      if (encoding.kind === 'gzip' && raw.length) {
+        try {
+          bodyBytes = await gunzip(raw, { maxOutputLength: maxRequestBodyBytes });
+        } catch (err) {
+          const reason = err?.code === 'ERR_BUFFER_TOO_LARGE'
+            ? `decompressed body exceeds ${maxRequestBodyBytes} bytes`
+            : (err?.message ?? err);
+          sendJson(res, 400, {
+            error: {
+              message: `modelselect proxy: cannot decode gzip request body (${reason})`,
+              type: 'modelselect_request_decode',
+              code: 'modelselect_request_decode',
+            },
+          });
+          return;
+        }
+      }
+      const wasGzip = encoding.kind === 'gzip' && raw.length > 0;
       const inUrl = new URL(req.url || '/', 'http://127.0.0.1');
       const stampedProvider = String(req.headers[HEADER_PROVIDER] ?? '').trim();
       const stampedModel = String(req.headers[HEADER_MODEL] ?? '').trim();
@@ -400,9 +581,9 @@ async function startProxy({
       const stampedEndpointPath = safeEndpointBasePath(req.headers[HEADER_ENDPOINT_PATH]);
       const stampedVirtual = String(req.headers[HEADER_VIRTUAL] ?? '').trim();
       let parsedBody = null;
-      if (raw.length) {
+      if (bodyBytes.length) {
         try {
-          parsedBody = JSON.parse(raw.toString('utf8'));
+          parsedBody = JSON.parse(bodyBytes.toString('utf8'));
         } catch {
           // Non-JSON body: forward untouched.
         }
@@ -436,7 +617,12 @@ async function startProxy({
       let stickyFirst = '';
       const originalParsedBody = parsedBody && typeof parsedBody === 'object' ? JSON.parse(JSON.stringify(parsedBody)) : null;
       const isRosettaRequest = stampedVirtual === 'auto-rosetta' || (stateless && virtualId === 'auto-rosetta');
+      // Overall bound for one stateless failover walk. The attempt guard
+      // (STATELESS_ATTEMPTS_GUARD) keeps its existing meaning; the deadline
+      // only stops a walk whose attempts are each slow.
+      const walkDeadline = stateless ? Date.now() + statelessWalkDeadlineMs : 0;
       for (let attempt = 0; attempt < attempts; attempt += 1) {
+        if (stateless && Date.now() >= walkDeadline) break;
         let providerID = stampedProvider;
         let model = stampedModel;
         let endpoint = stampedEndpoint;
@@ -515,7 +701,10 @@ async function startProxy({
         // For auto-rosetta, null/unknown endpoint means the upstream default (chat).
         const targetProtocol = rosetta.normalizeTargetProtocol(endpoint || (isRosettaRequest ? 'chat' : 'responses'));
         const translate = isRosettaRequest && targetProtocol !== 'responses';
-        let out = raw.length ? raw.toString('utf8') : '';
+        // JSON bodies travel as text (they are rewritten); anything else is
+        // forwarded as bytes so a decoded binary body is never mangled by a
+        // utf8 round-trip.
+        let out = bodyBytes.length ? (parsedBody === null ? bodyBytes : bodyBytes.toString('utf8')) : '';
         let requestStream = false;
         let rosettaConverter = null;
         if (translate) {
@@ -583,38 +772,78 @@ async function startProxy({
         }
         const target = `${upstreamBase}${targetPath}${targetSearch}`;
         const headers = {};
+        // Caller headers first, then the captured provider headers: an
+        // inbound header must never clobber the provider's own auth/config.
+        // Credential-shaped inbound headers (authorization, cookies, api
+        // keys, tokens) are dropped; the upstream authenticates with its own.
+        for (const [k, v] of Object.entries(req.headers || {})) {
+          const lk = String(k).toLowerCase();
+          if (SKIP_REQUEST_HEADERS.has(lk) || isCredentialHeader(lk) || v === undefined) continue;
+          headers[lk] = v;
+        }
         for (const [k, v] of Object.entries(up.headers || {})) {
           if (v !== undefined) headers[String(k).toLowerCase()] = v;
         }
-        for (const [k, v] of Object.entries(req.headers || {})) {
-          const lk = String(k).toLowerCase();
-          if (SKIP_REQUEST_HEADERS.has(lk) || v === undefined) continue;
-          headers[lk] = v;
-        }
         if (!headers.authorization) {
-          const token = getToken ? getToken() : '';
+          const token = getToken ? getToken(providerID) : '';
           if (token) headers.authorization = `Bearer ${token}`;
         }
         const method = String(req.method || 'POST').toUpperCase();
         const hasBody = out.length > 0 && method !== 'GET' && method !== 'HEAD';
+        let outgoingBody = out;
         if (hasBody) {
           headers['content-type'] = headers['content-type'] || 'application/json';
-          headers['content-length'] = String(Buffer.byteLength(out));
+          let bodyBuffer = Buffer.isBuffer(out) ? out : Buffer.from(out);
+          if (wasGzip) {
+            // Keep the encoding contract consistent: the forwarded body is
+            // gzip again and the header/length describe exactly those bytes.
+            try {
+              bodyBuffer = await gzip(bodyBuffer);
+              headers['content-encoding'] = 'gzip';
+            } catch (err) {
+              const msg = `modelselect proxy: cannot encode gzip request body (${err?.message ?? err})`;
+              if (!stateless) {
+                sendJson(res, 500, { error: { message: msg } });
+                return;
+              }
+              lastFailure = {
+                status: 500,
+                headers: { 'content-type': 'application/json' },
+                body: Buffer.from(JSON.stringify({ error: { message: msg } })),
+                text: msg,
+              };
+              continue;
+            }
+          }
+          outgoingBody = bodyBuffer;
+          headers['content-length'] = String(bodyBuffer.length);
         } else {
           delete headers['content-length'];
           delete headers['content-type'];
+          delete headers['content-encoding'];
         }
         if (verbose) {
           console.log(`[modelselect] proxy → ${providerID}/${model} (${method} ${new URL(target).pathname})`);
         }
+        // Per-upstream-request signal: linked to the downstream request and,
+        // for a stateless attempt, bounded by the attempt timeout / walk
+        // deadline.
+        const attemptBudgetMs = stateless
+          ? Math.max(1, Math.min(upstreamAttemptTimeoutMs, walkDeadline - Date.now()))
+          : 0;
+        const attemptSignal = abortSignalWithTimeout(downstreamAbort.signal, attemptBudgetMs);
         let upstreamRes;
         try {
           upstreamRes = await fetch(target, {
             method,
             headers,
-            body: hasBody ? out : undefined,
+            body: hasBody ? outgoingBody : undefined,
+            signal: attemptSignal,
           });
         } catch (err) {
+          // The caller went away: nothing can be answered, and no other
+          // candidate should be tried on its behalf.
+          if (downstreamAbort.signal.aborted) return;
           if (!stateless) throw err;
           lastFailure = {
             status: 502,
@@ -636,7 +865,7 @@ async function startProxy({
           if (stateless) {
             let collected;
             try {
-              collected = await collectUpstream(upstreamRes);
+              collected = await collectUpstream(upstreamRes, maxUpstreamBodyBytes);
             } catch (err) {
               lastFailure = {
                 status: 502,
@@ -690,7 +919,7 @@ async function startProxy({
           if (upstreamRes.status >= 400) {
             let collected;
             try {
-              collected = await collectUpstream(upstreamRes);
+              collected = await collectUpstream(upstreamRes, maxUpstreamBodyBytes);
             } catch (err) {
               sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
               return;
@@ -750,7 +979,7 @@ async function startProxy({
           const streamingUpstream = ct.includes('text/event-stream') || (requestStream && !ct);
           if (streamingUpstream) {
             try {
-              await relayTranslatedStreaming(res, upstreamRes, targetProtocol, rosettaConverter);
+              await relayTranslatedStreaming(res, upstreamRes, targetProtocol, rosettaConverter, attemptSignal);
               return;
             } catch (err) {
               if (!res.headersSent) {
@@ -763,7 +992,7 @@ async function startProxy({
           }
           let collected;
           try {
-            collected = await collectUpstream(upstreamRes);
+            collected = await collectUpstream(upstreamRes, maxUpstreamBodyBytes);
           } catch (err) {
             sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
             return;
@@ -780,7 +1009,7 @@ async function startProxy({
         if (stateless) {
           let collected;
           try {
-            collected = await collectUpstream(upstreamRes);
+            collected = await collectUpstream(upstreamRes, maxUpstreamBodyBytes);
           } catch (err) {
             lastFailure = {
               status: 502,
@@ -846,6 +1075,15 @@ async function startProxy({
         error: { message: `modelselect proxy: no route for virtual model '${virtualId || ''}'` },
       });
     } catch (err) {
+      // A client that disconnected cannot receive an error response.
+      if (downstreamAbort.signal.aborted || res.destroyed) {
+        try {
+          res.end();
+        } catch {
+          // already gone
+        }
+        return;
+      }
       try {
         sendJson(res, 502, { error: { message: `modelselect proxy: ${err?.message ?? err}` } });
       } catch {
