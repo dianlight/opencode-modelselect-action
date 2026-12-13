@@ -33,7 +33,8 @@
 const http = require('node:http');
 const zlib = require('node:zlib');
 const { promisify } = require('node:util');
-const { classifyModelMissing, classifyFreeFailure, isProtocolMismatch, isRefusal, isInvalidRequest, isInvalidOutput } = require('./shared/core/free-quota');
+const { decideFailover } = require('./shared/core/failover');
+const { FREE_RATE_LIMIT_TTL_MS } = require('./shared/core/free-quota');
 const rosetta = require('./shared/rosetta-translate');
 
 const gunzip = promisify(zlib.gunzip);
@@ -188,55 +189,270 @@ function sendJson(res, status, obj) {
 
 /**
  * Decide whether a stateless upstream response means "this chain candidate
- * cannot answer". The proxy retries broadly — including auth/permission
- * failures, which may belong to only one of the two providers — because the
- * request must succeed if ANY model in the chain can answer. Only a plainly
- * malformed request (400 with no model/quota/protocol wording) is relayed
- * untouched: another model cannot fix the caller's payload.
+ * cannot answer". The classification authority is the shared failover table
+ * (`decideFailover`, core/failover.js) so the stateless proxy and the session
+ * hooks cannot drift apart; this adapter only maps the decision onto the
+ * `{ retry, latch, kind }` shape the walk consumes.
+ *
+ * The proxy retries broadly — including auth/permission failures, which may
+ * belong to only one of the two providers — because the request must succeed
+ * if ANY model in the chain can answer. Only a plainly malformed request (400
+ * with no model/quota/protocol wording) is relayed untouched: another model
+ * cannot fix the caller's payload.
+ *
+ * A 2xx body is inspected STRUCTURALLY only: a parsed error envelope, a
+ * terminal refusal field/finish reason, or an SSE stream that ended without a
+ * terminal event. A successful answer that merely mentions `content_filter`,
+ * `"error": {` or `"refusal": null` in prose/code is a success and is relayed.
  */
 function classifyStatelessFailure(status, bodyText) {
   const s = Number(status);
   const text = String(bodyText ?? '');
-  const classified = classifyFreeFailure(s, text);
-  if (isProtocolMismatch(null, text) || classifyModelMissing(null, text)) {
-    return { retry: true, latch: false };
+  if (Number.isFinite(s) && s >= 200 && s < 300) {
+    const shape = inspectSuccessBody(text);
+    if (shape.error !== null) {
+      // An embedded error envelope is classified like a status-less failure
+      // (the HTTP status lied about the outcome).
+      return verdictFromDecision(
+        null,
+        decideFailover({ error: shape.error, bodyText: '', isFree: true, allowRetry: true }),
+      );
+    }
+    if (shape.refusal) return { retry: true, latch: false, kind: 'refusal' };
+    if (shape.stream && !shape.terminal) return { retry: true, latch: false, kind: 'invalid-output' };
+    return { retry: false, latch: false };
   }
-  // Refusal / request-shape validation: this candidate cannot answer (its
-  // policy refused, or its endpoint rejected the history shape), but the
-  // next candidate re-shapes/re-judges the same request. Never latch —
-  // neither signal says the model is dead. A 200 refusal is structural
-  // only (`content_filter` finish, `refusal` part/field) so a normal
-  // answer discussing refusals is never retried away.
-  if (isRefusal(null, text)) {
-    return { retry: true, latch: false, kind: 'refusal' };
+  const decision = decideFailover({
+    status: Number.isFinite(s) ? s : null,
+    bodyText: failureHaystack(text),
+    isFree: true,
+    // A plain 400 is the caller's payload, not the model's fault: terminal.
+    // Every other unclassified failure may still be answered by another
+    // candidate, as before.
+    allowRetry: s !== 400,
+  });
+  return verdictFromDecision(s, decision);
+}
+
+// Verdicts that never latch: a per-candidate/per-request signal, not a dead
+// model (the shared table already returns `latch: null` for them).
+const NON_LATCHING_KINDS = new Set([
+  'catalog-miss',
+  'protocol-mismatch',
+  'refusal',
+  'invalid-request',
+  'invalid-output',
+]);
+
+/**
+ * Map a shared decision onto the proxy verdict. The one proxy-specific rule:
+ * the table treats 401 as `auth`, and a 403 rejection is the same class here
+ * (the key or its access was rejected) unless the table found a more specific
+ * non-latching cause. The latch TTL travels with the verdict so the latch
+ * writer and the exclusion log use one TTL truth.
+ */
+function verdictFromDecision(status, decision) {
+  let kind = decision.kind;
+  let latch = decision.latch;
+  if (Number(status) === 403 && !NON_LATCHING_KINDS.has(kind)) {
+    kind = 'auth';
+    latch = { kind: 'auth', ttlMs: FREE_RATE_LIMIT_TTL_MS, perModel: true };
   }
-  if (isInvalidRequest(null, text)) {
-    return { retry: true, latch: false, kind: 'invalid-request' };
+  const verdict = { retry: Boolean(decision.retry) || kind === 'auth', latch: Boolean(latch), kind };
+  if (latch) {
+    verdict.ttlMs = latch.ttlMs;
+    verdict.perModel = latch.perModel;
   }
-  // Truncated stream surfaced inside a buffered 200 body (an embedded
-  // invalid-output envelope): this candidate's stream cannot complete,
-  // the next candidate's may. Never latch. The error-envelope gate keeps
-  // a normal answer merely discussing stream truncation from retrying.
-  if (s >= 200 && s < 300 && /"error"\s*:\s*\{/.test(text) && isInvalidOutput(null, text)) {
-    return { retry: true, latch: false, kind: 'invalid-output' };
+  return verdict;
+}
+
+function parseJsonObject(text) {
+  try {
+    const value = JSON.parse(String(text ?? ''));
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
   }
-  if (s === 400 && !classified.exhausted) return { retry: false, latch: false };
-  // A rejected key is its own latch kind, never a paid-side limit. Keep the
-  // existing latch-on/off behavior (only a quota-worded body latched before).
-  if (s === 401) return { retry: true, latch: classified.exhausted, kind: 'auth' };
-  // Some providers answer HTTP 200 with an error envelope. Only treat it as
-  // a model failure when it is clearly an error object, never a payload with
-  // an innocuous "error: null" field.
-  const embeddedError = s >= 200 && s < 300 && /"error"\s*:\s*\{/.test(text);
-  if (embeddedError || classified.exhausted || classified.rateLimited || s === 402 || s === 429) {
-    return {
-      retry: true,
-      latch: true,
-      kind: classified.rateLimited ? 'rate-limit' : classified.exhausted ? 'exhaustion' : 'paid-limit',
+}
+
+/**
+ * Structural refusal / error-envelope inspection of ONE parsed payload.
+ * Deliberately ignores free text: only a non-null `error` envelope, a
+ * non-null refusal field/part or a refusal finish reason counts.
+ */
+function inspectPayload(json) {
+  if (!json || typeof json !== 'object') return null;
+  const err = json.error;
+  if (err !== null && err !== undefined && (typeof err === 'object' || typeof err === 'string')) {
+    return { error: err };
+  }
+  if (json.refusal !== null && json.refusal !== undefined) return { refusal: true };
+  if (String(json.type ?? '') === 'refusal') return { refusal: true };
+  const choices = Array.isArray(json.choices) ? json.choices : [];
+  for (const choice of choices) {
+    if (!choice || typeof choice !== 'object') continue;
+    if (choice.finish_reason === 'content_filter' || choice.finish_reason === 'refusal') {
+      return { refusal: true };
+    }
+    for (const holder of [choice.message, choice.delta]) {
+      if (holder && typeof holder === 'object' && holder.refusal !== null && holder.refusal !== undefined) {
+        return { refusal: true };
+      }
+    }
+  }
+  const output = Array.isArray(json.output) ? json.output : [];
+  for (const item of output) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.type === 'refusal' || (item.refusal !== null && item.refusal !== undefined)) {
+      return { refusal: true };
+    }
+    const content = Array.isArray(item.content) ? item.content : [];
+    for (const part of content) {
+      if (!part || typeof part !== 'object') continue;
+      if (part.type === 'refusal' || (part.refusal !== null && part.refusal !== undefined)) {
+        return { refusal: true };
+      }
+    }
+  }
+  return null;
+}
+
+// A terminal event for whichever protocol the upstream speaks. A superset is
+// fine: any of these markers means the stream reached its end.
+function isTerminalPayload(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  const type = String(obj.type ?? '');
+  if (TERMINAL_RESPONSES_EVENTS.has(type)) return true;
+  if (type === 'message_stop') return true;
+  if (type === 'message_delta' && obj.delta && obj.delta.stop_reason != null) return true;
+  const choices = Array.isArray(obj.choices) ? obj.choices : [];
+  for (const choice of choices) {
+    if (choice && choice.finish_reason != null) return true;
+  }
+  const candidates = Array.isArray(obj.candidates) ? obj.candidates : [];
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate !== 'object') continue;
+    const reason = candidate.finishReason ?? candidate.finish_reason;
+    if (reason && reason !== 'FINISH_REASON_UNSPECIFIED') return true;
+  }
+  return false;
+}
+
+function sseEventsTerminal(events) {
+  for (const ev of events) {
+    if (String(ev?.event ?? '').trim() === 'error') return true;
+    const data = String(ev?.data ?? '').trim();
+    if (!data) continue;
+    if (data === '[DONE]') return true;
+    const obj = parseJsonObject(data);
+    if (obj && isTerminalPayload(obj)) return true;
+  }
+  return false;
+}
+
+/**
+ * Inspect a 2xx body structurally:
+ * `{ error, refusal, stream, terminal }` where `error` is a non-null error
+ * envelope to classify, `refusal` a structural refusal, `stream` whether the
+ * body is SSE, and `terminal` whether that stream reached a terminal event.
+ */
+function inspectSuccessBody(text) {
+  const raw = String(text ?? '');
+  const json = parseJsonObject(raw);
+  if (json) {
+    const hit = inspectPayload(json);
+    return { error: hit?.error ?? null, refusal: Boolean(hit?.refusal), stream: false, terminal: true };
+  }
+  // Only text that actually looks like SSE is held to the stream contract;
+  // a plain-text answer that merely contains a blank line is a success.
+  const firstField = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line && !line.startsWith(':'));
+  if (!firstField || !/^(?:data|event):/.test(firstField)) {
+    return { error: null, refusal: false, stream: false, terminal: true };
+  }
+  const { events } = rosetta.parseSSE(raw.replace(/\r\n/g, '\n') + '\n\n');
+  if (!events.length) {
+    // Plain (non-JSON, non-SSE) 2xx body: a success payload.
+    return { error: null, refusal: false, stream: false, terminal: true };
+  }
+  let terminal = false;
+  for (const ev of events) {
+    if (String(ev.event ?? '').trim() === 'error') terminal = true;
+    const data = String(ev.data ?? '').trim();
+    if (!data) continue;
+    if (data === '[DONE]') { terminal = true; continue; }
+    const obj = parseJsonObject(data);
+    if (!obj) continue;
+    const hit = inspectPayload(obj);
+    if (hit?.error !== undefined) return { error: hit.error, refusal: false, stream: true, terminal: true };
+    if (hit?.refusal) return { error: null, refusal: true, stream: true, terminal: true };
+    if (isTerminalPayload(obj)) terminal = true;
+  }
+  return { error: null, refusal: false, stream: true, terminal };
+}
+
+/**
+ * Text the shared table may look at for a non-2xx failure. A parsed JSON body
+ * is reduced to its error envelope; a null refusal field is dropped so the
+ * structural refusal regex cannot read `"refusal": null` as a refusal. Only
+ * genuine non-JSON error text keeps the prose compatibility fallback.
+ */
+function failureHaystack(text) {
+  const raw = String(text ?? '');
+  const json = parseJsonObject(raw);
+  if (!json) return raw;
+  if (json.error !== null && json.error !== undefined) return JSON.stringify({ error: json.error });
+  return raw.replace(/"refusal"\s*:\s*null/gi, '');
+}
+
+// A failure that must never be relayed as a success: a 200 stream that died
+// mid-answer becomes an explicit terminal error envelope.
+function nonRelayableFailure() {
+  const text = JSON.stringify({
+    error: {
+      message: TRUNCATED_STREAM_MESSAGE,
+      type: 'provider.invalid-output',
+      code: 'provider.invalid-output',
+    },
+  });
+  return { status: 502, headers: { 'content-type': 'application/json' }, body: Buffer.from(text), text };
+}
+
+// Retry-After: delta-seconds or an HTTP-date. Returns milliseconds, 0 when
+// absent/unparseable.
+function parseRetryAfter(value, now = Date.now()) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return 0;
+  if (/^\d+(?:\.\d+)?$/.test(raw)) return Math.max(0, Math.round(Number(raw) * 1000));
+  const at = Date.parse(raw);
+  return Number.isFinite(at) ? Math.max(0, at - now) : 0;
+}
+
+function sleepAbortable(ms, signal) {
+  return new Promise((resolve) => {
+    if (!(ms > 0) || signal?.aborted) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener?.('abort', done);
+      resolve();
     };
-  }
-  if (Number.isFinite(s) && s >= 400) return { retry: true, latch: false };
-  return { retry: false, latch: false };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener?.('abort', done, { once: true });
+  });
+}
+
+// Honor the upstream's Retry-After without outliving the walk deadline (or
+// the downstream request).
+async function waitForRetryAfter(headers, signal, deadline) {
+  const ms = parseRetryAfter(headers?.['retry-after']);
+  if (!(ms > 0)) return;
+  const remaining = deadline ? deadline - Date.now() : ms;
+  await sleepAbortable(Math.max(0, Math.min(ms, remaining)), signal);
 }
 
 async function collectUpstream(upstreamRes, maxBytes = MAX_UPSTREAM_BODY_BYTES) {
@@ -297,24 +513,69 @@ function writeChunk(res, chunk) {
   });
 }
 
-async function relayStreaming(res, upstreamRes) {
+// Protocol of the wire the driver chose, inferred from the incoming path.
+function wireProtocolFromPath(pathname) {
+  const p = String(pathname ?? '');
+  if (p.includes('/messages')) return 'messages';
+  if (p.includes('/responses')) return 'responses';
+  if (p.includes('generateContent') || p.includes('/v1beta')) return 'google';
+  return 'chat';
+}
+
+const TRUNCATED_STREAM_MESSAGE = 'upstream stream ended without a terminal event';
+
+// A terminal error in the upstream's own protocol, appended when a stream
+// ends without one. Without it a 200 stream that died mid-answer closes like a
+// successful empty answer.
+function truncatedStreamErrorEvent(protocol) {
+  const p = String(protocol ?? 'chat');
+  if (p === 'responses') {
+    return rosetta.serializeResponsesEvent(
+      rosetta.responsesErrorEvent(TRUNCATED_STREAM_MESSAGE, 'provider.invalid-output'),
+    );
+  }
+  if (p === 'messages') {
+    return `event: error\ndata: ${JSON.stringify({ type: 'error', error: { type: 'api_error', message: TRUNCATED_STREAM_MESSAGE } })}\n\n`;
+  }
+  if (p === 'google') {
+    return `data: ${JSON.stringify({ error: { code: 500, message: TRUNCATED_STREAM_MESSAGE, status: 'INTERNAL' } })}\n\n`;
+  }
+  return `data: ${JSON.stringify({ error: { message: TRUNCATED_STREAM_MESSAGE, type: 'provider.invalid-output' } })}\n\ndata: [DONE]\n\n`;
+}
+
+async function relayStreaming(res, upstreamRes, protocol) {
   const headers = {};
   upstreamRes.headers.forEach((v, k) => {
     if (SKIP_RESPONSE_HEADERS.has(String(k).toLowerCase())) return;
     headers[k] = v;
   });
   res.writeHead(upstreamRes.status, headers);
+  const isSSE = String(headers['content-type'] ?? '').toLowerCase().includes('text/event-stream');
+  // A non-SSE body has no stream contract to verify; an SSE stream must end
+  // with a terminal event. Track it while relaying so healthy streams stay
+  // byte-for-byte untouched.
+  let terminal = !isSSE;
+  const decoder = new TextDecoder();
+  let pending = '';
   if (upstreamRes.body) {
     try {
       for await (const chunk of upstreamRes.body) {
         if (!(await writeChunk(res, chunk))) break;
+        if (terminal) continue;
+        pending = (pending + decoder.decode(chunk, { stream: true })).replace(/\r\n/g, '\n');
+        const parsed = rosetta.parseSSE(pending);
+        pending = parsed.rest;
+        if (sseEventsTerminal(parsed.events)) terminal = true;
       }
     } catch {
       // Downstream disappeared or the upstream was aborted: stop quietly.
     }
   }
   try {
-    if (!res.writableEnded && !res.destroyed) res.end();
+    if (!res.writableEnded && !res.destroyed) {
+      if (!terminal) await writeChunk(res, truncatedStreamErrorEvent(protocol));
+      res.end();
+    }
   } catch {
     // socket already gone
   }
@@ -451,6 +712,13 @@ async function translateBufferedResponse(collected, protocol, converter) {
     // Parse buffered SSE, feed through converter, re-serialize as Responses SSE
     const events = [];
     const parsed = rosetta.parseSSE(String(collected.text ?? '') + '\n\n');
+    // A buffered stream that ended without a terminal event is a failure, not
+    // an empty answer: never translate a partial stream into a clean 200.
+    if (!sseEventsTerminal(parsed.events)) {
+      const err = new Error('upstream stream ended without a terminal event');
+      err.code = 'ROSETTA_INVALID_RESPONSE';
+      throw err;
+    }
     for (const ev of parsed.events) {
       const obj = rosetta.parseUpstreamSSEEvent(protocol, ev);
       if (obj) events.push(obj);
@@ -615,6 +883,10 @@ async function startProxy({
       let statelessChain = null;
       let statelessAt = 0;
       let stickyFirst = '';
+      // Set when a failure wrote a GLOBAL latch (shared 429 backoff): the
+      // chain was resolved before it, so the next iteration re-consults the
+      // resolver (which reads availability) instead of trusting a stale list.
+      let reconsultLatch = false;
       const originalParsedBody = parsedBody && typeof parsedBody === 'object' ? JSON.parse(JSON.stringify(parsedBody)) : null;
       const isRosettaRequest = stampedVirtual === 'auto-rosetta' || (stateless && virtualId === 'auto-rosetta');
       // Overall bound for one stateless failover walk. The attempt guard
@@ -623,6 +895,36 @@ async function startProxy({
       const walkDeadline = stateless ? Date.now() + statelessWalkDeadlineMs : 0;
       for (let attempt = 0; attempt < attempts; attempt += 1) {
         if (stateless && Date.now() >= walkDeadline) break;
+        if (stateless && reconsultLatch && statelessChain) {
+          reconsultLatch = false;
+          // A global latch just changed availability for the whole chain:
+          // ask the resolver again so the remaining walk sees it. Best-effort
+          // and fail-open (the ranked chain stays authoritative).
+          try {
+            const resolved = await resolveFallback({ virtualId, body: originalParsedBody || parsedBody, pathname: inUrl.pathname, tried });
+            const fresh = Array.isArray(resolved?.chain)
+              ? resolved.chain.filter((c) => c && c.providerID && c.id)
+              : [];
+            if (fresh.length) {
+              const allowed = new Set(fresh.map((c) => `${c.providerID}/${c.id}`));
+              const kept = statelessChain.filter((c) => allowed.has(`${c.providerID}/${c.id}`));
+              const extra = fresh.filter(
+                (c) => !kept.some((k) => k.providerID === c.providerID && k.id === c.id),
+              );
+              statelessChain = kept.concat(extra);
+              statelessAt = 0;
+              attempts = Math.min(
+                Math.max(attempts, attempt + 1 + statelessChain.length),
+                STATELESS_ATTEMPTS_GUARD,
+              );
+              if (verbose) {
+                console.log(`[modelselect] stateless ${virtualId}: global latch re-consulted, chain=${statelessChain.length}`);
+              }
+            }
+          } catch {
+            // keep walking the established chain
+          }
+        }
         let providerID = stampedProvider;
         let model = stampedModel;
         let endpoint = stampedEndpoint;
@@ -878,9 +1180,17 @@ async function startProxy({
             const verdict = classifyStatelessFailure(collected.status, collected.text);
             logCandidate(virtualId, providerID, model, collected.status, collected.text, verdict);
             if (verdict.retry) {
-              lastFailure = collected; // keep raw; will be translated if terminal
-              lastFailureProtocol = targetProtocol;
-              lastFailureConverter = rosettaConverter;
+              if (verdict.kind === 'invalid-output') {
+                // Never relay a truncated stream: keep an explicit terminal
+                // error as the last failure instead of partial content.
+                lastFailure = nonRelayableFailure();
+                lastFailureProtocol = null;
+                lastFailureConverter = null;
+              } else {
+                lastFailure = collected; // keep raw; will be translated if terminal
+                lastFailureProtocol = targetProtocol;
+                lastFailureConverter = rosettaConverter;
+              }
               if (verdict.latch && onStatelessFailure) {
                 try {
                   await onStatelessFailure({
@@ -890,9 +1200,13 @@ async function startProxy({
                     status: collected.status,
                     bodyText: collected.text,
                     kind: verdict.kind,
+                    ttlMs: verdict.ttlMs,
+                    perModel: verdict.perModel,
                   });
+                  reconsultLatch = verdict.perModel === false;
                 } catch {}
               }
+              await waitForRetryAfter(collected.headers, downstreamAbort.signal, walkDeadline);
               if (verbose) {
                 console.log(`[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate`);
               }
@@ -935,11 +1249,12 @@ async function startProxy({
             const verdict = classifyStatelessFailure(collected.status, collected.text);
             logCandidate(stampedVirtual || virtualId || '-', providerID, model, collected.status, collected.text, verdict);
             if (isRosettaRequest && verdict.retry) {
-              // Latch only a dead-model signal (quota verdict or an auth
-              // rejection); a transient 5xx/404 stays excluded by the
-              // session's tried list for this episode, not for hours.
-              const shouldLatch = verdict.latch || collected.status === 401 || collected.status === 403;
-              if (shouldLatch && onStatelessFailure) {
+              // The shared table names the cause; latch only when it says the
+              // model is dead (quota, auth). A transient 5xx/404 stays
+              // excluded by the session's tried list for this episode, not
+              // for hours. No 'error' fallback: an unclassified failure is
+              // not a quota signal.
+              if (verdict.latch && onStatelessFailure) {
                 try {
                   await onStatelessFailure({
                     virtualId: stampedVirtual,
@@ -947,7 +1262,9 @@ async function startProxy({
                     model,
                     status: collected.status,
                     bodyText: collected.text,
-                    kind: verdict.kind ?? (collected.status === 429 ? 'paid-limit' : 'error'),
+                    kind: verdict.kind,
+                    ttlMs: verdict.ttlMs,
+                    perModel: verdict.perModel,
                   });
                 } catch {
                   // a latch is an optimization; never break the request
@@ -1022,7 +1339,7 @@ async function startProxy({
             continue;
           }
           const verdict = classifyStatelessFailure(collected.status, collected.text);
-          lastFailure = collected;
+          lastFailure = verdict.kind === 'invalid-output' ? nonRelayableFailure() : collected;
           logCandidate(virtualId, providerID, model, collected.status, collected.text, verdict);
           if (verdict.retry) {
             if (verdict.latch && onStatelessFailure) {
@@ -1034,11 +1351,15 @@ async function startProxy({
                   status: collected.status,
                   bodyText: collected.text,
                   kind: verdict.kind,
+                  ttlMs: verdict.ttlMs,
+                  perModel: verdict.perModel,
                 });
+                reconsultLatch = verdict.perModel === false;
               } catch {
                 // A latch is an optimization; never break the request on it.
               }
             }
+            await waitForRetryAfter(collected.headers, downstreamAbort.signal, walkDeadline);
             if (verbose) {
               console.log(
                 `[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate`,
@@ -1052,7 +1373,7 @@ async function startProxy({
           relayBuffered(res, collected);
           return;
         }
-        await relayStreaming(res, upstreamRes);
+        await relayStreaming(res, upstreamRes, wireProtocolFromPath(inUrl.pathname));
         return;
       }
       if (stateless && lastFailure) {

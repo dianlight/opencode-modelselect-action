@@ -338,8 +338,54 @@ describe('auto-rosetta proxy translation', () => {
     }
   });
 
-  it('leaves legacy virtual anchors untranslated', async () => {
-    const stub = await startStub(async (_req, res) => {
+  it('retries a truncated buffered translated stream on the next stateless candidate', async () => {
+    const truncated = 'data: ' + JSON.stringify({
+      id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm',
+      choices: [{ index: 0, delta: { role: 'assistant', content: 'par' }, finish_reason: null }],
+    }) + '\n\n';
+    const stub = await startStub(async (_req, res, _body, seen) => {
+      if (seen.requests.length === 1) {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.end(truncated);
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'chatcmpl-2', object: 'chat.completion', created: 1, model: 'm',
+        choices: [{ index: 0, message: { role: 'assistant', content: 'complete' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }));
+    });
+    const failures = [];
+    const proxy = await startProxyTo(stub, {
+      resolveFallback: async () => ({
+        chain: [
+          { providerID: 'opencode', id: 'truncating-model', endpoint: 'chat', endpointPath: null },
+          { providerID: 'opencode', id: 'complete-model', endpoint: 'chat', endpointPath: null },
+        ],
+      }),
+      isVirtualModel: (id) => id === 'auto-rosetta',
+      onStatelessFailure: async (args) => failures.push(args),
+    });
+    try {
+      // No routing headers: the stateless walk owns the failover.
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/responses`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(RESPONSES_BODY),
+      });
+      assert.equal(r.status, 200);
+      const body = JSON.parse(await r.text());
+      assert.equal(body.output_text, 'complete', 'the truncated candidate was not relayed');
+      assert.equal(stub.seen.requests.length, 2);
+      assert.equal(failures.length, 0, 'a truncated stream never latches');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('leaves legacy virtual anchors untranslated', async () => {    const stub = await startStub(async (_req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ id: 'chatcmpl-1', choices: [] }));
     });
@@ -362,6 +408,46 @@ describe('auto-rosetta proxy translation', () => {
       assert.equal(fwd.url, '/v1/chat/completions');
       assert.equal(JSON.parse(fwd.body).model, 'real-model');
       assert.equal(JSON.parse(fwd.body).messages[0].content, 'hi');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+});
+
+describe('auto-rosetta session latch kind', () => {
+  it('latches a 403 rejection as auth, with the auth TTL', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(403, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'Model access is disabled', type: 'authentication' } }));
+    });
+    const failures = [];
+    const proxy = await startProxyTo(stub, { onStatelessFailure: async (args) => failures.push(args) });
+    try {
+      const r = await post(proxy);
+      assert.equal(r.status, 503);
+      assert.equal((await r.json()).error.type, 'modelselect_upstream_retry');
+      assert.equal(failures.length, 1);
+      assert.equal(failures[0].kind, 'auth');
+      assert.equal(failures[0].ttlMs, 60 * 60 * 1000, 'auth window, not the 12h quota window');
+      assert.equal(failures[0].perModel, true);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('does not latch a 403 content-filter refusal', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(403, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: { code: 'content_filter', message: 'request refused by content policy' } }));
+    });
+    const failures = [];
+    const proxy = await startProxyTo(stub, { onStatelessFailure: async (args) => failures.push(args) });
+    try {
+      const r = await post(proxy);
+      assert.equal(r.status, 503);
+      assert.equal(failures.length, 0, 'a refusal is not a dead model');
     } finally {
       await proxy.close();
       await stub.close();

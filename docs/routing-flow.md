@@ -222,9 +222,9 @@ Translation path (proxy, `plugin/src/proxy.js` + `plugin/src/shared/rosetta-tran
 4. The upstream response (JSON or SSE) is translated back to OpenAI Responses and returned to OpenCode.
 5. If translation cannot faithfully represent required semantics, the proxy fails over to the next eligible candidate on stateless paths, or returns an explicit error; it does not silently drop required content, tool calls, or terminal errors.
 
-6. **Auto-rosetta owns its upstream model errors (`block429` and the rest).** On a *stamped/session* rosetta request, a concrete upstream failure that `classifyStatelessFailure` treats as a model failure (usage limit, 401/403 auth, a removed 404 endpoint, 5xx, embedded error envelopes) is **not relayed** to OpenCode as a provider error. The proxy manages it inside itself: for dead-model signals (quota verdict, 401/403) it latches the **concrete** model (`onStatelessFailure` → `noteStatelessFailure` → `markFreeQuota`, not `modelselect/auto-rosetta`), records the failure, and returns a retryable modelselect error: 503 `modelselect_upstream_quota` for a 429, 503 `modelselect_upstream_retry` otherwise (**not** `upstream_error`/429/401). modelselect's own `retry` hook then `armFailover` + `forceFailoverRetry`, walking `chainAll`, skipping `tried`, and emitting the `[modelselect] chain failover — excluded N…` trace, so any host usage-limit or auth notification can only follow chain failover (terminal `no candidate left` / `no usable candidate left`), not precede it. A plain 400 (the caller's payload is malformed) still relays untouched as `upstream_error`: another model cannot fix it. **Stateless rosetta** already walks the chain inside the proxy and returns raw `lastFailure` only when no candidate remains. *Note:* this suppresses the proxy's forwarding of the provider error; a stream that already started as 200 can only be closed with an explicit terminal `error` event (item 7), not converted to a retryable status.
+6. **Auto-rosetta owns its upstream model errors (`block429` and the rest).** On a *stamped/session* rosetta request, a concrete upstream failure that `classifyStatelessFailure` treats as a model failure (usage limit, 401/403 auth, a removed 404 endpoint, 5xx, embedded error envelopes) is **not relayed** to OpenCode as a provider error. The proxy manages it inside itself: for dead-model signals the shared decision table names (a quota verdict, a 401/403 auth rejection — a 403 is `auth` unless the table found a refusal or request-shape cause) it latches the **concrete** model with the decision's kind and TTL (`onStatelessFailure` → `noteStatelessFailure` → `markFreeQuota`, not `modelselect/auto-rosetta`), records the failure, and returns a retryable modelselect error: 503 `modelselect_upstream_quota` for a 429, 503 `modelselect_upstream_retry` otherwise (**not** `upstream_error`/429/401). modelselect's own `retry` hook then `armFailover` + `forceFailoverRetry`, walking `chainAll`, skipping `tried`, and emitting the `[modelselect] chain failover — excluded N…` trace, so any host usage-limit or auth notification can only follow chain failover (terminal `no candidate left` / `no usable candidate left`), not precede it. A plain 400 (the caller's payload is malformed) still relays untouched as `upstream_error`: another model cannot fix it. **Stateless rosetta** already walks the chain inside the proxy and returns raw `lastFailure` only when no candidate remains. *Note:* this suppresses the proxy's forwarding of the provider error; a stream that already started as 200 can only be closed with an explicit terminal `error` event (item 7), not converted to a retryable status.
 
-7. **Prompt preservation and explicit failures.** The incoming body's actual shape is honored: a chat-shaped body (aux/warming traffic on the chat wire path) keeps its `messages` prompt instead of being translated as Responses and emptied; an instructions-only request carries its text into `messages`, and a request with no conversation at all is refused locally (`ROSETTA_EMPTY_REQUEST`) rather than dispatched empty. A translated stream that ends without a terminal event (or throws) appends an explicit Responses `error` event instead of closing a silent 200, and an unparseable upstream body fails (`ROSETTA_INVALID_RESPONSE`) instead of being relayed untranslated. A 4xx only latches a model on explicit quota/limit wording: the proxy's generic `upstream_error` envelope is not a quota signal (5xx keeps the upstream-failure hint).
+7. **Prompt preservation and explicit failures.** The incoming body's actual shape is honored: a chat-shaped body (aux/warming traffic on the chat wire path) keeps its `messages` prompt instead of being translated as Responses and emptied; an instructions-only request carries its text into `messages`, and a request with no conversation at all is refused locally (`ROSETTA_EMPTY_REQUEST`) rather than dispatched empty. A translated stream that ends without a terminal event (or throws) appends an explicit Responses `error` event instead of closing a silent 200, and the plain (untranslated) session relay appends a protocol-shaped terminal error when an SSE stream ends without one; an unparseable upstream body fails (`ROSETTA_INVALID_RESPONSE`) instead of being relayed untranslated, and a buffered stream without a terminal event is refused the same way. A 4xx only latches a model on explicit quota/limit wording: the proxy's generic `upstream_error` envelope is not a quota signal (5xx keeps the upstream-failure hint) and the shared decision table is the single authority for the verdict.
 
 Supported target protocols: `chat` (OpenAI Chat Completions/openai-compatible), `messages` (Anthropic Messages), `google` (Gemini generateContent REST), and `responses` (passthrough). Unknown/unsupported target endpoints are skipped when resolving candidates for auto-rosetta.
 
@@ -266,20 +266,37 @@ picks and is deliberately avoided; only `auto-rosetta` translates.
 Stateless callers (OpenChamber Small Model, one-shot title/generate) have no
 session and no routing headers, so the driver uses the virtual provider's
 default `chat/completions` wire path. The proxy cannot switch a protocol
-mid-flight: `resolveStatelessVirtualPick` resolves the `small-model` chain once
-and walks `chainAll` for the first candidate whose endpoint matches the
-incoming path (`chat`, `messages`, `responses`, `google`). A top pick on a
-different protocol is skipped in favour of a later chain candidate that can
-answer on the wire path already chosen. Candidates that fail upstream are
-latched by `onStatelessFailure` and the proxy retries the next one inside the
-same request; they are not re-resolved from scratch. Catalog misses (including
-`Model unavailable: provider/model`) and bare 5xx transport errors are the
-exceptions: the next candidate is tried without a quota latch. The walk is
-bounded by the ranked chain itself — the resolver returns the whole
-protocol-compatible chain once and the proxy consumes it in order, with a
-32-attempt runaway guard for a resolver that never reports exhaustion — never
-by a fixed attempt count, so every candidate that can answer gets its chance
-(the Small Model contract). Session-scoped requests stay at one attempt.
+mid-flight: `resolveStatelessVirtualPick` resolves the `small-model` chain and
+walks `chainAll` for the first candidate whose endpoint matches the incoming
+path (`chat`, `messages`, `responses`, `google`). A top pick on a different
+protocol is skipped in favour of a later chain candidate that can answer on
+the wire path already chosen.
+
+Every failure verdict comes from the shared decision table
+(`core/failover.js` → `decideFailover`), the same one the session hooks use, so
+the stateless proxy cannot drift from the session path: a bare 401 is an
+`auth` latch exactly as in a session, quota latches carry the decision's own
+TTL (`latch.ttlMs`, so a latch writer and its exclusion-log entry share one
+TTL truth instead of re-deriving the window; the log's one-hour minimum window
+still applies), and a refusal
+or request-shape rejection retries without latching. Catalog misses
+(including `Model unavailable: provider/model`) and bare 5xx transport errors
+are the exceptions: the next candidate is tried without a quota latch. A 2xx
+body is classified STRUCTURALLY only (a parsed error envelope, a terminal
+refusal field/finish reason, or an SSE stream that ended without a terminal
+event); a successful answer that merely mentions `content_filter`,
+`"error": {` or `"refusal": null` in prose or code is relayed, never retried.
+A truncated buffered stream is `invalid-output`: the next candidate is tried,
+nothing latches, and the partial stream is never relayed as the answer.
+
+The walk is bounded by the ranked chain itself, with a 32-attempt runaway
+guard for a resolver that never reports exhaustion; the per-walk deadline
+(180 s by default) is the true safety bound when attempts are slow. An
+upstream `Retry-After` is honored between candidates, capped by that deadline.
+After a GLOBAL latch (the shared 429 backoff) the proxy re-consults the
+resolver so the rest of the walk sees the updated availability instead of a
+stale chain; that re-resolution is best-effort and fails open to the
+established chain. Session-scoped requests stay at one attempt.
 
 Two details keep that walk cheap and honest:
 
@@ -377,13 +394,18 @@ proxy (see above). Its transport contract:
   failover walk by a deadline (180 s); both are named constants and only apply
   to the buffered stateless path. Session traffic streams: it has no
   proxy-side timeout and is bounded by the host plus the downstream-abort link.
-  The walk keeps its existing 32-attempt guard semantics; the deadline only
-  stops a walk whose attempts are slow.
+  The walk keeps its 32-attempt runaway guard semantics (the ranked chain is
+  the real bound); the deadline is the true safety bound, and a `Retry-After`
+  wait between candidates is capped by it.
 - **Response buffering.** Stateless and translated responses are buffered.
   `collectUpstream` enforces a byte cap (50 MB): at the cap it cancels the
   upstream body and the attempt is classified as a failure (next candidate),
-  never relayed partially as success. Streaming session responses are relayed
-  with backpressure and are not buffered.
+  never relayed partially as success. A buffered SSE stream must also carry a
+  terminal event: one that ends without it is classified `invalid-output`,
+  retries the next candidate and is never relayed as the answer. Streaming
+  session responses are relayed with backpressure and are not buffered; the
+  plain relay appends a protocol-shaped terminal error when an SSE stream ends
+  without one, so a dead stream never closes like a successful empty answer.
 
 ## Runtime inventory and upstream resolution
 
