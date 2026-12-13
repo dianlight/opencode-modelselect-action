@@ -152,6 +152,47 @@ describe('usage veto in resolveModel', () => {
 });
 
 describe('quota cache with snapshot + resetsAt', () => {
+  it('probes every Go window, not only the monthly one', async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({
+      status: 200,
+      ok: true,
+      json: async () => ({
+        usage: {
+          monthly: { percent: 40, status: 'ok' },
+          rolling: { percent: 100, status: 'ok' },
+          weekly: { percent: 10, status: 'ok' },
+        },
+      }),
+    });
+    try {
+      assert.equal(
+        await checkGoQuota('tok-windows', 'http://127.0.0.1:1/', undefined, { now: Date.now() }),
+        false,
+        'a spent rolling window gates the plan even when monthly is healthy',
+      );
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it('probes a blocked window status, not only a percent', async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({
+      status: 200,
+      ok: true,
+      json: async () => ({ usage: { monthly: { percent: 12, status: 'ok' }, weekly: { status: 'limited' } } }),
+    });
+    try {
+      assert.equal(
+        await checkGoQuota('tok-blocked', 'http://127.0.0.1:1/', undefined, { now: Date.now() }),
+        false,
+      );
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   it('answers from a fresh snapshot without fetching', async () => {
     seedConfig();
     seedUsage(freshSnap({ percent: 20, limited: false, resetsAt: null }));

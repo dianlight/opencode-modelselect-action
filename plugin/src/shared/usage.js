@@ -286,9 +286,9 @@ async function refreshUsageLimits(cacheDir, opts = {}) {
   const at = opts.now === undefined ? Date.now() : opts.now;
   try {
     const prev = readUsageLimits(cacheDir);
-    if (prev && typeof prev.fetchedAt === 'number' && at - prev.fetchedAt < USAGE_REFRESH_MS) {
-      return prev;
-    }
+    const age = prev && typeof prev.fetchedAt === 'number' ? at - prev.fetchedAt : NaN;
+    // 0 <= age: a future fetchedAt (clock skew) is not fresh evidence.
+    if (age >= 0 && age < USAGE_REFRESH_MS) return prev;
   } catch {
     // unreadable: fetch below
   }
@@ -361,7 +361,9 @@ function snapshotUsable(snap, now) {
     const at = now === undefined ? Date.now() : now;
     if (!snap || typeof snap !== 'object' || Array.isArray(snap)) return false;
     if (typeof snap.fetchedAt !== 'number' || !Number.isFinite(snap.fetchedAt)) return false;
-    if (at - snap.fetchedAt >= SNAPSHOT_MAX_AGE_MS) return false;
+    // 0 <= age < cap: a future fetchedAt (clock skew) carries no veto weight.
+    const age = at - snap.fetchedAt;
+    if (!(age >= 0 && age < SNAPSHOT_MAX_AGE_MS)) return false;
     return true;
   } catch {
     return false;

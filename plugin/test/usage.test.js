@@ -160,6 +160,20 @@ describe('refreshUsageLimits', () => {
     assert.equal(snap.source, 'limits');
   });
 
+  it('does not trust a future fetchedAt: it refetches', async () => {
+    writeUsageLimits(cacheDir(), { fetchedAt: 10_000, source: 'limits', go: {}, budgets: [] });
+    let fetched = 0;
+    const snap = await refreshUsageLimits(cacheDir(), {
+      fetchFn: async () => {
+        fetched += 1;
+        return null;
+      },
+      now: 5000, // the file is "from the future" (clock skew)
+    });
+    assert.equal(fetched, 1, 'the local limits endpoint was tried');
+    assert.equal(snap.source, 'limits', 'nothing fetched: the previous file is still returned');
+  });
+
   it('returns the stale file when every fetch fails', async () => {
     writeUsageLimits(cacheDir(), { fetchedAt: 1000, source: 'zen', go: {}, budgets: [] });
     const snap = await refreshUsageLimits(cacheDir(), {
@@ -202,6 +216,7 @@ describe('usage veto signals', () => {
   it('snapshotUsable enforces the age cap and shapes', () => {
     assert.equal(snapshotUsable({ fetchedAt: 100000 }, 100001), true);
     assert.equal(snapshotUsable({ fetchedAt: 100000 }, 100000 + SNAPSHOT_MAX_AGE_MS), false);
+    assert.equal(snapshotUsable({ fetchedAt: 100001 }, 100000), false, 'future fetchedAt is not usable');
     assert.equal(snapshotUsable(null, 1), false);
     assert.equal(snapshotUsable({ fetchedAt: 'x' }, 1), false);
     assert.equal(snapshotUsable({ fetchedAt: 1 }), false); // Date.now() default: epoch+1ms is stale

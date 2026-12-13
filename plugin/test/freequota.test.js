@@ -34,9 +34,11 @@ const {
   markFreeQuota,
   readFreeQuota,
   readModelTable,
+  clearModelTableCache,
 } = require('../src/shared/freequota');
 const { FREE_QUOTA_FILE, FREE_QUOTA_TTL_MS, freeQuotaFresh } = require('../src/shared/routing');
 const { SHARED_RATE_LIMIT_TTL_MS } = require('../src/shared/core/free-quota');
+const { decideFailover } = require('../src/shared/core/failover');
 
 function tempCache(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -117,13 +119,15 @@ describe('classifyFreeExhaustion', () => {
     assert.deepEqual(classifyFreeFailure(null, msg), { exhausted: true, rateLimited: false });
   });
 
-  it('treats "Model access is disabled" as exhaustion on any failure status (incl. 401)', () => {
+  it('treats "Model access is disabled" as exhaustion on non-auth failure statuses', () => {
     const msg = 'AI.Error.Authentication: Model access is disabled';
     assert.match(msg, ACCESS_DISABLED_RE);
-    assert.equal(classifyFreeExhaustion(401, msg), true);
+    // 401 is auth (core/failover.js decides it before any quota wording):
+    // the exhaustion classifier must agree, never open a 12h quota latch.
+    assert.equal(classifyFreeExhaustion(401, msg), false);
     assert.equal(classifyFreeExhaustion(403, msg), true);
     assert.equal(classifyFreeExhaustion(null, msg), true);
-    assert.deepEqual(classifyFreeFailure(401, msg), { exhausted: true, rateLimited: false });
+    assert.deepEqual(classifyFreeFailure(403, msg), { exhausted: true, rateLimited: false });
   });
 
   it('treats "Model unavailable: <id>" as exhaustion on any failure status', () => {
@@ -247,8 +251,8 @@ describe('isFreeModelRef', () => {
   });
 });
 
-describe('markFreeQuota / freshness (first-detection windows)', () => {
-  it('registers a spent-quota latch and never extends the deadline', () => {
+describe('markFreeQuota / freshness (normalized windows + escalation)', () => {
+  it('registers a spent-quota latch and only ever extends it', () => {
     const dir = tempCache('modelselect-fq-');
     try {
       assert.equal(isFreeQuotaFresh(dir), false, 'no latch -> not fresh');
@@ -261,20 +265,20 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
       assert.equal(first.model, 'f/b');
       assert.equal(isFreeQuotaFresh(dir, at), true);
 
-      // A later failure re-registers evidence but keeps the original window.
+      // A later failure re-registers evidence but keeps the first window.
       const again = markFreeQuota(dir, { model: 'f/b', detail: 'retry error' }, at + 60_000);
       assert.equal(again.at, at, 'fresh latch keeps first-detection at');
       assert.equal(again.until, at + FREE_QUOTA_TTL_MS);
       assert.equal(again.updatedAt, at + 60_000);
 
       assert.equal(isFreeQuotaFresh(dir, at + FREE_QUOTA_TTL_MS - 1), true);
-      assert.equal(isFreeQuotaFresh(dir, at + FREE_QUOTA_TTL_MS), false, 'exactly 12h -> expired');
+      assert.equal(isFreeQuotaFresh(dir, at + FREE_QUOTA_TTL_MS), false, 'exactly at the deadline -> expired');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it('uses the ten-minute shared backoff for a rate-limit signal', () => {
+  it('uses the ten-minute shared backoff for a rate-limit signal, then escalates', () => {
     const dir = tempCache('modelselect-fq-rate-');
     try {
       const at = Date.now();
@@ -288,22 +292,26 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
       assert.equal(isFreeQuotaFresh(dir, at + SHARED_RATE_LIMIT_TTL_MS - 1), true);
       assert.equal(isFreeQuotaFresh(dir, at + SHARED_RATE_LIMIT_TTL_MS), false, 'exactly 10m -> expired');
 
-      // The first failure controls the active window: a later quota signal
-      // does not lengthen or reclassify it.
+      // A quota exhaustion is stronger: it upgrades the kind and the window.
       const later = markFreeQuota(
         dir,
         { kind: 'exhaustion', model: 'f/b', detail: 'quota spent' },
         at + 60_000,
       );
-      assert.equal(later.kind, 'rate-limit');
-      assert.equal(later.until, at + SHARED_RATE_LIMIT_TTL_MS);
+      assert.equal(later.kind, 'exhaustion');
+      assert.equal(later.until, at + 60_000 + FREE_QUOTA_TTL_MS);
       assert.equal(later.updatedAt, at + 60_000);
+
+      // ...but a rate-limit never downgrades an exhaustion latch.
+      const weaker = markFreeQuota(dir, { kind: 'rate-limit', model: 'f/b' }, at + 120_000);
+      assert.equal(weaker.kind, 'exhaustion');
+      assert.equal(weaker.until, later.until);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it('uses a one-hour window for a rejected key (auth) and keeps its kind', () => {
+  it('uses a one-hour window for a rejected key (auth), escalated by a later quota failure', () => {
     const dir = tempCache('modelselect-fq-auth-');
     try {
       const at = Date.now();
@@ -312,16 +320,21 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
       assert.equal(first.until, at + FREE_RATE_LIMIT_TTL_MS, 'a fixed credential recovers in an hour');
       assert.equal(isFreeQuotaFresh(dir, at, 'p/m'), true);
 
-      // A later quota failure keeps the first auth window and kind.
+      // Exhaustion outranks auth: the arriving 12h window wins.
       const later = markFreeQuota(dir, { kind: 'exhaustion', model: 'p/m', detail: 'again' }, at + 60_000);
-      assert.equal(later.kind, 'auth');
-      assert.equal(later.until, at + FREE_RATE_LIMIT_TTL_MS);
+      assert.equal(later.kind, 'exhaustion');
+      assert.equal(later.until, at + 60_000 + FREE_QUOTA_TTL_MS);
+
+      // A second auth failure cannot shorten or relabel it.
+      const authAgain = markFreeQuota(dir, { kind: 'auth', model: 'p/m' }, at + 120_000);
+      assert.equal(authAgain.kind, 'exhaustion');
+      assert.equal(authAgain.until, later.until);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it('uses a twelve-hour window for a paid/external limit and keeps its kind', () => {
+  it('uses a twelve-hour window for a paid/external limit and keeps its kind on a tie', () => {
     const dir = tempCache('modelselect-fq-paid-');
     try {
       const at = Date.now();
@@ -336,7 +349,8 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
       assert.equal(isFreeQuotaFresh(dir, at + PAID_LIMIT_TTL_MS - 1), true);
       assert.equal(isFreeQuotaFresh(dir, at + PAID_LIMIT_TTL_MS), false);
 
-      // A later failure of any kind keeps the first paid-limit window.
+      // Exhaustion ties (both are the 12h quota window): the stored label is
+      // kept and the first window is not extended by a plain repeat.
       const later = markFreeQuota(
         dir,
         { kind: 'exhaustion', model: 'console-openrouter/openrouter/free', detail: 'again' },
@@ -344,6 +358,72 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
       );
       assert.equal(later.kind, 'paid-limit');
       assert.equal(later.until, at + PAID_LIMIT_TTL_MS);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('normalizes the decision-table kind free-exhausted and the legacy rate-limited spelling', () => {
+    const dir = tempCache('modelselect-fq-kind-');
+    try {
+      const at = Date.now();
+      const e = markFreeQuota(dir, { model: 'm/one', kind: 'free-exhausted', detail: 'decision' }, at);
+      assert.equal(e.kind, 'exhaustion');
+      assert.equal(e.until, at + FREE_QUOTA_TTL_MS);
+      const r = markFreeQuota(dir, { model: 'm/two', kind: 'rate-limited' }, at);
+      assert.equal(r.kind, 'rate-limit');
+      assert.equal(r.until, at + SHARED_RATE_LIMIT_TTL_MS);
+      // A stored legacy kind still counts as the recognized kind when a
+      // later failure reads it back for escalation.
+      const raw = readFreeQuota(dir);
+      raw.models['m/one'].kind = 'free-exhausted';
+      fs.writeFileSync(path.join(dir, FREE_QUOTA_BASENAME), JSON.stringify(raw), 'utf8');
+      const later = markFreeQuota(dir, { model: 'm/one', kind: 'rate-limit' }, at + 60_000);
+      assert.equal(later.kind, 'exhaustion', 'legacy kind is recognized, not re-derived');
+      assert.equal(later.until, at + FREE_QUOTA_TTL_MS);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('uses an explicit until/ttlMs verbatim (the failover decision owns the TTL)', () => {
+    const dir = tempCache('modelselect-fq-explicit-');
+    try {
+      const at = Date.now();
+      const fromTtl = markFreeQuota(dir, { model: 'x/one', ttlMs: 5 * 60_000, detail: 'decision' }, at);
+      assert.equal(fromTtl.kind, 'exhaustion');
+      assert.equal(fromTtl.until, at + 5 * 60_000, 'ttlMs wins over the 12h kind window');
+      const fromUntil = markFreeQuota(dir, { model: 'x/two', until: at + 20 * 60_000 }, at);
+      assert.equal(fromUntil.until, at + 20 * 60_000, 'explicit until is stored as given');
+      // Escalation still applies on a fresh latch: a shorter explicit value
+      // never shortens, a longer one extends.
+      const short = markFreeQuota(dir, { model: 'x/two', until: at + 2 * 60_000 }, at + 1000);
+      assert.equal(short.until, at + 20 * 60_000);
+      const long = markFreeQuota(dir, { model: 'x/two', ttlMs: 60 * 60_000 }, at + 2000);
+      assert.equal(long.until, at + 2000 + 60 * 60_000);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('agrees with decideFailover latch TTLs (one TTL truth)', () => {
+    const dir = tempCache('modelselect-fq-parity-');
+    try {
+      const at = Date.now();
+      const cases = [
+        { status: 429, bodyText: 'rate limit exceeded', isFree: true },
+        { status: 402, bodyText: 'quota exhausted', isFree: true },
+        { status: 401, bodyText: 'unauthorized', isFree: true },
+        { status: 429, bodyText: 'too many requests', isFree: false },
+      ];
+      cases.forEach((input, i) => {
+        const d = decideFailover(input);
+        assert.ok(d.latch, `case ${i} has a latch`);
+        const model = `p/m${i}`;
+        const entry = markFreeQuota(dir, { model, kind: d.latch.kind, ttlMs: d.latch.ttlMs }, at);
+        assert.equal(entry.until - at, d.latch.ttlMs, `case ${i}: writer uses the decision TTL`);
+        assert.equal(isFreeQuotaFresh(dir, at, model), true);
+      });
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -465,7 +545,7 @@ describe('markFreeQuota / freshness (first-detection windows)', () => {
 });
 
 describe('readModelTable', () => {
-  it('reads task-types from the model-config cache', () => {
+  it('reads task-types from the model-config cache and memoizes on mtime+size', () => {
     const dir = tempCache('modelselect-fq-');
     try {
       assert.equal(readModelTable(dir), null, 'missing -> null');
@@ -475,18 +555,30 @@ describe('readModelTable', () => {
         JSON.stringify({ fetchedAt: 1, config: { 'task-types': table } }),
         'utf8',
       );
-      assert.deepEqual(readModelTable(dir), table);
+      const first = readModelTable(dir);
+      assert.deepEqual(first, table);
+      assert.equal(readModelTable(dir), first, 'unchanged file returns the memoized table');
+      // A rewrite invalidates the memo (size differs even in the same ms).
+      const next = { review: { go: 'g/c', free: 'f/d' }, code: { go: 'g/e', free: 'f/f' } };
+      fs.writeFileSync(
+        path.join(dir, 'model-config-cache.json'),
+        JSON.stringify({ fetchedAt: 2, config: { 'task-types': next } }),
+        'utf8',
+      );
+      assert.deepEqual(readModelTable(dir), next);
       // snake_case variant
       fs.writeFileSync(
         path.join(dir, 'model-config-cache.json'),
-        JSON.stringify({ fetchedAt: 1, config: { task_types: table } }),
+        JSON.stringify({ fetchedAt: 3, config: { task_types: table } }),
         'utf8',
       );
       assert.deepEqual(readModelTable(dir), table);
-      // corrupt + wrong shapes -> null
+      // corrupt + wrong shapes -> null (and the memo never serves them)
       fs.writeFileSync(path.join(dir, 'model-config-cache.json'), 'nope{', 'utf8');
       assert.equal(readModelTable(dir), null);
       fs.writeFileSync(path.join(dir, 'model-config-cache.json'), JSON.stringify({ config: [] }), 'utf8');
+      assert.equal(readModelTable(dir), null);
+      clearModelTableCache();
       assert.equal(readModelTable(dir), null);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

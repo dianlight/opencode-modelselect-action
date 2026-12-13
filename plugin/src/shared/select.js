@@ -16,7 +16,7 @@ const { TASK_TYPES, normalizeAgentMap } = require('./detect');
 const { DEFAULT_TASK_TYPES_URL } = require('./tasktypes');
 const { resolveToken } = require('./auth');
 const { isFreeQuotaFresh } = require('./freequota');
-const { parseGoUsageWindows } = require('./core/probe');
+const { parseGoUsageWindows, goWindowsExhausted } = require('./core/probe');
 const {
   readUsageLimits,
   normalizeZenPayload,
@@ -312,10 +312,24 @@ function writeCache(cacheDir, config, basename = 'model-config-cache.json') {
   fs.writeFileSync(cacheFile(cacheDir, basename), JSON.stringify({ fetchedAt: Date.now(), config }), 'utf8');
 }
 
+/**
+ * ONE freshness rule for every cache reader (config, catalog, registry):
+ * the timestamp must be in the past (`0 <= age`, so a future/clock-skewed
+ * `fetchedAt` is never trusted) and the age strictly below the window.
+ * `windowMs <= 0` means ALWAYS refetch: `configRefreshMinutes: 0` /
+ * `catalogRefreshMinutes: 0` never turn into "reuse forever".
+ */
+function isCacheFresh(fetchedAt, windowMs, now = Date.now()) {
+  const at = Number(fetchedAt);
+  const window = Number(windowMs);
+  if (!Number.isFinite(at) || !Number.isFinite(window) || window <= 0) return false;
+  const age = Number(now) - at;
+  return age >= 0 && age < window;
+}
+
 function isFresh(cached, refreshMinutes) {
   if (!cached) return false;
-  if (refreshMinutes === 0) return false; // 0 = refetch every time
-  return Date.now() - cached.fetchedAt < refreshMinutes * 60 * 1000;
+  return isCacheFresh(cached.fetchedAt, Number(refreshMinutes) * 60 * 1000);
 }
 
 const CATALOG_CACHE_BASENAME = 'provider-catalog-cache.json';
@@ -340,7 +354,7 @@ async function loadCatalogFor(opts, cacheDir) {
   const url = String(opts?.catalogUrl ?? DEFAULT_CATALOG_URL);
   const refresh = Number(opts?.catalogRefreshMinutes ?? DEFAULT_CATALOG_REFRESH_MINUTES);
   const cached = readCatalogCache(cacheDir);
-  if (cached && (refresh <= 0 || Date.now() - cached.fetchedAt < refresh * 60 * 1000)) {
+  if (cached && isCacheFresh(cached.fetchedAt, refresh * 60 * 1000)) {
     return cached.catalog ?? null;
   }
   let data = null;
@@ -386,7 +400,7 @@ async function loadRegistryFor(opts, cacheDir) {
   const url = String(opts?.registryUrl ?? DEFAULT_REGISTRY_URL);
   const refresh = Number(opts?.catalogRefreshMinutes ?? DEFAULT_CATALOG_REFRESH_MINUTES);
   const cached = readRegistryCache(cacheDir);
-  if (cached && (refresh <= 0 || Date.now() - cached.fetchedAt < refresh * 60 * 1000)) {
+  if (cached && isCacheFresh(cached.fetchedAt, refresh * 60 * 1000)) {
     return cached.registry ?? null;
   }
   let data = null;
@@ -457,7 +471,7 @@ async function loadConfigV2(opts, cacheDir) {
   const url = String(opts?.configV2Url ?? DEFAULT_CONFIG_V2_URL);
   const refresh = Number(opts?.configRefreshMinutes ?? 1440);
   const cached = readCache(cacheDir, CONFIG_V2_CACHE_BASENAME);
-  if (cached && (refresh <= 0 || Date.now() - cached.fetchedAt < refresh * 60 * 1000)) {
+  if (cached && isCacheFresh(cached.fetchedAt, refresh * 60 * 1000)) {
     return { config: cached.config, source: 'cache', stale: false };
   }
   let remote = null;
@@ -526,9 +540,13 @@ async function checkGoQuotaLive(token, usageUrl, fetchFn, now) {
       if (res.status === 401 || res.status === 403 || res.status === 404) return { ok: false, resetsAt: null };
       if (!res.ok) return { ok: null, resetsAt: null };
       const data = await res.json().catch(() => null);
-      const pct = data?.usage?.monthly?.percent ?? data?.usage?.monthly?.usagePercent ?? null;
       const resetsAt = monthlyResetAt(data, at);
-      if (typeof pct === 'number' && pct >= 100) return { ok: false, resetsAt, data };
+      // Every Go window gates the plan, not just the monthly one: the shared
+      // core parser normalizes rolling/weekly/monthly and `goWindowsExhausted`
+      // is the single rule for "is any of them spent" (percent >= 100 or a
+      // blocked status), the same rule the action and the usage snapshot use.
+      const windows = parseGoUsageWindows(data);
+      if (windows && goWindowsExhausted(windows)) return { ok: false, resetsAt, data };
       return { ok: true, resetsAt, data };
     } finally {
       clearTimeout(timer);
@@ -554,7 +572,9 @@ async function checkGoQuota(token, usageUrl, cacheDir, opts = {}) {
   if (cacheDir) {
     try {
       const snap = readUsageLimits(cacheDir);
-      if (snap && typeof snap.fetchedAt === 'number' && at - snap.fetchedAt < SNAPSHOT_SKIP_MS) {
+      const snapAge = snap && typeof snap.fetchedAt === 'number' ? at - snap.fetchedAt : NaN;
+      // 0 <= age: a future fetchedAt (clock skew) is not answered from.
+      if (snapAge >= 0 && snapAge < SNAPSHOT_SKIP_MS) {
         // Fresh file answers without a fetch — but never enters the probe
         // cache: a refreshed file must be able to clear a veto (e.g. the
         // hysteresis re-admit) without waiting out a negative hold.
@@ -1097,31 +1117,34 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
     }
   }
   // Budget cap (mirrors the action): an over-budget pick is replaced by the
-  // best-scoring ranked model within budget; nothing fitting falls back to
-  // `fallbackModel` or throws (the context hook keeps the current model).
-  // The v2 chain already applied `maxCost` to its variants.
+  // best-scoring ranked model within budget. Fail-soft by contract, like every
+  // other quota gate in the plugin: a missing ranking or an empty fitting set
+  // keeps the current pick (already the chain head) instead of throwing into
+  // the turn. An explicit `fallbackModel` is used when the cap leaves nothing,
+  // because the user named it. The v2 chain already applied `maxCost` to its
+  // variants.
   if (!sourceV2 && opts.maxCost !== null && opts.maxCost !== undefined) {
-    let budgeted;
+    let budgeted = null;
     try {
       budgeted = selectWithinBudget(entry, key, tier, model, opts.maxCost);
     } catch (err) {
-      if (!fallbackModel) throw err;
       if (opts.verbose) console.log(`[modelselect] max-cost skipped: ${err.message}`);
       budgeted = null;
     }
-    if (budgeted) {
-      if (!budgeted.model) {
-        const hint = `No '${tier}' model for task-type='${key}' fits max-cost=${opts.maxCost} (${budgeted.hint})`;
-        if (!fallbackModel) throw new Error(`${hint}; raise maxCost or set fallbackModel.`);
+    if (budgeted && !budgeted.model) {
+      const hint = `No '${tier}' model for task-type='${key}' fits max-cost=${opts.maxCost} (${budgeted.hint})`;
+      if (fallbackModel) {
         if (opts.verbose) console.log(`[modelselect] ${hint}; using fallbackModel.`);
         model = fallbackModel;
         source = `${source}+fallback`;
-      } else {
-        if (budgeted.model !== model && opts.verbose) {
-          console.log(`[modelselect] over max-cost=${opts.maxCost} → ${budgeted.model} ($${budgeted.cost}/1M)`);
-        }
-        model = budgeted.model;
+      } else if (opts.verbose) {
+        console.log(`[modelselect] ${hint}; keeping ${model} (fail-soft).`);
       }
+    } else if (budgeted && budgeted.model) {
+      if (budgeted.model !== model && opts.verbose) {
+        console.log(`[modelselect] over max-cost=${opts.maxCost} → ${budgeted.model} ($${budgeted.cost}/1M)`);
+      }
+      model = budgeted.model;
     }
   }
   // Route refinement (protocol + media): keep `model` when its endpoint is
@@ -1231,6 +1254,7 @@ module.exports = {
   loadConfigV2,
   loadCatalogFor,
   loadRegistryFor,
+  isCacheFresh,
   resolveModel,
   endpointPathFor,
   splitModelRef: splitModelRefStrict,

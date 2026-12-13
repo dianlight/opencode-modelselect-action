@@ -250,11 +250,9 @@ describe('select options + cache', () => {
       // over budget: swap to the best-scoring ranked row within budget
       const swap = await resolveModel({ taskType: 'code', opts: normalizeOptions({ tier: 'free', maxCost: 1 }), cacheDir });
       assert.equal(swap.model, 'f/cheap');
-      // nothing fits: no fallback -> throws; fallbackModel -> used
-      await assert.rejects(
-        resolveModel({ taskType: 'code', opts: normalizeOptions({ tier: 'free', maxCost: 0.1 }), cacheDir }),
-        /fits max-cost/,
-      );
+      // nothing fits: no fallback -> keeps the pick (fail-soft, never throws)
+      const kept = await resolveModel({ taskType: 'code', opts: normalizeOptions({ tier: 'free', maxCost: 0.1 }), cacheDir });
+      assert.equal(kept.model, 'f/expensive');
       const fb = await resolveModel({
         taskType: 'code',
         opts: normalizeOptions({ tier: 'free', maxCost: 0.1, fallbackModel: 'f/fb' }),

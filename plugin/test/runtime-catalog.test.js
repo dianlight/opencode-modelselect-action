@@ -84,6 +84,16 @@ test('inventory snapshot and miss ledger are fail-soft and time-bounded', () => 
     }));
     assert.deepEqual([...freshInventoryKeys(cache, now)], ['opencode-go/qwen3.8-flash']);
     assert.equal(freshInventoryKeys(cache, now + 61_000), null);
+    // A future fetchedAt (clock skew) must not satisfy the TTL.
+    fs.writeFileSync(path.join(cache, 'runtime-inventory.json'), JSON.stringify({
+      fetchedAt: now + 60_000,
+      models: [{ providerID: 'opencode-go', id: 'qwen3.8-flash', enabled: true }],
+    }));
+    assert.equal(freshInventoryKeys(cache, now), null);
+    fs.writeFileSync(path.join(cache, 'runtime-inventory.json'), JSON.stringify({
+      fetchedAt: now,
+      models: [{ providerID: 'opencode-go', id: 'qwen3.8-flash', enabled: true }],
+    }));
     assert.deepEqual([...inventoryKeySet({ models: [{ providerID: 'opencode', id: 'x', enabled: false }] })], []);
 
     const miss = recordModelMiss(cache, 'opencode/qwen3.8-flash', { now, source: 'retry' });
