@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-12T01:25:01.920989+00:00",
+  "timestamp": "2026-12-12T23:49:39.495074+00:00",
   "models": {
     "all-minilm-l12-v2": {
       "id": "all-minilm-l12-v2",
@@ -906,42 +906,6 @@
         }
       ],
       "score": 72.6
-    },
-    "drex": {
-      "id": "drex",
-      "name": "Drex Max",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "nace-ai/drex-max",
-          "free": false,
-          "cost": null,
-          "input_cost": null,
-          "output_cost": null,
-          "context": null,
-          "media_in": [
-            "text"
-          ]
-        }
-      ]
-    },
-    "drex-max-finance": {
-      "id": "drex-max-finance",
-      "name": "Drex Max Finance",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "nace-ai/drex-max-finance",
-          "free": false,
-          "cost": null,
-          "input_cost": null,
-          "output_cost": null,
-          "context": null,
-          "media_in": [
-            "text"
-          ]
-        }
-      ]
     },
     "e5-base-v2": {
       "id": "e5-base-v2",
@@ -3256,7 +3220,7 @@
           "cost": 0.1228,
           "input_cost": 0.07,
           "output_cost": 0.281,
-          "context": 1048576,
+          "context": 1048320,
           "media_in": [
             "text",
             "image"
@@ -5445,25 +5409,6 @@
           "media_in": [
             "text"
           ]
-        }
-      ]
-    },
-    "seaglass-alpha": {
-      "id": "seaglass-alpha",
-      "name": "Seaglass Alpha Free",
-      "variants": [
-        {
-          "provider": "opencode",
-          "model": "seaglass-alpha-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 1048576,
-          "media_in": [
-            "text"
-          ],
-          "output": 131072
         }
       ]
     },
