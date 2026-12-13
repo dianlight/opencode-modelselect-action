@@ -294,8 +294,9 @@ Two details keep that walk cheap and honest:
   instead of excluding each model for an hour. The model that triggered it
   stays in the latch detail. With `verbose`, the proxy also logs one line per
   upstream candidate (`stateless <virtual>: provider/model -> <status>
-  <retry|terminal> · <short body>`), which is the evidence needed to confirm
-  which limit actually fired.
+  <retry|terminal> · <body length>`), which is the evidence needed to confirm
+  which limit actually fired. It logs the status, verdict and body length
+  only — never a body snippet.
 
 ### Model unavailable after protocol fail-soft
 
@@ -339,6 +340,50 @@ attaches a fresh entry to each row by ref, together with the gate that
 excluded the row, so the panel can open the detail and copy the log. Bodies are
 truncated to 2 KB and credentials are redacted before they are persisted; the
 file never holds a transcript.
+
+## Local proxy request handling
+
+`plugin/src/proxy.js` is the localhost endpoint the virtual provider dispatches
+to. Session requests carry `x-modelselect-*` routing headers and are relayed to
+the stamped pick; stateless requests are resolved and failed over inside the
+proxy (see above). Its transport contract:
+
+- **Request bodies.** JSON is inspected and rewritten; non-JSON is forwarded as
+  bytes. `Content-Encoding: gzip` (or `x-gzip`) bodies are decoded with zlib
+  before inspection or rewriting, capped at the request byte limit so a
+  decompression bomb is rejected instead of allocated. Forwarding keeps one
+  consistent contract: the outgoing body is gzip again,
+  `content-encoding: gzip` is set deliberately and `content-length` is
+  recomputed from exactly those bytes. Any other encoding (`br`, `deflate`, …)
+  is rejected with 400 `modelselect_request_encoding`; a body that cannot be
+  decoded is rejected with 400 `modelselect_request_decode` and never
+  forwarded.
+- **Header ownership.** Hop-by-hop and framing headers are dropped, and so are
+  caller credentials: `authorization`, `proxy-authorization`, `cookie`,
+  `cookie2`, `x-api-key`, `api-key` and credential-shaped names
+  (`x-auth-token`, `x-goog-api-key`, …). Captured provider headers
+  (`getUpstream(providerID)`) are applied after caller headers, so a caller
+  header can never clobber them; when the provider supplies no
+  `authorization`, the candidate provider's own token is attached via
+  `getToken(providerID)`. A full allowlist is not possible because upstreams
+  use arbitrary protocol headers, so the boundary is "credential-shaped names
+  never pass".
+- **Downstream abort.** One `AbortController` per downstream request aborts
+  when the caller disconnects (premature `res` close or request error; a normal
+  end does not abort). Every upstream `fetch` receives a signal derived from
+  it, so a client abort cancels the in-flight upstream request and body (the
+  SSE reader is cancelled, not merely unlocked) instead of leaving it running.
+- **Timeouts.** Stateless attempts are bounded per attempt (60 s) and the whole
+  failover walk by a deadline (180 s); both are named constants and only apply
+  to the buffered stateless path. Session traffic streams: it has no
+  proxy-side timeout and is bounded by the host plus the downstream-abort link.
+  The walk keeps its existing 32-attempt guard semantics; the deadline only
+  stops a walk whose attempts are slow.
+- **Response buffering.** Stateless and translated responses are buffered.
+  `collectUpstream` enforces a byte cap (50 MB): at the cap it cancels the
+  upstream body and the attempt is classified as a failure (next candidate),
+  never relayed partially as success. Streaming session responses are relayed
+  with backpressure and are not buffered.
 
 ## Runtime inventory and upstream resolution
 
