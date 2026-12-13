@@ -3,4 +3,4 @@ created: 2026-12-11
 
 x-minOpenchamberSdk:
   canary: "2.9.2-canary.20261210.53"
-  stable: "none (2.9.1 lacks the waitingOn surface)"
+  stable: ">=2.10.0"

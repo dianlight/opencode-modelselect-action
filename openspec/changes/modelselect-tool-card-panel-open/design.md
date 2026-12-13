@@ -3,7 +3,7 @@
 ## Context
 
 A modelselect tool card already renders the pick through `contributes.tools`.
-The canary SDK adds `card.open`, which lets the card open its extension panel.
+OpenChamber 2.10.0 adds `card.open`, which lets the card open its extension panel.
 See proposal.md for motivation.
 
 ## Goals / Non-Goals

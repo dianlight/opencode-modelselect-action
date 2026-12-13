@@ -25,7 +25,7 @@ only, so a saved plan that already states the task class is ignored.
 
 ### New Capabilities
 
-- `knowledge-plan-routing-context-canary`: Project Knowledge plans and todos as
+- `knowledge-plan-routing-context`: Project Knowledge plans and todos as
   routing hints.
 
 ### Modified Capabilities

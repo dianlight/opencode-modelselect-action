@@ -25,7 +25,7 @@ proposal.md for motivation.
    the agent-task map; the first authoritative source wins.
 2. **Derived-value cache only.** No plan or todo body enters modelselect status,
    caches or reports. This keeps the extension's file-I/O ownership boundary.
-3. **Host detection is fail-soft.** Without the canary read surface, detection
+3. **Host detection is fail-soft.** Without the host read surface, detection
    continues from prompts and agent docs.
 
 ## Risks / Trade-offs

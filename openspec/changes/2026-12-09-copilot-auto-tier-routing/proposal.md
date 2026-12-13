@@ -20,7 +20,7 @@ tier to a Copilot Auto tier choice.
 ## Minimum OpenChamber SDK version
 
 - Canary: `@openchamber/sdk` `2.9.2-canary.20261209.52`.
-- Stable: OpenChamber `>=2.9.0` (released 2026-12-05).
+- Stable: OpenChamber `>=2.10.0` (released 2026-12-11; bundles OpenCode `2.5.1`, the first stable with Copilot Auto tiers).
 
 ## Capabilities
 

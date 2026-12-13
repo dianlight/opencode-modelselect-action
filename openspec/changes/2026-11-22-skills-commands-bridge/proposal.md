@@ -30,4 +30,4 @@ The canary adds `skills/commands` bridge so extensions can share OpenCode servic
 
 - `openchamber-modelselect/package.json`, `openchamber-modelselect/skills/`, `README.md`.
 - May simplify `ship-modelselect-skills` by removing the need to bundle skills separately.
-- Depends on `external-plugin-bridge-canary`.
+- Depends on `external-plugin-bridge`.

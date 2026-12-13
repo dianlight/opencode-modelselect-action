@@ -3,7 +3,7 @@
 ## Context
 
 The service derives waiting labels from permission/form events and agent-page
-workarounds. OpenChamber 2.9.2 canary supplies `waitingOn` in status and send
+workarounds. OpenChamber 2.10.0 supplies `waitingOn` in status and send
 signals, plus tool `target` and `waitingOn`. See proposal.md for motivation.
 
 ## Goals / Non-Goals
@@ -26,7 +26,7 @@ signals, plus tool `target` and `waitingOn`. See proposal.md for motivation.
    reason and clears it when the host stops reporting it.
 2. **Local state remains independent.** Latch and sync checks still answer from
    request state plus live reads; the host reason only changes the summary text.
-3. **Capability detection is fail-soft.** Without the canary signal, existing
+3. **Capability detection is fail-soft.** Without the host signal, existing
    event-derived reasons continue to work.
 
 ## Risks / Trade-offs

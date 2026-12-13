@@ -28,7 +28,7 @@ answered normally.
 
 ### New Capabilities
 
-- `structured-refusal-classification-canary`: how explicit content-filter results
+- `structured-refusal-classification`: how explicit content-filter results
   take precedence over inferred refusal signals.
 
 ### Modified Capabilities

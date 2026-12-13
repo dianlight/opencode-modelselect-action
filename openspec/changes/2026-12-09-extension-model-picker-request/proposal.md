@@ -27,7 +27,7 @@ now", so flows that need a human decision improvise outside the contract.
 
 ### New Capabilities
 
-- `extension-model-picker-request-canary`: extensions can ask the user to pick a
+- `extension-model-picker-request`: extensions can ask the user to pick a
   model through the host's picker.
 
 ### Modified Capabilities

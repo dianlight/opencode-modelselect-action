@@ -22,7 +22,7 @@ user no contract-supported way to reach the Models tab from that card.
 
 ### New Capabilities
 
-- `modelselect-tool-card-panel-open-canary`: opening the modelselect panel from a
+- `modelselect-tool-card-panel-open`: opening the modelselect panel from a
   tool card with task context.
 
 ### Modified Capabilities

@@ -28,6 +28,6 @@ The extension SHALL keep the existing `contributes.waits` request and check wire
 
 #### Scenario: Older host connects
 
-- **WHEN** a host below the canary floor connects without `waitingOn`
+- **WHEN** a host below the floor connects without `waitingOn`
 - **THEN** the service answers waits from the request state and live latch reads as before
 - **AND** no new manifest capability is requested

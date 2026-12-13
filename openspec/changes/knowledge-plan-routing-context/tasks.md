@@ -2,7 +2,7 @@
 
 ## 1. Knowledge hints
 
-- [ ] 1.1 Read Project Knowledge plan and todo text through the canary SDK in `plugin/src/v2.js`, and verify the fixture exposes only derived task-type hints to the router.
+- [ ] 1.1 Read Project Knowledge plan and todo text through the host SDK in `plugin/src/v2.js`, and verify the fixture exposes only derived task-type hints to the router.
 - [ ] 1.2 Apply plan hints after explicit task configuration and the agent-task map, and verify the conflict fixture keeps the user mapping.
 - [ ] 1.3 Record only derived task type and hint source, and verify no plan or todo text appears in status, caches or reports.
 

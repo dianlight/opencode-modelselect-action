@@ -2,7 +2,7 @@
 
 ## 1. Card action and context
 
-- [ ] 1.1 Declare the `card.open` panel action in `openchamber-modelselect/package.json`, and verify the manifest test accepts the canary surface.
+- [ ] 1.1 Declare the `card.open` panel action in `openchamber-modelselect/package.json`, and verify the manifest test accepts the host surface.
 - [ ] 1.2 Add the panel action to the modelselect tool card with current task type and tier in `plugin/src/v2.js`, and verify the tool fixture contains both context fields.
 - [ ] 1.3 Read that context in the panel through the existing session context path, and verify the panel opens on the model view without preselecting a different model.
 

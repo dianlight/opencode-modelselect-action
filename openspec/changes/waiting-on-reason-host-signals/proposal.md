@@ -2,8 +2,8 @@
 
 ## Why
 
-OpenChamber 2.9.2 canary reports what a waiting session waits on in
-`session.status` and `session.send`, and agent tools accept `target` and
+OpenChamber `2.10.0` (stable, 2026-12-11) reports what a waiting session waits
+on in `session.status` and `session.send`, and agent tools accept `target` and
 `waitingOn`. Modelselect still infers waiting reasons from form and permission
 events, including the agent-page workaround, so waits can report the wrong
 cause.
@@ -19,15 +19,16 @@ cause.
 
 ## Minimum OpenChamber SDK version
 
-- Canary: `@openchamber/sdk` `2.9.2-canary.20261210.53`.
-- Stable: none yet — OpenChamber 2.9.1 does not carry `waitingOn`.
+- Stable: OpenChamber `>=2.10.0` (`waitingOn` shipped in `session.status` and
+  `session.send`).
+- Canary floor (original): `@openchamber/sdk` `2.9.2-canary.20261210.53`.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `waiting-on-reason-host-signals-canary`: host-authoritative waiting reasons for
-  status and wait summaries. Canary-only until the host surface is stable.
+- `waiting-on-reason-host-signals`: host-authoritative waiting reasons for
+  status and wait summaries.
 
 ### Modified Capabilities
 
