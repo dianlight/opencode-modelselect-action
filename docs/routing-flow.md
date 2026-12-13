@@ -375,6 +375,21 @@ proxy (see above). Its transport contract:
   is rejected with 400 `modelselect_request_encoding`; a body that cannot be
   decoded is rejected with 400 `modelselect_request_decode` and never
   forwarded.
+- **Prompt-cache prefix (OpenCode `>=2.3.2`).** Current and target are the same
+  flow. On hosts at or above the floor (the version arrives as `ctx.app.version`
+  and is passed to the proxy as `opencodeVersion`; unknown/below-floor versions
+  skip capture entirely), a Responses body whose first `input` item is a
+  `developer` message has that item captured once, before any rewrite. Every
+  candidate attempt then restores it: byte-identical (deep-cloned) on the
+  Responses passthrough, and spliced back as the target's leading
+  developer/system slot after rosetta translation (`chat` first message,
+  `messages` `system`, `google` `systemInstruction`). A captured prefix that
+  no target shape can carry is never silently discarded: the candidate fails
+  with `MODELSELECT_CACHE_PREFIX` (stateless walk continues to the next
+  candidate; a session request answers 502). A landed fail-soft turn needs no
+  extra state: the next turn's host prompt re-sends the same leading item and
+  it is captured afresh. Gzip handling above carries no version gate of its
+  own — `>=2.4.3` is simply the host release that starts sending gzip.
 - **Header ownership.** Hop-by-hop and framing headers are dropped, and so are
   caller credentials: `authorization`, `proxy-authorization`, `cookie`,
   `cookie2`, `x-api-key`, `api-key` and credential-shaped names

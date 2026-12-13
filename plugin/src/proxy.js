@@ -133,6 +133,124 @@ function readBody(req, maxBytes = MAX_BODY_BYTES) {
 // instead of forwarding bytes the proxy cannot inspect or rewrite.
 const GZIP_ENCODINGS = new Set(['gzip', 'x-gzip']);
 
+// Prompt-cache prefix. OpenCode >=2.3.2 sends the system prompt as a leading
+// `developer` item in a Responses `input` array for GPT-6.2 routes, and that
+// item is the cacheable prefix from the second step on. Below the floor (or
+// with no version, e.g. a bare harness) the capture is disabled and handling
+// is unchanged. When enabled, the proxy captures the prefix once per request
+// and restores it into every candidate body: byte-identical on the Responses
+// passthrough, and spliced back as the target protocol's system/developer
+// slot after rosetta translation. If it cannot be restored, the candidate
+// fails explicitly instead of silently discarding the prefix.
+const CACHE_PREFIX_FLOOR = '2.3.2';
+
+function versionAtLeast(version, floor) {
+  const parse = (value) =>
+    String(value ?? '')
+      .trim()
+      .replace(/^v/i, '')
+      .split('-')[0]
+      .split('.')
+      .slice(0, 3)
+      .map((part) => {
+        const n = Number.parseInt(part, 10);
+        return Number.isFinite(n) ? n : 0;
+      });
+  const actual = parse(version);
+  const minimum = parse(floor);
+  for (let i = 0; i < minimum.length; i += 1) {
+    const have = actual[i] ?? 0;
+    if (have !== minimum[i]) return have > minimum[i];
+  }
+  return true;
+}
+
+function contentText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content
+    .map((part) => {
+      if (typeof part === 'string') return part;
+      if (!part || typeof part !== 'object') return '';
+      if (typeof part.text === 'string') return part.text;
+      if (typeof part.content === 'string') return part.content;
+      return '';
+    })
+    .join('');
+}
+
+function cloneJson(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+
+/** Capture the leading developer item of a Responses body, or null. */
+function captureCachePrefix(body, opencodeVersion) {
+  if (!versionAtLeast(opencodeVersion, CACHE_PREFIX_FLOOR)) return null;
+  if (!body || typeof body !== 'object' || !Array.isArray(body.input) || !body.input.length) return null;
+  const first = body.input[0];
+  if (!first || typeof first !== 'object' || String(first.role ?? '').trim() !== 'developer') return null;
+  const text = contentText(first.content);
+  if (!text) return null;
+  return { item: cloneJson(first), text };
+}
+
+function targetPrefixText(protocol, body) {
+  if (!body || typeof body !== 'object') return '';
+  if (protocol === 'chat') {
+    const first = Array.isArray(body.messages) ? body.messages[0] : null;
+    return first && (first.role === 'developer' || first.role === 'system') ? contentText(first.content) : '';
+  }
+  if (protocol === 'messages') {
+    return typeof body.system === 'string' ? body.system : contentText(body.system);
+  }
+  if (protocol === 'google') {
+    const parts = body.systemInstruction?.parts ?? body.config?.systemInstruction?.parts;
+    return Array.isArray(parts) ? parts.map((part) => part?.text ?? '').join('') : '';
+  }
+  const first = Array.isArray(body.input) ? body.input[0] : null;
+  return first && typeof first === 'object' && String(first.role ?? '').trim() === 'developer'
+    ? contentText(first.content)
+    : '';
+}
+
+/**
+ * Restore the captured prefix into a candidate body (in place). Throws with
+ * code `MODELSELECT_CACHE_PREFIX` when the target shape has no slot the
+ * captured text can occupy, so the caller can exclude the candidate
+ * explicitly rather than forward a prefix-less body.
+ */
+function restoreCachePrefix(protocol, body, captured) {
+  if (!captured || !body || typeof body !== 'object') return body;
+  if (protocol === 'chat') {
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+    const first = messages[0];
+    if (first && (first.role === 'developer' || first.role === 'system')) {
+      if (contentText(first.content) !== captured.text) first.content = captured.text;
+    } else {
+      messages.unshift({ role: 'developer', content: captured.text });
+    }
+    body.messages = messages;
+  } else if (protocol === 'messages') {
+    body.system = captured.text;
+  } else if (protocol === 'google') {
+    body.systemInstruction = { parts: [{ text: captured.text }] };
+  } else {
+    const input = Array.isArray(body.input) ? body.input : [];
+    if (input[0] && typeof input[0] === 'object' && String(input[0].role ?? '').trim() === 'developer') {
+      input[0] = cloneJson(captured.item);
+    } else {
+      input.unshift(cloneJson(captured.item));
+    }
+    body.input = input;
+  }
+  if (targetPrefixText(protocol, body) !== captured.text) {
+    const err = new Error('modelselect proxy: cacheable prefix cannot be preserved for candidate');
+    err.code = 'MODELSELECT_CACHE_PREFIX';
+    throw err;
+  }
+  return body;
+}
+
 function requestContentEncoding(headers) {
   const raw = headers['content-encoding'];
   if (raw === undefined || raw === null || raw === '') return { kind: 'none' };
@@ -773,6 +891,7 @@ async function startProxy({
   maxUpstreamBodyBytes = MAX_UPSTREAM_BODY_BYTES,
   upstreamAttemptTimeoutMs = UPSTREAM_ATTEMPT_TIMEOUT_MS,
   statelessWalkDeadlineMs = STATELESS_WALK_DEADLINE_MS,
+  opencodeVersion = '',
 } = {}) {
   // virtualId -> the upstream that answered last time. A stateless call
   // (warming, title, compaction) starts from it instead of re-walking the
@@ -888,6 +1007,9 @@ async function startProxy({
       // resolver (which reads availability) instead of trusting a stale list.
       let reconsultLatch = false;
       const originalParsedBody = parsedBody && typeof parsedBody === 'object' ? JSON.parse(JSON.stringify(parsedBody)) : null;
+      // Capture the cacheable developer prefix once, from the pre-rewrite
+      // snapshot, so every failover attempt below restores the same prefix.
+      const cachePrefix = captureCachePrefix(originalParsedBody, opencodeVersion);
       const isRosettaRequest = stampedVirtual === 'auto-rosetta' || (stateless && virtualId === 'auto-rosetta');
       // Overall bound for one stateless failover walk. The attempt guard
       // (STATELESS_ATTEMPTS_GUARD) keeps its existing meaning; the deadline
@@ -1047,6 +1169,33 @@ async function startProxy({
           if (out && parsedBody && typeof parsedBody === 'object' && parsedBody.model !== undefined) {
             parsedBody.model = model;
             out = JSON.stringify(parsedBody);
+          }
+        }
+        if (cachePrefix) {
+          try {
+            if (translate) {
+              if (out && typeof out === 'string') {
+                const translated = JSON.parse(out);
+                restoreCachePrefix(targetProtocol, translated, cachePrefix);
+                out = JSON.stringify(translated);
+              }
+            } else if (parsedBody && typeof parsedBody === 'object') {
+              restoreCachePrefix('responses', parsedBody, cachePrefix);
+              out = JSON.stringify(parsedBody);
+            }
+          } catch (err) {
+            if (err && err.code === 'MODELSELECT_CACHE_PREFIX') {
+              const msg = `modelselect proxy: cacheable prefix cannot be preserved (${providerID}/${model})`;
+              if (!stateless) { sendJson(res, 502, { error: { message: msg, code: err.code } }); return; }
+              lastFailure = {
+                status: 502,
+                headers: { 'content-type': 'application/json' },
+                body: Buffer.from(JSON.stringify({ error: { message: msg, code: err.code } })),
+                text: msg,
+              };
+              continue;
+            }
+            throw err;
           }
         }
         let upstreamBase = endpointBasePath

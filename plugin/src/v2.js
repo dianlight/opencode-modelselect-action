@@ -1547,6 +1547,7 @@ async function setup(ctx) {
       // production defaults unless a host config overrides them explicitly.
       ...(proxyAttemptTimeoutMs > 0 ? { upstreamAttemptTimeoutMs: proxyAttemptTimeoutMs } : {}),
       ...(proxyWalkDeadlineMs > 0 ? { statelessWalkDeadlineMs: proxyWalkDeadlineMs } : {}),
+      opencodeVersion: String(ctx.app?.version ?? ''),
     });
   } catch (err) {
     console.error(`[modelselect] proxy failed to start: ${err?.message ?? err}`);

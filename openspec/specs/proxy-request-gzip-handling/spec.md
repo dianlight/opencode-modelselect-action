@@ -5,14 +5,14 @@
 Define gzip-aware request-body handling in the modelselect proxy for bundled
 and external OpenCode servers.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Gzip request bodies
 
-The proxy SHALL decode `Content-Encoding: gzip` request bodies whenever the
-header is present, for bundled and external OpenCode servers alike. It carries
-no OpenCode-version gate: an older server never sends gzip, so the path is
-inert for it.
+The proxy SHALL decode `Content-Encoding: gzip` (or `x-gzip`) request bodies
+whenever the header is present, for bundled and external OpenCode servers
+alike. It carries no OpenCode-version gate: an older server never sends gzip,
+so the path is inert for it.
 
 #### Scenario: Gzip body from any server
 
@@ -41,15 +41,37 @@ When forwarding a request upstream, the proxy MUST preserve the encoding
 contract expected by that upstream and MUST NOT silently drop or duplicate the
 `Content-Encoding` header.
 
-#### Scenario: Upstream expects gzip
+#### Scenario: Gzipped request forwarded upstream
 
-- **WHEN** the selected upstream requires gzip-encoded request bodies
-- **THEN** the proxy forwards an encoded body with matching headers
+- **WHEN** the incoming request body arrived gzipped
+- **THEN** the proxy forwards the (rewritten) body re-encoded as gzip
+- **AND** `content-encoding: gzip` and a `content-length` recomputed from
+  exactly those bytes describe the forwarded body
+
+#### Scenario: Plain request forwarded upstream
+
+- **WHEN** the incoming request body arrived without content encoding
+- **THEN** the proxy forwards it without adding a `Content-Encoding` header
+
+### Requirement: Unsupported encoding is explicit
+
+A request body with a `Content-Encoding` the proxy cannot decode (anything
+other than a single `gzip`/`x-gzip` token, ignoring `identity`) MUST be
+rejected terminally; the proxy MUST NOT forward bytes it cannot inspect or
+rewrite.
+
+#### Scenario: Brotli or deflate body
+
+- **WHEN** a model request arrives with `Content-Encoding: br` (or `deflate`)
+- **THEN** the proxy answers 400 `modelselect_request_encoding`
+- **AND** no upstream candidate receives the body
 
 ### Requirement: Decode failure is explicit
 
 A body that cannot be decoded MUST be rejected terminally with an explicit
-error; the proxy MUST NOT send a corrupted body upstream.
+error; the proxy MUST NOT send a corrupted body upstream. Decode failure is
+not a failover input: the model identity lives inside the undecodable bytes,
+so no candidate can fix it.
 
 #### Scenario: Invalid gzip body
 

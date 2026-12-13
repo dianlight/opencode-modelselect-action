@@ -505,6 +505,15 @@ anchor makes that session route on every turn — the picker *is* the switch:
   as before. Only classification and outcome are logged, never response
   bodies, request bodies, or credentials. Flow schema and current/target
   diagrams: `docs/routing-flow.md`.
+- **Proxy body floors (bundled or external server).** Gzip request bodies are
+  handled whenever `Content-Encoding: gzip`/`x-gzip` is present — there is no
+  OpenCode-version gate (`>=2.4.3` is the host release that starts sending
+  gzip); undecodable/unsupported encodings are terminal 400s, never forwarded.
+  The prompt-cache prefix behavior (leading `developer` item in a Responses
+  `input`, captured once and restored byte-identical on passthrough or into
+  the target's system slot after translation) applies only on OpenCode
+  `>=2.3.2`; below the floor, or with an unknown host version, handling is
+  unchanged. See `docs/routing-flow.md` (Local proxy request handling).
 
 Each virtual `limit` stays at the large fallback (2M context / 128k
 output): the session stays virtual, so OpenCode compacts off the

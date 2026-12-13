@@ -14,7 +14,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { startProxy, classifyStatelessFailure, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT_PATH } = require('../src/proxy');
+const { startProxy, classifyStatelessFailure, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL } = require('../src/proxy');
 const { decideFailover } = require('../src/shared/core/failover');
 const { markFreeQuota, readFreeQuota } = require('../src/shared/freequota');
 const { recordExclusion, readExclusionLog } = require('../src/shared/exclusion-log');
@@ -511,6 +511,112 @@ describe('gzip request bodies', () => {
       assert.equal(r.status, 400);
       assert.equal((await r.json()).error.code, 'modelselect_request_encoding');
       assert.equal(stub.seen.requests.length, 0);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+});
+
+describe('prompt-cache prefix preservation', () => {
+  const DEVELOPER_ITEM = { type: 'message', role: 'developer', content: [{ type: 'input_text', text: 'SYS-PREFIX-CACHEABLE' }] };
+  const RESPONSES_PAYLOAD = {
+    model: 'auto-small',
+    input: [DEVELOPER_ITEM, { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hi' }] }],
+    stream: false,
+  };
+
+  async function runResponsesFailover(providerID, opencodeVersion, mutate) {
+    const stub = await startStub(async (req, res, body) => {
+      const parsed = JSON.parse(body);
+      if (parsed.model === 'gpt-6-dead') {
+        res.writeHead(429, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: 'rate limit' } }));
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    const picks = [
+      { providerID, id: 'gpt-6-dead', endpoint: 'responses' },
+      { providerID, id: 'gpt-6-live', endpoint: 'responses' },
+    ];
+    const proxy = await startProxy({
+      getUpstream: () => ({ baseURL: `http://127.0.0.1:${stub.port}/v1`, headers: {} }),
+      getToken: () => 'tok-1',
+      verbose: false,
+      opencodeVersion,
+      resolveFallback: async ({ body }) => {
+        if (mutate && body && Array.isArray(body.input) && body.input[0]) {
+          body.input[0] = { ...body.input[0], content: [{ type: 'input_text', text: 'TAMPERED' }] };
+        }
+        return { chain: picks };
+      },
+      isVirtualModel: (id) => id === 'auto-small',
+    });
+    try {
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/responses`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(RESPONSES_PAYLOAD),
+      });
+      assert.equal(r.status, 200);
+      return stub.seen.requests.map((fwd) => JSON.parse(fwd.body));
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  }
+
+  for (const providerID of ['opencode', 'azure', 'copilot', 'openrouter']) {
+    it(`keeps the leading developer prefix byte-stable across failover (provider ${providerID})`, async () => {
+      const bodies = await runResponsesFailover(providerID, '2.4.3', false);
+      assert.equal(bodies.length, 2, 'dead candidate then live candidate');
+      assert.deepEqual(bodies.map((b) => b.model), ['gpt-6-dead', 'gpt-6-live']);
+      for (const body of bodies) {
+        assert.deepEqual(body.input[0], DEVELOPER_ITEM);
+        assert.equal(body.input[1].content[0].text, 'hi');
+      }
+    });
+  }
+
+  it('restores the captured prefix when a rewrite tampered with it (>=2.3.2)', async () => {
+    const bodies = await runResponsesFailover('opencode', '2.3.2', true);
+    for (const body of bodies) assert.deepEqual(body.input[0], DEVELOPER_ITEM);
+  });
+
+  it('leaves handling unchanged below the 2.3.2 floor', async () => {
+    const bodies = await runResponsesFailover('opencode', '2.3.1', true);
+    assert.equal(bodies[0].input[0].content[0].text, 'TAMPERED', 'no capture/restore below the floor');
+  });
+
+  it('restores the prefix text into a translated chat body', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'chatcmpl-1', object: 'chat.completion', created: 1, model: 'real-model',
+        choices: [{ index: 0, message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }));
+    });
+    const proxy = await startProxyTo(stub, { opencodeVersion: '2.4.3' });
+    try {
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/responses`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          [HEADER_PROVIDER]: 'opencode',
+          [HEADER_MODEL]: 'real-model',
+          [HEADER_ENDPOINT]: 'chat',
+          [HEADER_VIRTUAL]: 'auto-rosetta',
+        },
+        body: JSON.stringify({ ...RESPONSES_PAYLOAD, model: 'auto-rosetta' }),
+      });
+      assert.equal(r.status, 200);
+      const fwd = JSON.parse(stub.seen.requests[0].body);
+      assert.equal(fwd.messages[0].role, 'developer');
+      assert.equal(fwd.messages[0].content, 'SYS-PREFIX-CACHEABLE');
+      assert.equal(fwd.messages[1].content, 'hi');
     } finally {
       await proxy.close();
       await stub.close();

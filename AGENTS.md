@@ -92,6 +92,12 @@ To change a model: never edit workflow files. Run `mise run maintenance`, review
   it is recorded in status (`source` gains `+intercept`, deduped per turn) but never
   persisted as a pick, override, or anchor, and no bodies/credentials are logged.
   A missing response runs normal proxy routing and failover. See `docs/routing-flow.md`.
+- Proxy body floors: gzip request handling is header-driven with no OpenCode-version
+  gate (`>=2.4.3` is the host release that starts sending gzip; undecodable/unsupported
+  encodings are terminal 400s `modelselect_request_decode`/`modelselect_request_encoding`,
+  never forwarded). Prompt-cache prefix capture/restore (leading `developer` item in a
+  Responses `input`) applies only on OpenCode `>=2.3.2` (unknown version disables it,
+  like the hook-response floor above). See `docs/routing-flow.md`.
 - Keep `AGENTS.md`, `README.md`, plugin/extension README files, and OpenSpec rules aligned
   with that document.
 

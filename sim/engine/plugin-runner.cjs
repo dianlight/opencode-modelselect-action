@@ -8,6 +8,7 @@
  */
 
 const fs = require('node:fs');
+const zlib = require('node:zlib');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -38,6 +39,31 @@ const restoreEnv = isolateAuth(dir);
 for (const [k, v] of Object.entries(scenario.seed?.env || {})) process.env[k] = v;
 
 const seen = { switches: [], synthetics: [], promptsOut: [], added: [], decisions: [], allProxyWireModels: [], usageFetches: [] };
+
+// Parse a captured upstream body, gunzipping when the proxy forwarded it
+// gzipped, so wire assertions see the JSON the upstream receives.
+function parseWireBody(init) {
+  if (!init || !init.body) return null;
+  try {
+    let buf = Buffer.isBuffer(init.body) ? init.body : Buffer.from(String(init.body));
+    const encoding = String(init.headers?.['content-encoding'] ?? '').toLowerCase();
+    if (encoding.includes('gzip')) buf = zlib.gunzipSync(buf);
+    return JSON.parse(buf.toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function wirePrefixText(body) {
+  const first = body && Array.isArray(body.input) ? body.input[0] : null;
+  if (!first || typeof first !== 'object') return null;
+  if (typeof first.content === 'string') return first.content;
+  if (Array.isArray(first.content)) {
+    const part = first.content.find((p) => p && typeof p.text === 'string');
+    return part ? part.text : null;
+  }
+  return null;
+}
 // Opt-in usage-fetch replay (`features.usageFetch`): stub the quota fetches
 // `refreshUsageLimits` makes during a turn hook — the local limits endpoint
 // (optionally hung past its abort timeout) and the Zen fallback URL.
@@ -77,6 +103,7 @@ if (usageFetchSpec) {
     });
   };
 }
+
 const providers = new Map();
 for (const id of ['opencode', 'opencode-go']) {
   providers.set(id, {
@@ -280,30 +307,18 @@ const fakeCtx = {
             {
               method: step.with.method || 'POST',
               headers: { 'content-type': 'application/json', ...(step.with.headers || {}) },
-              body: step.with.body === undefined ? undefined : JSON.stringify(step.with.body),
+              body: step.with.rawBody !== undefined
+                ? step.with.rawBody
+                : (step.with.body === undefined ? undefined : JSON.stringify(step.with.body)),
             },
           );
           seen.proxyStatus = res.status;
           seen.proxyResponse = await res.text();
-          const wireBodies = (seen.proxyFetches || []).map((f) => f.init && f.init.body).filter(Boolean);
-          seen.proxyWireBodies = wireBodies.map((body) => {
-            try {
-              return JSON.parse(body);
-            } catch {
-              return null;
-            }
-          });
+          seen.proxyWireBodies = (seen.proxyFetches || []).map((f) => parseWireBody(f.init));
           // Across proxy.request steps (each resets proxyWireBodies above):
           // the sticky/failover order is only visible in the whole sequence.
           seen.allProxyWireModels.push(...seen.proxyWireBodies.map((b) => (b ? b.model : undefined)));
-          const body = seen.proxyFetch && seen.proxyFetch.init && seen.proxyFetch.init.body;
-          if (body) {
-            try {
-              seen.proxyWireBody = JSON.parse(body);
-            } catch {
-              seen.proxyWireBody = null;
-            }
-          }
+          seen.proxyWireBody = parseWireBody(seen.proxyFetch && seen.proxyFetch.init);
         } finally {
           global.fetch = originalFetch;
         }
@@ -461,6 +476,7 @@ const fakeCtx = {
         proxyFetchUrl: seen.proxyFetch ? seen.proxyFetch.url : undefined,
         proxyFetchUrls: (seen.proxyFetches || []).map((f) => f.url),
         proxyWireModel: seen.proxyWireBody ? seen.proxyWireBody.model : undefined,
+        proxyWirePrefixTexts: (seen.proxyWireBodies || []).map((b) => wirePrefixText(b)),
         proxyWireModels: (seen.proxyWireBodies || []).map((b) => (b ? b.model : undefined)),
         proxyWireModelsAll: seen.allProxyWireModels,
         proxyResponse: seen.proxyResponse,

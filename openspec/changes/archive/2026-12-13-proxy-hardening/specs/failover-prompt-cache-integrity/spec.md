@@ -33,7 +33,8 @@ byte-stable.
 
 - **WHEN** a GPT-6.2 Responses request fails on a selected candidate
 - **AND** another eligible candidate is selected
-- **THEN** the cacheable prefix is unchanged
+- **THEN** the cacheable prefix is unchanged, byte-identical to the failed
+  attempt
 - **AND** the replacement request reuses the cached prefix from the second step
 
 #### Scenario: Landed fail-soft turn restores the anchor
@@ -47,11 +48,26 @@ byte-stable.
 When a required rewrite would change the cacheable prefix, the plugin MUST
 classify it as a failover input and MUST NOT silently discard the prefix.
 
+#### Scenario: Rewrite would change the prefix
+
+- **WHEN** a candidate rewrite (model re-resolution or protocol translation)
+  would change the cacheable prefix
+- **THEN** the captured prefix is restored into the candidate body (the
+  Responses item itself on passthrough, the target protocol's leading
+  developer/system slot after translation)
+- **AND** the restored prefix text matches the captured prefix exactly
+
 #### Scenario: Prefix cannot be preserved
 
-- **WHEN** an upstream model requires a rewrite that changes the cacheable prefix
+- **WHEN** no target shape can carry the captured prefix
 - **THEN** the candidate is excluded with an explicit reason
 - **AND** failover continues through remaining eligible candidates
+
+#### Scenario: No eligible candidate remains
+
+- **WHEN** every remaining candidate requires a prefix-changing rewrite
+- **THEN** the plugin reports terminal exhaustion with the exclusion reasons
+- **AND** does not silently send an altered prefix upstream
 
 ### Requirement: Flow schema stays synchronized
 
