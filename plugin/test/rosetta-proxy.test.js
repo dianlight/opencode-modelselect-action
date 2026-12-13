@@ -367,4 +367,73 @@ describe('auto-rosetta proxy translation', () => {
       await stub.close();
     }
   });
+
+  it('(P9a) google target with a hosted web_search tool is rejected before upstream', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{}');
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, {
+        model: 'auto-rosetta',
+        input: [{ role: 'user', content: [{ type: 'input_text', text: 'search the web' }] }],
+        tools: [{ type: 'web_search_preview' }],
+        stream: false,
+      }, { [HEADER_ENDPOINT]: 'google' });
+      assert.equal(r.status, 502);
+      const body = JSON.parse(await r.text());
+      assert.match(body.error.message, /ROSETTA_UNSUPPORTED_FEATURE/);
+      assert.match(body.error.message, /web_search_preview/);
+      assert.equal(stub.seen.requests.length, 0, 'a silently-degraded request is never dispatched');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('(P9d) translates a CRLF-delimited upstream SSE stream incrementally', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { role: 'assistant', content: 'hi' }, finish_reason: null }] }) + '\r\n\r\n');
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }) + '\r\n\r\n');
+      res.write('data: [DONE]\r\n\r\n');
+      res.end();
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { ...RESPONSES_BODY, stream: true });
+      assert.equal(r.status, 200);
+      const text = await r.text();
+      assert.match(text, /event: response\.created/);
+      assert.match(text, /event: response\.completed/);
+      assert.doesNotMatch(text, /event: error/);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('(P9e) a malformed upstream SSE chunk surfaces as a Responses error event', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { role: 'assistant', content: 'partial' }, finish_reason: null }] }) + '\n\n');
+      res.write('data: {this is not json}\n\n');
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }) + '\n\n');
+      res.write('data: [DONE]\n\n');
+      res.end();
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, { ...RESPONSES_BODY, stream: true });
+      assert.equal(r.status, 200);
+      const text = await r.text();
+      assert.match(text, /event: error/, 'the bad chunk must surface, not vanish into a silent 200');
+      assert.match(text, /not valid JSON|stream translation failed|without a terminal event/);
+      assert.doesNotMatch(text, /event: response\.completed/);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
 });

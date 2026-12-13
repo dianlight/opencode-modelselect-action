@@ -42,47 +42,285 @@ const GEMINI_TOP_LEVEL_CONFIG = new Set([
 ]);
 
 // Rosetta silently turns an unrecognized Responses content part into an empty
-// text part. That would drop required user content (or a tool result) without
-// anyone noticing, so each target gets an explicit allowlist: a part outside
-// it must fail translation rather than disappear. Verified against
-// @zenmux/rosetta-ai 1.0.44 convertRequest for text/image/audio/file/tool
-// inputs. Hosted (non-function) tools are a separate known limitation: chat
-// and messages map them, google drops them (see plugin/README.md).
+// text part, drops whole input items it does not know, and silently drops
+// tool definitions it cannot map. That would lose required user content, a
+// tool result, a reasoning item, or a hosted tool without anyone noticing, so
+// each target gets an explicit allowlist over the WHOLE request document: a
+// feature outside it must fail translation rather than disappear. The
+// item/tool/tool_choice cells below are verified against
+// @zenmux/rosetta-ai 1.0.44 convertRequest (Responses->chat/messages/google
+// and Chat->responses/messages/google); the Responses-source content-part
+// allowlists are the pre-existing conservative sets (input_file on
+// messages/google and input_audio on google are stricter than the library).
+//
+// Capability matrix (non-responses targets; `responses` passthrough from a
+// Responses body is never validated because nothing is translated):
+//
+//   feature                         chat      messages  google    responses*
+//   content parts (Responses src)   allowlist below per target (unchanged)
+//   content parts (chat src)        text, image_url, input_audio, file
+//                                   messages/responses: text, image_url, file
+//                                   google: text, image_url, input_audio, file
+//   message items                   yes       yes       yes       yes
+//   function_call[_output] items    yes       yes       yes       yes (chat src: function tool_calls/tool msgs)
+//   reasoning summary text          yes       NO        NO        NO (chat src reasoning_content/reasoning)
+//   reasoning content (reasoning_   NO        NO        NO        NO (any non-empty reasoning_text
+//     text parts)                                                     part; every converter drops it)
+//   reasoning encrypted_content     NO        NO        envelope  NO
+//   reasoning empty (no text)       inert everywhere (nothing to lose)
+//   custom_tool_call[_output]     NO        NO        NO        (chat src tool_calls custom: yes)
+//   item_reference / hosted-call    NO        NO        NO        NO
+//     items (web_search_call,
+//     file_search_call, mcp_call,
+//     computer_call, ...), any
+//     other unknown item type
+//   tool def: function              yes       yes       yes       yes
+//   tool def: custom                yes       NO        NO        yes (chat src defs; see below)
+//   tool def: web_search(_preview)  yes       yes       NO        NO (chat src defs; see below)
+//   tool def: any other hosted /    NO        NO        NO        NO
+//     unknown type (file_search,
+//     code_interpreter, mcp, ...)
+//   tool_choice {type:function}     yes       yes       yes       yes
+//   tool_choice {type:allowed_tools} yes       NO        NO        yes (messages/google coerce to auto;
+//                                                                       nested types also checked as defs)
+//   tool_choice forced hosted/      NO        NO        NO        NO
+//     unknown object type
+//   web_search_options (chat src)   yes       yes       NO        yes
+//
+// * `responses` as a target only arises from a chat-shaped source (a Responses
+//   source passes through unvalidated). The Chat->Responses converter reads
+//   `function` and `custom` tool definitions (and custom tool_choice) and
+//   drops/throws on the rest, while Chat->messages/google only read function
+//   definitions, so a chat source accepts function (+custom for responses)
+//   definitions only; a chat->chat passthrough uses the chat column.
+//   Encrypted reasoning is allowed for google ONLY in the library's own
+//   Gemini thought-signature envelope (`rosetta:gemini:signatures:v1:…`):
+//   the google converter unpacks it back onto thoughtSignature parts (that
+//   envelope is what the proxy itself produces when translating Gemini
+//   responses, so multi-turn/function-call conversations on Gemini must
+//   round-trip), while any other opaque encrypted_content is silently
+//   ignored there and rejected, as it is for every other translated target.
+//   Likewise google accepts NO hosted tool definitions: the library maps a
+//   bare web_search onto an empty googleSearch and drops every other hosted
+//   definition, which is exactly the silent degradation P9 rejects so the
+//   proxy can fail over to a protocol that represents the request.
 const SUPPORTED_CONTENT_PARTS = {
   chat: new Set(['input_text', 'output_text', 'input_image', 'input_audio', 'input_file']),
   messages: new Set(['input_text', 'output_text', 'input_image']),
   google: new Set(['input_text', 'output_text', 'input_image']),
 };
 
-/**
- * Reject content the target converter cannot represent. Throws with
- * ROSETTA_UNSUPPORTED_FEATURE so the proxy can fail over to another candidate
- * or return an explicit terminal error — never a silently truncated prompt.
- */
-function validateTranslateRequest(protocol, responsesRequest) {
-  const p = normalizeTargetProtocol(protocol);
-  if (p === 'responses') return;
+const SUPPORTED_CHAT_CONTENT_PARTS = {
+  chat: new Set(['text', 'image_url', 'input_audio', 'file']),
+  messages: new Set(['text', 'image_url', 'file']),
+  google: new Set(['text', 'image_url', 'input_audio', 'file']),
+  responses: new Set(['text', 'image_url', 'file']),
+};
+
+const SUPPORTED_TOOL_TYPES = {
+  chat: new Set(['function', 'custom', 'web_search', 'web_search_preview']),
+  messages: new Set(['function', 'web_search', 'web_search_preview']),
+  google: new Set(['function']),
+  // Only reachable as a chat-source target (Responses sources pass through).
+  responses: new Set(['function', 'custom']),
+};
+
+// The Responses->Gemini converter packs Gemini thought signatures into a
+// reasoning item's encrypted_content under this prefix and unpacks exactly
+// this envelope on the way back in; any other encrypted_content is ignored.
+const GEMINI_SIGNATURE_PREFIX = 'rosetta:gemini:signatures:v1:';
+
+// A plain-object view of the matrix above, for callers/tests that need it.
+const ROSETTA_CAPABILITY_MATRIX = {
+  contentParts: Object.fromEntries(Object.entries(SUPPORTED_CONTENT_PARTS).map(([k, v]) => [k, [...v]])),
+  chatContentParts: Object.fromEntries(Object.entries(SUPPORTED_CHAT_CONTENT_PARTS).map(([k, v]) => [k, [...v]])),
+  toolTypes: Object.fromEntries(Object.entries(SUPPORTED_TOOL_TYPES).map(([k, v]) => [k, [...v]])),
+  reasoning: {
+    summaryText: { chat: true, messages: false, google: false, responses: false },
+    encryptedContent: { chat: false, messages: false, google: true, responses: false }, // google: envelope-prefix only
+  },
+};
+
+function throwUnsupported(p, { content = new Set(), items = new Set(), tools = new Set(), toolChoice = new Set() } = {}) {
+  if (!content.size && !items.size && !tools.size && !toolChoice.size) return;
+  const descriptions = [];
+  if (content.size) descriptions.push(`content part(s) [${[...content].join(', ')}]`);
+  if (items.size) descriptions.push(`input item(s) [${[...items].join(', ')}]`);
+  if (tools.size) descriptions.push(`tool definition(s) [${[...tools].join(', ')}]`);
+  if (toolChoice.size) descriptions.push(`tool_choice(s) [${[...toolChoice].join(', ')}]`);
+  const err = new Error(
+    `rosetta: cannot represent ${descriptions.join(', ')} for target '${p}'`,
+  );
+  err.code = 'ROSETTA_UNSUPPORTED_FEATURE';
+  throw err;
+}
+
+function toolDefinitionType(tool) {
+  if (!tool || typeof tool !== 'object') return '';
+  const type = String(tool.type ?? '').trim();
+  if (type) return type;
+  return tool.function && typeof tool.function === 'object' ? 'function' : '';
+}
+
+function toolTypeAllowed(p, effectiveType, fromChatSource) {
+  // Chat-source converters read function definitions only, except
+  // Chat->Responses which also preserves custom definitions (and custom
+  // tool_choice). Hosted/other entries are dropped by Chat->responses/google
+  // and crash Chat->messages. Reject them explicitly instead.
+  if (fromChatSource && p !== 'chat') {
+    return effectiveType === 'function' || (p === 'responses' && effectiveType === 'custom');
+  }
+  return SUPPORTED_TOOL_TYPES[p]?.has(effectiveType) ?? false;
+}
+
+function validateToolDefinitions(p, request, unsupportedTools, unsupportedToolChoice, fromChatSource) {
+  const tools = Array.isArray(request?.tools) ? request.tools : [];
+  for (const tool of tools) {
+    const effective = toolDefinitionType(tool);
+    if (!effective) unsupportedTools.add('(missing tool type)');
+    else if (!toolTypeAllowed(p, effective, fromChatSource)) unsupportedTools.add(effective);
+  }
+  // Chat bodies carry hosted search as a top-level web_search_options field;
+  // the messages/responses converters map it, the google converters degrade
+  // it to an empty googleSearch — reject for google like other hosted defs.
+  if (fromChatSource && request?.web_search_options != null && p === 'google') {
+    unsupportedTools.add('web_search');
+  }
+  const tc = request?.tool_choice;
+  if (!tc || typeof tc !== 'object') return;
+  const tcType = String(tc.type ?? '').trim();
+  if (!tcType || tcType === 'function') return;
+  if (tcType === 'allowed_tools') {
+    // The messages/google converters ignore the allowed set and coerce the
+    // choice to 'auto'; only chat (and Chat->Responses) preserve it. Checking
+    // the nested definitions is not enough — the choice itself is lost.
+    if (p === 'messages' || p === 'google') {
+      unsupportedToolChoice.add('allowed_tools');
+      return;
+    }
+    const nested = Array.isArray(tc.tools) ? tc.tools : (Array.isArray(tc.allowed_tools?.tools) ? tc.allowed_tools.tools : []);
+    for (const tool of nested) {
+      const effective = toolDefinitionType(tool);
+      if (!effective) unsupportedToolChoice.add('(missing tool type)');
+      else if (!toolTypeAllowed(p, effective, fromChatSource)) unsupportedToolChoice.add(effective);
+    }
+    return;
+  }
+  if (tcType === 'custom' && toolTypeAllowed(p, 'custom', fromChatSource)) return;
+  // A forced hosted/unknown choice is coerced to 'auto' by every converter:
+  // the forcing semantics would silently vanish, so reject it outright.
+  unsupportedToolChoice.add(tcType);
+}
+
+function collectUnsupportedContent(content, supported, unsupported) {
+  if (!Array.isArray(content)) return;
+  for (const part of content) {
+    if (!part || typeof part !== 'object') continue;
+    const type = String(part.type ?? '').trim();
+    if (type && !supported.has(type)) unsupported.add(type);
+  }
+}
+
+function validateResponsesSource(p, request, unsupported) {
   const supported = SUPPORTED_CONTENT_PARTS[p];
-  if (!supported) return; // createConverter() reports unsupported protocols
-  const rawInput = responsesRequest?.input;
+  const rawInput = request?.input;
   const input = Array.isArray(rawInput) ? rawInput : (rawInput != null ? [rawInput] : []);
-  const unsupported = new Set();
   for (const item of input) {
     if (!item || typeof item !== 'object') continue;
-    const content = Array.isArray(item.content) ? item.content : [];
-    for (const part of content) {
-      if (!part || typeof part !== 'object') continue;
-      const type = String(part.type ?? '').trim();
-      if (type && !supported.has(type)) unsupported.add(type);
+    const itemType = String(item.type ?? '').trim();
+    if (itemType === 'reasoning') {
+      const encrypted = typeof item.encrypted_content === 'string' && item.encrypted_content.trim() !== '';
+      const summary = Array.isArray(item.summary) ? item.summary : [];
+      const hasSummaryText = summary.some((part) =>
+        typeof part === 'string'
+          ? part.trim() !== ''
+          : part && typeof part === 'object' && typeof part.text === 'string' && part.text.trim() !== '');
+      // Raw reasoning content (reasoning_text parts) is dropped by every
+      // converter, including chat — validate it here rather than skipping
+      // the whole item via `continue` below.
+      const content = Array.isArray(item.content) ? item.content : [];
+      const hasContentText = content.some((part) =>
+        typeof part === 'string'
+          ? part.trim() !== ''
+          : part && typeof part === 'object' && typeof part.text === 'string' && part.text.trim() !== '');
+      if (hasContentText) unsupported.items.add('reasoning:content');
+      // Encrypted reasoning is opaque carried state. The google converter
+      // round-trips its own Gemini thought-signature envelope (produced by
+      // this proxy when translating Gemini responses), so that envelope —
+      // and only that envelope — is representable on google; every other
+      // encrypted_content is silently ignored there and dropped elsewhere.
+      // A summary only survives (as reasoning_content) on chat.
+      const geminiEnvelope = encrypted && item.encrypted_content.startsWith(GEMINI_SIGNATURE_PREFIX);
+      if (encrypted && !(p === 'google' && geminiEnvelope)) unsupported.items.add('reasoning:encrypted_content');
+      if (hasSummaryText && p !== 'chat') unsupported.items.add('reasoning:summary');
+      continue;
+    }
+    if (itemType && itemType !== 'message' && itemType !== 'function_call' && itemType !== 'function_call_output') {
+      unsupported.items.add(itemType);
+    }
+    collectUnsupportedContent(item.content, supported, unsupported.content);
+    if (itemType === 'function_call_output') {
+      collectUnsupportedContent(item.output, supported, unsupported.content);
     }
   }
-  if (unsupported.size) {
-    const err = new Error(
-      `rosetta: cannot represent content part(s) [${[...unsupported].join(', ')}] for target '${p}'`,
-    );
-    err.code = 'ROSETTA_UNSUPPORTED_FEATURE';
-    throw err;
+  validateToolDefinitions(p, request, unsupported.tools, unsupported.toolChoice, false);
+}
+
+function validateChatSource(p, request, unsupported) {
+  const supported = SUPPORTED_CHAT_CONTENT_PARTS[p];
+  const messages = Array.isArray(request?.messages) ? request.messages : [];
+  for (const message of messages) {
+    if (!message || typeof message !== 'object') continue;
+    for (const field of ['reasoning_content', 'reasoning']) {
+      const value = message[field];
+      // A chat passthrough keeps these fields verbatim; every converter drops
+      // them, so they must fail over instead of vanishing silently.
+      if (p !== 'chat' && typeof value === 'string' && value.trim() !== '') {
+        unsupported.items.add(`reasoning:${field}`);
+      }
+    }
+    collectUnsupportedContent(message.content, supported, unsupported.content);
+    if (Array.isArray(message.tool_calls)) {
+      for (const call of message.tool_calls) {
+        if (!call || typeof call !== 'object') continue;
+        const callType = String(call.type ?? '').trim() || (call.function ? 'function' : '');
+        if (callType === 'function') continue;
+        if (callType === 'custom' && (p === 'responses' || p === 'messages')) continue;
+        unsupported.items.add(callType ? `tool_call:${callType}` : 'tool_call:(missing type)');
+      }
+    }
   }
+  validateToolDefinitions(p, request, unsupported.tools, unsupported.toolChoice, true);
+}
+
+/**
+ * Reject request features the target converter cannot represent: content
+ * parts, input items (reasoning, hosted call items, ...), tool definitions,
+ * and forced tool choices — for Responses-shaped AND chat-shaped sources.
+ * Throws with ROSETTA_UNSUPPORTED_FEATURE so the proxy can fail over to
+ * another candidate or return an explicit terminal error — never a silently
+ * truncated prompt.
+ */
+function validateTranslateRequest(protocol, request) {
+  const p = normalizeTargetProtocol(protocol);
+  const fromChatSource = sourceShape(request) === 'chat';
+  // Responses -> responses is a passthrough: nothing is translated, so
+  // nothing can be silently dropped. A chat-shaped source targeting
+  // `responses` IS translated (Chat->Responses) and must be validated.
+  if (!fromChatSource && p === 'responses') return;
+  const known = p === 'chat' || p === 'messages' || p === 'google' || p === 'responses';
+  if (!known) return; // createConverter()/CHAT_SOURCE_CONVERTERS report unsupported protocols
+  if (fromChatSource && !SUPPORTED_CHAT_CONTENT_PARTS[p]) return;
+  if (!fromChatSource && !SUPPORTED_CONTENT_PARTS[p]) return;
+  const unsupported = {
+    content: new Set(),
+    items: new Set(),
+    tools: new Set(),
+    toolChoice: new Set(),
+  };
+  if (fromChatSource) validateChatSource(p, request, unsupported);
+  else validateResponsesSource(p, request, unsupported);
+  throwUnsupported(p, unsupported);
 }
 
 /**
@@ -218,6 +456,10 @@ function translateRequest(protocol, sourceRequest) {
   if (shape === 'chat') {
     // The source already carries its prompt in `messages`: never translate it
     // as Responses (that would drop the prompt and send an empty request).
+    // Chat-shaped bodies get the same whole-document validation as Responses
+    // bodies (content parts, tool_calls, reasoning fields, tool definitions)
+    // instead of bypassing it straight into a converter that drops them.
+    validateTranslateRequest(p, sourceRequest);
     const chat = sourceRequest;
     const stream = Boolean(chat.stream);
     if (p === 'chat') {
@@ -301,26 +543,54 @@ function responsesErrorEvent(message, code = 'modelselect_proxy_error') {
   };
 }
 
+// Upper bound on the un-delimited tail parseSSE will hold in `rest`. The
+// proxy accumulates chunks into one buffer between calls, so a peer that
+// never sends a blank-line terminator would otherwise grow memory without
+// limit; past the cap the parse fails explicitly (ROSETTA_SSE_BUFFER_OVERFLOW)
+// and the proxy's stream-error path reports it instead of hanging/OOMing.
+const MAX_SSE_BUFFER_LENGTH = 1024 * 1024;
+const SSE_BUFFER_LIMIT = MAX_SSE_BUFFER_LENGTH;
+
+// SSE blocks end at a blank line, and upstreams mix line endings: a block may
+// be terminated by CRLFCRLF, LFLF, CRCR, or the mixed forms that appear when
+// a CRLF terminator straddles a chunk boundary or the proxy appends its
+// '\n\n' flush to a CRLF-terminated tail. Split on all of them; a partial
+// terminator at the buffer tail simply stays in `rest` until more arrives.
+const SSE_BLOCK_DELIMITER = /\r\n\r\n|\r\n\n|\n\r\n|\r\r|\n\n/;
+
 /**
  * Parse an SSE text buffer into events. Returns { events, rest }.
  * Each event: { event, data, id } where data is the raw data string (may be multi-line joined by \n).
+ * `maxBufferLength` (number, or an options object with that/`maxLength` key)
+ * bounds the un-delimited tail left in `rest`; exceeding it throws with
+ * ROSETTA_SSE_BUFFER_OVERFLOW.
  */
-function parseSSE(buffer) {
+function parseSSE(buffer, maxBufferLength) {
+  const limit = typeof maxBufferLength === 'number'
+    ? maxBufferLength
+    : (maxBufferLength?.maxBufferLength ?? maxBufferLength?.maxLength ?? MAX_SSE_BUFFER_LENGTH);
   const events = [];
   let rest = String(buffer ?? '');
-  let idx;
-  while ((idx = rest.indexOf('\n\n')) !== -1) {
-    const block = rest.slice(0, idx);
-    rest = rest.slice(idx + 2);
+  let match;
+  while ((match = SSE_BLOCK_DELIMITER.exec(rest)) !== null) {
+    const block = rest.slice(0, match.index);
+    rest = rest.slice(match.index + match[0].length);
     if (!block.trim()) continue;
     let event = '';
     const dataLines = [];
-    for (const line of block.split(/\r?\n/)) {
+    for (const line of block.split(/\r\n|\r|\n/)) {
       if (line.startsWith('event:')) event = line.slice(6).trim();
       else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''));
       // ignore id:, retry:, comments
     }
     events.push({ event, data: dataLines.join('\n') });
+  }
+  if (typeof limit === 'number' && Number.isFinite(limit) && limit >= 0 && rest.length > limit) {
+    const err = new Error(
+      `rosetta: SSE buffer exceeds ${limit} chars without a block delimiter (unterminated event)`,
+    );
+    err.code = 'ROSETTA_SSE_BUFFER_OVERFLOW';
+    throw err;
   }
   return { events, rest };
 }
@@ -339,7 +609,24 @@ function parseUpstreamSSEEvent(protocol, sseEvent) {
   try {
     obj = JSON.parse(data);
   } catch {
-    return null;
+    // A malformed chunk must surface as a stream failure, not vanish: quietly
+    // skipping it would turn a broken/truncated upstream stream into a 200
+    // that silently loses the events after (or the terminal event of) the
+    // bad chunk. Throwing routes through the proxy's existing stream-error
+    // path (Responses `error` event mid-stream; ROSETTA_TRANSLATION_ERROR
+    // for a buffered response / failover on the stateless path).
+    const err = new Error(
+      `rosetta: upstream SSE data is not valid JSON for target '${p}': ${data.slice(0, 120)}`,
+    );
+    err.code = 'ROSETTA_INVALID_SSE_EVENT';
+    throw err;
+  }
+  if (!obj || typeof obj !== 'object') {
+    const err = new Error(
+      `rosetta: upstream SSE data is not a JSON object for target '${p}': ${data.slice(0, 120)}`,
+    );
+    err.code = 'ROSETTA_INVALID_SSE_EVENT';
+    throw err;
   }
   if (p === 'messages') {
     // Anthropic SSE: event field is the type, data is the payload. Rosetta expects RawMessageStreamEvent with type.
@@ -365,4 +652,7 @@ module.exports = {
   responsesErrorEvent,
   parseSSE,
   parseUpstreamSSEEvent,
+  MAX_SSE_BUFFER_LENGTH,
+  SSE_BUFFER_LIMIT,
+  ROSETTA_CAPABILITY_MATRIX,
 };
