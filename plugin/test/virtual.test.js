@@ -92,7 +92,7 @@ function writeMap(dir, sessions) {
  * stateful catalog shared across transform replays, like the real one.
  */
 async function setupV2(dir, options = {}, features = {}) {
-  const seen = { switches: [], synthetics: [], promptsOut: [], added: [] };
+  const seen = { switches: [], synthetics: [], promptsOut: [], added: [], disposedHooks: [], disposedTransforms: 0 };
   const providers = new Map();
   for (const id of ['opencode', 'opencode-go']) {
     providers.set(id, {
@@ -124,6 +124,9 @@ async function setupV2(dir, options = {}, features = {}) {
     session: {
       async hook(name, cb) {
         seen[name] = cb;
+        // Disposable registration (like the real host may return): proves
+        // cleanup disposes session-hook registrations it captured.
+        return { dispose: async () => { seen.disposedHooks.push(name); } };
       },
       async switchModel(input) {
         if (features.switchModelError) throw new Error('switch unavailable');
@@ -169,6 +172,7 @@ async function setupV2(dir, options = {}, features = {}) {
         cbs.push(cb);
         seen.providerTransforms = (seen.providerTransforms || 0) + 1;
         runCb(cb);
+        return { dispose: async () => { seen.disposedTransforms += 1; } };
       },
     };
     if (features.providerReload) {
@@ -188,6 +192,8 @@ async function setupV2(dir, options = {}, features = {}) {
       },
     };
   }
+  seen.ctx = fakeCtx;
+  seen.originalSwitchModel = fakeCtx.session.switchModel;
   const cleanup = await v2.setup(fakeCtx);
   seen.cleanup = cleanup;
   return seen;
@@ -2035,6 +2041,320 @@ describe('virtual routing headers', () => {
       const status = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
       assert.doesNotMatch(status.source, /\+intercept/, 'no interception recorded below the floor');
     } finally {
+      iso.restore();
+    }
+  });
+});
+
+describe('lifecycle cleanup + mutex (P7/P8)', () => {
+  const CHAIN = {
+    'task-types': {
+      review: {
+        go: 'opencode-go/m0',
+        free: 'opencode-go/m0',
+        ranked: [
+          { model: 'opencode-go/m0', score: 100, blended_cost: 0.5 },
+          { model: 'opencode-go/m1', score: 90, blended_cost: 0.5 },
+          { model: 'opencode-go/m2', score: 80, blended_cost: 0.5 },
+        ],
+        go_ranked: [
+          { model: 'opencode-go/m0', score: 100, blended_cost: 0.5 },
+          { model: 'opencode-go/m1', score: 90, blended_cost: 0.5 },
+          { model: 'opencode-go/m2', score: 80, blended_cost: 0.5 },
+        ],
+      },
+    },
+  };
+
+  function seedChainCatalog(dir) {
+    fs.mkdirSync(CACHE(dir), { recursive: true });
+    fs.writeFileSync(
+      path.join(CACHE(dir), 'provider-catalog-cache.json'),
+      JSON.stringify({
+        fetchedAt: Date.now(),
+        catalog: {
+          providers: { 'opencode-go': {}, opencode: {} },
+          models: ['m0', 'm1', 'm2'].map((id) => ({ provider: 'opencode-go', id, canonical: id, blended_cost: 0.5, context: 200000 })),
+        },
+      }),
+    );
+  }
+
+  async function failRef(seen, id) {
+    await seen['http.response']({
+      kind: 'primary',
+      sessionID: 's1',
+      model: { providerID: 'opencode-go', id },
+      response: new Response('', { status: 402 }),
+    });
+    const retryEvent = { sessionID: 's1', model: { providerID: 'opencode-go', id }, decision: { retry: false } };
+    await seen.retry(retryEvent);
+    return retryEvent;
+  }
+
+  const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  it('(a) a stale failover arm is dropped, not consumed (FREE_RETRY_TTL_MS)', async () => {
+    const iso = withIsolation(undefined);
+    let seen;
+    try {
+      seedCache(iso.dir, CHAIN);
+      seedChainCatalog(iso.dir);
+      seen = await setupV2(iso.dir, { tier: 'go', taskType: 'review', freeRetryTtlMs: 5 });
+      await seen['http.response']({
+        kind: 'primary',
+        sessionID: 's1',
+        model: { providerID: 'opencode-go', id: 'm0' },
+        response: new Response('', { status: 402 }),
+      });
+      await delay(25); // arm is now older than the 5ms TTL
+      const ev = { sessionID: 's1', model: { providerID: 'opencode-go', id: 'm0' }, decision: { retry: false } };
+      await seen.retry(ev);
+      assert.deepEqual(ev.decision, { retry: false }, 'stale arm does not force a retry');
+      assert.deepEqual(seen.switches, [], 'stale arm does not move the session');
+    } finally {
+      await seen?.cleanup?.().catch(() => {});
+      iso.restore();
+    }
+  });
+
+  it('(a) MAX_FAILOVER_ATTEMPTS cap stops the episode with a degraded report', async () => {
+    const iso = withIsolation(undefined);
+    let seen;
+    try {
+      seedCache(iso.dir, CHAIN);
+      seedChainCatalog(iso.dir);
+      seen = await setupV2(iso.dir, { tier: 'go', taskType: 'review', maxFailoverAttempts: 1 });
+      const first = await failRef(seen, 'm0');
+      assert.deepEqual(first.decision, { retry: true, delay: 0 }, 'first failure retries');
+      assert.equal(seen.switches.length, 1, 'first failure switches to m1');
+      assert.equal(seen.switches[0].model.id, 'm1');
+
+      const second = await failRef(seen, 'm1');
+      assert.deepEqual(second.decision, { retry: false }, 'cap leaves the decision untouched');
+      assert.equal(seen.switches.length, 1, 'cap stops the walk: no switch to m2');
+      const report = seen.synthetics.map((s) => s.text || '').join('\n');
+      assert.match(report, /degraded exhaustion \(attempted 1, remaining \d+\)/, 'degraded exhaustion report on cap');
+    } finally {
+      await seen?.cleanup?.().catch(() => {});
+      iso.restore();
+    }
+  });
+
+  it('(b) a second setup instance does not inherit triedRefs', async () => {
+    const iso = withIsolation(undefined);
+    let first;
+    let second;
+    try {
+      seedCache(iso.dir, CHAIN);
+      seedChainCatalog(iso.dir);
+      first = await setupV2(iso.dir, { tier: 'go', taskType: 'review' });
+      // Mark m0 tried in instance 1 only (arm without consuming).
+      await first['http.response']({
+        kind: 'primary',
+        sessionID: 's1',
+        model: { providerID: 'opencode-go', id: 'm0' },
+        response: new Response('', { status: 402 }),
+      });
+      await first.cleanup();
+      first = null;
+      // Drop the persisted halves (ledger + latch) so only a leaked
+      // module-global in-memory map could still exclude m0.
+      for (const name of ['failed-refs.json', 'free-quota.json']) {
+        fs.rmSync(path.join(CACHE(iso.dir), name), { force: true });
+      }
+      second = await setupV2(iso.dir, { tier: 'go', taskType: 'review' });
+      // Fail m1 in instance 2: the re-resolve must offer m0 again (not
+      // skip it as instance 1's in-memory tried history would).
+      const ev = await failRef(second, 'm1');
+      assert.deepEqual(ev.decision, { retry: true, delay: 0 });
+      assert.equal(second.switches.length, 1);
+      assert.equal(second.switches[0].model.id, 'm0', 'fresh instance re-picks m0');
+    } finally {
+      await first?.cleanup?.().catch(() => {});
+      await second?.cleanup?.().catch(() => {});
+      iso.restore();
+    }
+  });
+
+  it('(c) a session deleted event evicts session state (prompt no longer announces)', async () => {
+    const iso = withIsolation(undefined);
+    let seen;
+    try {
+      seedCache(iso.dir, { 'task-types': { review: { go: 'opencode/gc', free: 'opencode/fc' } } });
+      seen = await setupV2(iso.dir);
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      assert.equal(typeof seen.deleted, 'function', 'deleted lifecycle hook registered');
+      await seen.deleted({ sessionID: 's1' });
+      const before = seen.synthetics.length;
+      await seen.prompt({ sessionID: 's1', prompt: { text: 'review this diff after delete' } });
+      assert.equal(seen.synthetics.length, before, 'evicted session is no longer marked virtual: no announce');
+      // A fresh context turn re-marks the session and routing resumes.
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      await seen.prompt({ sessionID: 's1', prompt: { text: 'review this diff again' } });
+      assert.ok(seen.synthetics.length > before, 're-marked session announces again');
+    } finally {
+      await seen?.cleanup?.().catch(() => {});
+      iso.restore();
+    }
+  });
+
+  it('(d) cleanup restores switchModel, disposes hooks/transforms, and blocks post-await sync', async () => {
+    const iso = withIsolation(undefined);
+    let seen;
+    try {
+      seedCache(iso.dir, {
+        'task-types': {
+          review: { go: 'opencode/gc', free: 'opencode/muse-spark-1.3-contributor-free' },
+          docs: { go: 'opencode/gc', free: 'opencode/plain-free' },
+        },
+        endpoints: { 'muse-spark-1.3-contributor-free': 'responses', 'plain-free': 'chat' },
+      });
+      seen = await setupV2(
+        iso.dir,
+        { tier: 'free', taskType: 'auto', verbose: true, agentTaskMap: { review: 'review', docs: 'docs' }, virtualDispatchPollMs: 5 },
+      );
+      assert.notEqual(seen.ctx.session.switchModel, seen.originalSwitchModel, 'verbose patch applied at setup');
+      const patched = seen.ctx.session.switchModel;
+
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      const entry = seen.catalog.get('modelselect').models.get('auto-free-first');
+      assert.equal(entry.api.id, 'muse-spark-1.3-contributor-free', 'precondition: s1 responses protocol applied');
+
+      // s2 blocks on the dispatch mutex; cleanup wakes it as disposed.
+      let s2settled = false;
+      const s2 = seen.context({ sessionID: 's2', model: { ...FREE }, messages: [], agent: 'docs' })
+        .then(() => { s2settled = true; });
+      await delay(60);
+      assert.equal(s2settled, false, 'precondition: s2 waits on the mutex');
+      await seen.cleanup();
+      await Promise.race([s2, delay(500)]);
+      assert.equal(s2settled, true, 'disposed waiter settles instead of hanging');
+      assert.equal(entry.api.id, 'muse-spark-1.3-contributor-free', 'woken waiter did not sync its protocol on the dead instance');
+      assert.equal(seen.ctx.session.switchModel, seen.originalSwitchModel, 'cleanup restored the original switchModel');
+      assert.notEqual(seen.ctx.session.switchModel, patched);
+      for (const name of ['prompt', 'context', 'http.request', 'http.response', 'retry', 'deleted']) {
+        assert.ok(seen.disposedHooks.includes(name), `cleanup disposed the ${name} hook`);
+      }
+      assert.ok(seen.disposedTransforms >= 2, 'cleanup disposed provider transform registrations');
+      seen = null;
+    } finally {
+      await seen?.cleanup?.().catch(() => {});
+      iso.restore();
+    }
+  });
+
+  it('(e) mutex: only the queue head takes; a non-head cannot steal a live/stale lock', async () => {
+    const iso = withIsolation(undefined);
+    let seen;
+    try {
+      seedCache(iso.dir, {
+        'task-types': {
+          review: { go: 'opencode/gc', free: 'opencode/muse-spark-1.3-contributor-free' },
+          docs: { go: 'opencode/gc', free: 'opencode/plain-free' },
+          plan: { go: 'opencode/gc', free: 'opencode/other-free' },
+        },
+        endpoints: { 'muse-spark-1.3-contributor-free': 'responses', 'plain-free': 'chat', 'other-free': 'chat' },
+      });
+      seen = await setupV2(iso.dir, {
+        tier: 'free',
+        taskType: 'auto',
+        agentTaskMap: { review: 'review', docs: 'docs', other: 'plan' },
+        virtualDispatchTtlMs: 250,
+        virtualDispatchPollMs: 5,
+      });
+      const entry = () => seen.catalog.get('modelselect').models.get('auto-free-first');
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      assert.equal(entry().api.id, 'muse-spark-1.3-contributor-free');
+
+      let s2settled = false;
+      let s3settled = false;
+      const s2 = seen.context({ sessionID: 's2', model: { ...FREE }, messages: [], agent: 'docs' })
+        .then(() => { s2settled = true; });
+      await delay(50); // s2 enqueues (head) before s3 is launched
+      const s3 = seen.context({ sessionID: 's3', model: { ...FREE }, messages: [], agent: 'other' })
+        .then(() => { s3settled = true; });
+      await delay(50);
+      assert.equal(s2settled, false, 'live holder is never stolen from');
+      assert.equal(s3settled, false, 'non-head waits behind the head');
+      await delay(280); // s1 hold now stale (>250ms): head may steal, non-head may not
+      assert.equal(s2settled, true, 'queue head takes the stale lock');
+      assert.equal(s3settled, false, 'non-head never steals ahead of the head');
+      assert.equal(entry().api.id, 'plain-free', 'head applied its own protocol');
+
+      // s2 dispatch hands the lock to s3 (head), never back to a poller.
+      const h2 = {
+        sessionID: 's2',
+        model: { ...FREE },
+        kind: 'primary',
+        request: new Request('https://example.test/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ model: 'auto-free-first', messages: [] }),
+        }),
+      };
+      await seen['http.request'](h2);
+      await Promise.race([s3, delay(500)]);
+      assert.equal(s3settled, true, 'release hands off to the next head');
+      assert.equal(entry().api.id, 'other-free');
+      await s2;
+    } finally {
+      await seen?.cleanup?.().catch(() => {});
+      iso.restore();
+    }
+  });
+
+  it('(f) a header stamp failure fails closed instead of silently misrouting', async () => {
+    const iso = withIsolation(undefined);
+    let seen;
+    try {
+      seedCache(iso.dir, { 'task-types': { review: { go: 'opencode/gc', free: 'opencode/fc' } } });
+      seen = await setupV2(iso.dir);
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      const ev = {
+        sessionID: 's1',
+        model: { ...FREE },
+        kind: 'primary',
+        request: {
+          headers: {
+            set() { throw new Error('frozen headers'); },
+            delete() {},
+            get() { return null; },
+          },
+          clone: () => ({ text: async () => '{"model":"auto-free-first"}' }),
+        },
+      };
+      await assert.rejects(seen['http.request'](ev), /routing stamp failed \(headers\)/, 'explicit local error, no silent return');
+      assert.equal(ev.response.status, 502, 'local error response recorded');
+    } finally {
+      await seen?.cleanup?.().catch(() => {});
+      iso.restore();
+    }
+  });
+
+  it('catalog reload picks up a rotated catalog cache (TTL 0)', async () => {
+    const iso = withIsolation(undefined);
+    let seen;
+    try {
+      seedCache(iso.dir, { 'task-types': { review: { go: 'opencode/gc', free: 'opencode/fc' } } });
+      const writeCatalog = (context) => {
+        fs.mkdirSync(CACHE(iso.dir), { recursive: true });
+        fs.writeFileSync(path.join(CACHE(iso.dir), 'provider-catalog-cache.json'), JSON.stringify({
+          fetchedAt: Date.now(),
+          catalog: { models: [{ provider: 'opencode', id: 'fc', canonical: 'fc', blended_cost: 0, context }] },
+        }));
+      };
+      writeCatalog(111111);
+      seen = await setupV2(iso.dir, { catalogReloadTtlMs: 0 });
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      let st = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
+      assert.equal(st.limits?.context, 111111, 'precondition: setup catalog limit');
+      writeCatalog(222222);
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      st = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), 'status-s1.json'), 'utf8'));
+      assert.equal(st.limits?.context, 222222, 'reloaded catalog limit after TTL expiry');
+    } finally {
+      await seen?.cleanup?.().catch(() => {});
       iso.restore();
     }
   });

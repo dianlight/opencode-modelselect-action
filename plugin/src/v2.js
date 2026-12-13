@@ -96,6 +96,7 @@
  */
 
 const path = require('node:path');
+const fs = require('node:fs');
 const { detectRepoSignals } = require('./shared/detect');
 const { normalizeThink, toWireEffort } = require('./shared/core/lookup');
 const { indexCatalog, effectiveLimit } = require('./shared/core/catalog');
@@ -141,13 +142,10 @@ const { recordExclusion } = require('./shared/exclusion-log');
 
 const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
 const rosetta = require('./shared/rosetta-translate');
-const { resolveToken } = require('./shared/auth');
+const { resolveToken, authFileCandidates, keyFromEntry } = require('./shared/auth');
 const { refreshUsageLimits, readUsageLimits } = require('./shared/usage');
 
 const ID = 'modelselect';
-// Per-session chain-failover history (F4): refs a session already failed
-// on and must not re-pick when the chain re-resolves.
-const triedRefs = new Map(); // sessionID -> string[] (refs to skip)
 // Single virtual provider: `modelselect` owns one model per
 // `autoPreference` (`auto-free-first` pins free-first, `auto-go-first`
 // pins go-first, `auto-small` follows the configured preference but always
@@ -294,8 +292,28 @@ function endpointBaseURLFor(upstreamBaseURL, endpointPath) {
 // Forced-retry arm window: a retry follows its failure within seconds, so
 // an arm older than this (consumed late) is stale and must not fire.
 const FREE_RETRY_TTL_MS = 60 * 1000;
-// Forced retries are bounded by chain exhaustion (`tried` + no candidate),
-// not by a fixed attempt count: every available chain candidate gets a turn.
+// Per-episode forced-retry safety cap (archived fluid-failover design: on
+// cap, report degraded exhaustion with attempted/remaining counts instead
+// of selecting fallbackModel or walking forever). The archived proposal
+// named the incumbent 12 as stopping before full chain exhaustion, and
+// the shipped sims codify exhaustive eligible-chain traversal, so the
+// default is a safety bound above realistic chain lengths (exported and
+// option-overridable via `maxFailoverAttempts` for tests/operators).
+const MAX_FAILOVER_ATTEMPTS = 32;
+// Virtual-dispatch mutex defaults (overridable per setup for tests).
+const VIRTUAL_DISPATCH_TTL_MS = 15000;
+const VIRTUAL_DISPATCH_POLL_MS = 250;
+
+/** First finite number among `raw[name...]`, else `fallback` (0 is valid). */
+function optionNumber(raw, names, fallback) {
+  for (const name of names) {
+    if (raw && raw[name] !== undefined && raw[name] !== null && raw[name] !== '') {
+      const n = Number(raw[name]);
+      if (Number.isFinite(n) && n >= 0) return n;
+    }
+  }
+  return fallback;
+}
 // Protocol-mismatch arm window: the one-shot fail-soft retry must not stick
 // forever — a retried turn that succeeds leaves its arm behind, and without
 // a TTL that stale arm would swallow the next independent mismatch. Arms
@@ -440,28 +458,6 @@ function refForFailure(sessionID, eventModel, virtualSessions, lastVirtualPick) 
   return eventModel;
 }
 
-// In-memory chain failover bookkeeping (F4): refs failed on during this
-// episode. A new prompt clears this map; the persisted ledger (see
-// failed-refs.js) survives and is merged by the setup-scoped `triedFor`.
-function triedInMemory(sessionID) {
-  const list = triedRefs.get(sessionID);
-  if (Array.isArray(list) && list.length) return list;
-  return null;
-}
-function markTriedInMemory(sessionID, refStr) {
-  if (!sessionID || !refStr) return;
-  const key = normalizeRef(refStr);
-  if (!key) return;
-  const list = triedRefs.get(sessionID) || [];
-  if (list.includes(key)) return;
-  list.push(key);
-  triedRefs.set(sessionID, list);
-}
-function clearTried(sessionID) {
-  if (!sessionID) return;
-  triedRefs.delete(sessionID);
-}
-
 /**
  * Failover order: candidates on a provider other than the one that just
  * failed come first, then the remaining candidates. Within each group the
@@ -555,6 +551,14 @@ async function setup(ctx) {
   // host or a test harness without `ctx.app`) disables the branch so the
   // plugin never assumes a response field the server cannot honor.
   const hookResponseEnabled = versionAtLeast(ctx.app?.version, HOOK_RESPONSE_FLOOR);
+  // Set by cleanup before anything is torn down: hooks/waiters that wake
+  // after an await must not proceed into syncs or resolutions on a dead
+  // instance (see releaseAllVirtualDispatch / syncVirtualApiFor).
+  let disposed = false;
+  // Original `switchModel` captured at patch time (below), restored by
+  // cleanup when the current method is still our wrapper.
+  let originalSwitchModel = null;
+  let patchedSwitchModel = null;
 
   // Diagnostic: log every session-model rewrite this plugin requests, with
   // the full call args and a stack, so we can see WHICH caller moves a
@@ -567,8 +571,9 @@ async function setup(ctx) {
   // host-internal switch — absence of a log line is itself the signal.
   if (opts.verbose && ctx.session && typeof ctx.session.switchModel === 'function') {
     try {
+      originalSwitchModel = ctx.session.switchModel;
       const innerSwitchModel = ctx.session.switchModel.bind(ctx.session);
-      ctx.session.switchModel = async (...args) => {
+      patchedSwitchModel = async (...args) => {
         try {
           const payload = args[0];
           console.log(
@@ -587,6 +592,7 @@ async function setup(ctx) {
         }
         return innerSwitchModel(...args);
       };
+      ctx.session.switchModel = patchedSwitchModel;
     } catch {
       // never break setup
     }
@@ -606,44 +612,7 @@ async function setup(ctx) {
   const rawOptions = ctx.options ?? {};
   const prompts = new Map(); // sessionID -> last prompt text
   const promptFiles = new Map(); // sessionID -> last prompt file list (for media detection)
-  // Plugin tool automation APIs
-  // Provides context.tool.call(name, input) for invoking other registered tools,
-  // preserving input validation, hooks and permission checks.
-  const tool = {
-    call: async function(name, input) {
-      // Find the registered tool by name
-      const toolEntry = ctx.toolRegistry && ctx.toolRegistry[name];
-      if (!toolEntry) {
-        throw new Error(`Tool '${name}' not found in tool registry`);
-      }
-      // Validate input against the tool's schema
-      if (toolEntry.inputSchema && input != null) {
-        // Basic input validation - check required fields
-        const required = toolEntry.inputSchema.required || [];
-        for (const field of required) {
-          if (!(field in input)) {
-            throw new Error(`Missing required field: ${field}`);
-          }
-        }
-      }
-      // Execute the tool hook with preserved context
-      try {
-        const result = await ctx.session.hook('tool:' + name, {
-          name,
-          input,
-          toolContext: ctx
-        });
-        return result;
-      } catch (err) {
-        // Propagate errors with context
-        err.toolName = name;
-        err.toolInput = input;
-        throw err;
-      }
-    }
-  };
   const lastMedia = new Map(); // sessionID -> last detected requested media (for aux/retry re-resolve)
-  const applied = new Map(); // sessionID -> "provider/id" already persisted
   const announced = new Map(); // sessionID -> last announced "provider/id" key
   const fallbackExplained = new Map(); // sessionID -> last report signature (failure state, not rendered line)
   const failureReasons = new Map(); // sessionID -> Map<ref, classified cause> for this failover episode
@@ -659,7 +628,91 @@ async function setup(ctx) {
   const upstream = new Map(); // providerID -> { baseURL, headers }: live-captured, refreshed per materialize
   const liveCaps = new Map(); // "provider/bare" + bare -> live catalog input capabilities (media filter)
   const registrations = []; // provider/command transform registrations (disposed on cleanup)
+  const sessionHookRegistrations = []; // ctx.session.hook return values (disposed on cleanup)
+  let syncTransformRegistration = null; // single no-reload transform registration, replaced per sync
   let proxy = null; // localhost forwarder; sessions dispatch through it, it forwards to Zen/Go
+  // Per-instance failover bounds (raw options, since normalizeOptions in
+  // shared/select.js drops unknown keys; defaults are the exported consts).
+  const maxFailoverAttempts = optionNumber(rawOptions, ['maxFailoverAttempts', 'max-failover-attempts'], MAX_FAILOVER_ATTEMPTS);
+  const freeRetryTtlMs = optionNumber(rawOptions, ['freeRetryTtlMs', 'free-retry-ttl-ms'], FREE_RETRY_TTL_MS);
+
+  // Per-session chain-failover history (F4): refs a session already failed
+  // on and must not re-pick when the chain re-resolves. Per-instance (was a
+  // module global): a second setup in the same process must not inherit
+  // another instance's episode state.
+  const triedRefs = new Map(); // sessionID -> string[] (refs to skip)
+  function triedInMemory(sessionID) {
+    const list = triedRefs.get(sessionID);
+    if (Array.isArray(list) && list.length) return list;
+    return null;
+  }
+  function markTriedInMemory(sessionID, refStr) {
+    if (!sessionID || !refStr) return;
+    const key = normalizeRef(refStr);
+    if (!key) return;
+    const list = triedRefs.get(sessionID) || [];
+    if (list.includes(key)) return;
+    list.push(key);
+    triedRefs.set(sessionID, list);
+  }
+  function clearTried(sessionID) {
+    if (!sessionID) return;
+    triedRefs.delete(sessionID);
+  }
+
+  /** Dispose a hook/transform registration of unknown shape; never throws. */
+  async function disposeRegistration(reg) {
+    try {
+      if (typeof reg === 'function') await reg();
+      else if (reg && typeof reg.dispose === 'function') await reg.dispose();
+      else if (reg && typeof reg.unsubscribe === 'function') await reg.unsubscribe();
+    } catch {
+      // cleanup is best-effort
+    }
+  }
+
+  /** Register a session hook, capturing its disposable return for cleanup. */
+  async function registerSessionHook(name, cb) {
+    if (!ctx.session || typeof ctx.session.hook !== 'function') return null;
+    const reg = await ctx.session.hook(name, cb);
+    if (reg) sessionHookRegistrations.push(reg);
+    return reg;
+  }
+
+  /** Drop every session-keyed entry for one session (deleted/error eviction). */
+  function evictSession(sessionID) {
+    if (!sessionID) return;
+    const sid = String(sessionID);
+    prompts.delete(sid);
+    promptFiles.delete(sid);
+    lastMedia.delete(sid);
+    announced.delete(sid);
+    fallbackExplained.delete(sid);
+    failureReasons.delete(sid);
+    history.delete(sid);
+    failoverArmed.delete(sid);
+    failoverAttempts.delete(sid);
+    protocolRetry.delete(sid);
+    interceptStatusSignature.delete(sid);
+    triedRefs.delete(sid);
+    autoReturned.delete(sid);
+    virtualSessions.delete(sid);
+    virtualIds.delete(sid);
+    lastVirtualPick.delete(sid);
+    for (const key of [...catalogMissRetry.keys()]) {
+      if (key.startsWith(`${sid}|`)) catalogMissRetry.delete(key);
+    }
+    releaseVirtualDispatch(sid);
+  }
+
+  /** Clear all session-keyed state (cleanup). */
+  function clearAllSessionState() {
+    for (const map of [prompts, promptFiles, lastMedia, announced, fallbackExplained, failureReasons, history, failoverArmed, failoverAttempts, protocolRetry, catalogMissRetry, interceptStatusSignature, triedRefs, virtualIds, lastVirtualPick]) {
+      map.clear();
+    }
+    autoReturned.clear();
+    virtualSessions.clear();
+  }
 
   // The persisted part of a session's failover history. `triedFor` is what
   // every selection path uses: the current episode's in-memory refs plus the
@@ -718,17 +771,95 @@ async function setup(ctx) {
   } catch {
     catalog = null;
   }
-  // Canonical-id index of the local catalog, built once: the effective-limit
-  // resolution below is per-pick and must not re-index on every turn.
-  const catalogIndex = catalog ? indexCatalog(catalog) : null;
+  // Canonical-id index of the local catalog. Rebuilt when the catalog is
+  // reloaded (below) — the effective-limit resolution is per-pick and must
+  // not re-index on every turn, but must not pin a stale setup snapshot
+  // for the instance's whole life either.
+  let catalogIndex = catalog ? indexCatalog(catalog) : null;
   // Provider-model v2 registry (`data/model-registry-v2.json`): task -> model id
-  // -> provider variants. Loaded once beside the catalog; null leaves the v1
+  // -> provider variants. Loaded beside the catalog; null leaves the v1
   // task entries in charge.
   let registry = null;
   try {
     registry = await loadRegistryFor(opts, cacheDir);
   } catch {
     registry = null;
+  }
+  // Stale-catalog reload (P8): re-run the same loaders setup used, guarded
+  // by the catalog refresh window (option-overridable for tests). The
+  // loaders themselves re-read their on-disk caches, so an externally
+  // rotated cache file is picked up; remote refetch still follows each
+  // loader's own refresh window inside shared/select.js.
+  let catalogLoadedAt = Date.now();
+  let catalogReloadInFlight = null;
+  const catalogReloadTtlMs = optionNumber(
+    rawOptions,
+    ['catalogReloadTtlMs', 'catalog-reload-ttl-ms'],
+    Number(opts.catalogRefreshMinutes) * 60 * 1000,
+  );
+  async function ensureCatalogFresh() {
+    if (disposed) return;
+    if (catalogReloadTtlMs > 0 && Date.now() - catalogLoadedAt < catalogReloadTtlMs) return;
+    if (catalogReloadInFlight) return catalogReloadInFlight;
+    catalogReloadInFlight = (async () => {
+      try {
+        const nextCatalog = await loadCatalogFor(opts, cacheDir);
+        if (nextCatalog) {
+          catalog = nextCatalog;
+          catalogIndex = indexCatalog(catalog);
+        }
+      } catch {
+        // keep the previous catalog on reload failure
+      }
+      try {
+        const nextRegistry = await loadRegistryFor(opts, cacheDir);
+        if (nextRegistry) registry = nextRegistry;
+      } catch {
+        // keep the previous registry on reload failure
+      }
+      catalogLoadedAt = Date.now();
+    })();
+    try {
+      await catalogReloadInFlight;
+    } finally {
+      catalogReloadInFlight = null;
+    }
+  }
+
+  /**
+   * Per-provider bearer token for the proxy/availability probes:
+   * explicit option > env key > the requested provider's auth.json entry
+   * (console- aliases tried both ways) > the shared resolveToken chain
+   * (Zen, then Go). Never throws, never logs.
+   */
+  function tokenForProvider(providerID) {
+    try {
+      const explicit = String(rawOptions.token || rawOptions['opencode-token'] || '').trim();
+      if (explicit) return explicit;
+      const fromEnv = String(process.env.OPENCODE_API_KEY ?? '').trim();
+      if (fromEnv) return fromEnv;
+      const pid = String(providerID ?? '').trim();
+      if (pid) {
+        const bare = pid.startsWith('console-') ? pid.slice('console-'.length) : pid;
+        const ids = [...new Set([pid, bare, `console-${bare}`])];
+        for (const file of authFileCandidates(process.env)) {
+          let data = null;
+          try {
+            data = JSON.parse(fs.readFileSync(file, 'utf8'));
+          } catch {
+            continue;
+          }
+          if (!data || typeof data !== 'object') continue;
+          for (const id of ids) {
+            const token = keyFromEntry(data[id]);
+            if (token) return token;
+          }
+        }
+      }
+      return resolveToken(rawOptions, process.env).token || '';
+    } catch {
+      return '';
+    }
   }
   const availabilityCache = { at: 0, value: null };
   const AVAIL_TTL_MS = 60 * 1000;
@@ -778,7 +909,13 @@ async function setup(ctx) {
   // protected server on a dynamic port). Feeds the snapshot file the chain
   // gates read, and the availability fallback when HTTP stays silent.
   let ctxInventory = null;
-  async function currentAvailability({ force = false, sessionID } = {}) {
+  async function currentAvailability({ force = false, sessionID, providerID, token } = {}) {
+    await ensureCatalogFresh();
+    if (disposed) return availabilityCache.value;
+    // Thread the per-provider token into liveAvailability when the
+    // provider is known (it accepts `token` in shared/live-catalog.js);
+    // otherwise the normalized global token, as before.
+    const resolvedToken = token !== undefined ? token : (providerID ? tokenForProvider(providerID) : opts.token);
     const nowMs = Date.now();
     const cached = availabilityCache.value;
     let base;
@@ -787,7 +924,7 @@ async function setup(ctx) {
     } else {
       base = await liveAvailability({
         env: process.env,
-        token: opts.token,
+        token: resolvedToken,
         usageUrl: opts.usageUrl,
         cacheDir,
         usage: readUsageLimits(cacheDir),
@@ -1026,7 +1163,12 @@ async function setup(ctx) {
       }
       return true;
     } catch {
-      return false;
+      // Fail-open, matching the comment above: these checks are
+      // best-effort reads (latch/inventory/caps). An unexpected throw
+      // once the positive-evidence checks above have not fired is not
+      // evidence the pick is dead, so keep the sticky pick for this
+      // turn; a real dispatch failure re-enters through failover.
+      return Boolean(pick && pick.providerID && pick.id);
     }
   }
 
@@ -1150,57 +1292,90 @@ async function setup(ctx) {
   // dispatches (cancelled turn, aborted hook) is stolen after
   // VIRTUAL_DISPATCH_TTL_MS: a leaked hold must slow a peer down, never
   // wedge it.
-  const VIRTUAL_DISPATCH_TTL_MS = 15000;
-  const virtualDispatchLocks = new Map(); // virtual id -> { holder, since, waiters }
+  const virtualDispatchTtlMs = optionNumber(rawOptions, ['virtualDispatchTtlMs', 'virtual-dispatch-ttl-ms'], VIRTUAL_DISPATCH_TTL_MS);
+  const virtualDispatchPollMs = optionNumber(rawOptions, ['virtualDispatchPollMs', 'virtual-dispatch-poll-ms'], VIRTUAL_DISPATCH_POLL_MS);
+  const virtualDispatchLocks = new Map(); // virtual id -> { holder, since, generation, waiters }
   const heldVirtualDispatch = new Map(); // session id -> virtual id it holds
 
-  /** Take the virtual id's dispatch lock for this session (re-entrant). */
+  /**
+   * Attempt to take the lock for one waiter. Ownership rules (P8): only
+   * the queue head may take; a take must observe the expected generation
+   * (so a 15s steal or a release handoff cannot be overwritten by a
+   * racing poll from another waiter); a live holder (< TTL) is never
+   * stolen — only a stale one, by the head. Synchronous, hence atomic
+   * against other timers on this thread.
+   */
+  function tryTakeVirtualDispatch(entry, key, waiter, expectedGeneration) {
+    if (disposed || !waiter || waiter.settled) return false;
+    if (expectedGeneration !== undefined && entry.generation !== expectedGeneration) return false;
+    if (entry.waiters[0] !== waiter) return false;
+    if (entry.holder && entry.holder !== waiter.sessionID && Date.now() - entry.since <= virtualDispatchTtlMs) {
+      return false;
+    }
+    if (entry.holder && entry.holder !== waiter.sessionID && heldVirtualDispatch.get(entry.holder) === key) {
+      heldVirtualDispatch.delete(entry.holder); // stale holder lost the lock
+    }
+    entry.waiters.shift();
+    if (waiter.timer) {
+      clearTimeout(waiter.timer);
+      waiter.timer = null;
+    }
+    waiter.settled = true;
+    entry.generation += 1;
+    entry.holder = waiter.sessionID;
+    entry.since = Date.now();
+    heldVirtualDispatch.set(waiter.sessionID, key);
+    waiter.resolve(true);
+    return true;
+  }
+
+  function scheduleVirtualDispatchPoll(entry, key, waiter) {
+    waiter.timer = setTimeout(() => {
+      waiter.timer = null;
+      if (waiter.settled || disposed) return;
+      if (!tryTakeVirtualDispatch(entry, key, waiter) && !waiter.settled) {
+        scheduleVirtualDispatchPoll(entry, key, waiter);
+      }
+    }, virtualDispatchPollMs);
+    if (typeof waiter.timer.unref === 'function') waiter.timer.unref();
+  }
+
+  /** Take the virtual id's dispatch lock for this session (re-entrant). Returns false when disposed. */
   async function acquireVirtualDispatch(virtualId, sessionID) {
-    if (!virtualId || !sessionID) return;
+    if (disposed || !virtualId || !sessionID) return false;
     const key = String(virtualId);
     const held = heldVirtualDispatch.get(sessionID);
     if (held) {
-      if (held === key) return; // same turn already holds it
-      releaseVirtualDispatch(sessionID); // anchor changed mid-turn
+      if (held === key) {
+        const heldEntry = virtualDispatchLocks.get(key);
+        if (heldEntry && heldEntry.holder === sessionID) return true; // same turn already holds it
+        heldVirtualDispatch.delete(sessionID); // stale record: the lock was stolen/released
+      } else {
+        releaseVirtualDispatch(sessionID); // anchor changed mid-turn
+      }
     }
     let entry = virtualDispatchLocks.get(key);
     if (!entry) {
-      entry = { holder: null, since: 0, waiters: [] };
+      entry = { holder: null, since: 0, generation: 0, waiters: [] };
       virtualDispatchLocks.set(key, entry);
     }
-    if (!entry.holder) {
+    if (!entry.holder && entry.waiters.length === 0) {
+      entry.generation += 1;
       entry.holder = sessionID;
       entry.since = Date.now();
       heldVirtualDispatch.set(sessionID, key);
-      return;
+      return true;
     }
     if (entry.holder === sessionID) {
       heldVirtualDispatch.set(sessionID, key);
-      return;
+      return true;
     }
-    await new Promise((resolve) => {
-      let timer = null;
-      const take = () => {
-        const idx = entry.waiters.indexOf(take);
-        if (idx >= 0) entry.waiters.splice(idx, 1);
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
-        entry.holder = sessionID;
-        entry.since = Date.now();
-        heldVirtualDispatch.set(sessionID, key);
-        resolve();
-      };
-      const tryTake = () => {
-        if (!entry.holder || entry.holder === sessionID || Date.now() - entry.since > VIRTUAL_DISPATCH_TTL_MS) {
-          take();
-          return;
-        }
-        timer = setTimeout(tryTake, 250);
-      };
-      entry.waiters.push(take);
-      tryTake();
+    return new Promise((resolve) => {
+      const waiter = { sessionID, resolve, timer: null, settled: false };
+      entry.waiters.push(waiter);
+      if (!tryTakeVirtualDispatch(entry, key, waiter) && !waiter.settled) {
+        scheduleVirtualDispatchPoll(entry, key, waiter);
+      }
     });
   }
 
@@ -1214,26 +1389,31 @@ async function setup(ctx) {
     if (!entry || entry.holder !== sessionID) return;
     entry.holder = null;
     entry.since = 0;
-    const next = entry.waiters.shift();
-    if (next) next();
+    entry.generation += 1;
+    const head = entry.waiters[0];
+    if (head && !disposed) tryTakeVirtualDispatch(entry, key, head, entry.generation);
   }
 
   /** Unload: no session may keep a peer waiting on a dead plugin instance. */
   function releaseAllVirtualDispatch() {
-    const entries = [...virtualDispatchLocks.values()];
-    for (const entry of entries) {
+    for (const entry of [...virtualDispatchLocks.values()]) {
+      entry.generation += 1;
       entry.holder = null;
+      entry.since = 0;
       const waiters = entry.waiters.splice(0, entry.waiters.length);
-      for (const wake of waiters) {
-        try {
-          wake();
-        } catch {
-          // a waiter that already resolved is a no-op
+      for (const waiter of waiters) {
+        if (waiter.timer) {
+          clearTimeout(waiter.timer);
+          waiter.timer = null;
+        }
+        if (!waiter.settled) {
+          waiter.settled = true;
+          // Resolve false (never take): woken waiters re-check `disposed`
+          // after the await and must not proceed into a sync.
+          waiter.resolve(false);
         }
       }
     }
-    // Waiters re-register their own hold as they wake; drop it again — the
-    // instance is going away and nothing may outlive it.
     virtualDispatchLocks.clear();
     heldVirtualDispatch.clear();
   }
@@ -1337,19 +1517,15 @@ async function setup(ctx) {
         : `stateless ${virtualId} ${status}`,
       kind: latchKind,
     });
-    await currentAvailability({ force: true });
+    await currentAvailability({ force: true, providerID });
   }
 
   try {
     proxy = await startProxy({
       getUpstream: upstreamFor,
-      getToken: () => {
-        try {
-          return resolveToken(rawOptions, process.env).token || '';
-        } catch {
-          return '';
-        }
-      },
+      // Per-provider token (proxy contract): resolves the requested
+      // provider's own auth.json entry when it has one.
+      getToken: (providerID) => tokenForProvider(providerID),
       resolveFallback: resolveStatelessVirtualPick,
       isVirtualModel: (id) => VIRTUAL_MODELS.includes(String(id ?? '')),
       onStatelessFailure: noteStatelessFailure,
@@ -1575,8 +1751,13 @@ async function setup(ctx) {
   // without one writes without a hold (nothing to serialize against).
   async function syncVirtualApiFor(pick, virtualId, sessionID) {
     try {
-      if (!pick || !pick.id || !virtualId) return;
-      if (sessionID) await acquireVirtualDispatch(virtualId, sessionID);
+      if (disposed || !pick || !pick.id || !virtualId) return;
+      if (sessionID) {
+        const acquired = await acquireVirtualDispatch(virtualId, sessionID);
+        // A waiter woken by cleanup (releaseAll) resolves false / sees
+        // `disposed`: never sync on a dead instance.
+        if (disposed || acquired === false) return;
+      }
       let endpoint = typeof pick.endpoint === 'string' ? pick.endpoint : null;
       let endpointPath = typeof pick.endpointPath === 'string' ? pick.endpointPath : null;
       if (!endpoint) {
@@ -1591,19 +1772,29 @@ async function setup(ctx) {
         const { config } = await loadConfig(opts, cacheDir);
         endpointPath = endpointPathFor(config, `${pick.providerID}/${String(pick.id).split('/').pop()}`);
       }
+      if (disposed) return;
       virtualApiWanted.set(virtualId, { providerID: pick.providerID || null, id: pick.id, endpoint, endpointPath });
       virtualThinkWanted.set(virtualId, normalizeThink(pick.think));
       if (typeof ctx.provider?.reload === 'function') {
         await ctx.provider.reload();
+        if (disposed) return;
         if (opts.verbose) {
           console.log(
             `[modelselect] virtual api sync via reload → ${pick.providerID}/${pick.id} (endpoint=${endpoint || 'default'})`,
           );
         }
       } else if (typeof ctx.provider?.transform === 'function') {
-        // SDK without `reload`: transform re-materializes; the appended
-        // duplicates are the same stable cb reading the same wanted state.
-        await ctx.provider.transform(applyVirtualApi);
+        // SDK without `reload`: transform re-materializes. Dispose the
+        // previous sync registration before re-registering so exactly
+        // one live registration exists (previously one was appended per
+        // attempt and never tracked/disposed).
+        if (syncTransformRegistration) {
+          await disposeRegistration(syncTransformRegistration);
+          syncTransformRegistration = null;
+        }
+        if (disposed) return;
+        syncTransformRegistration = await ctx.provider.transform(applyVirtualApi);
+        if (disposed) return;
         if (opts.verbose) {
           console.log(
             `[modelselect] virtual api sync via transform → ${pick.providerID}/${pick.id} (endpoint=${endpoint || 'default'})`,
@@ -1708,7 +1899,7 @@ async function setup(ctx) {
 
   if (typeof ctx.command?.transform === 'function') {
     try {
-      await ctx.command.transform((editor) => {
+      const reg = await ctx.command.transform((editor) => {
         editor.add({
           name: ID,
           description: 'Show modelselect status, router sync (sync on|off) or runtime catalog health (doctor)',
@@ -1721,6 +1912,7 @@ async function setup(ctx) {
           },
         });
       });
+      if (reg) registrations.push(reg);
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] command registration skipped: ${err?.message ?? err}`);
     }
@@ -1855,10 +2047,10 @@ async function setup(ctx) {
   // Chat-visible pick line, delivered through `emitChatLine` (synthetic
   // message first: the chat response, no model turn). The second resolve in
   // the context hook is ~free (24h config cache + 5min quota cache).
-  // `switch` (default) emits only when the pick differs from the previously
-  // applied pick (applied) and the last announced pick (covers suggestOnly,
-  // where applied never moves); first turn counts as a switch. Never
-  // throws — failures only log.
+  // `switch` (default) emits only when the pick differs from the last
+  // announced pick (`appliedKey` is null: virtual picks are never persisted
+  // as the session model, so there is no applied pick to compare against);
+  // first turn counts as a switch. Never throws — failures only log.
   async function maybeAnnounce(event, text, { files = [], agent = undefined, media } = {}) {
     // Returns the resolved pick (`{ picked, virtualId }`) when the turn
     // resolved one — even when deduped to silence — so the prompt-hook
@@ -1936,7 +2128,7 @@ async function setup(ctx) {
       }
       if (opts.announce === 'off') return resolved;
       const rosettaEveryTurn = isRosettaVirtualId(virtualId);
-      if (!rosettaEveryTurn && !shouldAnnounce(opts.announce, key, applied.get(event.sessionID), announced.get(event.sessionID))) return resolved;
+      if (!rosettaEveryTurn && !shouldAnnounce(opts.announce, key, null, announced.get(event.sessionID))) return resolved;
       const line = formatAnnounce({
         taskType: picked.taskType,
         tier: picked.tier,
@@ -2407,6 +2599,16 @@ async function setup(ctx) {
       const chainAll = Array.isArray(picked.chainAll) ? picked.chainAll : [];
       const excluded = Array.isArray(picked.excluded) ? picked.excluded : [];
       const reportMeta = () => ({ chainAll, excluded, attempted: attempts });
+      if (attempts >= maxFailoverAttempts) {
+        // Episode cap reached before chain exhaustion: degraded
+        // exhaustion report with attempted/remaining counts, no
+        // fallbackModel selection and no further walk (archived
+        // fluid-failover design). The original error surfaces.
+        const remaining = chainAll.filter((r) => !triedSet.has(normalizeRef(r))).length;
+        if (opts.verbose) console.log(`[modelselect] failover cap (${maxFailoverAttempts}) reached session=${sessionID}`);
+        await emitFailoverReport(event, sessionID, tried, null, { ...reportMeta(), attempted: attempts, remaining, degraded: true });
+        return;
+      }
       if (!chosen) {
         // No catalog candidate survives. Only now may the configured default
         // fallback run, and only if it is not already tried/unavailable.
@@ -2544,7 +2746,7 @@ async function setup(ctx) {
     `[modelselect] loaded (tier=${opts.tier} host=${host.host}/${host.source} virtual=${virtualRegistered ? 'on' : 'off'} proxy=${proxy ? `127.0.0.1:${proxy.port}` : 'off'} token-source=${opts.tokenSource || 'none'} announce=${opts.announce} verbose=${opts.verbose} suggestOnly=${opts.suggestOnly})`,
   );
 
-  await ctx.session.hook('prompt', async (event) => {
+  await registerSessionHook('prompt', async (event) => {
     try {
       // Sync OpenChamber routing before every question (router-sync
       // toggle applies inside syncRoutingNow), then gate on the virtual
@@ -2622,7 +2824,7 @@ async function setup(ctx) {
     }
   });
 
-  await ctx.session.hook('context', async (event) => {
+  await registerSessionHook('context', async (event) => {
     try {
       const sessionID = event.sessionID;
       // Track the virtual pick BEFORE the routing gate: a virtual model
@@ -2864,7 +3066,7 @@ async function setup(ctx) {
   // for title-first sessions. Non-virtual sessions keep their own models
   // here, as before.
   for (const aux of ['title', 'compaction', 'generate']) {
-    await ctx.session.hook(aux, async (event) => {
+    await registerSessionHook(aux, async (event) => {
       try {
         const sessionID = event.sessionID;
         if (!sessionID || !isVirtualRef(event.model)) return;
@@ -3021,8 +3223,34 @@ async function setup(ctx) {
       // which do not re-run the context hook, and picks stored without
       // an endpoint).
       if (virtualId) await syncVirtualApiFor(pick, virtualId, sessionID);
+      // Fail-closed stamping (choice, P7): when header stamping or the
+      // body rewrite fails such that the outgoing request would carry a
+      // virtual `body.model` without reliable routing headers, the proxy
+      // would treat it as a stateless small-model call and misroute it.
+      // Fail closed with an explicit local error (and a local 502
+      // `event.response` for hosts that honor it) instead of silently
+      // returning. The one deliberate exception is an unreadable/non-JSON
+      // body AFTER the routing headers landed: the proxy routes stamped
+      // requests by those headers (and rewrites a parsed body itself), so
+      // returning there cannot become a stateless misroute.
+      const failClosedStamp = (stage, cause) => {
+        const err = new Error(`[modelselect] routing stamp failed (${stage}): ${cause?.message ?? cause}`);
+        err.code = 'MODELSELECT_STAMP_FAILED';
+        try {
+          event.response = new Response(
+            JSON.stringify({ error: { message: err.message, code: err.code } }),
+            { status: 502, headers: { 'content-type': 'application/json' } },
+          );
+        } catch {
+          // response surface unavailable: the throw below still fails closed
+        }
+        throw err;
+      };
       // Headers first: the proxy refuses to forward blind, so routing
-      // metadata must land even when the body can't be rewritten.
+      // metadata must land even when the body can't be rewritten. An
+      // event with no request at all cannot dispatch anything, so there
+      // is nothing to misroute — leave it alone (never-throws contract).
+      if (!event.request || !event.request.headers) return;
       try {
         event.request.headers.set(HEADER_PROVIDER, pick.providerID);
         event.request.headers.set(HEADER_MODEL, pick.id);
@@ -3032,22 +3260,22 @@ async function setup(ctx) {
         else event.request.headers.delete(HEADER_ENDPOINT_PATH);
         if (virtualId) event.request.headers.set(HEADER_VIRTUAL, virtualId);
         else event.request.headers.delete(HEADER_VIRTUAL);
-      } catch {
-        return;
+      } catch (stampErr) {
+        failClosedStamp('headers', stampErr);
       }
       const req = event.request;
-      if (!req || typeof req.clone !== 'function') return;
+      if (!req || typeof req.clone !== 'function') return; // headers above already route it
       let text;
       try {
         text = await req.clone().text();
       } catch {
-        return;
+        return; // headers stamped: proxy routes by headers, not stateless
       }
       let body;
       try {
         body = JSON.parse(text);
       } catch {
-        return;
+        return; // headers stamped: proxy routes by headers, not stateless
       }
       if (!body || typeof body !== 'object' || !VIRTUAL_MODELS.includes(body.model)) return;
       body.model = pick.id;
@@ -3063,13 +3291,16 @@ async function setup(ctx) {
         if (virtualId) next.headers.set(HEADER_VIRTUAL, virtualId);
         else next.headers.delete(HEADER_VIRTUAL);
         event.request = next;
-      } catch {
-        return;
+      } catch (rewriteErr) {
+        failClosedStamp('body-rewrite', rewriteErr);
       }
       if (opts.verbose) {
         console.log(`[modelselect] virtual route → ${pick.providerID}/${pick.id} (kind=${event.kind || '-'})`);
       }
-    } catch {
+    } catch (routeErr) {
+      // Fail-closed stamp errors surface explicitly; everything else
+      // stays never-break-the-session.
+      if (routeErr && routeErr.code === 'MODELSELECT_STAMP_FAILED') throw routeErr;
       // never break the session
     } finally {
       // The runner has already resolved this attempt's route (URL + body +
@@ -3078,7 +3309,7 @@ async function setup(ctx) {
       releaseVirtualDispatch(sessionID);
     }
   }
-  await ctx.session.hook('http.request', routeVirtualRequest);
+  await registerSessionHook('http.request', routeVirtualRequest);
 
   // Fail-soft: classify real failures (Zen has no quota endpoint to probe —
   // the failed request IS the check; free quota uses a 12h latch, transient
@@ -3086,7 +3317,7 @@ async function setup(ctx) {
   // and arm the virtual session's failover; paid/external failures arm the
   // same cascade. Only agent-loop (`primary`) traffic flips: title/
   // compaction/generate calls keep their own models.
-  await ctx.session.hook('http.response', async (event) => {
+  await registerSessionHook('http.response', async (event) => {
     try {
       if (event.kind && event.kind !== 'primary') return;
       // Backstop: this session's attempt already went out, so a hold it still
@@ -3127,7 +3358,6 @@ async function setup(ctx) {
         armFailover(event.sessionID, ref, 'catalog-miss');
         return;
       }
-      if (decision.kind === 'catalog-miss') { /* handled above */ }
       if (decision.kind === 'unknown' || decision.kind === 'transport') {
         // No quota signal: let retry hook classify/arm to avoid false latches.
         return;
@@ -3163,7 +3393,7 @@ async function setup(ctx) {
   // fresh latch + tried history — the session model itself never moves.
   // Also the fallback when a failure arrives without a response we
   // classified.
-  await ctx.session.hook('retry', async (event) => {
+  await registerSessionHook('retry', async (event) => {
     try {
       // Any retry-hook error on an auto-derived concrete session requests
       // the next-turn return, including errors that never become an HTTP
@@ -3177,8 +3407,15 @@ async function setup(ctx) {
       const armed = failoverArmed.get(event.sessionID);
       if (armed !== undefined) {
         failoverArmed.delete(event.sessionID);
-        // A classified failure always gets a chance to advance; stale arms
-        // must not strand the session on the failed ref.
+        // Consume FREE_RETRY_TTL_MS: an arm older than the window is
+        // stale (its failure episode is over) and must not fire a
+        // forced retry on an unrelated later error — drop it and let
+        // this retry event fall through untouched.
+        const armedAt = armed && typeof armed === 'object' ? armed.armedAt : undefined;
+        if (Number.isFinite(armedAt) && Date.now() - armedAt > freeRetryTtlMs) {
+          if (opts.verbose) console.log(`[modelselect] stale failover arm dropped session=${event.sessionID}`);
+          return;
+        }
         await forceFailoverRetry(event, armed);
         return;
       }
@@ -3454,6 +3691,8 @@ async function setup(ctx) {
         const armedAny = failoverArmed.get(event.sessionID);
         if (armedAny === undefined) return;
         failoverArmed.delete(event.sessionID);
+        const armedAt = armedAny && typeof armedAny === 'object' ? armedAny.armedAt : undefined;
+        if (Number.isFinite(armedAt) && Date.now() - armedAt > freeRetryTtlMs) return;
         await forceFailoverRetry(event, armedAny);
       };
       if (decision.latch && freeSide && (decision.kind === 'rate-limit' || decision.kind === 'free-exhausted')) {
@@ -3481,18 +3720,53 @@ async function setup(ctx) {
     }
   });
 
-  // Unload cleanup: drop our catalog registrations and stop the proxy.
-  // The port is exposed for the sim harness so it can exercise the real
-  // stateless route through the real HTTP proxy.
+  // Session lifecycle eviction: hosts that surface deleted/error session
+  // events let us drop every session-keyed entry instead of leaking it
+  // for the instance's life. Registration is defensive (unknown hook
+  // names are caught) and the returned disposables join cleanup below.
+  for (const lifecycleName of ['deleted', 'session.deleted', 'error', 'session.error']) {
+    try {
+      await registerSessionHook(lifecycleName, async (event) => {
+        const sid =
+          event?.sessionID ?? event?.sessionId ?? event?.id ??
+          event?.session?.id ?? event?.session?.sessionID ?? null;
+        if (sid) evictSession(sid);
+      });
+    } catch {
+      // host has no such hook surface: eviction stays cleanup-driven
+    }
+  }
+
+  // Unload cleanup: mark disposed first (woken waiters/hooks re-check it
+  // after awaits), release the dispatch mutex, dispose every session-hook
+  // and transform registration, restore the patched `switchModel`, clear
+  // all session state, and stop the proxy. The port is exposed for the
+  // sim harness so it can exercise the real stateless route through the
+  // real HTTP proxy.
   const cleanup = async () => {
+    disposed = true;
     releaseAllVirtualDispatch();
-    for (const reg of registrations) {
+    for (const reg of [...sessionHookRegistrations].reverse()) {
+      await disposeRegistration(reg);
+    }
+    sessionHookRegistrations.length = 0;
+    if (syncTransformRegistration) {
+      await disposeRegistration(syncTransformRegistration);
+      syncTransformRegistration = null;
+    }
+    for (const reg of [...registrations].reverse()) {
+      await disposeRegistration(reg);
+    }
+    registrations.length = 0;
+    if (originalSwitchModel && patchedSwitchModel && ctx.session && ctx.session.switchModel === patchedSwitchModel) {
       try {
-        await reg.dispose?.();
+        ctx.session.switchModel = originalSwitchModel;
       } catch {
-        // ignore
+        // frozen host object: nothing more to restore
       }
     }
+    clearAllSessionState();
+    heldVirtualDispatch.clear();
     if (proxy) {
       try {
         await proxy.close();
@@ -3513,7 +3787,10 @@ module.exports = {
   compatibilityFor,
   FALLBACK_VIRTUAL_LIMIT,
   FREE_RETRY_TTL_MS,
+  MAX_FAILOVER_ATTEMPTS,
   PROTOCOL_RETRY_TTL_MS,
+  VIRTUAL_DISPATCH_TTL_MS,
+  VIRTUAL_DISPATCH_POLL_MS,
   VIRTUAL_PROVIDER,
   VIRTUAL_FREE,
   VIRTUAL_GO,
