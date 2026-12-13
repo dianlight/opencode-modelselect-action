@@ -221,6 +221,15 @@ function collectUnsupportedContent(content, supported, unsupported) {
   }
 }
 
+/** Any non-blank text in a part list (bare strings or { text } objects). */
+function partsHaveText(parts) {
+  if (!Array.isArray(parts)) return false;
+  return parts.some((part) =>
+    typeof part === 'string'
+      ? part.trim() !== ''
+      : part && typeof part === 'object' && typeof part.text === 'string' && part.text.trim() !== '');
+}
+
 function validateResponsesSource(p, request, unsupported) {
   const supported = SUPPORTED_CONTENT_PARTS[p];
   const rawInput = request?.input;
@@ -231,18 +240,12 @@ function validateResponsesSource(p, request, unsupported) {
     if (itemType === 'reasoning') {
       const encrypted = typeof item.encrypted_content === 'string' && item.encrypted_content.trim() !== '';
       const summary = Array.isArray(item.summary) ? item.summary : [];
-      const hasSummaryText = summary.some((part) =>
-        typeof part === 'string'
-          ? part.trim() !== ''
-          : part && typeof part === 'object' && typeof part.text === 'string' && part.text.trim() !== '');
+      const hasSummaryText = partsHaveText(summary);
       // Raw reasoning content (reasoning_text parts) is dropped by every
       // converter, including chat — validate it here rather than skipping
       // the whole item via `continue` below.
       const content = Array.isArray(item.content) ? item.content : [];
-      const hasContentText = content.some((part) =>
-        typeof part === 'string'
-          ? part.trim() !== ''
-          : part && typeof part === 'object' && typeof part.text === 'string' && part.text.trim() !== '');
+      const hasContentText = partsHaveText(content);
       if (hasContentText) unsupported.items.add('reasoning:content');
       // Encrypted reasoning is opaque carried state. The google converter
       // round-trips its own Gemini thought-signature envelope (produced by
@@ -595,6 +598,12 @@ function parseSSE(buffer, maxBufferLength) {
   return { events, rest };
 }
 
+function invalidSseEventError(p, problem, data) {
+  const err = new Error(`rosetta: upstream SSE data ${problem} for target '${p}': ${data.slice(0, 120)}`);
+  err.code = 'ROSETTA_INVALID_SSE_EVENT';
+  return err;
+}
+
 /**
  * Parse upstream SSE into protocol-native objects for rosetta convertStream.
  * For chat: JSON objects from data lines, [DONE] ignored.
@@ -615,18 +624,10 @@ function parseUpstreamSSEEvent(protocol, sseEvent) {
     // bad chunk. Throwing routes through the proxy's existing stream-error
     // path (Responses `error` event mid-stream; ROSETTA_TRANSLATION_ERROR
     // for a buffered response / failover on the stateless path).
-    const err = new Error(
-      `rosetta: upstream SSE data is not valid JSON for target '${p}': ${data.slice(0, 120)}`,
-    );
-    err.code = 'ROSETTA_INVALID_SSE_EVENT';
-    throw err;
+    throw invalidSseEventError(p, 'is not valid JSON', data);
   }
   if (!obj || typeof obj !== 'object') {
-    const err = new Error(
-      `rosetta: upstream SSE data is not a JSON object for target '${p}': ${data.slice(0, 120)}`,
-    );
-    err.code = 'ROSETTA_INVALID_SSE_EVENT';
-    throw err;
+    throw invalidSseEventError(p, 'is not a JSON object', data);
   }
   if (p === 'messages') {
     // Anthropic SSE: event field is the type, data is the payload. Rosetta expects RawMessageStreamEvent with type.

@@ -636,6 +636,12 @@ async function setup(ctx) {
   const maxFailoverAttempts = optionNumber(rawOptions, ['maxFailoverAttempts', 'max-failover-attempts'], MAX_FAILOVER_ATTEMPTS);
   const freeRetryTtlMs = optionNumber(rawOptions, ['freeRetryTtlMs', 'free-retry-ttl-ms'], FREE_RETRY_TTL_MS);
 
+  /** An armed failover older than the retry window belongs to a finished episode. */
+  function armIsStale(armed) {
+    const armedAt = armed && typeof armed === 'object' ? armed.armedAt : undefined;
+    return Number.isFinite(armedAt) && Date.now() - armedAt > freeRetryTtlMs;
+  }
+
   // Per-session chain-failover history (F4): refs a session already failed
   // on and must not re-pick when the chain re-resolves. Per-instance (was a
   // module global): a second setup in the same process must not inherit
@@ -2606,7 +2612,7 @@ async function setup(ctx) {
         // fluid-failover design). The original error surfaces.
         const remaining = chainAll.filter((r) => !triedSet.has(normalizeRef(r))).length;
         if (opts.verbose) console.log(`[modelselect] failover cap (${maxFailoverAttempts}) reached session=${sessionID}`);
-        await emitFailoverReport(event, sessionID, tried, null, { ...reportMeta(), attempted: attempts, remaining, degraded: true });
+        await emitFailoverReport(event, sessionID, tried, null, { ...reportMeta(), remaining, degraded: true });
         return;
       }
       if (!chosen) {
@@ -3251,15 +3257,18 @@ async function setup(ctx) {
       // event with no request at all cannot dispatch anything, so there
       // is nothing to misroute — leave it alone (never-throws contract).
       if (!event.request || !event.request.headers) return;
+      const stampRoutingHeaders = (headers) => {
+        headers.set(HEADER_PROVIDER, pick.providerID);
+        headers.set(HEADER_MODEL, pick.id);
+        if (pick.endpoint) headers.set(HEADER_ENDPOINT, pick.endpoint);
+        else headers.delete(HEADER_ENDPOINT);
+        if (pick.endpointPath) headers.set(HEADER_ENDPOINT_PATH, pick.endpointPath);
+        else headers.delete(HEADER_ENDPOINT_PATH);
+        if (virtualId) headers.set(HEADER_VIRTUAL, virtualId);
+        else headers.delete(HEADER_VIRTUAL);
+      };
       try {
-        event.request.headers.set(HEADER_PROVIDER, pick.providerID);
-        event.request.headers.set(HEADER_MODEL, pick.id);
-        if (pick.endpoint) event.request.headers.set(HEADER_ENDPOINT, pick.endpoint);
-        else event.request.headers.delete(HEADER_ENDPOINT);
-        if (pick.endpointPath) event.request.headers.set(HEADER_ENDPOINT_PATH, pick.endpointPath);
-        else event.request.headers.delete(HEADER_ENDPOINT_PATH);
-        if (virtualId) event.request.headers.set(HEADER_VIRTUAL, virtualId);
-        else event.request.headers.delete(HEADER_VIRTUAL);
+        stampRoutingHeaders(event.request.headers);
       } catch (stampErr) {
         failClosedStamp('headers', stampErr);
       }
@@ -3282,14 +3291,7 @@ async function setup(ctx) {
       try {
         const next = new Request(req, { body: JSON.stringify(body) });
         // new Request copies headers, but re-stamp: the headers ARE the route.
-        next.headers.set(HEADER_PROVIDER, pick.providerID);
-        next.headers.set(HEADER_MODEL, pick.id);
-        if (pick.endpoint) next.headers.set(HEADER_ENDPOINT, pick.endpoint);
-        else next.headers.delete(HEADER_ENDPOINT);
-        if (pick.endpointPath) next.headers.set(HEADER_ENDPOINT_PATH, pick.endpointPath);
-        else next.headers.delete(HEADER_ENDPOINT_PATH);
-        if (virtualId) next.headers.set(HEADER_VIRTUAL, virtualId);
-        else next.headers.delete(HEADER_VIRTUAL);
+        stampRoutingHeaders(next.headers);
         event.request = next;
       } catch (rewriteErr) {
         failClosedStamp('body-rewrite', rewriteErr);
@@ -3411,8 +3413,7 @@ async function setup(ctx) {
         // stale (its failure episode is over) and must not fire a
         // forced retry on an unrelated later error — drop it and let
         // this retry event fall through untouched.
-        const armedAt = armed && typeof armed === 'object' ? armed.armedAt : undefined;
-        if (Number.isFinite(armedAt) && Date.now() - armedAt > freeRetryTtlMs) {
+        if (armIsStale(armed)) {
           if (opts.verbose) console.log(`[modelselect] stale failover arm dropped session=${event.sessionID}`);
           return;
         }
@@ -3691,8 +3692,7 @@ async function setup(ctx) {
         const armedAny = failoverArmed.get(event.sessionID);
         if (armedAny === undefined) return;
         failoverArmed.delete(event.sessionID);
-        const armedAt = armedAny && typeof armedAny === 'object' ? armedAny.armedAt : undefined;
-        if (Number.isFinite(armedAt) && Date.now() - armedAt > freeRetryTtlMs) return;
+        if (armIsStale(armedAny)) return;
         await forceFailoverRetry(event, armedAny);
       };
       if (decision.latch && freeSide && (decision.kind === 'rate-limit' || decision.kind === 'free-exhausted')) {

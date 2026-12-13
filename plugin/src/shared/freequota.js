@@ -217,11 +217,10 @@ function markFreeQuota(cacheDir, fields = {}, now = Date.now()) {
     // explicit until/ttl (a reset-aware window): a plain same-kind repeat
     // keeps the first-detection window, and nothing ever shortens.
     const escalating = fresh && (upgraded || explicitUntil !== null || explicitTtl !== null);
-    const until = escalating
-      ? Math.max(Number(prev.until), candidateUntil)
-      : fresh
-        ? Number(prev.until)
-        : candidateUntil;
+    let until;
+    if (!fresh) until = candidateUntil;
+    else if (escalating) until = Math.max(Number(prev.until), candidateUntil);
+    else until = Number(prev.until);
     const entry = {
       at,
       until,

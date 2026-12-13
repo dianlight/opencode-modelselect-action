@@ -824,7 +824,8 @@ async function startProxy({
       // lives inside the undecodable bytes. The output is capped like the
       // compressed input, so a decompression bomb is rejected, not buffered.
       let bodyBytes = raw;
-      if (encoding.kind === 'gzip' && raw.length) {
+      const wasGzip = encoding.kind === 'gzip' && raw.length > 0;
+      if (wasGzip) {
         try {
           bodyBytes = await gunzip(raw, { maxOutputLength: maxRequestBodyBytes });
         } catch (err) {
@@ -841,7 +842,6 @@ async function startProxy({
           return;
         }
       }
-      const wasGzip = encoding.kind === 'gzip' && raw.length > 0;
       const inUrl = new URL(req.url || '/', 'http://127.0.0.1');
       const stampedProvider = String(req.headers[HEADER_PROVIDER] ?? '').trim();
       const stampedModel = String(req.headers[HEADER_MODEL] ?? '').trim();
