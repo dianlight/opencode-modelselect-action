@@ -1500,7 +1500,7 @@ async function setup(ctx) {
   // reports the dead candidate here. Latch it with the same per-model window
   // the session path uses, then refresh availability so the next resolve
   // (and any later stateless call) sees the exclusion immediately.
-  async function noteStatelessFailure({ virtualId, providerID, model, status, bodyText, kind }) {
+  async function noteStatelessFailure({ virtualId, providerID, model, status, bodyText, kind, ttlMs, perModel }) {
     if (!providerID || !model) return;
     if (isProtocolMismatch(null, bodyText)) return; // a wire mismatch is not a dead model
     // Refusals and request-shape validation are per-candidate/request
@@ -1515,17 +1515,24 @@ async function setup(ctx) {
         ? (kind === 'rate-limit' ? 'rate-limit' : 'exhaustion')
         : 'paid-limit';
     // A 429 is account-wide: one shared backoff entry, not a per-model hour.
-    const shared = latchKind === 'rate-limit';
+    // The proxy's decision carries the authoritative scope (`perModel`) and
+    // window (`ttlMs`); the kind-derived defaults are only the fallback.
+    const shared = typeof perModel === 'boolean' ? !perModel : latchKind === 'rate-limit';
     markFreeQuota(cacheDir, {
       model: shared ? null : full,
       detail: shared
         ? `stateless ${virtualId} ${status} (${full})`
         : `stateless ${virtualId} ${status}`,
       kind: latchKind,
+      ...(typeof ttlMs === 'number' ? { ttlMs } : {}),
     });
     await currentAvailability({ force: true, providerID });
   }
 
+  // Raw options: normalizeOptions drops unknown keys. Only an explicit
+  // override is forwarded; otherwise the proxy keeps its production bounds.
+  const proxyAttemptTimeoutMs = optionNumber(rawOptions, ['proxyAttemptTimeoutMs', 'proxy-attempt-timeout-ms'], 0);
+  const proxyWalkDeadlineMs = optionNumber(rawOptions, ['proxyWalkDeadlineMs', 'proxy-walk-deadline-ms'], 0);
   try {
     proxy = await startProxy({
       getUpstream: upstreamFor,
@@ -1536,6 +1543,10 @@ async function setup(ctx) {
       isVirtualModel: (id) => VIRTUAL_MODELS.includes(String(id ?? '')),
       onStatelessFailure: noteStatelessFailure,
       verbose: opts.verbose,
+      // Raw-option pass-through (tests / sim only): the proxy keeps its
+      // production defaults unless a host config overrides them explicitly.
+      ...(proxyAttemptTimeoutMs > 0 ? { upstreamAttemptTimeoutMs: proxyAttemptTimeoutMs } : {}),
+      ...(proxyWalkDeadlineMs > 0 ? { statelessWalkDeadlineMs: proxyWalkDeadlineMs } : {}),
     });
   } catch (err) {
     console.error(`[modelselect] proxy failed to start: ${err?.message ?? err}`);

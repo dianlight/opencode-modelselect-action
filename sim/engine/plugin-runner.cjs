@@ -187,6 +187,7 @@ const fakeCtx = {
         const replies = Array.isArray(step.with.responses) ? step.with.responses : null;
         const upstreamIntercept = step.with.upstreamPath || step.with.path || '/v1/chat/completions';
         let replyIndex = 0;
+        let delayedUpstream = false;
         seen.proxyFetches = [];
         seen.allProxyFetches = [];
         global.fetch = async (url, init) => {
@@ -203,6 +204,24 @@ const fakeCtx = {
           if (isUpstream) {
             seen.proxyFetch = fetchRecord;
             seen.proxyFetches.push(fetchRecord);
+          }
+          // `delayUpstreamMs` hangs the FIRST upstream forward only (probes
+          // are unaffected) so a scenario can exercise the proxy's
+          // per-attempt timeout: the hung fetch must honour the forwarded
+          // abort signal, or the late reply would resolve as a success.
+          if (isUpstream && step.with.delayUpstreamMs && !delayedUpstream) {
+            delayedUpstream = true;
+            await new Promise((resolve, reject) => {
+              const timer = setTimeout(resolve, step.with.delayUpstreamMs);
+              const signal = init && init.signal;
+              if (!signal) return;
+              const onAbort = () => {
+                clearTimeout(timer);
+                reject(new DOMException('aborted', 'AbortError'));
+              };
+              if (signal.aborted) onAbort();
+              else signal.addEventListener('abort', onAbort, { once: true });
+            });
           }
           const reply = replies
             ? (replies[replyIndex] || replies[replies.length - 1] || {})

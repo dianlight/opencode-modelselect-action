@@ -572,8 +572,11 @@ When a `primary` model call comes back with a classified failure, the plugin:
 Same-model provider variants are re-ranked freely when quota/availability
 refresh changes eligibility; no session-sticky variant pinning is applied.
 
-Each window runs from its first detection and never extends; after it
-expires, the next real failure may register again (the "new check").
+Each window runs from its first detection; a stronger failure on the
+same model (exhaustion over a rate limit, auth) may extend it to the
+longer window, never shorten it, and a same-kind repeat keeps the
+original window. After it expires, the next real failure may register
+again (the "new check").
 Any retry-hook error arms the same cascade. `suggestOnly` still latches +
 resyncs routing but
 never switches the session. The Work Status view shows a `free exhausted`

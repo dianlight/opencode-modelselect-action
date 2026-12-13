@@ -58,7 +58,10 @@ function writeTaskTypesCache(cacheDir, taskTypes) {
 function isFresh(cached, refreshMinutes) {
   if (!cached) return false;
   if (refreshMinutes === 0) return false; // 0 = refetch every time
-  return Date.now() - cached.fetchedAt < refreshMinutes * 60 * 1000;
+  // One-sided age checks trust future timestamps forever (clock skew, a
+  // crafted cache file); a negative age is never fresh.
+  const age = Date.now() - cached.fetchedAt;
+  return age >= 0 && age < refreshMinutes * 60 * 1000;
 }
 
 async function fetchRemote(url) {

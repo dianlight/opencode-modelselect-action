@@ -233,6 +233,8 @@ var require_free_quota = __commonJS(function(exports, module) {
     const failure = !Number.isFinite(s) || s <= 0 || s >= 400;
     if (!failure)
       return false;
+    if (Number.isFinite(s) && s === 401)
+      return false;
     if (RATE_LIMIT_MESSAGE_RE.test(text))
       return true;
     if (UNAVAILABLE_MODEL_RE.test(text))
@@ -245,8 +247,6 @@ var require_free_quota = __commonJS(function(exports, module) {
       return true;
     if (!Number.isFinite(s) || s <= 0)
       return QUOTA_BODY_RE.test(text);
-    if (s === 401)
-      return false;
     if (s === 402 || s === 429)
       return true;
     if (s < 500)
@@ -999,7 +999,8 @@ var require_budget = __commonJS(function(exports, module) {
     const rec = ordered.find((r) => normModelName(r.model) === wanted);
     const recCost = rec ? rankedCost(rec) : null;
     if (recCost !== null && recCost <= maxCost) {
-      return { model: recommended, cost: String(recCost) };
+      const model = String(recommended).includes("/") ? recommended : rec.model;
+      return { model, cost: String(recCost) };
     }
     for (const row of ordered) {
       const c = rankedCost(row);

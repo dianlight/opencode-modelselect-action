@@ -889,6 +889,36 @@ describe('remote task-types (option B)', () => {
     }
   });
 
+  it('loadTaskTypes refetches a cache stamped in the future', async () => {
+    // A future fetchedAt (clock skew, crafted file) must never pin the cache:
+    // a one-sided age check would trust it forever.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-tt-future-'));
+    const cache = path.join(dir, '.opencode', '.modelselect-cache');
+    fs.mkdirSync(cache, { recursive: true });
+    fs.writeFileSync(
+      taskTypesCacheFile(cache),
+      JSON.stringify({
+        v: TASK_TYPES_CACHE_VERSION,
+        fetchedAt: Date.now() + 365 * 24 * 60 * 60 * 1000,
+        taskTypes: { plan: { label: 'Plan', description: 'Planning, architecture decisions' } },
+      }),
+    );
+    const remote = {
+      plan: { label: 'Plan', description: 'Planning', jev_criteria: 'Plan work: decide structure.', agent: 'plan' },
+    };
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ 'task-types': remote }) });
+    try {
+      const opts = normalizeOptions({});
+      const { taskTypes: got, source } = await loadTaskTypes(opts, cache);
+      assert.equal(source, 'remote');
+      assert.deepEqual(got, remote);
+    } finally {
+      globalThis.fetch = realFetch;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('loadTaskTypes serves stale cache on fetch failure and throws with neither', async () => {
     const realFetch = globalThis.fetch;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-tt-stale-'));

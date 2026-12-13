@@ -2,7 +2,7 @@
 
 ## 1. Timeout contract
 
-- [ ] 1.1 Add a sim scenario with a provider timeout and verify no extra local retry is scheduled
+- [x] 1.1 Add a sim scenario with a provider timeout and verify no extra local retry is scheduled
 
 ## 2. Parsing
 
