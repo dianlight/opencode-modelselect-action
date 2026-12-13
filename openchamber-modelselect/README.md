@@ -377,6 +377,28 @@ it has none. (The host spawns a service with the extension folder as its
 working directory, so reading `process.cwd()` — what 0.7.0 did — can never
 find a project cache.)
 
+## Timeouts
+
+Two surfaces carry their own local timeouts; neither relies on a host
+provider timeout, which governs neither the proxy walk nor raw fetches:
+
+- **Proxy upstream attempts** — the plugin's per-attempt timeout (60 s
+  default, `UPSTREAM_ATTEMPT_TIMEOUT_MS` in `plugin/src/proxy.js`, settable
+  via the `proxyAttemptTimeoutMs` plugin option). A hung candidate is
+  aborted, gets no extra local retry, and the walk advances once.
+- **Quota/catalog fetches** — the plugin's local abort timeouts (2.5 s for
+  the local usage-limits endpoint and the live catalog, 8 s for the Zen
+  usage fallback). A timeout fails soft: the Zen fallback runs once, and if
+  every fetch fails the previous snapshot (or none) is used; the
+  fire-and-forget refresh never stalls a turn.
+
+Structured quota data is parsed directly; fingerprint classification
+(`freequota.js` / shared core) applies only to unstructured failed-request
+bodies and never runs as a synthetic probe. Latch TTLs in
+`core/free-quota.js` are retention windows, not retry TTLs, and are
+unchanged. The `>=2.8.1` OpenChamber floor above is unchanged
+(`engines.openchamber` in `package.json`).
+
 ## Settings panel
 
 The `Model select` rail icon (`panel/index.html` → `panel/main.js`) opens a

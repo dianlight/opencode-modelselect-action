@@ -37,7 +37,46 @@ if (!fs.existsSync(v2Cache)) {
 const restoreEnv = isolateAuth(dir);
 for (const [k, v] of Object.entries(scenario.seed?.env || {})) process.env[k] = v;
 
-const seen = { switches: [], synthetics: [], promptsOut: [], added: [], decisions: [], allProxyWireModels: [] };
+const seen = { switches: [], synthetics: [], promptsOut: [], added: [], decisions: [], allProxyWireModels: [], usageFetches: [] };
+// Opt-in usage-fetch replay (`features.usageFetch`): stub the quota fetches
+// `refreshUsageLimits` makes during a turn hook — the local limits endpoint
+// (optionally hung past its abort timeout) and the Zen fallback URL.
+const usageFetchSpec = scenario.features?.usageFetch || null;
+const originalFetchForUsage = global.fetch;
+let usageLimitsDelayed = false;
+if (usageFetchSpec) {
+  global.fetch = async (url, init) => {
+    const u = String(url);
+    const isLimits = u.includes('/api/experimental/usage/limits');
+    const isZen = usageFetchSpec.zenUrl ? u === usageFetchSpec.zenUrl : false;
+    if (!isLimits && !isZen) return originalFetchForUsage(url, init);
+    seen.usageFetches.push(u);
+    if (isZen) {
+      return new Response(JSON.stringify(usageFetchSpec.zenResponse || {}), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (usageFetchSpec.limitsDelayMs && !usageLimitsDelayed) {
+      usageLimitsDelayed = true;
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, usageFetchSpec.limitsDelayMs);
+        const signal = init && init.signal;
+        if (!signal) return;
+        const onAbort = () => {
+          clearTimeout(timer);
+          reject(new DOMException('aborted', 'AbortError'));
+        };
+        if (signal.aborted) onAbort();
+        else signal.addEventListener('abort', onAbort, { once: true });
+      });
+    }
+    return new Response('{}', {
+      status: usageFetchSpec.limitsStatus || 599,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+}
 const providers = new Map();
 for (const id of ['opencode', 'opencode-go']) {
   providers.set(id, {
@@ -375,6 +414,12 @@ const fakeCtx = {
     } catch {
       exclusionLog = '';
     }
+    let usageLimits = '';
+    try {
+      usageLimits = fs.readFileSync(path.join(cachePath, 'usage-limits.json'), 'utf8');
+    } catch {
+      usageLimits = '';
+    }
     let statusSources = '';
     let statusLimits = '';
     try {
@@ -425,6 +470,8 @@ const fakeCtx = {
         freeQuota,
         runtimeInventory,
         exclusionLog,
+        usageLimits,
+        usageFetches: seen.usageFetches,
       },
       error: null,
     };
@@ -433,6 +480,7 @@ const fakeCtx = {
   } catch (err) {
     process.stdout.write('SIMRESULT' + JSON.stringify({ seen, error: String(err && err.message) }));
   } finally {
+    if (usageFetchSpec) global.fetch = originalFetchForUsage;
     restoreEnv();
     fs.rmSync(dir, { recursive: true, force: true });
   }

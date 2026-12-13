@@ -192,6 +192,15 @@ function verify(scenario, result) {
   if (e.exclusionLogNotContains && String(seen.exclusionLog || '').includes(e.exclusionLogNotContains)) {
     failures.push(`exclusion-log.json should not contain ${JSON.stringify(e.exclusionLogNotContains)}`);
   }
+  if (e.usageFetchCount !== undefined && (seen.usageFetches || []).length !== e.usageFetchCount) {
+    failures.push(`usage fetches ${(seen.usageFetches || []).length} != ${e.usageFetchCount} (urls: ${JSON.stringify(seen.usageFetches || [])})`);
+  }
+  if (e.usageLimitsContains && !String(seen.usageLimits || '').includes(e.usageLimitsContains)) {
+    failures.push(`usage-limits.json ${JSON.stringify(String(seen.usageLimits || '').slice(0, 200))} missing ${JSON.stringify(e.usageLimitsContains)}`);
+  }
+  if (e.usageLimitsNotContains && String(seen.usageLimits || '').includes(e.usageLimitsNotContains)) {
+    failures.push(`usage-limits.json should not contain ${JSON.stringify(e.usageLimitsNotContains)}`);
+  }
   if (e.statusSourceContains && !String(seen.statusSources || '').includes(e.statusSourceContains)) {
     failures.push(`status source missing ${JSON.stringify(e.statusSourceContains)}: ${JSON.stringify(seen.statusSources)}`);
   }
