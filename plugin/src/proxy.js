@@ -34,7 +34,7 @@ const http = require('node:http');
 const zlib = require('node:zlib');
 const { promisify } = require('node:util');
 const { decideFailover } = require('./shared/core/failover');
-const { FREE_RATE_LIMIT_TTL_MS } = require('./shared/core/free-quota');
+const { FREE_RATE_LIMIT_TTL_MS, explicitRefusalCapable } = require('./shared/core/free-quota');
 const rosetta = require('./shared/rosetta-translate');
 
 const gunzip = promisify(zlib.gunzip);
@@ -323,7 +323,7 @@ function sendJson(res, status, obj) {
  * terminal event. A successful answer that merely mentions `content_filter`,
  * `"error": {` or `"refusal": null` in prose/code is a success and is relayed.
  */
-function classifyStatelessFailure(status, bodyText) {
+function classifyStatelessFailure(status, bodyText, serverVersion) {
   const s = Number(status);
   const text = String(bodyText ?? '');
   if (Number.isFinite(s) && s >= 200 && s < 300) {
@@ -333,10 +333,20 @@ function classifyStatelessFailure(status, bodyText) {
       // (the HTTP status lied about the outcome).
       return verdictFromDecision(
         null,
-        decideFailover({ error: shape.error, bodyText: '', isFree: true, allowRetry: true }),
+        decideFailover({ error: shape.error, bodyText: '', isFree: true, allowRetry: true, serverVersion }),
       );
     }
-    if (shape.refusal) return { retry: true, latch: false, kind: 'refusal' };
+    // Structural refusal shapes only (never prose). On an explicit-capable
+    // server (>=2.5.1) the shape IS the explicit result; below that floor it
+    // is the inferred fallback.
+    if (shape.refusal) {
+      return {
+        retry: true,
+        latch: false,
+        kind: 'refusal',
+        refusalSource: explicitRefusalCapable(serverVersion) ? 'explicit' : 'inferred',
+      };
+    }
     if (shape.stream && !shape.terminal) return { retry: true, latch: false, kind: 'invalid-output' };
     return { retry: false, latch: false };
   }
@@ -344,6 +354,7 @@ function classifyStatelessFailure(status, bodyText) {
     status: Number.isFinite(s) ? s : null,
     bodyText: failureHaystack(text),
     isFree: true,
+    serverVersion,
     // A plain 400 is the caller's payload, not the model's fault: terminal.
     // Every other unclassified failure may still be answered by another
     // candidate, as before.
@@ -377,6 +388,9 @@ function verdictFromDecision(status, decision) {
     latch = { kind: 'auth', ttlMs: FREE_RATE_LIMIT_TTL_MS, perModel: true };
   }
   const verdict = { retry: Boolean(decision.retry) || kind === 'auth', latch: Boolean(latch), kind };
+  if (kind === 'refusal' && (decision.refusalSource === 'explicit' || decision.refusalSource === 'inferred')) {
+    verdict.refusalSource = decision.refusalSource;
+  }
   if (latch) {
     verdict.ttlMs = latch.ttlMs;
     verdict.perModel = latch.perModel;
@@ -1326,7 +1340,7 @@ async function startProxy({
               };
               continue;
             }
-            const verdict = classifyStatelessFailure(collected.status, collected.text);
+            const verdict = classifyStatelessFailure(collected.status, collected.text, opencodeVersion);
             logCandidate(virtualId, providerID, model, collected.status, collected.text, verdict);
             if (verdict.retry) {
               if (verdict.kind === 'invalid-output') {
@@ -1395,7 +1409,7 @@ async function startProxy({
             // `provider.quota`/429/401) so modelselect's own retry hook drives
             // chain failover. The host can then only see a terminal error once
             // `forceFailoverRetry` runs out of candidates.
-            const verdict = classifyStatelessFailure(collected.status, collected.text);
+            const verdict = classifyStatelessFailure(collected.status, collected.text, opencodeVersion);
             logCandidate(stampedVirtual || virtualId || '-', providerID, model, collected.status, collected.text, verdict);
             if (isRosettaRequest && verdict.retry) {
               // The shared table names the cause; latch only when it says the
@@ -1424,6 +1438,12 @@ async function startProxy({
               if (verbose) {
                 console.log(`[modelselect] proxy rosetta upstream error ${providerID}/${model} (${collected.status}); managing failover inside proxy; not forwarding provider error`);
               }
+              // Stamp the verdict onto the synthetic envelope: the real
+              // body is hidden from the host, so without this the session
+              // hooks can only re-classify our own "upstream error"
+              // wording — a generic 403 became a 12h paid-limit latch and
+              // a refusal became quota. The stamped kind is authoritative
+              // downstream (see syntheticProxyInfo in v2.js).
               sendJson(res, 503, {
                 error: {
                   message: quota
@@ -1431,6 +1451,10 @@ async function startProxy({
                     : `modelselect proxy: upstream error ${collected.status} on ${providerID}/${model}; failing over inside proxy (not forwarding provider error)`,
                   type: quota ? 'modelselect_upstream_quota' : 'modelselect_upstream_retry',
                   code: quota ? 'modelselect_upstream_quota' : 'modelselect_upstream_retry',
+                  modelselect_kind: verdict.kind ?? 'unknown',
+                  modelselect_ttl_ms: verdict.latch ? (verdict.ttlMs ?? null) : null,
+                  modelselect_per_model: verdict.latch ? (verdict.perModel ?? null) : null,
+                  ...(verdict.refusalSource ? { modelselect_refusal_source: verdict.refusalSource } : {}),
                 },
               });
               return;
@@ -1487,7 +1511,7 @@ async function startProxy({
             };
             continue;
           }
-          const verdict = classifyStatelessFailure(collected.status, collected.text);
+          const verdict = classifyStatelessFailure(collected.status, collected.text, opencodeVersion);
           lastFailure = verdict.kind === 'invalid-output' ? nonRelayableFailure() : collected;
           logCandidate(virtualId, providerID, model, collected.status, collected.text, verdict);
           if (verdict.retry) {

@@ -12,8 +12,16 @@ answered normally.
 
 - Treat an explicit OpenCode content-filter finish or refusal result as the
   authoritative signal for the plugin's refusal classification.
-- Keep structural response sniffing only for older servers that do not expose
-  the explicit result; never classify ordinary prose that discusses refusals.
+- Gate the fallback by serving-server capability, not by whether one turn
+  carries an explicit result: on OpenCode `>=2.5.1` (or any server exposing the
+  explicit result) ordinary prose — including the "Additional refusal evidence
+  may be unavailable or omitted" note — is never a refusal. Below that floor,
+  and when the version is unknown, inferred classification stays as the
+  compatibility fallback for failure classification only, never for a 2xx
+  success body.
+- Never require refusal evidence text: on explicit-capable servers an explicit
+  content-filter finish classifies as refused even when additional refusal
+  evidence is unavailable or omitted.
 - Record the classification source in session status and keep refusals out of
   quota latches.
 - Update `docs/routing-flow.md` for the refusal branch.

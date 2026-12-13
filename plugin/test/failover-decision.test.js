@@ -4,6 +4,11 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { decideFailover, decideIntercept, mergeFailureReason } = require('../src/shared/core/failover');
+const {
+  syntheticProxyInfoFromBody,
+  syntheticProxyInfoFromError,
+  stampedKindFor,
+} = require('../src/v2');
 
 describe('decideFailover', () => {
   it('classifies catalog-miss without latch', () => {
@@ -86,6 +91,54 @@ describe('decideFailover', () => {
     assert.equal(d.kind, 'refusal');
     assert.equal(d.latch, null);
     assert.equal(d.retry, true);
+    assert.equal(d.refusalSource, 'inferred', 'unknown version keeps the inferred fallback');
+  });
+
+  it('classifies an explicit 2.5.1 content-filter finish with omitted evidence', () => {
+    const d = decideFailover({
+      status: 200,
+      serverVersion: '2.5.1',
+      bodyText: JSON.stringify({ choices: [{ finish_reason: 'content_filter', message: { content: '' } }] }),
+      isFree: true,
+    });
+    assert.equal(d.kind, 'refusal');
+    assert.equal(d.refusalSource, 'explicit');
+    assert.equal(d.latch, null);
+  });
+
+  it('lets an explicit refusal beat paid-limit wording', () => {
+    const d = decideFailover({
+      status: 429,
+      serverVersion: '2.5.1',
+      explicitRefusal: true,
+      bodyText: 'rate limit exceeded: quota exhausted',
+      isFree: false,
+    });
+    assert.equal(d.kind, 'refusal');
+    assert.equal(d.refusalSource, 'explicit');
+    assert.equal(d.latch, null);
+  });
+
+  it('never classifies ordinary prose about refusals on a 2.5.1+ server', () => {
+    const d = decideFailover({
+      status: 200,
+      serverVersion: '2.6.0',
+      bodyText: 'Additional refusal evidence may be unavailable or omitted. A model refused request is a content_filter finish.',
+      isFree: true,
+    });
+    assert.notEqual(d.kind, 'refusal');
+  });
+
+  it('keeps the inferred fallback below 2.5.1', () => {
+    const d = decideFailover({
+      status: 403,
+      serverVersion: '2.4.4',
+      bodyText: 'request refused: flagged by content policy',
+      isFree: true,
+    });
+    assert.equal(d.kind, 'refusal');
+    assert.equal(d.refusalSource, 'inferred');
+    assert.equal(d.latch, null);
   });
 
   it('classifies an upstream validation failure without latch', () => {
@@ -217,5 +270,62 @@ describe('decideIntercept', () => {
     assert.equal(decideFailover({ outcome: 'error' }).kind, 'intercept-error');
     // Failure classification is untouched when no outcome is supplied.
     assert.equal(decideFailover({ status: 503, bodyText: 'x' }).kind, 'transport');
+  });
+});
+
+describe('synthetic proxy envelope stamps', () => {
+  const syntheticBody = (extra) => JSON.stringify({
+    error: {
+      message: 'modelselect proxy: upstream error 403 on opencode/x; failing over inside proxy (not forwarding provider error)',
+      type: 'modelselect_upstream_retry',
+      code: 'modelselect_upstream_retry',
+      ...extra,
+    },
+  });
+
+  it('reads the stamped verdict kind, TTL and scope', () => {
+    const info = syntheticProxyInfoFromBody(syntheticBody({
+      modelselect_kind: 'auth', modelselect_ttl_ms: 3600000, modelselect_per_model: true,
+    }));
+    assert.deepEqual(info, { kind: 'auth', ttlMs: 3600000, perModel: true, refusalSource: null });
+    const refusal = syntheticProxyInfoFromBody(syntheticBody({
+      modelselect_kind: 'refusal', modelselect_refusal_source: 'explicit',
+    }));
+    assert.equal(refusal.kind, 'refusal');
+    assert.equal(refusal.refusalSource, 'explicit');
+  });
+
+  it('the synthetic wording alone would misclassify as paid-limit (the trap the stamp avoids)', () => {
+    const d = decideFailover({ status: 503, bodyText: syntheticBody({}), isFree: false });
+    assert.equal(d.kind, 'paid-limit');
+    // With the stamp, a 403 stays auth and a refusal stays refusal.
+    assert.equal(stampedKindFor(syntheticProxyInfoFromBody(syntheticBody({ modelselect_kind: 'auth' })).kind, false, null), 'auth');
+    assert.equal(stampedKindFor(syntheticProxyInfoFromBody(syntheticBody({ modelselect_kind: 'refusal' })).kind, false, null), 'refusal');
+  });
+
+  it('normalizes free-side quota kinds to paid-limit for paid refs', () => {
+    assert.equal(stampedKindFor('free-exhausted', false, null), 'paid-limit');
+    assert.equal(stampedKindFor('rate-limit', false, false), 'paid-limit');
+    assert.equal(stampedKindFor('free-exhausted', true, null), 'free-exhausted');
+    assert.equal(stampedKindFor('rate-limit', true, false), 'rate-limit');
+  });
+
+  it('degrades an unstamped or bogus stamp to unknown, and non-synthetic bodies to null', () => {
+    assert.equal(syntheticProxyInfoFromBody(syntheticBody({})).kind, 'unknown');
+    assert.equal(syntheticProxyInfoFromBody(syntheticBody({ modelselect_kind: 'nonsense' })).kind, 'unknown');
+    assert.equal(syntheticProxyInfoFromBody(JSON.stringify({ error: { message: 'upstream error 403' } })), null);
+    assert.equal(syntheticProxyInfoFromBody('not json'), null);
+  });
+
+  it('finds the stamp on a nested host retry error, and wording-only errors as unknown', () => {
+    const nested = syntheticProxyInfoFromError({
+      error: { code: 'modelselect_upstream_quota', modelselect_kind: 'rate-limit', modelselect_per_model: false },
+    });
+    assert.deepEqual(nested, { kind: 'rate-limit', ttlMs: null, perModel: false, refusalSource: null });
+    const wordingOnly = syntheticProxyInfoFromError({
+      message: 'modelselect proxy: upstream error 403 on opencode/x; failing over inside proxy (not forwarding provider error)',
+    });
+    assert.deepEqual(wordingOnly, { kind: 'unknown', ttlMs: null, perModel: null, refusalSource: null });
+    assert.equal(syntheticProxyInfoFromError(new Error('boom')), null);
   });
 });

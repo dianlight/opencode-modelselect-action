@@ -4,6 +4,10 @@
 
 This repo is a model-routing hub for OpenCode: a GitHub Action (canonical code in `github-action/`, thin `action.yml` shim at the root), an OpenCode plugin (`plugin/`), and an OpenChamber status view (`openchamber-modelselect/`). The action preselects the OpenCode model for a task class and tier, plus the workflow distribution hub that consumes it downstream.
 
+## Scope
+
+[`SCOPE.md`](./SCOPE.md) records what the project and each subproject is for, as an ordered list, and what is deliberately out of scope. Read it with this file: AGENTS.md is the directive (rules, conventions, commands), SCOPE.md is the boundary record. When they disagree, AGENTS.md wins and SCOPE.md is corrected.
+
 ## Active vs deprecated workflows
 
 - **Active:** no pipeline workflows remain. The repo ships the select-model action plus `opencode-maintenance.yaml` and `sync-actions.yml`. Nothing is synced downstream anymore (`.github/sync.yml` carries an empty file list).

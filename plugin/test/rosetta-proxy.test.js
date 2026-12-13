@@ -118,6 +118,8 @@ describe('auto-rosetta proxy translation', () => {
       const body = JSON.parse(await r.text());
       assert.equal(body.error.type, 'modelselect_upstream_quota');
       assert.equal(body.error.code, 'modelselect_upstream_quota');
+      assert.equal(body.error.modelselect_kind, 'rate-limit', 'verdict stamped for the session hooks');
+      assert.equal(body.error.modelselect_per_model, false, 'a 429 is the shared account backoff');
       assert.notEqual(body.error.code, 'upstream_error');
       assert.equal(body.object, undefined, 'not a success-shaped response');
     } finally {
@@ -141,6 +143,8 @@ describe('auto-rosetta proxy translation', () => {
       const body = JSON.parse(await r.text());
       assert.equal(body.error.type, 'modelselect_upstream_retry');
       assert.equal(body.error.code, 'modelselect_upstream_retry');
+      assert.equal(body.error.modelselect_kind, 'transport');
+      assert.equal(body.error.modelselect_ttl_ms, null, 'no latch, no TTL stamp');
       assert.notEqual(body.error.code, 'upstream_error');
       assert.match(body.error.message, /upstream error 503 on opencode\/real-model/);
     } finally {
@@ -495,7 +499,11 @@ describe('auto-rosetta session latch kind', () => {
     try {
       const r = await post(proxy);
       assert.equal(r.status, 503);
-      assert.equal((await r.json()).error.type, 'modelselect_upstream_retry');
+      const body = await r.json();
+      assert.equal(body.error.type, 'modelselect_upstream_retry');
+      assert.equal(body.error.modelselect_kind, 'auth', 'stamp carries the verdict past the synthetic wording');
+      assert.equal(body.error.modelselect_ttl_ms, 60 * 60 * 1000);
+      assert.equal(body.error.modelselect_per_model, true);
       assert.equal(failures.length, 1);
       assert.equal(failures[0].kind, 'auth');
       assert.equal(failures[0].ttlMs, 60 * 60 * 1000, 'auth window, not the 12h quota window');
@@ -516,6 +524,9 @@ describe('auto-rosetta session latch kind', () => {
     try {
       const r = await post(proxy);
       assert.equal(r.status, 503);
+      const body = await r.json();
+      assert.equal(body.error.modelselect_kind, 'refusal', 'a refusal must not be relabelled quota downstream');
+      assert.equal(body.error.modelselect_ttl_ms, null);
       assert.equal(failures.length, 0, 'a refusal is not a dead model');
     } finally {
       await proxy.close();

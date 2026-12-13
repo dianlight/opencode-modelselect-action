@@ -1002,7 +1002,7 @@ describe('classifyStatelessFailure (stateless proxy)', () => {
       403,
       JSON.stringify({ error: { code: 'content_filter', message: 'request refused by content policy' } }),
     );
-    assert.deepEqual(verdict, { retry: true, latch: false, kind: 'refusal' });
+    assert.deepEqual(verdict, { retry: true, latch: false, kind: 'refusal', refusalSource: 'inferred' });
   });
 
   it('retries a buffered 200 refusal finish without latching', () => {
@@ -1010,7 +1010,27 @@ describe('classifyStatelessFailure (stateless proxy)', () => {
       200,
       JSON.stringify({ choices: [{ finish_reason: 'content_filter', message: { content: null } }] }),
     );
-    assert.deepEqual(verdict, { retry: true, latch: false, kind: 'refusal' });
+    assert.deepEqual(verdict, { retry: true, latch: false, kind: 'refusal', refusalSource: 'inferred' });
+  });
+
+  it('marks a 2.5.1 content-filter finish explicit, evidence not required', () => {
+    const verdict = classifyStatelessFailure(
+      200,
+      JSON.stringify({ choices: [{ finish_reason: 'content_filter', message: { content: '' } }] }),
+      '2.5.1',
+    );
+    assert.equal(verdict.kind, 'refusal');
+    assert.equal(verdict.refusalSource, 'explicit');
+    assert.equal(verdict.latch, false);
+  });
+
+  it('does not classify refusal prose on a failure body from a 2.5.1+ server', () => {
+    const verdict = classifyStatelessFailure(
+      403,
+      'Additional refusal evidence may be unavailable or omitted; the model refused this request.',
+      '2.5.1',
+    );
+    assert.notEqual(verdict.kind, 'refusal');
   });
 
   it('retries a buffered 200 invalid-output envelope without latching', () => {

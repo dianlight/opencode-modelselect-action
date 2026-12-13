@@ -222,6 +222,10 @@ function writeStatus(cacheDir, sessionID, fields = {}) {
       media: Array.isArray(fields.media) ? fields.media.filter((m) => typeof m === 'string' && m) : [],
       limits: normalizeLimits(fields.limits),
       configured: typeof fields.configured === 'boolean' ? fields.configured : null,
+      // Refusal classification provenance only (`explicit` | `inferred`); the
+      // refusal cause itself lives in the failed-refs ledger. Never a body.
+      refusalSource:
+        fields.refusalSource === 'explicit' || fields.refusalSource === 'inferred' ? fields.refusalSource : null,
       updatedAt: Date.now(),
     };
     fs.writeFileSync(statusFile(dir, sessionID), JSON.stringify(payload), 'utf8');

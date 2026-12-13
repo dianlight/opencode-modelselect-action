@@ -224,6 +224,92 @@ function isRefusal(error, bodyText) {
   }
 }
 
+// OpenCode 2.5.1 finishes structured refusals as an explicit content-filter
+// result. Below that floor (or with no version reported) the explicit branch
+// stays disabled and the inferred `isRefusal` fallback above runs instead —
+// the same unknown-version convention as the 2.4.4 hook-response floor.
+const EXPLICIT_REFUSAL_FLOOR = '2.5.1';
+
+function versionAtLeast(version, floor) {
+  const parse = (value) =>
+    String(value ?? '')
+      .trim()
+      .replace(/^v/i, '')
+      .split('-')[0]
+      .split('.')
+      .slice(0, 3)
+      .map((part) => {
+        const n = Number.parseInt(part, 10);
+        return Number.isFinite(n) ? n : 0;
+      });
+  const actual = parse(version);
+  const minimum = parse(floor);
+  for (let i = 0; i < minimum.length; i += 1) {
+    const have = actual[i] ?? 0;
+    if (have !== minimum[i]) return have > minimum[i];
+  }
+  return true;
+}
+
+function explicitRefusalCapable(version) {
+  return versionAtLeast(version, EXPLICIT_REFUSAL_FLOOR);
+}
+
+// Structural-only explicit refusal detection: a content-filter/refusal finish
+// reason, a non-null refusal field/part, or a content_filter/content_policy
+// error code on a PARSED payload. Prose never counts — the host's "Additional
+// refusal evidence may be unavailable or omitted" note, `"refusal": null`, and
+// ordinary text discussing refusals are all non-matches — and no evidence text
+// is required, so an omitted-evidence finish still matches. Never throws.
+function isExplicitRefusal(error, bodyText) {
+  try {
+    const roots = [];
+    if (error && typeof error === 'object') roots.push(error);
+    if (typeof bodyText === 'string' && bodyText.trim()) {
+      try {
+        roots.push(JSON.parse(bodyText));
+      } catch {
+        // not JSON: no structural signal to read
+      }
+    } else if (bodyText && typeof bodyText === 'object') {
+      roots.push(bodyText);
+    }
+    const seen = new Set();
+    const walk = (value, depth) => {
+      if (!value || typeof value !== 'object' || depth > 5 || seen.has(value)) return false;
+      seen.add(value);
+      for (const [key, v] of Object.entries(value)) {
+        const lk = key.toLowerCase();
+        if (
+          (lk === 'finish_reason' || lk === 'finishreason' || lk === 'stop_reason' || lk === 'stopreason') &&
+          typeof v === 'string' &&
+          /^(content[_\- ]?filter|refusal)$/i.test(v.trim())
+        ) {
+          return true;
+        }
+        if (
+          lk === 'type' &&
+          typeof v === 'string' &&
+          /^(refusal|content[_\- ]?filter|content[_\- ]?policy)$/i.test(v.trim())
+        ) {
+          return true;
+        }
+        if (lk === 'code' && typeof v === 'string' && /^(content[_\- ]?filter|content[_\- ]?policy)$/i.test(v.trim())) {
+          return true;
+        }
+        if (lk === 'refusal' && v !== null && v !== undefined && v !== false && !(typeof v === 'string' && !v.trim())) {
+          return true;
+        }
+        if (v && typeof v === 'object' && walk(v, depth + 1)) return true;
+      }
+      return false;
+    };
+    return roots.some((root) => walk(root, 0));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * True when an upstream failure is a request-shape validation rejection
  * (`provider.invalid-request` / `validation_error`). Accepts the same
@@ -459,6 +545,9 @@ module.exports = {
   classifyModelMissing,
   isProtocolMismatch,
   isRefusal,
+  isExplicitRefusal,
+  EXPLICIT_REFUSAL_FLOOR,
+  explicitRefusalCapable,
   isInvalidRequest,
   isInvalidOutput,
   classifyFreeExhaustion,

@@ -209,6 +209,9 @@ function verify(scenario, result) {
   if (e.statusSourceContains && !String(seen.statusSources || '').includes(e.statusSourceContains)) {
     failures.push(`status source missing ${JSON.stringify(e.statusSourceContains)}: ${JSON.stringify(seen.statusSources)}`);
   }
+  if (e.statusRefusalSourceContains && !String(seen.statusRefusalSources || '').includes(e.statusRefusalSourceContains)) {
+    failures.push(`status refusalSource missing ${JSON.stringify(e.statusRefusalSourceContains)}: ${JSON.stringify(seen.statusRefusalSources)}`);
+  }
   for (const want of [].concat(e.statusLimitsContains || [])) {
     if (!String(seen.statusLimits || '').includes(want)) {
       failures.push(`status limits missing ${JSON.stringify(want)}: ${JSON.stringify(seen.statusLimits)}`);

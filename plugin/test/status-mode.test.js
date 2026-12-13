@@ -55,6 +55,7 @@ describe('status file helpers', () => {
         'limits',
         'media',
         'model',
+        'refusalSource',
         'sessionID',
         'source',
         'suggestOnly',
@@ -76,7 +77,27 @@ describe('status file helpers', () => {
       assert.equal(raw.source, 'cache');
       assert.equal(raw.suggestOnly, false);
       assert.equal(raw.configured, null);
+      assert.equal(raw.refusalSource, null);
       assert.equal(typeof raw.updatedAt, 'number');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('round-trips refusalSource explicit/inferred and rejects anything else, with no body fields', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-status-'));
+    try {
+      const cacheDir = path.join(dir, '.opencode', '.modelselect-cache');
+      for (const [sid, source] of [['s-explicit', 'explicit'], ['s-inferred', 'inferred']]) {
+        const payload = writeStatus(cacheDir, sid, { model: 'f/b', refusalSource: source, body: 'secret prose', text: 'more prose' });
+        assert.equal(payload.refusalSource, source);
+        const raw = JSON.parse(fs.readFileSync(statusFile(cacheDir, sid), 'utf8'));
+        assert.equal(raw.refusalSource, source);
+        assert.equal('body' in raw, false);
+        assert.equal('text' in raw, false);
+      }
+      const bogus = writeStatus(cacheDir, 's-bogus', { model: 'f/b', refusalSource: 'prose' });
+      assert.equal(bogus.refusalSource, null);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

@@ -98,6 +98,7 @@ function readFailedRefs(cacheDir, sessionID, now = Date.now()) {
   return list.map((e) => ({
     ref: normalizeRef(e.ref),
     reason: String(e.reason || 'unavailable'),
+    refusalSource: e.refusalSource === 'explicit' || e.refusalSource === 'inferred' ? e.refusalSource : null,
     at: Number(e.at),
     until: Number(e.until),
   }));
@@ -114,7 +115,7 @@ function readFailedRefKeys(cacheDir, sessionID, now = Date.now()) {
  * Re-recording refreshes the TTL and merges a new reason into the same entry.
  * Evicts oldest-first at 50 refs/session and 200 sessions. Never throws.
  */
-function recordFailedRef(cacheDir, sessionID, ref, reason, { now = Date.now(), ttlMs = FAILED_REF_TTL_MS } = {}) {
+function recordFailedRef(cacheDir, sessionID, ref, reason, { now = Date.now(), ttlMs = FAILED_REF_TTL_MS, refusalSource } = {}) {
   const key = normalizeRef(ref);
   if (!cacheDir || !sessionID || !key) return null;
   const file = ledgerFile(cacheDir);
@@ -129,6 +130,14 @@ function recordFailedRef(cacheDir, sessionID, ref, reason, { now = Date.now(), t
     at: Number(now),
     until: Number(now) + Number(ttlMs),
   };
+  // Refusal provenance only; a later non-refusal reason drops it.
+  const source =
+    refusalSource === 'explicit' || refusalSource === 'inferred'
+      ? refusalSource
+      : idx >= 0 && list[idx] && String(reason) === 'refusal'
+        ? list[idx].refusalSource
+        : null;
+  if (source === 'explicit' || source === 'inferred') entry.refusalSource = source;
   if (idx >= 0) list[idx] = entry;
   else list.push(entry);
   if (list.length > MAX_REFS_PER_SESSION) {

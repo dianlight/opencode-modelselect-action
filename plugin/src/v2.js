@@ -481,6 +481,81 @@ function cacheDirFor(directory) {
   return path.join(String(directory || process.cwd()), '.opencode', '.modelselect-cache');
 }
 
+// Synthetic proxy errors: on a stamped rosetta request the proxy replaces
+// the real upstream body with a 503 `modelselect_upstream_*` envelope and
+// stamps its verdict kind onto it (`modelselect_kind`). That stamp is
+// authoritative downstream — re-classifying the synthetic wording would
+// match our own "upstream error" phrase (EXHAUST_BODY_RE) and turn a
+// generic 403 into a 12h paid-limit latch, or a refusal into quota. The
+// proxy already wrote the latch via onStatelessFailure before sending, so
+// stamped decisions here never latch again; they only name/record/arm.
+const SYNTHETIC_PROXY_KINDS = new Set([
+  'catalog-miss', 'protocol-mismatch', 'rate-limit', 'free-exhausted',
+  'paid-limit', 'auth', 'refusal', 'invalid-request', 'invalid-output',
+  'transport', 'unknown',
+]);
+
+function syntheticProxyInfo(errorObj) {
+  if (!errorObj || typeof errorObj !== 'object') return null;
+  const tag = String(errorObj.code ?? errorObj.type ?? '');
+  const stamped = String(errorObj.modelselect_kind ?? '');
+  if (!tag.startsWith('modelselect_upstream') && !stamped) return null;
+  return {
+    kind: SYNTHETIC_PROXY_KINDS.has(stamped) ? stamped : 'unknown',
+    ttlMs: errorObj.modelselect_ttl_ms != null && Number.isFinite(Number(errorObj.modelselect_ttl_ms))
+      ? Number(errorObj.modelselect_ttl_ms)
+      : null,
+    perModel: typeof errorObj.modelselect_per_model === 'boolean' ? errorObj.modelselect_per_model : null,
+    refusalSource:
+      errorObj.modelselect_refusal_source === 'explicit' || errorObj.modelselect_refusal_source === 'inferred'
+        ? errorObj.modelselect_refusal_source
+        : null,
+  };
+}
+
+function syntheticProxyInfoFromBody(text) {
+  try {
+    const parsed = JSON.parse(String(text ?? ''));
+    return syntheticProxyInfo(parsed?.error);
+  } catch {
+    return null;
+  }
+}
+
+function syntheticProxyInfoFromError(err) {
+  // The retry hook receives a host-built error object; the stamped fields
+  // may sit on it directly or nested (error/data/cause/response). Walk a
+  // few levels, then fall back to recognizing our own message wording —
+  // classified as transport (no latch) rather than re-deriving a quota
+  // verdict from the synthetic text.
+  const seen = new Set();
+  const queue = [err];
+  while (queue.length) {
+    const cur = queue.shift();
+    if (!cur || typeof cur !== 'object' || seen.has(cur)) continue;
+    seen.add(cur);
+    const hit = syntheticProxyInfo(cur);
+    if (hit) return hit;
+    for (const k of ['error', 'data', 'cause', 'response', 'body']) {
+      if (cur[k] && typeof cur[k] === 'object') queue.push(cur[k]);
+    }
+    if (seen.size > 12) break;
+  }
+  const hay = `${err?.message ?? ''} ${err?.code ?? ''} ${err?.type ?? ''} ${err?.error?.message ?? ''}`;
+  if (/modelselect proxy: upstream|modelselect_upstream_/.test(hay)) {
+    return { kind: 'unknown', ttlMs: null, perModel: null, refusalSource: null };
+  }
+  return null;
+}
+
+// The proxy verdict is computed with isFree:true (classifyStatelessFailure),
+// so a paid ref can carry 'free-exhausted'/'rate-limit'; normalize to the
+// paid-side name the exclusion trace and arm cause have always used.
+function stampedKindFor(kind, isFree, _perModel) {
+  if (!isFree && (kind === 'free-exhausted' || kind === 'rate-limit')) return 'paid-limit';
+  return kind;
+}
+
 function scanRepo(directory) {
   const fs = require('node:fs');
   const root = String(directory || process.cwd());
@@ -551,6 +626,10 @@ async function setup(ctx) {
   // host or a test harness without `ctx.app`) disables the branch so the
   // plugin never assumes a response field the server cannot honor.
   const hookResponseEnabled = versionAtLeast(ctx.app?.version, HOOK_RESPONSE_FLOOR);
+  // Serving-server version for refusal classification: >=2.5.1 exposes the
+  // explicit content-filter result; below that (or unknown) the inferred
+  // fallback stays authoritative.
+  const serverVersion = ctx.app?.version ?? null;
   // Set by cleanup before anything is torn down: hooks/waiters that wake
   // after an await must not proceed into syncs or resolutions on a dead
   // instance (see releaseAllVirtualDispatch / syncVirtualApiFor).
@@ -2335,7 +2414,7 @@ async function setup(ctx) {
     };
   }
 
-  function writePickStatus(sessionID, picked, { sourceSuffix = '', prev, taskType, media } = {}) {
+  function writePickStatus(sessionID, picked, { sourceSuffix = '', prev, taskType, media, refusalSource } = {}) {
     const where = sessionTask(sessionID);
     const previous = prev || (where && where.prev) || {};
     writeStatus(cacheDir, sessionID ?? 'default', {
@@ -2354,6 +2433,7 @@ async function setup(ctx) {
       budgetLimited: picked.usage && typeof picked.usage.budgetLimited === 'boolean' ? picked.usage.budgetLimited : (typeof previous.budgetLimited === 'boolean' ? previous.budgetLimited : null),
       source: `${picked.source}${sourceSuffix}`,
       suggestOnly: opts.suggestOnly,
+      refusalSource: refusalSource ?? previous.refusalSource ?? null,
       media: picked.media ?? media ?? previous.media ?? [],
     });
   }
@@ -2386,7 +2466,17 @@ async function setup(ctx) {
     return Boolean(written);
   }
 
-  function recordFailureReason(sessionID, ref, reason) {
+  // Refusal provenance in the session status file: preserve the current pick
+  // payload and stamp only the source enum (never bodies). The cause itself
+  // (`refusal`) is recorded in the failed-refs ledger by recordFailureReason.
+  function recordRefusalStatus(sessionID, refusalSource) {
+    if (!sessionID || (refusalSource !== 'explicit' && refusalSource !== 'inferred')) return;
+    const where = sessionTask(sessionID);
+    const prev = (where && where.prev) || {};
+    writeStatus(cacheDir, sessionID, { ...prev, refusalSource });
+  }
+
+  function recordFailureReason(sessionID, ref, reason, refusalSource) {
     if (!sessionID || !ref) return;
     let reasons = failureReasons.get(sessionID);
     if (!reasons) {
@@ -2399,9 +2489,10 @@ async function setup(ctx) {
     // earlier hook saw the real status: a generic `error:<type>` never
     // replaces a classified cause (see mergeFailureReason).
     const next = mergeFailureReason(prev, reason);
-    if (next === prev) return;
+    if (next === prev && !refusalSource) return;
     reasons.set(key, next);
-    recordFailedRef(cacheDir, sessionID, key, next);
+    recordFailedRef(cacheDir, sessionID, key, next, { refusalSource: next === 'refusal' ? refusalSource : null });
+    if (next === 'refusal') recordRefusalStatus(sessionID, refusalSource);
   }
 
   // The proxy owns upstream failures on rosetta requests: it latches the
@@ -2491,7 +2582,7 @@ async function setup(ctx) {
   // models alike — a pinned model that is disabled, unavailable or out of
   // credit must move on too. Zen publishes no free-quota endpoint
   // (anomalyco/opencode#18648), so the failed real request IS the check.
-  function armFailover(sessionID, ref, cause) {
+  function armFailover(sessionID, ref, cause, refusalSource) {
     if (!sessionID || opts.suggestOnly) return;
     // Virtual anchors and explicit models both fail over now: a real model
     // that is disabled, unavailable, exhausted or errors at runtime is
@@ -2503,9 +2594,9 @@ async function setup(ctx) {
       ? normalizeRef(`${String(ref.providerID ?? ref.provider ?? '').trim()}/${String(rid).trim()}`)
       : normalizeRef(ref);
     if (!failingRef) return;
-    recordFailureReason(sessionID, failingRef, cause);
+    recordFailureReason(sessionID, failingRef, cause, refusalSource);
     markTried(sessionID, failingRef);
-    failoverArmed.set(sessionID, { armedAt: Date.now(), ref: failingRef });
+    failoverArmed.set(sessionID, { armedAt: Date.now(), ref: failingRef, refusalSource: refusalSource ?? null });
     // Remember the virtual anchor BEFORE any retry can consult it. On turn 1
     // a retry can fire before the `context` hook has populated the virtual
     // session; a rosetta session must still be recognized as virtual so
@@ -2681,7 +2772,7 @@ async function setup(ctx) {
       if (isVirtual) {
         lastVirtualPick.set(sessionID, pick);
         if (virtualId) await syncVirtualApiFor(pick, virtualId, sessionID);
-        writePickStatus(sessionID, picked, { sourceSuffix: '+failover', taskType, media });
+        writePickStatus(sessionID, picked, { sourceSuffix: '+failover', taskType, media, refusalSource: armed.refusalSource ?? null });
       } else {
         // Explicit-model session: the runner dispatches natively, so persist
         // the next candidate as the session model before forcing the retry.
@@ -2723,6 +2814,7 @@ async function setup(ctx) {
           budgetLimited: picked.usage && typeof picked.usage.budgetLimited === 'boolean' ? picked.usage.budgetLimited : (typeof prev.budgetLimited === 'boolean' ? prev.budgetLimited : null),
           source: `${picked.source}+failover`,
           suggestOnly: opts.suggestOnly,
+          refusalSource: prev.refusalSource ?? armed.refusalSource ?? null,
           media: picked.media ?? media ?? [],
         });
       }
@@ -3358,7 +3450,20 @@ async function setup(ctx) {
       }
       const ref = refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick);
       const freeSide = isFreeModelRef(ref, readModelTable(cacheDir));
-      const decision = decideFailover({ status: res.status, bodyText: text, error: null, isFree: freeSide });
+      // A synthetic proxy envelope carries the proxy's own verdict kind:
+      // trust the stamp, never re-classify our "upstream error" wording
+      // (that matched EXHAUST_BODY_RE and latched a generic 403/refusal
+      // as 12h paid-limit). The proxy already latched via
+      // onStatelessFailure, so a stamped decision never latches again.
+      const synthetic = syntheticProxyInfoFromBody(text);
+      const decision = synthetic
+        ? {
+            kind: stampedKindFor(synthetic.kind, freeSide, synthetic.perModel),
+            latch: null,
+            retry: true,
+            refusalSource: synthetic.refusalSource ?? null,
+          }
+        : decideFailover({ status: res.status, bodyText: text, error: null, isFree: freeSide, serverVersion });
       recordExclusion(cacheDir, {
         ref: refString(ref),
         kind: decision.kind,
@@ -3374,6 +3479,13 @@ async function setup(ctx) {
       }
       if (decision.kind === 'unknown' || decision.kind === 'transport') {
         // No quota signal: let retry hook classify/arm to avoid false latches.
+        return;
+      }
+      if (synthetic) {
+        // Latch already written by the proxy (onStatelessFailure) with the
+        // stamped kind/TTL; here we only arm the chain walk under that
+        // same name — no second latch from the synthetic wording.
+        armFailover(event.sessionID, ref, decision.kind === 'rate-limit' ? 'rate-limited' : decision.kind, decision.refusalSource);
         return;
       }
       if (freeSide && (decision.kind === 'rate-limit' || decision.kind === 'free-exhausted')) {
@@ -3394,7 +3506,7 @@ async function setup(ctx) {
         }
       }
       if (decision.kind === 'protocol-mismatch') return;
-      armFailover(event.sessionID, ref, decision.kind === 'rate-limit' ? 'rate-limited' : decision.kind);
+      armFailover(event.sessionID, ref, decision.kind === 'rate-limit' ? 'rate-limited' : decision.kind, decision.refusalSource);
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] free-exhaustion check skipped: ${err?.message ?? err}`);
     }
@@ -3682,7 +3794,20 @@ async function setup(ctx) {
         err?.status ?? err?.error?.status ?? err?.cause?.status ?? err?.response?.status ?? null;
       const ref = refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick);
       const freeSide = isFreeModelRef(ref, readModelTable(cacheDir));
-      const decision = decideFailover({ status: errStatus, bodyText: '', error: err, isFree: freeSide, allowRetry: true });
+      // Same synthetic-envelope rule as http.response: a host-built error
+      // from our 503 carries either the stamped kind or at least our own
+      // wording, which must never re-derive a quota latch. Unknown stamp
+      // degrades to transport (no latch; latchCauseFor below still names
+      // the proxy's fresh latch as the cause).
+      const syntheticErr = syntheticProxyInfoFromError(err);
+      const decision = syntheticErr
+        ? {
+            kind: stampedKindFor(syntheticErr.kind === 'unknown' ? 'transport' : syntheticErr.kind, freeSide, syntheticErr.perModel),
+            latch: null,
+            retry: true,
+            refusalSource: syntheticErr.refusalSource ?? null,
+          }
+        : decideFailover({ status: errStatus, bodyText: '', error: err, isFree: freeSide, allowRetry: true, serverVersion });
       const cause = decision.kind === 'rate-limit' ? 'rate-limited'
         : decision.kind === 'free-exhausted' ? 'exhausted'
         : decision.kind === 'paid-limit' ? 'paid-limit'
@@ -3699,7 +3824,7 @@ async function setup(ctx) {
         message: err?.message ? String(err.message) : String(err?.type ?? ''),
         until: decision.latch ? Date.now() + decision.latch.ttlMs : 0,
       });
-      if (ref) armFailover(event.sessionID, ref, cause);
+      if (ref) armFailover(event.sessionID, ref, cause, decision.refusalSource);
       const forceRetryFromArm = async () => {
         const armedAny = failoverArmed.get(event.sessionID);
         if (armedAny === undefined) return;
@@ -3797,6 +3922,10 @@ module.exports = {
   setup,
   virtualLimitFor,
   compatibilityFor,
+  syntheticProxyInfo,
+  syntheticProxyInfoFromBody,
+  syntheticProxyInfoFromError,
+  stampedKindFor,
   FALLBACK_VIRTUAL_LIMIT,
   FREE_RETRY_TTL_MS,
   MAX_FAILOVER_ATTEMPTS,

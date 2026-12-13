@@ -437,6 +437,7 @@ const fakeCtx = {
     }
     let statusSources = '';
     let statusLimits = '';
+    let statusRefusalSources = '';
     try {
       const cache = path.join(dir, '.opencode', '.modelselect-cache');
       const statuses = fs.readdirSync(cache)
@@ -453,9 +454,11 @@ const fakeCtx = {
       statusLimits = JSON.stringify(statuses
         .filter((st) => st.limits && typeof st.limits === 'object')
         .map((st) => ({ model: st.model ?? null, limits: st.limits })));
+      statusRefusalSources = statuses.map((st) => String(st.refusalSource || '')).filter(Boolean).join('\n');
     } catch {
       statusSources = '';
       statusLimits = '';
+      statusRefusalSources = '';
     }
     const out = {
       seen: {
@@ -483,6 +486,7 @@ const fakeCtx = {
         catalogMiss,
         statusSources,
         statusLimits,
+        statusRefusalSources,
         freeQuota,
         runtimeInventory,
         exclusionLog,

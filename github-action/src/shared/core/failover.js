@@ -18,6 +18,7 @@
  *   reResolve: boolean
  *   report: { level, cause } | null
  *   terminal: boolean
+ *   refusalSource: 'explicit' | 'inferred' | null (refusal decisions only)
  *
  * `decideIntercept` adds the hook-response outcome to the same table:
  *   kind: 'intercept' | 'intercept-declined' | 'intercept-error'
@@ -33,6 +34,8 @@ const {
   isRateLimitSignal,
   mismatchHaystack,
   isRefusal,
+  isExplicitRefusal,
+  explicitRefusalCapable,
   isInvalidRequest,
   isInvalidOutput,
   SHARED_RATE_LIMIT_TTL_MS,
@@ -101,7 +104,19 @@ function decideFailover(input = {}) {
   // 3b. model refusal / content-filter — never latches: this model's
   // policy refused, another candidate's may not. Checked before quota so a
   // refusal body that mentions a limit cannot latch a healthy model.
-  if (isRefusal(error != null ? error : bodyText, bodyText)) {
+  // Explicit (OpenCode >=2.5.1 content-filter result, or a caller-asserted
+  // `explicitRefusal`) is authoritative and needs no evidence text. The
+  // inferred regex fallback runs only below that floor / for an unknown
+  // version, so ordinary prose on a 2.5.1+ server never classifies here.
+  const refusalTarget = error != null ? error : bodyText;
+  const explicitCapable = explicitRefusalCapable(input.serverVersion);
+  const refusalSource =
+    input.explicitRefusal === true || (explicitCapable && isExplicitRefusal(refusalTarget, bodyText))
+      ? 'explicit'
+      : !explicitCapable && isRefusal(refusalTarget, bodyText)
+        ? 'inferred'
+        : null;
+  if (refusalSource) {
     return {
       kind: 'refusal',
       latch: null,
@@ -109,6 +124,7 @@ function decideFailover(input = {}) {
       refreshAvailability: false,
       reResolve: true,
       report: { level: 'warning', cause: 'refusal' },
+      refusalSource,
       terminal: false,
     };
   }
