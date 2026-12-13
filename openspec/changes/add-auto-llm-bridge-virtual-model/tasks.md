@@ -14,9 +14,9 @@
 
 ## 3. Proxy translation path
 
-- [ ] 3.1 Implement request translation from OpenAI Responses wire through llm-bridge to selected upstream protocol, and verify unit tests cover text, tool calls, tool results, multimodal input, and unsupported-feature explicit failure.
+- [x] 3.1 Implement request translation from OpenAI Responses wire through llm-bridge to selected upstream protocol, and verify unit tests cover text, tool calls, tool results, multimodal input, and unsupported-feature explicit failure.
 - [ ] 3.2 Implement upstream response/stream translation back to OpenAI Responses through llm-bridge, and verify tests/sims cover streaming text, tool-call events, completion, usage, and error envelopes.
-- [ ] 3.3 Map translation failures to existing failover/terminal behavior (fail over eligible chain; explicit terminal error when exhausted) and verify no required user content/tool call/terminal error is silently dropped.
+- [x] 3.3 Map translation failures to existing failover/terminal behavior (fail over eligible chain; explicit terminal error when exhausted) and verify no required user content/tool call/terminal error is silently dropped.
 - [ ] 3.4 Preserve proxy security/operational constraints (no body/token logging, timeout/cancellation handling, backpressure) and verify proxy tests assert no secret/body logging and correct stream termination.
 
 ## 4. Docs and flow schema
@@ -27,7 +27,7 @@
 
 ## 5. Validation
 
-- [ ] 5.1 Run targeted plugin/proxy tests, `node --check` on touched JS files, and `npm run sim`, and verify all pass.
+- [x] 5.1 Run targeted plugin/proxy tests, `node --check` on touched JS files, and `npm run sim`, and verify all pass.
 - [ ] 5.2 Run `mise run lint-yaml` after YAML/OpenSpec edits and verify clean output.
 
 ## Workflow follow-up
