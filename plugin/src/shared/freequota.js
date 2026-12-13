@@ -12,15 +12,25 @@
  * - `<cacheDir>/free-quota.json` = PER-MODEL latches:
  *   `{ version: 2, models: { "<provider/model>": { at, until, kind,
  *      detail, updatedAt } } }`. `at` is the FIRST detection for that
- *   model and `until = at + ttl`, where quota exhaustion uses
- *   FREE_QUOTA_TTL_MS (12h), rate-limiting uses
- *   FREE_RATE_LIMIT_TTL_MS (1h), and a paid-side limit uses
- *   PAID_LIMIT_TTL_MS (12h). The window is never extended while
- *   fresh, so after `until` the latch clears and the next real failure
- *   may register again (the "new check"). A latch only affects ITS
- *   model: other models keep routing normally. The key `'*'` is the
- *   legacy global latch (a model-less v1 entry still read through
- *   `latchEntries` in shared/routing.js) and affects every free model.
+ *   model and `until` is the deadline. Kind-derived windows: quota
+ *   exhaustion uses FREE_QUOTA_TTL_MS (12h), a paid-side limit uses
+ *   PAID_LIMIT_TTL_MS (12h), transient rate limiting uses
+ *   SHARED_RATE_LIMIT_TTL_MS (10m, the account-wide backoff) and a
+ *   rejected key (auth) uses FREE_RATE_LIMIT_TTL_MS (1h). An explicit
+ *   `until`/`ttlMs` from the failover decision wins over the kind table
+ *   (one TTL truth: `decideFailover().latch.ttlMs`).
+ *
+ *   A fresh latch never shortens: a stronger failure escalates it to
+ *   `max(existingUntil, now + arriving ttl)` (an explicit decision TTL may
+ *   also extend it), and the kind upgrades by priority
+ *   exhaustion ≈ paid-limit > auth > rate-limit (a weaker failure never
+ *   downgrades it, an equal one keeps the stored label). A same-kind
+ *   repeat keeps the first-detection window. After `until`
+ *   the latch clears and the next real failure may register again (the
+ *   "new check"). A latch only affects ITS model: other models keep
+ *   routing normally. The key `'*'` is the legacy global latch (a
+ *   model-less v1 entry still read through `latchEntries` in
+ *   shared/routing.js) and affects every free model.
  * - Consumers of a fresh entry for the model at hand:
  *     - `shared/routing.js` syncs that task's `routing.json` row to the
  *       `go` side (OpenChamber's Jev categories follow),
@@ -75,6 +85,41 @@ const FREE_QUOTA_BASENAME = path.basename(FREE_QUOTA_FILE);
 // quota so a new prompt does not walk the same dead ref again.
 const PAID_LIMIT_TTL_MS = FREE_QUOTA_TTL_MS;
 
+// Latch kinds: the failover decision table names the free kind
+// 'free-exhausted', older writers stored 'exhausted'/'quota', and some
+// callers spell 'rate-limited'. Everything folds into the four windows the
+// latch knows; an unknown kind keeps the historical exhaustion default.
+const LATCH_KIND_ALIASES = {
+  exhaustion: 'exhaustion',
+  exhausted: 'exhaustion',
+  'free-exhausted': 'exhaustion',
+  quota: 'exhaustion',
+  'rate-limit': 'rate-limit',
+  'rate-limited': 'rate-limit',
+  rate_limited: 'rate-limit',
+  'paid-limit': 'paid-limit',
+  paid: 'paid-limit',
+  auth: 'auth',
+};
+
+// Escalation priority: a stronger arriving kind may replace the stored one,
+// an equal rank keeps it, a weaker one never downgrades. Exhaustion and
+// paid-limit share the top rank because both are the 12h quota window (the
+// free/paid side of the same condition) and a tie must not relabel it.
+const LATCH_KIND_RANK = { 'rate-limit': 1, auth: 2, exhaustion: 3, 'paid-limit': 3 };
+
+function normalizeLatchKind(kind) {
+  const k = String(kind ?? '').trim().toLowerCase();
+  return LATCH_KIND_ALIASES[k] || 'exhaustion';
+}
+
+function latchTtlMs(kind) {
+  if (kind === 'rate-limit') return SHARED_RATE_LIMIT_TTL_MS;
+  if (kind === 'auth') return FREE_RATE_LIMIT_TTL_MS;
+  if (kind === 'paid-limit') return PAID_LIMIT_TTL_MS;
+  return FREE_QUOTA_TTL_MS;
+}
+
 function freeQuotaFile(cacheDir) {
   return path.join(String(cacheDir), FREE_QUOTA_BASENAME);
 }
@@ -117,12 +162,30 @@ function isFreeQuotaFresh(cacheDir, now, model) {
  * `'paid-limit'` for a paid/external side limit, or `'auth'` for a
  * rejected key; `model` is
  * the `"provider/model"` key (a missing model latches the legacy global
- * `'*'` entry). While that key's entry is fresh the original `at`,
- * `until`, and `kind` are kept (the window runs from the first
- * detection; later failures never extend or shorten it); only an
- * expired latch starts a new window. Other models' entries are preserved
- * (expired ones are pruned). Returns the stored entry (with `key` +
- * `model`), or null when it could not be written. Never throws.
+ * `'*'` entry).
+ *
+ * Kind aliases are normalized before anything is stored: the failover
+ * decision table names the free kind `'free-exhausted'`, older writers
+ * stored `'exhausted'`/`'quota'`, and a `'rate-limited'` spelling folds
+ * into `'rate-limit'`; an unknown kind keeps the historical exhaustion
+ * default.
+ *
+ * Windows: `until`/`ttlMs` on `fields` are used verbatim when provided
+ * (the failover decision already computed the TTL, so its `latch.ttlMs`
+ * wins over the kind table below); otherwise the kind decides
+ * (rate-limit 10m, auth 1h, paid-limit/exhaustion 12h).
+ *
+ * A fresh latch is escalated, never shortened: a stronger kind replaces a
+ * weaker one (exhaustion ≈ paid-limit > auth > rate-limit; equal keeps the
+ * stored label) and `until` becomes `max(existingUntil, now + ttl)`. A
+ * same-kind repeat without an explicit decision TTL keeps the
+ * first-detection window (no sliding), while an explicit `until`/`ttlMs`
+ * may extend it (reset-aware windows). So repeated or stronger evidence
+ * keeps the model latched while it keeps failing, but a single stale
+ * failure still expires on its own. An expired latch starts a new window
+ * at `now`. Other models' entries are preserved (expired ones are pruned).
+ * Returns the stored entry (with `key` + `model`), or null when it could
+ * not be written. Never throws.
  */
 function markFreeQuota(cacheDir, fields = {}, now = Date.now()) {
   if (!cacheDir) return null;
@@ -132,28 +195,33 @@ function markFreeQuota(cacheDir, fields = {}, now = Date.now()) {
     const key = modelRaw || '*';
     const prev = prevEntries.find((e) => e.key === key) || null;
     const fresh = prev ? freeQuotaFresh(prev, now) : false;
-    const kind =
-      fields.kind === 'rate-limit'
-        ? 'rate-limit'
-        : fields.kind === 'paid-limit'
-          ? 'paid-limit'
-          : fields.kind === 'auth'
-            ? 'auth'
-            : 'exhaustion';
-    const knownKinds = ['rate-limit', 'exhaustion', 'paid-limit', 'auth'];
-    const windowKind = fresh && knownKinds.includes(prev.kind) ? prev.kind : kind;
-    // A 429 is the account's shared backoff (short window); a rejected key
-    // keeps the hour so a bad credential is not retried every few minutes.
-    const ttl =
-      windowKind === 'rate-limit'
-        ? SHARED_RATE_LIMIT_TTL_MS
-        : windowKind === 'auth'
-          ? FREE_RATE_LIMIT_TTL_MS
-          : windowKind === 'paid-limit'
-            ? PAID_LIMIT_TTL_MS
-            : FREE_QUOTA_TTL_MS;
+    const kind = normalizeLatchKind(fields.kind);
+    const prevKind = fresh ? normalizeLatchKind(prev.kind) : null;
+    // Priority upgrade only: a weaker arriving kind never relabels a fresh
+    // stronger latch; an equal rank keeps the stored label (stable report).
+    const upgraded = fresh && LATCH_KIND_RANK[kind] > LATCH_KIND_RANK[prevKind];
+    const windowKind = fresh ? (upgraded ? kind : prevKind) : kind;
+    const explicitTtl =
+      typeof fields.ttlMs === 'number' && Number.isFinite(fields.ttlMs) && fields.ttlMs > 0
+        ? fields.ttlMs
+        : null;
+    const explicitUntil =
+      typeof fields.until === 'number' && Number.isFinite(fields.until) && fields.until > 0
+        ? fields.until
+        : null;
+    const candidateUntil = explicitUntil !== null
+      ? explicitUntil
+      : now + (explicitTtl !== null ? explicitTtl : latchTtlMs(kind));
     const at = fresh ? Number(prev.at) : now;
-    const until = fresh ? Number(prev.until) : now + ttl;
+    // Escalate only on a stronger kind, or when the decision supplied an
+    // explicit until/ttl (a reset-aware window): a plain same-kind repeat
+    // keeps the first-detection window, and nothing ever shortens.
+    const escalating = fresh && (upgraded || explicitUntil !== null || explicitTtl !== null);
+    const until = escalating
+      ? Math.max(Number(prev.until), candidateUntil)
+      : fresh
+        ? Number(prev.until)
+        : candidateUntil;
     const entry = {
       at,
       until,
@@ -177,23 +245,42 @@ function markFreeQuota(cacheDir, fields = {}, now = Date.now()) {
   }
 }
 
+// cacheDir -> { stamp, table }: stamp is `mtimeMs:size`, so a rewritten
+// config invalidates without a reparse. Called once per failover attempt
+// (isFreeModelRef per candidate), so the parse is memoized instead of
+// repeated on every attempt.
+const modelTableCache = new Map();
+
 /**
  * The task-model table (`{ name: { go, free } }`) from the plugin's
  * model-config cache; null when absent/unusable (callers then fall back
- * to the `-free` suffix heuristic in `isFreeModelRef`).
+ * to the `-free` suffix heuristic in `isFreeModelRef`). Memoized on the
+ * file's mtime+size.
  */
 function readModelTable(cacheDir) {
   if (!cacheDir) return null;
+  const dir = String(cacheDir);
+  const file = path.join(dir, 'model-config-cache.json');
   try {
-    const raw = JSON.parse(
-      fs.readFileSync(path.join(String(cacheDir), 'model-config-cache.json'), 'utf8'),
-    );
+    const st = fs.statSync(file);
+    const stamp = `${st.mtimeMs}:${st.size}`;
+    const cached = modelTableCache.get(dir);
+    if (cached && cached.stamp === stamp) return cached.table;
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
     const cfg = raw && typeof raw === 'object' ? raw.config : null;
     const table = cfg && typeof cfg === 'object' ? cfg['task-types'] ?? cfg.task_types : null;
-    return table && typeof table === 'object' && !Array.isArray(table) ? table : null;
+    const out = table && typeof table === 'object' && !Array.isArray(table) ? table : null;
+    modelTableCache.set(dir, { stamp, table: out });
+    return out;
   } catch {
+    modelTableCache.delete(dir);
     return null;
   }
+}
+
+/** Drop the memoized task-model tables (tests / after external writes). */
+function clearModelTableCache() {
+  modelTableCache.clear();
 }
 
 module.exports = {
@@ -217,4 +304,5 @@ module.exports = {
   markFreeQuota,
   readFreeQuota,
   readModelTable,
+  clearModelTableCache,
 };

@@ -51,6 +51,14 @@ describe('decideFailover', () => {
     assert.equal(d.retry, true);
   });
 
+  it('lets 401 win over quota wording (auth, never a quota latch)', () => {
+    for (const bodyText of ['quota exceeded', 'Model access is disabled', 'Model is unavailable.']) {
+      const d = decideFailover({ status: 401, bodyText, isFree: true });
+      assert.equal(d.kind, 'auth', bodyText);
+      assert.equal(d.latch.kind, 'auth', bodyText);
+    }
+  });
+
   it('treats transport 5xx as retry without quota latch', () => {
     const d = decideFailover({ status: 503, bodyText: 'upstream connect error', isFree: false });
     assert.equal(d.kind, 'transport');

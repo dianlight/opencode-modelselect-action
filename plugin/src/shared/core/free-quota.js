@@ -281,13 +281,18 @@ function classifyFreeExhaustion(status, bodyText) {
   const text = String(bodyText ?? '');
   const failure = !Number.isFinite(s) || s <= 0 || s >= 400;
   if (!failure) return false;
+  // 401 is an auth rejection first: `core/failover.js` classifies it as
+  // `auth` before any quota/refusal wording, so a 401 body that happens to
+  // mention quota, an unavailable model or disabled access must not open a
+  // quota latch here either (a rejected key is not spent quota, and the
+  // auth latch already covers it).
+  if (Number.isFinite(s) && s === 401) return false;
   if (RATE_LIMIT_MESSAGE_RE.test(text)) return true;
   if (UNAVAILABLE_MODEL_RE.test(text)) return true;
   if (ACCESS_DISABLED_RE.test(text)) return true;
   if (MODEL_UNAVAILABLE_RE.test(text)) return true;
   if (DEPRECATED_MODEL_RE.test(text)) return true;
   if (!Number.isFinite(s) || s <= 0) return QUOTA_BODY_RE.test(text);
-  if (s === 401) return false; // key rejected, not quota
   if (s === 402 || s === 429) return true;
   if (s < 500) return QUOTA_BODY_RE.test(text);
   // 503/529 only with quota wording: bare overload is transient.

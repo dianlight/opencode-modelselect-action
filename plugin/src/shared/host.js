@@ -27,7 +27,8 @@
  * The 30d TTL on read mirrors the extension's prune window: stale
  * entries left behind by an uninstalled extension stop counting as
  * OpenChamber evidence without the plugin ever writing the file
- * (single-writer rule).
+ * (single-writer rule). A future timestamp is not evidence either
+ * (clock skew must not satisfy the TTL).
  *
  * Zero dependencies, Node >= 20.
  */
@@ -102,19 +103,23 @@ function clearSessionMapCache() {
   mapCache.clear();
 }
 
+/** Fresh entry window: 0 <= age <= TTL (a future timestamp never counts). */
+function seenFresh(seen, now) {
+  if (typeof seen !== 'number' || !Number.isFinite(seen)) return false;
+  const age = Number(now) - seen;
+  return age >= 0 && age <= SESSION_MAP_TTL_MS;
+}
+
 /** Fresh entry for one session: present AND within the 30d TTL. */
 function sessionMapHit(cacheDir, sessionID, now = Date.now()) {
   if (!sessionID) return false;
-  const seen = readSessionMap(cacheDir)[sessionID];
-  return typeof seen === 'number' && Number.isFinite(seen) && now - seen <= SESSION_MAP_TTL_MS;
+  return seenFresh(readSessionMap(cacheDir)[sessionID], now);
 }
 
 /** Any fresh entry in the map (setup-time check: no session known yet). */
 function sessionMapAnyHit(cacheDir, now = Date.now()) {
   const sessions = readSessionMap(cacheDir);
-  return Object.values(sessions).some(
-    (seen) => typeof seen === 'number' && Number.isFinite(seen) && now - seen <= SESSION_MAP_TTL_MS,
-  );
+  return Object.values(sessions).some((seen) => seenFresh(seen, now));
 }
 
 /**

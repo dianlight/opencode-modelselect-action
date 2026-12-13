@@ -49,7 +49,14 @@ function selectWithinBudget(entry, taskKey, tier, recommended, maxCost) {
   const rec = ordered.find((r) => normModelName(r.model) === wanted);
   const recCost = rec ? rankedCost(rec) : null;
   if (recCost !== null && recCost <= maxCost) {
-    return { model: recommended, cost: String(recCost) };
+    // Both branches must return a dispatchable, ranked-row-consistent ref.
+    // An already provider-qualified recommendation is kept verbatim (the
+    // GitHub Action's documented case-insensitive passthrough), while a
+    // bare alias resolves to its canonical row spelling - the plugin
+    // assigns this straight to the pick, and a provider-less model there is
+    // not dispatchable.
+    const model = String(recommended).includes('/') ? recommended : rec.model;
+    return { model, cost: String(recCost) };
   }
   for (const row of ordered) {
     const c = rankedCost(row);

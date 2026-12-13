@@ -121,8 +121,10 @@ function normalizeInventory(data) {
  *   models.
  *
  * Pure over its arguments (no fetch): callers pass the pieces in.
+ * `token` is optional and only feeds the Go soft-veto hysteresis (the
+ * account keyed gate in usage.js); without it only hard vetoes apply.
  */
-function availabilityFromLive({ inventory, usage, latchData, now } = {}) {
+function availabilityFromLive({ inventory, usage, latchData, now, token } = {}) {
   const providers = {};
   const latched = [];
   // Enabled `provider/model` keys. The provider booleans below only say
@@ -147,7 +149,7 @@ function availabilityFromLive({ inventory, usage, latchData, now } = {}) {
   }
   let goVeto = null;
   try {
-    goVeto = usage ? goVetoFromSnapshot(usage, { now }) : null;
+    goVeto = usage ? goVetoFromSnapshot(usage, { now, token }) : null;
   } catch {
     goVeto = null;
   }
@@ -216,7 +218,7 @@ async function liveAvailability({ env, fetchFn, token, usageUrl, cacheDir, usage
   } catch {
     latchData = null;
   }
-  const avail = availabilityFromLive({ inventory, usage: snap, latchData, now });
+  const avail = availabilityFromLive({ inventory, usage: snap, latchData, now, token });
   const providers = avail.providers && typeof avail.providers === 'object' ? avail.providers : {};
   const clean = {};
   for (const k of Object.keys(providers)) {

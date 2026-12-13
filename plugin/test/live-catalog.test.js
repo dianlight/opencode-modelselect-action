@@ -21,6 +21,7 @@ const {
   fetchLiveInventory,
   liveAvailability,
 } = require('../src/shared/live-catalog');
+const { clearUsageVeto } = require('../src/shared/usage');
 const { resolveModel, normalizeOptions, clearQuotaCache } = require('../src/shared/select');
 const { seedCache } = require('./helpers');
 
@@ -103,13 +104,52 @@ describe('live availability assembly', () => {
   });
 
   it('marks the go plan spent as a zero-budget (chain skips go rows)', () => {
+    const now = Date.now();
     const avail = availabilityFromLive({
       inventory: { providers: { opencode: true }, models: [{ providerID: 'opencode', id: 'x', enabled: true }] },
-      usage: { go: { rolling: { percent: 100, limited: true }, weekly: { percent: null, limited: false }, monthly: { percent: null, limited: false } } },
+      // fetchedAt matters: without it the snapshot is unusable and the veto
+      // never runs (the old test passed for that wrong reason).
+      usage: {
+        fetchedAt: now,
+        source: 'limits',
+        go: { rolling: { percent: 100, limited: true }, weekly: { percent: null, limited: false }, monthly: { percent: null, limited: false } },
+        budgets: [],
+      },
       latchData: null,
+      now,
     });
-    assert.equal(avail.providers['opencode-go'] !== undefined, false); // no go provider flagged
+    assert.deepEqual(avail.providers['opencode-go'], { budget_remaining: 0 });
     assert.equal(avail.providers.opencode, true);
+  });
+
+  it('threads the token into the soft-veto hysteresis', () => {
+    clearUsageVeto();
+    try {
+      const now = Date.now();
+      const usage = (percent) => ({
+        fetchedAt: now,
+        source: 'limits',
+        go: { monthly: { percent, limited: false, resetsAt: null }, rolling: null, weekly: null },
+        budgets: [],
+      });
+      // The soft veto is account-keyed: tokenless callers only see hard vetoes.
+      assert.equal(availabilityFromLive({ inventory: null, usage: usage(96), latchData: null, now }).providers['opencode-go'], undefined);
+      assert.deepEqual(
+        availabilityFromLive({ inventory: null, usage: usage(96), latchData: null, now, token: 'tok-soft' }).providers['opencode-go'],
+        { budget_remaining: 0 },
+      );
+      // Hysteresis: sticky at 92, re-admitted at 50.
+      assert.deepEqual(
+        availabilityFromLive({ inventory: null, usage: usage(92), latchData: null, now, token: 'tok-soft' }).providers['opencode-go'],
+        { budget_remaining: 0 },
+      );
+      assert.equal(
+        availabilityFromLive({ inventory: null, usage: usage(50), latchData: null, now, token: 'tok-soft' }).providers['opencode-go'],
+        undefined,
+      );
+    } finally {
+      clearUsageVeto();
+    }
   });
 
   it('collects freshly latched free refs', () => {
@@ -150,6 +190,28 @@ describe('live inventory fetch', () => {
       assert.equal(inv, null);
     } finally {
       globalThis.fetch = realFetch;
+    }
+  });
+
+  it('forwards the token so the soft veto applies in the assembled availability', async () => {
+    clearUsageVeto();
+    try {
+      const now = Date.now();
+      const fetchFn = async () => ({
+        ok: true,
+        json: async () => ({ models: [{ providerID: 'opencode', id: 'x', enabled: true }] }),
+      });
+      const usage = {
+        fetchedAt: now,
+        source: 'limits',
+        go: { monthly: { percent: 96, limited: false }, rolling: null, weekly: null },
+        budgets: [],
+      };
+      const avail = await liveAvailability({ env: { OPENCODE_PORT: '4596' }, fetchFn, token: 'tok-live', usage, now });
+      assert.deepEqual(avail.providers['opencode-go'], { budget_remaining: 0 });
+      assert.equal(avail.usage, usage);
+    } finally {
+      clearUsageVeto();
     }
   });
 });
@@ -275,5 +337,73 @@ describe('console-prefixed runtime ids', () => {
     };
     const avail = availabilityFromLive({ inventory: null, usage: null, latchData });
     assert.deepEqual(avail.latched, ['openrouter/openrouter/free']);
+  });
+});
+
+describe('cache freshness (one rule for every loader)', () => {
+  const { isCacheFresh, loadCatalogFor } = require('../src/shared/select');
+
+  it('isCacheFresh requires a past timestamp strictly inside the window', () => {
+    assert.equal(isCacheFresh(1000, 1000, 1500), true, 'age 500 < window');
+    assert.equal(isCacheFresh(1000, 1000, 2000), false, 'age == window');
+    assert.equal(isCacheFresh(1000, 0, 1000), false, 'window 0 = always refetch');
+    assert.equal(isCacheFresh(2000, 1000, 1000), false, 'future timestamp');
+    assert.equal(isCacheFresh('x', 1000, 1000), false);
+    assert.equal(isCacheFresh(1000, 'x', 1000), false);
+  });
+
+  it('catalogRefreshMinutes 0 refetches instead of reusing the cache', async () => {
+    const dir = tmpDir();
+    const cacheDir = path.join(dir, '.opencode', '.modelselect-cache');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(cacheDir, 'provider-catalog-cache.json'),
+      JSON.stringify({ fetchedAt: Date.now(), catalog: { models: [{ provider: 'p', id: 'cached' }] } }),
+    );
+    const realFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      return { ok: true, json: async () => ({ models: [{ provider: 'p', id: 'remote' }] }) };
+    };
+    try {
+      const remote = await loadCatalogFor(
+        { catalogUrl: 'https://x/catalog.json', catalogRefreshMinutes: 0 },
+        cacheDir,
+      );
+      assert.equal(calls, 1, 'refresh 0 = always refetch');
+      assert.deepEqual(remote, { models: [{ provider: 'p', id: 'remote' }] });
+      // The default window reuses what the refetch just wrote.
+      const cached = await loadCatalogFor({ catalogUrl: 'https://x/catalog.json' }, cacheDir);
+      assert.equal(calls, 1);
+      assert.deepEqual(cached, remote);
+    } finally {
+      globalThis.fetch = realFetch;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('a future fetchedAt is refetched, not trusted', async () => {
+    const dir = tmpDir();
+    const cacheDir = path.join(dir, '.opencode', '.modelselect-cache');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(cacheDir, 'provider-catalog-cache.json'),
+      JSON.stringify({ fetchedAt: Date.now() + 60 * 60 * 1000, catalog: { models: [{ provider: 'p', id: 'skewed' }] } }),
+    );
+    const realFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      return { ok: true, json: async () => ({ models: [{ provider: 'p', id: 'remote' }] }) };
+    };
+    try {
+      const got = await loadCatalogFor({ catalogUrl: 'https://x/catalog.json' }, cacheDir);
+      assert.equal(calls, 1, 'clock-skewed cache is not fresh');
+      assert.deepEqual(got, { models: [{ provider: 'p', id: 'remote' }] });
+    } finally {
+      globalThis.fetch = realFetch;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

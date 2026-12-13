@@ -160,20 +160,20 @@ describe('session map reader', () => {
     }
   });
 
-  it('fresh entries hit, stale (>30d) entries do not', () => {
+  it('fresh entries hit, stale (>30d) or future entries do not', () => {
     const dir = tmp();
     try {
       const now = Date.now();
       writeMap(dir, {
         fresh: now - 1000,
         stale: now - SESSION_MAP_TTL_MS - 60 * 1000,
-        future: now + 60 * 60 * 1000, // clock skew still counts as fresh
+        future: now + 60 * 60 * 1000, // clock skew is not evidence
         junk: 'not-a-number',
       });
       clearSessionMapCache();
       assert.equal(sessionMapHit(cacheOf(dir), 'fresh', now), true);
       assert.equal(sessionMapHit(cacheOf(dir), 'stale', now), false);
-      assert.equal(sessionMapHit(cacheOf(dir), 'future', now), true);
+      assert.equal(sessionMapHit(cacheOf(dir), 'future', now), false);
       assert.equal(sessionMapHit(cacheOf(dir), 'junk', now), false);
       assert.equal(sessionMapHit(cacheOf(dir), 'missing', now), false);
       assert.equal(sessionMapHit(cacheOf(dir), '', now), false);
@@ -182,6 +182,9 @@ describe('session map reader', () => {
       writeMap(dir, { onlyStale: now - SESSION_MAP_TTL_MS - 1 });
       clearSessionMapCache();
       assert.equal(sessionMapAnyHit(cacheOf(dir), now), false, 'stale-only map is no evidence');
+      writeMap(dir, { onlyFuture: now + 1000 });
+      clearSessionMapCache();
+      assert.equal(sessionMapAnyHit(cacheOf(dir), now), false, 'future-only map is no evidence');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

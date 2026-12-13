@@ -84,7 +84,10 @@ function inventoryKeySet(snapshot) {
 /** Fresh snapshot keys, or null when absent/stale (callers fail open). */
 function freshInventoryKeys(cacheDir, now = Date.now(), ttlMs = RUNTIME_INVENTORY_TTL_MS) {
   const snap = readRuntimeInventory(cacheDir);
-  if (!snap || !(Number(now) - Number(snap.fetchedAt) <= Number(ttlMs))) return null;
+  if (!snap) return null;
+  // 0 <= age <= ttl: a future fetchedAt (clock skew) is never fresh.
+  const age = Number(now) - Number(snap.fetchedAt);
+  if (!(age >= 0 && age <= Number(ttlMs))) return null;
   const keys = inventoryKeySet(snap);
   return keys.size ? keys : null;
 }
