@@ -1,5 +1,13 @@
 # Proposal
 
+> **Superseded (2026-12-14):** folded into `waiting-on-reason-host-signals`.
+> The released OpenChamber `>=2.10.0` host reports `waitingOn` in
+> `session.status`/`session.send` (and agent-tool `target`/`waitingOn`), so a
+> standalone agent-process lifecycle contract is no longer needed: starting
+> and idle-stopped subagent states are host-reported waiting reasons under
+> that change. The requirements below live on there; do not implement this
+> change separately or archive it on its own.
+
 ## Why
 
 The daily canary `OpenChamber Canary 2.8.2-canary.20261130.37` (nightly of main,

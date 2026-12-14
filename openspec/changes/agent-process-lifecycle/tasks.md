@@ -1,5 +1,10 @@
 # Tasks
 
+> **Superseded (2026-12-14):** tasks moved to
+> `waiting-on-reason-host-signals` (host `waitingOn` ingestion, 2.10 payload
+> verification, starting/idle-stopped sim scenarios). Do not check these off
+> here; archive this change only together with that change.
+
 ## 1. Lifecycle contract
 
 - [ ] 1.1 Add a sim scenario with a starting agent process and verify the wait reads pending, not failed

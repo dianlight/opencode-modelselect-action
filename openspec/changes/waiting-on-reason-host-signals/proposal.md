@@ -16,6 +16,10 @@ cause.
   for hosts below the floor.
 - Preserve the existing wait wire contract and row budget.
 - Update `docs/routing-flow.md` for the waiting-reason source.
+- Absorb `agent-process-lifecycle` (superseded 2026-12-14): a subagent that
+  is starting reports as pending (never failed) and an idle-stopped subagent
+  resolves the parent's wait as finished, both via the host `waitingOn`
+  reason rather than a separate process-state contract.
 
 ## Minimum OpenChamber SDK version
 

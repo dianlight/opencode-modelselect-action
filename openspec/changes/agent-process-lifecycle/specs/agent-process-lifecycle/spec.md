@@ -2,6 +2,10 @@
 
 ## Purpose
 
+> **Superseded (2026-12-14):** these requirements are folded into
+> `waiting-on-reason-host-signals` as host-`waitingOn` scenarios. This delta
+> is not archived separately.
+
 Defines how extensions observe an agent process's starting, running and
 idle-stopped states.
 

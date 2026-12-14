@@ -22,6 +22,27 @@ When the host reports a `waitingOn` value for a session, the extension SHALL use
 - **THEN** the extension clears the host-derived waiting reason
 - **AND** it keeps the local latch state for failover decisions
 
+### Requirement: Subagent lifecycle via host waiting reason
+
+When the host reports a parent session waiting on a subagent, the extension
+SHALL derive the subagent lifecycle from that host reason: a starting
+subagent reads as pending, and an idle-stopped subagent resolves the parent
+wait as finished. The extension SHALL NOT infer these states from wall-clock
+timers or its own process tracking. (Folds in the superseded
+`agent-process-lifecycle` change.)
+
+#### Scenario: Starting subagent
+
+- **WHEN** the host reports the parent waiting on a subagent that has not
+  yet started running
+- **THEN** the extension reports the session as pending rather than failed
+
+#### Scenario: Idle-stopped subagent
+
+- **WHEN** a subagent stops after going idle and the host clears the parent
+  session's waiting-on-subagent reason
+- **THEN** the parent session's wait resolves as finished
+
 ### Requirement: Existing wait contract is preserved
 
 The extension SHALL keep the existing `contributes.waits` request and check wire contract while changing only the reason shown in summaries.

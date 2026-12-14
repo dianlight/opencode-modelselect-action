@@ -28,6 +28,11 @@ signals, plus tool `target` and `waitingOn`. See proposal.md for motivation.
    request state plus live reads; the host reason only changes the summary text.
 3. **Capability detection is fail-soft.** Without the host signal, existing
    event-derived reasons continue to work.
+4. **Subagent lifecycle is a waiting reason, not a process contract.**
+   `agent-process-lifecycle` is superseded by this change: released hosts
+   expose no literal starting/running/idle-stopped process event, so
+   starting = host reports waiting-on-subagent, idle-stopped = host clears
+   it. No wall-clock start-window heuristic on the extension side.
 
 ## Risks / Trade-offs
 

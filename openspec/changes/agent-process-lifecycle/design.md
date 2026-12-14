@@ -1,5 +1,12 @@
 # Design
 
+> **Superseded (2026-12-14):** folded into `waiting-on-reason-host-signals`.
+> The "host process-state events" this design assumed do not exist as a
+> literal starting/running/idle-stopped event in the released SDK (`2.8.2`
+> exposes only `sessions.status` idle|busy|waiting and turn/session events).
+> The released `2.10.0` `waitingOn` signal is the host source of truth
+> instead; see that change's design. Do not implement this design separately.
+
 ## Context
 
 See `proposal.md` for motivation. The relevant host surface must be available at
