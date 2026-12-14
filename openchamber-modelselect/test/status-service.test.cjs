@@ -195,7 +195,8 @@ describe('status service', () => {
       assert.equal(rows['chain-0'].value, 'used');
       assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
       assert.equal(rows['chain-0'].badge.label, 'auto-go-first');
-      assert.match(rows['chain-0'].tooltip, /Think Medium/);
+      assert.match(rows['chain-0'].tooltip, /^opencode-go\/gpt-5\.6-luna · #2\/3 · Jev off/);
+      assert.doesNotMatch(rows['chain-0'].tooltip, /Think|Source|<del>|auto-go-first/);
       assert.equal(rows['chain-1'], undefined, 'the model list starts closed');
       assert.match(rows['chain-0'].actions[0].label, /^Show all /);
       assert.equal(rows.model, undefined, 'the old Model row folded into the used chain row');

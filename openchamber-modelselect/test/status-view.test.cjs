@@ -497,10 +497,8 @@ describe('status view', () => {
     assert.equal(rows['chain-0'].value, 'used');
     assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
     assert.equal(rows['chain-0'].badge.label, 'auto-free-first');
-    assert.match(rows['chain-0'].tooltip, /#2\/3/);
-    assert.match(rows['chain-0'].tooltip, /<del>Think High<\/del>/);
-    assert.match(rows['chain-0'].tooltip, /Jev pinned@0\.8/);
-    assert.match(rows['chain-0'].tooltip, /<del>Source auto<\/del>/);
+    assert.match(rows['chain-0'].tooltip, /^opencode-go\/gemini-4-argon · #2\/3 · Jev pinned@0\.8/);
+    assert.doesNotMatch(rows['chain-0'].tooltip, /Think|Source|<del>|auto-free-first/);
     assert.equal(rows['chain-1'].label, 'opencode-go/gpt-5.6-luna');
     assert.equal(rows['chain-1'].value, 'blocked');
     assert.equal(rows['chain-1'].badge, undefined, 'a non-used chain row does not repeat its reason');
@@ -554,7 +552,8 @@ describe('status view', () => {
     assert.equal(rows.model.label, 'opencode/fallback-x');
     assert.equal(rows.model.value, 'auto-free-first');
     assert.equal(rows.model.badge.label, 'auto');
-    assert.match(rows.model.tooltip, /Think High/);
+    assert.match(rows.model.tooltip, /^opencode\/fallback-x · Jev pinned@0\.8/);
+    assert.doesNotMatch(rows.model.tooltip, /Think|Source|<del>|auto-free-first/);
     assert.equal(rows['chain-0'], undefined);
   });
 

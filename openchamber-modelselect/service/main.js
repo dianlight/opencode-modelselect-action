@@ -3017,16 +3017,13 @@ function chainState(entry, ctx) {
   }
   return { word: "candidate", tone: "muted", why: reason };
 }
-function usedDetail(snap, anchor, rank, len) {
+function usedDetail(snap, rank, len) {
   const status = snap.status;
   const bits = [];
-  if (anchor)
-    bits.push(anchorId(anchor));
+  bits.push(str(status.model) || "—");
   if (rank >= 0 && len > 0)
     bits.push("#" + (rank + 1) + "/" + len);
-  bits.push("<del>Think " + thinkLabel(status) + "</del>");
   bits.push("Jev " + (status.jev || "—"));
-  bits.push("<del>Source " + (status.source || "—") + "</del>");
   return cut(bits.join(" · ") + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps), TEXT_MAX);
 }
 function chainDetail(entry, rank, state) {
@@ -3061,7 +3058,7 @@ function chainRow(entry, rank, index, ctx, len) {
     value: state.word,
     valueTone: state.tone,
     ...used && state.why ? { badge: { label: state.why, tone: state.tone } } : {},
-    tooltip: used ? usedDetail(ctx.snap, ctx.anchor, rank, len) : chainDetail(entry, rank, state)
+    tooltip: used ? usedDetail(ctx.snap, rank, len) : chainDetail(entry, rank, state)
   });
 }
 function chainRows(snap, rows, anchor) {
@@ -3112,7 +3109,7 @@ function chainRows(snap, rows, anchor) {
     dot: "success",
     value: anchorId(anchor),
     badge: { label: "auto", tone: "accent" },
-    tooltip: usedDetail(snap, anchor, -1, 0)
+    tooltip: usedDetail(snap, -1, 0)
   }));
 }
 function statusRows(snap, rows) {
