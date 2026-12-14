@@ -50,6 +50,14 @@ a safety bound (`32`, exported and option-overridable) that preserves
 exhaustive traversal of realistic chains while still stopping an
 unbounded walk, with the archived degraded-report semantics on cap.
 
+## Minimum OpenChamber SDK version
+
+- Canary: `@openchamber/sdk` `>=2.8.2-canary.0`.
+- Stable: OpenChamber `>=2.8.2`.
+
+This change adds no OpenChamber SDK surface (plugin `v2.js` lifecycle only);
+the minimum is the contemporaneous baseline also used by `proxy-hardening`.
+
 ## Out of Scope
 
 - `plugin/src/proxy.js` and `plugin/src/shared/**` (parallel agents).
