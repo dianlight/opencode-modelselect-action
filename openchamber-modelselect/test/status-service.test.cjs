@@ -224,7 +224,11 @@ describe('status service', () => {
     const res = await service.post('/status', q(), { id: 'tier', value: 'free' });
     assert.equal(res.status, 200);
     assert.equal(res.body.ok, true);
-    assert.equal(typeof res.body.reload.ok, 'boolean');
+    assert.equal(res.body.reload, undefined, 'no forced reload after a tier write');
+    // The forced-reload control is gone: the host runs actions when the app is ready.
+    const reloadEvent = await service.post('/status', q(), { id: 'config-reload' });
+    assert.equal(reloadEvent.status, 400);
+    assert.match(reloadEvent.body.message, /Unknown control 'config-reload'/);
     const pluginConfig = readConfigFile(globalConfigPath(fixture));
     assert.equal(pluginConfig.plugins[1].options.tier, 'free');
     assert.equal(pluginConfig.plugins[1].options.futureOption.keep, true, 'unknown keys untouched');
@@ -356,7 +360,7 @@ describe('status service', () => {
       });
       assert.equal(res.status, 200);
       assert.equal(res.body.ok, true);
-      assert.equal(typeof res.body.reload.ok, 'boolean');
+      assert.equal(res.body.reload, undefined, 'no forced reload after a config save');
 
       const config = readConfigFile(globalConfigPath(fixture));
       assert.equal(config.theme, 'dark', 'top-level unknown key preserved');

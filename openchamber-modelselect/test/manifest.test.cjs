@@ -66,8 +66,9 @@ describe('extension manifest', () => {
       where: 'session',
       mode: 'background'
     });
-    // The phone opt-in and ready.device need the 2.8.1 surface the SDK pins.
-    assert.equal(pkg.openchamber.engines.openchamber, '>=2.8.1');
+    // The phone opt-in and ready.device need the 2.8.1 surface; actions that
+    // wait for app readiness need 2.8.2.
+    assert.equal(pkg.openchamber.engines.openchamber, '>=2.8.2');
   });
 
   it('asks for the session answers line in the approval dialog', async () => {

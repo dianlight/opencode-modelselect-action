@@ -186,22 +186,14 @@ export function mountPluginTab(pane, snapshot, ctx) {
     }
     const values = shallowCopy(got.values);
     delete values.agentTaskMapText;
-    ctx.api.save('plugin', values).then((answer) => {
+    ctx.api.save('plugin', values).then(() => {
       // Secrets are write-only: clear the drafts, re-snapshot, re-gate.
       state.fields.token.update({ value: '' });
       state.fields.jevToken.update({ value: '' });
       state.snap = snapshotFields(state.fields);
       refreshSave();
-      if (answer.reload && answer.reload.ok) {
-        setBanner(state.banner, 'success', 'Plugin options saved — applied',
-          'The OpenCode configuration was reloaded; the new options are live.' +
-          (answer.reload.port ? ' Reloaded via OpenCode on port ' + answer.reload.port + '.' : ''));
-      } else {
-        setBanner(state.banner, 'warning', 'Plugin options saved — restart required',
-          'Restart OpenCode (or OpenChamber) so it reloads the plugin options. ' +
-          'Reload through the local service failed: ' +
-          str((answer.reload && answer.reload.error) || 'no answer') + '.');
-      }
+      setBanner(state.banner, 'success', 'Plugin options saved',
+        'OpenCode applies them on its next config reload or restart.');
       ctx.fitHeight();
     }, (err) => {
       setBanner(state.banner, 'error', 'Not saved', errText(err));
@@ -237,20 +229,13 @@ export function mountPluginTab(pane, snapshot, ctx) {
       onClick: () => {
         if (state.pluginConfig.entry.form !== 'missing') return; // already added
         addButton.update({ disabled: true });
-        ctx.api.addPlugin().then((answer) => {
+        ctx.api.addPlugin().then(() => {
           // Re-read everything: the service wrote the entry to disk.
           ctx.reload().catch(() => {});
-          if (answer && answer.reload && answer.reload.ok) {
-            ctx.toast({
-              kind: 'success',
-              message: 'modelselect added to the global config — OpenCode reloaded.'
-            });
-          } else {
-            ctx.toast({
-              kind: 'warning',
-              message: 'modelselect added to the global config — restart OpenCode so it loads it.'
-            });
-          }
+          ctx.toast({
+            kind: 'success',
+            message: 'modelselect added to the global config.'
+          });
         }, (err) => {
           addButton.update({ disabled: false });
           setBanner(state.banner, 'error', 'Not added', errText(err));
