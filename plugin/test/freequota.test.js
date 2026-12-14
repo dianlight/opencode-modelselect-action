@@ -89,6 +89,12 @@ describe('classifyFreeExhaustion', () => {
     assert.equal(classifyFreeExhaustion(400, 'invalid request'), false);
   });
 
+  it('treats an empty-wallet 401 as exhaustion, not auth', () => {
+    assert.equal(classifyFreeExhaustion(401, '{"error":"Insufficient balance"}'), true);
+    assert.equal(classifyFreeExhaustion(401, 'Invalid credential'), false);
+    assert.deepEqual(classifyFreeFailure(401, 'Insufficient balance'), { exhausted: true, rateLimited: false });
+  });
+
   it('distinguishes transient rate limiting from spent quota', () => {
     const message = 'Rate limit exceeded. Please try again later.';
     assert.match(message, RATE_LIMIT_MESSAGE_RE);

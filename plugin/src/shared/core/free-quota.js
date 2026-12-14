@@ -46,6 +46,14 @@ const SHARED_RATE_LIMIT_TTL_MS = 10 * 60 * 1000;
 const QUOTA_BODY_RE =
   /rate\s*limit|too many requests|quota|exhaust|out of (?:credits|quota|capacity)|daily\s*limit|usage\s*limit/i;
 
+// Empty wallet, not a rejected key. Zen and Go answer HTTP 401 with
+// `{"error":"Insufficient balance"}` when the account cannot pay for the
+// request; the credential itself is fine. Kept narrower than QUOTA_BODY_RE so
+// a 401 that merely mentions quota still stays an auth latch (see
+// classifyFreeExhaustion and core/failover.js).
+const BALANCE_EXHAUSTED_RE =
+  /insufficient\s+(?:balance|credits?|funds)|(?:credit|account|wallet)\s+balance\s+(?:is\s+)?(?:too\s+low|insufficient|exhausted|empty|zero)|no\s+(?:credits?|funds)\s+(?:remaining|left)|out\s+of\s+(?:credits?|funds)/i;
+
 // 5xx hint for statuses that are not quota-spent by themselves (503/529
 // overload with no explicit wording still reads as an upstream failure).
 const UPSTREAM_ERROR_BODY_RE = /upstream (?:provider|error)/i;
@@ -367,11 +375,15 @@ function classifyFreeExhaustion(status, bodyText) {
   const text = String(bodyText ?? '');
   const failure = !Number.isFinite(s) || s <= 0 || s >= 400;
   if (!failure) return false;
-  // 401 is an auth rejection first: `core/failover.js` classifies it as
-  // `auth` before any quota/refusal wording, so a 401 body that happens to
-  // mention quota, an unavailable model or disabled access must not open a
-  // quota latch here either (a rejected key is not spent quota, and the
-  // auth latch already covers it).
+  // An empty wallet is a spend condition, not a rejected credential:
+  // Zen/Go answer 401 with "Insufficient balance". Latch it as a limit
+  // (the failover table reads this as paid-limit / free-exhausted).
+  if (BALANCE_EXHAUSTED_RE.test(text)) return true;
+  // Any other 401 is an auth rejection first: `core/failover.js` classifies
+  // it as `auth` before any quota/refusal wording, so a 401 body that
+  // happens to mention quota, an unavailable model or disabled access must
+  // not open a quota latch here either (a rejected key is not spent quota,
+  // and the auth latch already covers it).
   if (Number.isFinite(s) && s === 401) return false;
   if (RATE_LIMIT_MESSAGE_RE.test(text)) return true;
   if (UNAVAILABLE_MODEL_RE.test(text)) return true;
@@ -529,6 +541,7 @@ module.exports = {
   FREE_RATE_LIMIT_TTL_MS,
   SHARED_RATE_LIMIT_TTL_MS,
   QUOTA_BODY_RE,
+  BALANCE_EXHAUSTED_RE,
   UPSTREAM_ERROR_BODY_RE,
   EXHAUST_BODY_RE,
   RATE_LIMIT_BODY_RE,

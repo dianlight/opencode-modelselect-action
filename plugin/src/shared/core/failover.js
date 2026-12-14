@@ -38,6 +38,7 @@ const {
   explicitRefusalCapable,
   isInvalidRequest,
   isInvalidOutput,
+  BALANCE_EXHAUSTED_RE,
   SHARED_RATE_LIMIT_TTL_MS,
 } = require('./free-quota');
 
@@ -89,7 +90,11 @@ function decideFailover(input = {}) {
 
   // 3. auth rejection — 401. Its own latch kind: a rejected key is not a
   // paid-side limit, and the status view must not call it one.
-  if (status === 401) {
+  // Exception: providers also answer 401 for an EMPTY WALLET
+  // ("Insufficient balance" from Zen/Go). The credential is fine there, so
+  // that body falls through to the quota classification below
+  // (paid-limit / free-exhausted) instead of latching as auth.
+  if (status === 401 && !BALANCE_EXHAUSTED_RE.test(hay)) {
     return {
       kind: 'auth',
       latch: { kind: 'auth', ttlMs: FREE_RATE_LIMIT_TTL_MS, perModel: true },

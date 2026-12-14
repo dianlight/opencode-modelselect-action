@@ -116,6 +116,7 @@ var require_free_quota = __commonJS(function(exports, module) {
   var FREE_RATE_LIMIT_TTL_MS = 60 * 60 * 1000;
   var SHARED_RATE_LIMIT_TTL_MS = 10 * 60 * 1000;
   var QUOTA_BODY_RE = /rate\s*limit|too many requests|quota|exhaust|out of (?:credits|quota|capacity)|daily\s*limit|usage\s*limit/i;
+  var BALANCE_EXHAUSTED_RE = /insufficient\s+(?:balance|credits?|funds)|(?:credit|account|wallet)\s+balance\s+(?:is\s+)?(?:too\s+low|insufficient|exhausted|empty|zero)|no\s+(?:credits?|funds)\s+(?:remaining|left)|out\s+of\s+(?:credits?|funds)/i;
   var UPSTREAM_ERROR_BODY_RE = /upstream (?:provider|error)/i;
   var EXHAUST_BODY_RE = new RegExp(`${QUOTA_BODY_RE.source}|${UPSTREAM_ERROR_BODY_RE.source}`, "i");
   var RATE_LIMIT_MESSAGE_RE = /rate\s*limit\s*exceeded\.?\s*please\s+try\s+again\s+later\.?/i;
@@ -292,6 +293,8 @@ var require_free_quota = __commonJS(function(exports, module) {
     const failure = !Number.isFinite(s) || s <= 0 || s >= 400;
     if (!failure)
       return false;
+    if (BALANCE_EXHAUSTED_RE.test(text))
+      return true;
     if (Number.isFinite(s) && s === 401)
       return false;
     if (RATE_LIMIT_MESSAGE_RE.test(text))
@@ -421,6 +424,7 @@ var require_free_quota = __commonJS(function(exports, module) {
     FREE_RATE_LIMIT_TTL_MS,
     SHARED_RATE_LIMIT_TTL_MS,
     QUOTA_BODY_RE,
+    BALANCE_EXHAUSTED_RE,
     UPSTREAM_ERROR_BODY_RE,
     EXHAUST_BODY_RE,
     RATE_LIMIT_BODY_RE,

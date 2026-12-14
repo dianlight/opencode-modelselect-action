@@ -56,6 +56,20 @@
   output and the usage-bar label.
 
 ### Fixed
+- **A console provider forwards to its console upstream, not a bare catalog
+  slug.** When the provider registry exposes both `freemodel` and
+  `console-freemodel`, the proxy used whichever base was captured first and
+  sent the OpenCode key to an unconfigured direct endpoint (`401 Unauthorized
+  - Invalid token`). `upstreamFor` and `tokenForProvider` now prefer the
+  `console-<slug>` runtime entry, so a provider configured through the
+  OpenCode Console resolves to the OpenCode proxy with the OpenCode API key.
+- **An empty wallet is a limit, not an auth rejection.** Zen and Go answer
+  HTTP 401 with `{"error":"Insufficient balance"}` when the account cannot
+  pay. That body now latches as `paid-limit` / `free-exhausted` (the 12h
+  quota window) instead of `auth`, so the Models tab and the failover reason
+  stop saying "auth rejected" for a valid key. A 401 that really is a rejected
+  credential (`Invalid credential`, `Unauthorized - Invalid token`, or any
+  other 401 body) keeps its own 1h `auth` latch.
 - **A latched pick is never dispatched again on aux/warm requests.** The
   `generate` hook and the `http.request` reuse guard used to re-resolve only
   when the stored pick was a free model with a fresh latch; an `auth` or

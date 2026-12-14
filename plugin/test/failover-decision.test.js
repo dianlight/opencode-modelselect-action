@@ -56,6 +56,24 @@ describe('decideFailover', () => {
     assert.equal(d.retry, true);
   });
 
+  it('classifies a 401 empty wallet as a spend limit, not auth', () => {
+    const paid = decideFailover({ status: 401, bodyText: '{"error":"Insufficient balance"}', isFree: false });
+    assert.equal(paid.kind, 'paid-limit');
+    assert.equal(paid.latch.kind, 'paid-limit');
+    assert.equal(paid.retry, true);
+    const free = decideFailover({ status: 401, bodyText: '{"error":"Insufficient balance"}', isFree: true });
+    assert.equal(free.kind, 'free-exhausted');
+    assert.equal(free.latch.kind, 'free-exhausted');
+  });
+
+  it('keeps a 401 rejected credential as auth', () => {
+    for (const bodyText of ['{"error":"Unauthorized - Invalid token"}', 'Invalid credential']) {
+      const d = decideFailover({ status: 401, bodyText, isFree: false });
+      assert.equal(d.kind, 'auth', bodyText);
+      assert.equal(d.latch.kind, 'auth', bodyText);
+    }
+  });
+
   it('lets 401 win over quota wording (auth, never a quota latch)', () => {
     for (const bodyText of ['quota exceeded', 'Model access is disabled', 'Model is unavailable.']) {
       const d = decideFailover({ status: 401, bodyText, isFree: true });

@@ -978,6 +978,15 @@ describe('classifyStatelessFailure (stateless proxy)', () => {
     assert.equal(stateless.perModel, session.latch.perModel);
   });
 
+  it('classifies a 401 empty wallet as a limit, not auth', () => {
+    const verdict = classifyStatelessFailure(401, JSON.stringify({ error: 'Insufficient balance' }));
+    // The stateless walk classifies candidates as free-side, so the limit
+    // lands as free-exhausted; the point is that it is never `auth`.
+    assert.equal(verdict.kind, 'free-exhausted');
+    assert.equal(verdict.latch, true);
+    assert.equal(verdict.ttlMs, 12 * 60 * 60 * 1000, 'the quota window, not the auth one');
+  });
+
   it('classifies a 403 auth rejection as auth, not as a quota window', () => {
     const verdict = classifyStatelessFailure(
       403,
