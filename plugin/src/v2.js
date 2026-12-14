@@ -3089,6 +3089,9 @@ async function setup(ctx) {
         ref = { providerID: stickyRosetta.providerID, id: stickyRosetta.id };
         key = `${ref.providerID}/${ref.id}`;
         const prev = sessionTask(sessionID)?.prev || {};
+        // A pick landed by failover keeps its `+failover` provenance and must
+        // never gain a sticky tag on the following reuse turn.
+        const stickySourceBase = String(prev.source ?? 'config').replace(/(?:\+rosetta-sticky)+$/, '');
         picked = {
           model: key,
           endpoint: stickyRosetta.endpoint ?? null,
@@ -3097,7 +3100,7 @@ async function setup(ctx) {
           media: stickyRosetta.media ?? mediaReq,
           taskType,
           tier: typeof prev.tier === 'string' ? prev.tier : opts.tier,
-          source: `${String(prev.source ?? 'config').replace(/(?:\+rosetta-sticky)+$/, '')}+rosetta-sticky`,
+          source: /(?:^|\+)failover(?:\+|$)/.test(stickySourceBase) ? stickySourceBase : `${stickySourceBase}+rosetta-sticky`,
           goOk: prev.goOk ?? null,
           freeExhausted: prev.freeExhausted ?? null,
           usage: null,
