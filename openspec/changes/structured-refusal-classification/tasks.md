@@ -9,6 +9,6 @@
 ## 2. Flow, sim and bundle integrity
 
 - [x] 2.1 Update `docs/routing-flow.md` with the explicit (`>=2.5.1`), omitted-evidence, and older/unknown-version inferred refusal branches, and verify both the new gate and the fallback appear in the diff.
-- [ ] 2.2 Add sim scenarios for explicit refusal, explicit refusal with evidence omitted, prose-only normal answer on a 2.5.1+ server, inferred refusal on an older/unknown-version server, and explicit-over-paid-limit precedence, and verify `npm run sim` passes.
-- [ ] 2.3 Regenerate vendored core copies and plugin bundles, and verify `mise run build-core-check` and the extension staleness check pass.
-- [ ] 2.4 Run plugin and extension checks, and verify `npm test`, `bun run check` and `bun run test` pass.
+- [x] 2.2 Add sim scenarios for explicit refusal, explicit refusal with evidence omitted, prose-only normal answer on a 2.5.1+ server, inferred refusal on an older/unknown-version server, and explicit-over-paid-limit precedence, and verify `npm run sim` passes.
+- [x] 2.3 Regenerate vendored core copies and plugin bundles, and verify `mise run build-core-check` and the extension staleness check pass.
+- [x] 2.4 Run plugin and extension checks, and verify `npm test`, `bun run check` and `bun run test` pass.
