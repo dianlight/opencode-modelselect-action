@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-13T12:23:11.558028+00:00",
+  "timestamp": "2026-12-14T06:12:01.165882+00:00",
   "sources": {
     "zen": "https://opencode.ai/docs/it/zen#pricing",
     "go": "https://opencode.ai/docs/go",
@@ -794,6 +794,42 @@
     },
     {
       "provider": "opencode",
+      "id": "gemini-3.8-flash-lite-tts",
+      "canonical": "gemini-3-8-flash-lite-tts",
+      "name": "Gemini 3.8 Flash Lite TTS",
+      "class": "zen",
+      "free": false,
+      "input_cost": 0.5,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "gemini-3.8-flash-tts",
+      "canonical": "gemini-3-8-flash-tts",
+      "name": "Gemini 3.8 Flash TTS",
+      "class": "zen",
+      "free": false,
+      "input_cost": 0.5,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
       "id": "gemini-4-argon",
       "canonical": "gemini-4-argon",
       "name": "Gemini 4 Argon",
@@ -989,6 +1025,24 @@
       "input_cost": 1.5,
       "output_cost": 9.0,
       "blended_cost": 3.375,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "gemini-transcribe-1",
+      "canonical": "gemini-transcribe-1",
+      "name": "Gemini Transcribe 1",
+      "class": "zen",
+      "free": false,
+      "input_cost": 1.25,
+      "output_cost": 7.5,
+      "blended_cost": 2.8125,
       "context": null,
       "media_in": [
         "text"
@@ -2519,6 +2573,60 @@
     },
     {
       "provider": "opencode",
+      "id": "voxtral-mini-transcribe-3",
+      "canonical": "voxtral-mini-transcribe-3",
+      "name": "Voxtral Mini Transcribe 3",
+      "class": "zen",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "voxtral-small-transcribe-3",
+      "canonical": "voxtral-small-transcribe-3",
+      "name": "Voxtral Small Transcribe 3",
+      "class": "zen",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "voxtral-tts-3",
+      "canonical": "voxtral-tts-3",
+      "name": "Voxtral TTS 3",
+      "class": "zen",
+      "free": false,
+      "input_cost": 13.0,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
       "id": "voyage-4",
       "canonical": "voyage-4",
       "name": "voyage-4",
@@ -2545,6 +2653,42 @@
       "input_cost": 0.12,
       "output_cost": 0.0,
       "blended_cost": 0.09,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "whisper-large-v3",
+      "canonical": "whisper-large-v3",
+      "name": "Whisper 3 Large",
+      "class": "zen",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
+      "context": null,
+      "media_in": [
+        "text"
+      ],
+      "media_out": [
+        "text"
+      ]
+    },
+    {
+      "provider": "opencode",
+      "id": "whisper-large-v3-turbo",
+      "canonical": "whisper-large-v3-turbo",
+      "name": "Whisper Large v3 Turbo",
+      "class": "zen",
+      "free": false,
+      "input_cost": null,
+      "output_cost": null,
+      "blended_cost": null,
       "context": null,
       "media_in": [
         "text"

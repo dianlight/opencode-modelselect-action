@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-13T12:23:11.861634+00:00",
+  "timestamp": "2026-12-14T06:12:01.481705+00:00",
   "models": {
     "all-minilm-l12-v2": {
       "id": "all-minilm-l12-v2",
@@ -1396,6 +1396,42 @@
         }
       ]
     },
+    "gemini-3-8-flash-lite-tts": {
+      "id": "gemini-3-8-flash-lite-tts",
+      "name": "Gemini 3.8 Flash Lite TTS",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "gemini-3.8-flash-lite-tts",
+          "free": false,
+          "cost": null,
+          "input_cost": 0.5,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "gemini-3-8-flash-tts": {
+      "id": "gemini-3-8-flash-tts",
+      "name": "Gemini 3.8 Flash TTS",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "gemini-3.8-flash-tts",
+          "free": false,
+          "cost": null,
+          "input_cost": 0.5,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "gemini-3-pro-image": {
       "id": "gemini-3-pro-image",
       "name": "Nano Banana Pro",
@@ -1790,6 +1826,24 @@
           "cost": 3.375,
           "input_cost": 1.5,
           "output_cost": 9.0,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "gemini-transcribe-1": {
+      "id": "gemini-transcribe-1",
+      "name": "Gemini Transcribe 1",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "gemini-transcribe-1",
+          "free": false,
+          "cost": 2.8125,
+          "input_cost": 1.25,
+          "output_cost": 7.5,
           "context": null,
           "media_in": [
             "text"
@@ -6003,6 +6057,60 @@
         }
       ]
     },
+    "voxtral-mini-transcribe-3": {
+      "id": "voxtral-mini-transcribe-3",
+      "name": "Voxtral Mini Transcribe 3",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "voxtral-mini-transcribe-3",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "voxtral-small-transcribe-3": {
+      "id": "voxtral-small-transcribe-3",
+      "name": "Voxtral Small Transcribe 3",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "voxtral-small-transcribe-3",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "voxtral-tts-3": {
+      "id": "voxtral-tts-3",
+      "name": "Voxtral TTS 3",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "voxtral-tts-3",
+          "free": false,
+          "cost": null,
+          "input_cost": 13.0,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "voyage-4": {
       "id": "voyage-4",
       "name": "voyage-4",
@@ -6106,6 +6214,42 @@
         {
           "provider": "openrouter",
           "model": "mongodb/voyage-multimodal-3.5",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "whisper-large-v3": {
+      "id": "whisper-large-v3",
+      "name": "Whisper 3 Large",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "whisper-large-v3",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "whisper-large-v3-turbo": {
+      "id": "whisper-large-v3-turbo",
+      "name": "Whisper Large v3 Turbo",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "whisper-large-v3-turbo",
           "free": false,
           "cost": null,
           "input_cost": null,
