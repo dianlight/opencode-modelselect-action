@@ -98,7 +98,15 @@ const MAX_UPSTREAM_BODY_BYTES = 50 * 1024 * 1024;
 // proxy-side timeout: a long generation is bounded by the host, and only a
 // downstream disconnect aborts it.
 const UPSTREAM_ATTEMPT_TIMEOUT_MS = 60 * 1000;
-const STATELESS_WALK_DEADLINE_MS = 180 * 1000;
+// Keep the whole walk below the smallest host generation budget seen around
+// the Small Model call (OpenChamber aborts the send at 120s for small
+// prompts): a deadline above it can only ever be killed by the host, never
+// report its own failure.
+const STATELESS_WALK_DEADLINE_MS = 110 * 1000;
+// A candidate that hit the attempt timeout is hung, not merely slow: remember
+// it briefly so the next stateless call does not start on it again and burn
+// the host budget the same way. Not a quota latch: no file, no hours.
+const SLOW_STATELESS_REF_TTL_MS = 2 * 60 * 1000;
 // Runaway guard for a stateless failover walk. The real bound is the chain
 // the resolver returns (one ranked list, walked to exhaustion): the Small
 // Model must succeed whenever ANY model in that chain can answer, so a fixed
@@ -656,6 +664,21 @@ function wireProtocolFromPath(pathname) {
 
 const TRUNCATED_STREAM_MESSAGE = 'upstream stream ended without a terminal event';
 
+// Terminal marker for a chat-completions stream: OpenCode's OpenAI Chat decoder
+// requires a choice carrying finish_reason. A trailing [DONE] alone is not
+// enough -- it ends the stream as incomplete ("OpenAI Chat stream ended
+// without finish_reason"), so the proxy must not treat it as a healthy end.
+function isTerminalChatChunk(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  const choices = Array.isArray(obj.choices) ? obj.choices : [];
+  return choices.some((choice) => choice && choice.finish_reason != null);
+}
+
+function serializeChatEvent(event) {
+  if (!event || typeof event !== 'object') return '';
+  return `data: ${JSON.stringify(event)}\n\n`;
+}
+
 // A terminal error in the upstream's own protocol, appended when a stream
 // ends without one. Without it a 200 stream that died mid-answer closes like a
 // successful empty answer.
@@ -675,6 +698,40 @@ function truncatedStreamErrorEvent(protocol) {
   return `data: ${JSON.stringify({ error: { message: TRUNCATED_STREAM_MESSAGE, type: 'provider.invalid-output' } })}\n\ndata: [DONE]\n\n`;
 }
 
+// One SSE block that carries only [DONE] (plus optional event:/comment
+// lines). It is not written immediately: a bare [DONE] is only terminal for
+// some decoders, so it is re-emitted after a terminal payload, or replaced by
+// the explicit truncation error.
+function isDoneSseBlock(block) {
+  const lines = String(block ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith(':'));
+  if (!lines.length) return false;
+  let hasDone = false;
+  for (const line of lines) {
+    if (/^data:\s*\[DONE\]$/.test(line)) {
+      hasDone = true;
+      continue;
+    }
+    if (/^event:/.test(line)) continue;
+    return false;
+  }
+  return hasDone;
+}
+
+function stripDoneBlocks(text) {
+  const parts = String(text ?? '').split(/(\n\n)/);
+  let out = '';
+  for (let i = 0; i < parts.length; i += 2) {
+    const block = parts[i];
+    const sep = parts[i + 1] ?? '';
+    if (block && isDoneSseBlock(block)) continue;
+    out += block + sep;
+  }
+  return out;
+}
+
 async function relayStreaming(res, upstreamRes, protocol) {
   const headers = {};
   upstreamRes.headers.forEach((v, k) => {
@@ -688,16 +745,37 @@ async function relayStreaming(res, upstreamRes, protocol) {
   // byte-for-byte untouched.
   let terminal = !isSSE;
   const decoder = new TextDecoder();
+  // Incomplete SSE tail, held until its block completes: a bare `[DONE]` is
+  // only terminal for some decoders, so it must be inspected before it is
+  // relayed, never after.
   let pending = '';
+  let deferredDone = false;
+  let sawTerminalPayload = false;
+  const noteEvents = (events) => {
+    for (const ev of events) {
+      if (String(ev?.data ?? '').trim() === '[DONE]') {
+        deferredDone = true;
+        continue;
+      }
+      const obj = parseJsonObject(ev?.data);
+      if (obj && isTerminalPayload(obj)) sawTerminalPayload = true;
+    }
+  };
   if (upstreamRes.body) {
     try {
       for await (const chunk of upstreamRes.body) {
-        if (!(await writeChunk(res, chunk))) break;
-        if (terminal) continue;
+        if (!isSSE) {
+          if (!(await writeChunk(res, chunk))) break;
+          continue;
+        }
         pending = (pending + decoder.decode(chunk, { stream: true })).replace(/\r\n/g, '\n');
         const parsed = rosetta.parseSSE(pending);
+        let complete = pending.slice(0, pending.length - parsed.rest.length);
         pending = parsed.rest;
-        if (sseEventsTerminal(parsed.events)) terminal = true;
+        noteEvents(parsed.events);
+        if (deferredDone) complete = stripDoneBlocks(complete);
+        if (complete && !(await writeChunk(res, complete))) break;
+        if (sawTerminalPayload) terminal = true;
       }
     } catch {
       // Downstream disappeared or the upstream was aborted: stop quietly.
@@ -705,6 +783,28 @@ async function relayStreaming(res, upstreamRes, protocol) {
   }
   try {
     if (!res.writableEnded && !res.destroyed) {
+      if (isSSE) {
+        // An incomplete final block still counts: a truncated `[DONE]`
+        // without a finish reason must not slip through as a healthy end.
+        const tail = pending + decoder.decode();
+        if (tail.trim()) {
+          const parsed = rosetta.parseSSE(tail + '\n\n');
+          noteEvents(parsed.events);
+          const rest = deferredDone ? stripDoneBlocks(tail + '\n\n') : tail + '\n\n';
+          if (rest) await writeChunk(res, rest);
+        } else {
+          decoder.decode();
+        }
+        if (sawTerminalPayload) terminal = true;
+        if (deferredDone) {
+          // The upstream said [DONE]: relay it only when it also produced a
+          // terminal payload; otherwise it is a truncated answer and the
+          // explicit protocol-shaped error is the only honest ending.
+          await writeChunk(res, sawTerminalPayload ? 'data: [DONE]\n\n' : truncatedStreamErrorEvent(protocol));
+          deferredDone = false;
+          terminal = true;
+        }
+      }
       if (!terminal) await writeChunk(res, truncatedStreamErrorEvent(protocol));
       res.end();
     }
@@ -771,7 +871,7 @@ const TERMINAL_RESPONSES_EVENTS = new Set([
   'error',
 ]);
 
-async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, signal) {
+async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, signal, outputProtocol = 'responses') {
   const headers = {};
   upstreamRes.headers.forEach((v, k) => {
     if (SKIP_RESPONSE_HEADERS.has(String(k).toLowerCase())) return;
@@ -780,9 +880,13 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, s
   headers['content-type'] = 'text/event-stream; charset=utf-8';
   delete headers['content-length'];
   res.writeHead(upstreamRes.status, headers);
+  // The output protocol is the one the HOST spoke (its wire path), not the
+  // upstream's: a chat host must receive chat completions, a Responses host
+  // Responses events.
+  const chatOutput = outputProtocol === 'chat';
   const writeEvent = async (event) => {
     if (res.destroyed || res.writableEnded) return false;
-    const sse = rosetta.serializeResponsesEvent(event);
+    const sse = chatOutput ? serializeChatEvent(event) : rosetta.serializeResponsesEvent(event);
     if (!sse) return true;
     return writeChunk(res, sse);
   };
@@ -793,20 +897,31 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, s
       // Client disconnected: stop consuming upstream instead of translating
       // into a closed socket.
       if (res.destroyed || res.writableEnded) break;
-      if (outEvent && TERMINAL_RESPONSES_EVENTS.has(String(outEvent.type ?? ''))) terminal = true;
+      if (chatOutput
+        ? isTerminalChatChunk(outEvent) || (outEvent && outEvent.error != null)
+        : TERMINAL_RESPONSES_EVENTS.has(String(outEvent?.type ?? ''))) {
+        terminal = true;
+      }
       await writeEvent(outEvent);
     }
     // A stream that ends without a terminal event is a failure, not an empty
     // answer: say so instead of closing a 200 that looks successful.
     if (!terminal) {
-      await writeEvent(
-        rosetta.responsesErrorEvent('upstream stream ended without a terminal event'),
-      );
+      if (chatOutput) await writeChunk(res, truncatedStreamErrorEvent('chat'));
+      else await writeEvent(rosetta.responsesErrorEvent(TRUNCATED_STREAM_MESSAGE));
+    } else if (chatOutput) {
+      await writeChunk(res, 'data: [DONE]\n\n');
     }
   } catch (err) {
-    await writeEvent(
-      rosetta.responsesErrorEvent(`stream translation failed (${err?.message ?? err})`),
-    );
+    const message = `stream translation failed (${err?.message ?? err})`;
+    if (chatOutput) {
+      await writeChunk(
+        res,
+        `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\ndata: [DONE]\n\n`,
+      );
+    } else {
+      await writeEvent(rosetta.responsesErrorEvent(message));
+    }
   } finally {
     if (!res.writableEnded) res.end();
   }
@@ -836,12 +951,14 @@ function upstreamErrorEnvelope(collected) {
   };
 }
 
-async function translateBufferedResponse(collected, protocol, converter) {
+async function translateBufferedResponse(collected, protocol, converter, outputProtocol = 'responses') {
   if (collected.status >= 400) return upstreamErrorEnvelope(collected);
   const ct = String(collected?.headers?.['content-type'] ?? '').toLowerCase();
   const isSSE = ct.includes('text/event-stream');
+  const chatOutput = outputProtocol === 'chat';
   if (isSSE) {
-    // Parse buffered SSE, feed through converter, re-serialize as Responses SSE
+    // Parse buffered SSE, feed through converter, re-serialize in the host's
+    // protocol (Responses by default, chat when the host spoke chat).
     const events = [];
     const parsed = rosetta.parseSSE(String(collected.text ?? '') + '\n\n');
     // A buffered stream that ended without a terminal event is a failure, not
@@ -858,7 +975,17 @@ async function translateBufferedResponse(collected, protocol, converter) {
     async function* gen() { for (const e of events) yield e; }
     const outEvents = [];
     for await (const outEvent of rosetta.translateStream(protocol, converter, gen())) outEvents.push(outEvent);
-    const body = outEvents.map(rosetta.serializeResponsesEvent).join('');
+    let body;
+    if (chatOutput) {
+      // The host's chat decoder needs a finish_reason; a converted stream that
+      // never carried one is reported as an explicit error, not a silent end.
+      if (!outEvents.some((event) => isTerminalChatChunk(event) || (event && event.error != null))) {
+        outEvents.push({ error: { message: TRUNCATED_STREAM_MESSAGE, type: 'provider.invalid-output' } });
+      }
+      body = outEvents.map(serializeChatEvent).join('') + 'data: [DONE]\n\n';
+    } else {
+      body = outEvents.map(rosetta.serializeResponsesEvent).join('');
+    }
     return {
       status: collected.status,
       headers: { ...collected.headers, 'content-type': 'text/event-stream; charset=utf-8' },
@@ -911,6 +1038,28 @@ async function startProxy({
   // (warming, title, compaction) starts from it instead of re-walking the
   // whole ranked chain; a failure falls back to the chain from the start.
   const lastStatelessRef = new Map();
+  // virtualId -> Map(ref, until): candidates abandoned by the attempt timeout
+  // are ordered last for a short window instead of being retried first.
+  const slowStatelessRef = new Map();
+  const slowRefFresh = (virtualId, ref, now = Date.now()) => {
+    const refs = slowStatelessRef.get(virtualId);
+    const until = refs && refs.get(ref);
+    if (!until) return false;
+    if (until <= now) {
+      refs.delete(ref);
+      return false;
+    }
+    return true;
+  };
+  const noteSlowRef = (virtualId, ref, now = Date.now()) => {
+    if (!virtualId || !ref) return;
+    let refs = slowStatelessRef.get(virtualId);
+    if (!refs) {
+      refs = new Map();
+      slowStatelessRef.set(virtualId, refs);
+    }
+    refs.set(ref, now + SLOW_STATELESS_REF_TTL_MS);
+  };
   // Never log a body snippet: only the status, verdict and body length.
   const logCandidate = (virtualId, providerID, model, status, text, verdict) => {
     if (!verbose) return;
@@ -976,6 +1125,10 @@ async function startProxy({
         }
       }
       const inUrl = new URL(req.url || '/', 'http://127.0.0.1');
+      // The protocol the HOST spoke to reach this proxy: its wire path decides
+      // the response shape it can decode (a chat host cannot consume Responses
+      // events, and vice versa).
+      const hostProtocol = wireProtocolFromPath(inUrl.pathname);
       const stampedProvider = String(req.headers[HEADER_PROVIDER] ?? '').trim();
       const stampedModel = String(req.headers[HEADER_MODEL] ?? '').trim();
       const stampedEndpoint = String(req.headers[HEADER_ENDPOINT] ?? '').trim();
@@ -1085,6 +1238,17 @@ async function startProxy({
             // The bound comes from the chain itself, capped by the guard.
             attempts = Math.min(statelessChain.length, STATELESS_ATTEMPTS_GUARD);
             statelessAt = 0;
+            // Recently timed-out candidates go last: retrying a hung model
+            // first is what burns the host's whole budget.
+            if (slowStatelessRef.has(virtualId)) {
+              const fast = [];
+              const slow = [];
+              for (const c of statelessChain) {
+                const ref = c && c.providerID && c.id ? `${c.providerID}/${c.id}` : '';
+                (ref && slowRefFresh(virtualId, ref) ? slow : fast).push(c);
+              }
+              statelessChain = fast.concat(slow);
+            }
             // Start from the upstream that answered last time when it is
             // still in the chain; the first failure drops back to the
             // original order (the while below starts at index 0).
@@ -1138,7 +1302,16 @@ async function startProxy({
         }
         // For auto-rosetta, null/unknown endpoint means the upstream default (chat).
         const targetProtocol = rosetta.normalizeTargetProtocol(endpoint || (isRosettaRequest ? 'chat' : 'responses'));
-        const translate = isRosettaRequest && targetProtocol !== 'responses';
+        // A chat-speaking host forwarding to a chat upstream needs no
+        // translation at all: the request is already chat and the upstream
+        // answer is already the shape its decoder speaks. Translating that
+        // response to Responses (the old behavior) ended every attempt as
+        // "OpenAI Chat stream ended without finish_reason". Only a chat BODY
+        // on the chat wire is identity; a chat-shaped body on a Responses
+        // wire still converts to Responses.
+        const sourceIsChat = Boolean(originalParsedBody) && rosetta.sourceShape(originalParsedBody) === 'chat';
+        const identityChat = hostProtocol === 'chat' && targetProtocol === 'chat' && sourceIsChat;
+        const translate = isRosettaRequest && targetProtocol !== 'responses' && !identityChat;
         // JSON bodies travel as text (they are rewritten); anything else is
         // forwarded as bytes so a decoded binary body is never mangled by a
         // utf8 round-trip.
@@ -1185,6 +1358,13 @@ async function startProxy({
             out = JSON.stringify(parsedBody);
           }
         }
+        // Response direction: the HOST's protocol decides the shape it can
+        // decode. A chat host gets the upstream answer converted back to chat
+        // completions; a Responses host keeps the existing target->Responses
+        // converter.
+        const responseConverter = hostProtocol === 'chat'
+          ? rosetta.chatResponseConverter(targetProtocol)
+          : rosettaConverter;
         if (cachePrefix) {
           try {
             if (translate) {
@@ -1310,6 +1490,10 @@ async function startProxy({
           // candidate should be tried on its behalf.
           if (downstreamAbort.signal.aborted) return;
           if (!stateless) throw err;
+          // A timed-out attempt is a hung candidate, not a transient error:
+          // remember it briefly so the next stateless call does not start on
+          // it again.
+          if (attemptSignal.aborted) noteSlowRef(virtualId, `${providerID}/${model}`);
           lastFailure = {
             status: 502,
             headers: { 'content-type': 'application/json' },
@@ -1332,6 +1516,7 @@ async function startProxy({
             try {
               collected = await collectUpstream(upstreamRes, maxUpstreamBodyBytes);
             } catch (err) {
+              if (attemptSignal.aborted) noteSlowRef(virtualId, `${providerID}/${model}`);
               lastFailure = {
                 status: 502,
                 headers: { 'content-type': 'application/json' },
@@ -1376,7 +1561,7 @@ async function startProxy({
               continue;
             }
             try {
-              const translated = await translateBufferedResponse(collected, targetProtocol, rosettaConverter);
+              const translated = await translateBufferedResponse(collected, targetProtocol, responseConverter, hostProtocol);
               if (collected.status < 400 && tried.length) {
                 lastStatelessRef.set(virtualId, tried[tried.length - 1]);
               }
@@ -1469,7 +1654,7 @@ async function startProxy({
           const streamingUpstream = ct.includes('text/event-stream') || (requestStream && !ct);
           if (streamingUpstream) {
             try {
-              await relayTranslatedStreaming(res, upstreamRes, targetProtocol, rosettaConverter, attemptSignal);
+              await relayTranslatedStreaming(res, upstreamRes, targetProtocol, responseConverter, attemptSignal, hostProtocol);
               return;
             } catch (err) {
               if (!res.headersSent) {
@@ -1488,7 +1673,7 @@ async function startProxy({
             return;
           }
           try {
-            const translated = await translateBufferedResponse(collected, targetProtocol, rosettaConverter);
+            const translated = await translateBufferedResponse(collected, targetProtocol, responseConverter, hostProtocol);
             relayBuffered(res, translated);
             return;
           } catch (err) {
@@ -1501,6 +1686,7 @@ async function startProxy({
           try {
             collected = await collectUpstream(upstreamRes, maxUpstreamBodyBytes);
           } catch (err) {
+            if (attemptSignal.aborted) noteSlowRef(virtualId, `${providerID}/${model}`);
             lastFailure = {
               status: 502,
               headers: { 'content-type': 'application/json' },

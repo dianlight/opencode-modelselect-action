@@ -214,6 +214,64 @@ describe('auto-rosetta proxy translation', () => {
     }
   });
 
+  it('keeps a chat-wire request on chat completions: the upstream finish_reason is not converted away', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { role: 'assistant', content: 'hi' }, finish_reason: null }] }) + '\n\n');
+      res.write('data: ' + JSON.stringify({ id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }) + '\n\n');
+      res.write('data: [DONE]\n\n');
+      res.end();
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { ...ROSETTA_HEADERS },
+        body: JSON.stringify({ model: 'auto-rosetta', messages: [{ role: 'user', content: 'hi' }], stream: true }),
+      });
+      assert.equal(r.status, 200);
+      const text = await r.text();
+      assert.match(text, /"object":"chat\.completion\.chunk"/);
+      assert.match(text, /"finish_reason":"stop"/, 'the host chat decoder needs its finish_reason');
+      assert.doesNotMatch(text, /event: response\./);
+      assert.doesNotMatch(text, /response\.completed/);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('converts a messages upstream back to chat for a chat-wire request', async () => {
+    const ev = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.write(ev('message_start', { type: 'message_start', message: { id: 'msg_1', type: 'message', role: 'assistant', model: 'm', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 0 } } }));
+      res.write(ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }));
+      res.write(ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'hello' } }));
+      res.write(ev('content_block_stop', { type: 'content_block_stop', index: 0 }));
+      res.write(ev('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 3 } }));
+      res.write(ev('message_stop', { type: 'message_stop' }));
+      res.end();
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { ...ROSETTA_HEADERS, [HEADER_ENDPOINT]: 'messages' },
+        body: JSON.stringify({ model: 'auto-rosetta', messages: [{ role: 'user', content: 'hi' }], stream: true }),
+      });
+      assert.equal(r.status, 200);
+      const text = await r.text();
+      assert.match(text, /"object":"chat\.completion\.chunk"/);
+      assert.match(text, /"finish_reason":"stop"/, 'message_stop is mapped to a chat finish chunk');
+      assert.match(text, /hello/);
+      assert.doesNotMatch(text, /event: response\./);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
   it('fails explicitly on unrepresentable content instead of dropping it', async () => {
     const stub = await startStub(async (_req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' });

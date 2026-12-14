@@ -219,7 +219,7 @@ Translation path (proxy, `plugin/src/proxy.js` + `plugin/src/shared/rosetta-tran
 1. OpenCode sends a Responses-shaped request to the modelselect proxy.
 2. `http.request` stamps `x-modelselect-*` headers including `x-modelselect-virtual:auto-rosetta` and the selected upstream `x-modelselect-endpoint`.
 3. The proxy translates the Responses request to the upstream target protocol via `@zenmux/rosetta-ai` converters, rewrites the upstream path, and forwards it.
-4. The upstream response (JSON or SSE) is translated back to OpenAI Responses and returned to OpenCode.
+4. The upstream response (JSON or SSE) is translated back to the protocol the host spoke, and returned to OpenCode: Responses events on the Responses-facing session wire, chat completions when the host dispatched on the chat wire (aux/warming traffic on `/chat/completions`), so a chat host always receives a choice with `finish_reason` instead of Responses events its Chat decoder cannot finish.
 5. If translation cannot faithfully represent required semantics, the proxy fails over to the next eligible candidate on stateless paths, or returns an explicit error; it does not silently drop required content, tool calls, or terminal errors. Validation (`ROSETTA_UNSUPPORTED_FEATURE`) covers the whole request document on both Responses- and chat-shaped bodies — content parts, input items (function calls preserved; reasoning summaries only on chat, raw reasoning content rejected everywhere, encrypted reasoning rejected except the Gemini thought-signature envelope on google, and hosted/custom call items rejected), tool definitions (hosted `web_search` preserved on chat/messages but rejected for google; other hosted/unknown definitions rejected), and forced hosted or `allowed_tools` `tool_choice` values where the target would coerce them to `auto`). Upstream SSE is split on CRLF/CR/LF block terminators, an unterminated buffer past the cap fails explicitly, and a malformed SSE chunk surfaces as a stream/translation error instead of vanishing.
 
 6. **Auto-rosetta owns its upstream model errors (`block429` and the rest).** On a *stamped/session* rosetta request, a concrete upstream failure that `classifyStatelessFailure` treats as a model failure (usage limit, 401/403 auth, a removed 404 endpoint, 5xx, embedded error envelopes) is **not relayed** to OpenCode as a provider error. The proxy manages it inside itself: for dead-model signals the shared decision table names (a quota verdict, a 401/403 auth rejection — a 403 is `auth` unless the table found a refusal or request-shape cause) it latches the **concrete** model with the decision's kind and TTL (`onStatelessFailure` → `noteStatelessFailure` → `markFreeQuota`, not `modelselect/auto-rosetta`), records the failure, and returns a retryable modelselect error: 503 `modelselect_upstream_quota` for a 429, 503 `modelselect_upstream_retry` otherwise (**not** `upstream_error`/429/401), with the verdict stamped onto the envelope (`modelselect_kind`, plus `modelselect_ttl_ms`/`modelselect_per_model` when it latches, and `modelselect_refusal_source` on a refusal). The stamp is authoritative downstream: the `http.response` and `retry` hooks (`syntheticProxyInfoFromBody`/`syntheticProxyInfoFromError` in `plugin/src/v2.js`) record and arm under the stamped kind and never re-classify the synthetic wording — that wording ("upstream error …") would otherwise match the 503 exhaustion fingerprint and relabel a generic 403 `auth` (or a refusal) as a 12h `paid-limit`; the latch itself was already written by the proxy callback, so stamped decisions write no second latch. An unstamped synthetic envelope degrades to `transport`/`unknown` (no latch), never to quota. modelselect's own `retry` hook then `armFailover` + `forceFailoverRetry`, walking `chainAll`, skipping `tried`, and emitting the `[modelselect] chain failover — excluded N…` trace, so any host usage-limit or auth notification can only follow chain failover (terminal `no candidate left` / `no usable candidate left`), not precede it. A plain 400 (the caller's payload is malformed) still relays untouched as `upstream_error`: another model cannot fix it. **Stateless rosetta** already walks the chain inside the proxy and returns raw `lastFailure` only when no candidate remains. *Note:* this suppresses the proxy's forwarding of the provider error; a stream that already started as 200 can only be closed with an explicit terminal `error` event (item 7), not converted to a retryable status.
@@ -230,7 +230,7 @@ Supported target protocols: `chat` (OpenAI Chat Completions/openai-compatible), 
 
 Legacy anchors `auto-free-first`, `auto-go-first`, and `auto-small` keep their existing transport/fail-soft behavior. Auto-rosetta never uses native Google baseURL dispatch; it stays on the proxy so translation can occur.
 
-Auto-rosetta hardening (session model is always `modelselect/auto-rosetta`): unlike protocol fail-soft for the other anchors, **failover for `auto-rosetta` never calls `ctx.session.switchModel`.** `forceFailoverRetry` treats a rosetta session as always virtual (`isRosettaVirtualId` → `isVirtual`, robust on turn 1 even if `event.model` is momentarily concrete or the virtual session set isn't populated yet), never falls into the explicit-model concrete switch branch, restores/keeps `modelselect/auto-rosetta`, and never deletes the `auto-origin` provenance. The virtual model's `api.id` is **not** rewritten to the concrete pick (always `auto-rosetta`; baseURL stays the proxy; `body.model` is rewritten per attempt to the upstream), so a host cannot re-resolve + persist the session on a concrete model. The chat failover report never prints `; using X` when `X` is itself in the excluded set (`formatFailoverSummary` → `no usable candidate left`), and a concrete model that the runtime inventory rejects isn't reported as the live pick.
+Auto-rosetta hardening (session model is always `modelselect/auto-rosetta`): unlike protocol fail-soft for the other anchors, **failover for `auto-rosetta` never calls `ctx.session.switchModel`.** `forceFailoverRetry` treats a rosetta session as always virtual (`isRosettaVirtualId` → `isVirtual`, robust on turn 1 even if `event.model` is momentarily concrete or the virtual session set isn't populated yet), never falls into the explicit-model concrete switch branch, restores/keeps `modelselect/auto-rosetta`, and never deletes the `auto-origin` provenance. The virtual model's `api.id` is **not** rewritten to the concrete pick (always `auto-rosetta`; baseURL stays the proxy; `body.model` is rewritten per attempt to the upstream), so a host cannot re-resolve + persist the session on a concrete model. The chat failover report never prints `; using X` when `X` is itself in the excluded set (`formatFailoverSummary` → `no usable candidate left`), and a concrete model that the runtime inventory rejects isn't reported as the live pick. A host-side "OpenAI Chat stream ended without finish_reason" on a rosetta session is a wire mismatch, not a truncated upstream: the host must decode the proxy's Responses stream, so its Chat wording means the virtual `api` was not synced. The retry hook re-syncs it once (`+protocol-rosetta-resync`) instead of treating it as `invalid-output` and cascading through the chain on the same wrong wire.
 
 ## Virtual dispatch serialization
 
@@ -349,7 +349,10 @@ entries into `availability.latched` so both chain builders skip them on the
 first resolve of a new prompt. The ledger is best-effort (fail-open on read or
 write) and is pruned on every read/write; only the TTL expires an entry, so a
 recovered model can be retried within the same sitting. `free-quota.json` and
-`catalog-miss.json` keep their longer windows. Chat failure reports dedupe by
+`catalog-miss.json` keep their longer windows. A stored session pick is
+re-resolved when it is freshly latched (any per-model entry; the shared `'*'`
+429 backoff only for a free-side pick), even on aux/warm requests, which have no
+retry hook to move off a dead pick. Chat failure reports dedupe by
 episode signature (session + sorted tried refs + reasons + next ref) instead
 of the rendered line; the HTTP interception signature still resets per prompt.
 
@@ -416,8 +419,12 @@ proxy (see above). Its transport contract:
   it, so a client abort cancels the in-flight upstream request and body (the
   SSE reader is cancelled, not merely unlocked) instead of leaving it running.
 - **Timeouts.** Stateless attempts are bounded per attempt (60 s) and the whole
-  failover walk by a deadline (180 s); both are named constants and only apply
-  to the buffered stateless path. Session traffic streams: it has no
+  failover walk by a deadline (110 s, kept below the host's Small Model
+  generation budget so the proxy reports its own failure instead of being
+  killed); both are named constants and only apply to the buffered stateless
+  path. A candidate abandoned by the attempt timeout is not a quota failure,
+  but it is ordered last for the next two minutes so the same hung model is
+  not retried first on every call. Session traffic streams: it has no
   proxy-side timeout and is bounded by the host plus the downstream-abort link.
   The walk keeps its 32-attempt runaway guard semantics (the ranked chain is
   the real bound); the deadline is the true safety bound, and a `Retry-After`
@@ -430,7 +437,11 @@ proxy (see above). Its transport contract:
   retries the next candidate and is never relayed as the answer. Streaming
   session responses are relayed with backpressure and are not buffered; the
   plain relay appends a protocol-shaped terminal error when an SSE stream ends
-  without one, so a dead stream never closes like a successful empty answer.
+  without one, so a dead stream never closes like a successful empty answer. A
+  chat stream that ends with `[DONE]` but never carried a finish reason counts
+  as truncated: the bare `[DONE]` is withheld and replaced by that explicit
+  error, because the host's Chat decoder would otherwise raise its own "ended
+  without finish_reason" after the `[DONE]` had already been relayed.
 
 ## Runtime inventory and upstream resolution
 

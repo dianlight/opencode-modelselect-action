@@ -417,6 +417,20 @@ function createConverter(protocol) {
 }
 
 /**
+ * Response-direction converter for a caller that speaks OpenAI Chat (the host
+ * dispatched on the chat wire path, e.g. aux/warming traffic). The upstream
+ * stream/body of `protocol` is turned back into chat completions so the host's
+ * chat decoder still sees its finish_reason. `null` when the upstream is
+ * already chat (nothing to convert) or the protocol is unknown.
+ */
+function chatResponseConverter(protocol) {
+  const p = normalizeTargetProtocol(protocol);
+  const ChatSource = CHAT_SOURCE_CONVERTERS[p];
+  if (!ChatSource) return null;
+  return new (ChatSource())();
+}
+
+/**
  * Map @google/genai GenerateContentParameters (SDK shape produced by rosetta)
  * to a Google REST generateContent request body. The model goes in the URL,
  * not the body. Config is split into top-level fields and generationConfig.
@@ -642,6 +656,7 @@ module.exports = {
   supportedTargetProtocols,
   canTranslateTarget,
   createConverter,
+  chatResponseConverter,
   sourceShape,
   validateTranslateRequest,
   translateRequest,

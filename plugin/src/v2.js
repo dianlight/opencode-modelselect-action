@@ -3168,6 +3168,20 @@ async function setup(ctx) {
     }
   });
 
+  // A stored pick is unusable when it is freshly latched. A per-model entry
+  // (auth, paid-limit, quota) always counts; the legacy global '*' entry is the
+  // shared free-side 429 backoff, so it only counts for a free-side pick.
+  // Aux/warm requests have no retry hook to move off a dead ref, and the
+  // http.request guard below must not replay one either.
+  function pickLatched(pick) {
+    if (!pick || !pick.providerID || !pick.id) return false;
+    const ref = `${pick.providerID}/${pick.id}`;
+    const fresh = latchEntries(readFreeQuota(cacheDir)).filter((e) => freeQuotaFresh(e));
+    if (!fresh.length) return false;
+    if (fresh.some((e) => e.key !== '*' && latchKeyApplies(e.key, ref))) return true;
+    return isFreeModelRef(pick, readModelTable(cacheDir)) && fresh.some((e) => latchKeyApplies(e.key, ref));
+  }
+
   // Auxiliary requests (title/compaction/generate) bypass the `context`
   // hook. They keep the session's virtual anchor untouched — mutating
   // `event.model` to the real pick would dispatch past the proxy — and
@@ -3183,7 +3197,11 @@ async function setup(ctx) {
         const virtualId = event.model.id;
         virtualIds.set(sessionID, virtualId);
         let pick = lastVirtualPick.get(sessionID);
-        if (!pick) {
+        // A latched pick must never be dispatched again: the latch is the
+        // evidence that this ref just failed (quota, auth, paid limit), and
+        // an aux request has no retry hook to move off it. Re-resolve under
+        // the fresh latch instead of syncing the dead pick.
+        if (!pick || pickLatched(pick)) {
           const mediaReq = lastMedia.get(sessionID) ?? collectMedia({ files: promptFiles.get(sessionID) ?? [] });
           // Title/rename, generate and compaction are exactly the work the
           // `small-model` task exists for. Don't inherit the main turn's
@@ -3250,11 +3268,11 @@ async function setup(ctx) {
       if (virtualId) virtualIds.set(sessionID, virtualId);
       const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
       let pick = lastVirtualPick.get(sessionID);
-      if (
-        !pick ||
-        (isFreeModelRef(pick, readModelTable(cacheDir)) &&
-          isFreeQuotaFresh(cacheDir, Date.now(), `${pick.providerID}/${pick.id}`))
-      ) {
+      // Re-resolve whenever the stored pick is latched, not only when it is a
+      // free model: an auth/paid-limit latch on a paid pick is exactly as
+      // unusable, and the aux/warm path never runs the retry hook that would
+      // otherwise move off it.
+      if (!pick || pickLatched(pick)) {
         const where = sessionTask(sessionID);
         const { taskType } = where
           ? { taskType: where.taskType }
@@ -3649,7 +3667,19 @@ async function setup(ctx) {
       // PROTOCOL_RETRY_TTL_MS): a stale arm from a long-ago success
       // expires so the next independent mismatch retries again. The
       // re-sync persists for later turns via virtualApiWanted.
-      if (isProtocolMismatch(err)) {
+      const sessionVirtualId = event.sessionID
+        ? (virtualIds.get(event.sessionID) || (isVirtualRef(event.model) ? event.model.id : null))
+        : null;
+      // A rosetta session must be on the Responses wire. When the host decodes
+      // the proxy's Responses stream with an OpenAI Chat decoder it reports its
+      // own "OpenAI Chat stream ended without finish_reason": that is a wire
+      // mismatch, not a truncated upstream, and the one-shot api re-sync below
+      // is the fix. Classifying it as invalid-output only cascades to the next
+      // model on the same wrong wire.
+      const rosettaChatMismatch =
+        isRosettaVirtualId(sessionVirtualId) &&
+        /openai chat stream ended without finish_reason/i.test(String(err?.message ?? err ?? ''));
+      if (isProtocolMismatch(err) || rosettaChatMismatch) {
         const sessionID = event.sessionID;
         const isVirtual = Boolean(
           sessionID && (virtualSessions.has(sessionID) || isVirtualRef(event.model)),

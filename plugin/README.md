@@ -490,8 +490,10 @@ anchor makes that session route on every turn — the picker *is* the switch:
   override), and the Work Status view shows the effective level;
 - `title`/`compaction`/`generate` requests follow the session's last
   resolved pick (resolving one on the spot when no primary turn has run
-  yet — the raw virtual entry must never dispatch). Aux hooks never
-  mutate the session model either.
+  yet — the raw virtual entry must never dispatch), except when that pick
+  is freshly latched: it is re-resolved first, because an aux request has
+  no retry hook to move off a dead model. Aux hooks never mutate the
+  session model either.
 - **Hook-provided answers (OpenCode `>=2.4.4`, bundled or external
   server).** `session.http.request` may carry `event.response` set by
   another plugin. Above the floor the plugin treats a set response as

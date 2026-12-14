@@ -64,6 +64,7 @@ describe('modelselect proxy', () => {
     const stub = await startStub(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       res.write('data: {"a":1}\n\n');
+      res.write('data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n');
       res.write('data: [DONE]\n\n');
       res.end();
     });
@@ -80,7 +81,10 @@ describe('modelselect proxy', () => {
       });
       assert.equal(r.status, 200);
       assert.match(r.headers.get('content-type'), /text\/event-stream/);
-      assert.equal(await r.text(), 'data: {"a":1}\n\ndata: [DONE]\n\n');
+      assert.equal(
+        await r.text(),
+        'data: {"a":1}\n\ndata: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+      );
       assert.equal(stub.seen.requests.length, 1);
       const fwd = stub.seen.requests[0];
       assert.equal(fwd.url, '/v1/chat/completions', 'driver path preserved');

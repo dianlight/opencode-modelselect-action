@@ -49,6 +49,27 @@
   output and the usage-bar label.
 
 ### Fixed
+- **A latched pick is never dispatched again on aux/warm requests.** The
+  `generate` hook and the `http.request` reuse guard used to re-resolve only
+  when the stored pick was a free model with a fresh latch; an `auth` or
+  `paid-limit` latch on a paid pick kept being stamped, and an aux request has
+  no retry hook to move off it. Any fresh per-model latch (the shared `'*'`
+  429 backoff only for a free-side pick) now forces a re-resolve.
+- **The stateless walk fits the host's Small Model budget.** The walk deadline
+  is 110 s instead of 180 s (the host aborts the send at 120 s for small
+  prompts, so the old deadline could only be killed, never report). A
+  candidate abandoned by the 60 s attempt timeout is ordered last for the next
+  two minutes, so the same hung model is not retried first on every call.
+- **A chat stream ending in `[DONE]` without a finish reason is reported as
+  truncated.** The bare `[DONE]` is withheld and replaced by the explicit
+  protocol-shaped error; the host's Chat decoder would otherwise raise its own
+  "OpenAI Chat stream ended without finish_reason" after the `[DONE]` had
+  already been relayed.
+- **A chat-decoder truncation on an `auto-rosetta` session is treated as a
+  wire mismatch.** The host must be on the Responses wire; its Chat wording
+  means the virtual api was not synced, so the retry hook re-syncs it once
+  (`+protocol-rosetta-resync`) instead of cascading through the chain as
+  `invalid-output`.
 - **A 429 now backs off the account once, not every model for an hour.** The
   free tier limits the key, not one model, so a rate limit writes a single
   shared latch (the legacy global `'*'` entry) for 10 minutes; the whole free

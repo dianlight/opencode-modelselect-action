@@ -6,7 +6,7 @@
 // with cause `invalid-output`, latch nothing, and advance to the next
 // candidate until one completes. Regression for a session that died after
 // two attempts with 34 candidates untried.
-const VIRTUAL = { providerID: 'modelselect', id: 'auto-rosetta' };
+const VIRTUAL = { providerID: 'modelselect', id: 'auto-free-first' };
 const now = Date.now();
 const models = Array.from({ length: 4 }, (_, i) => ({ providerID: 'opencode-go', id: `m${i}` }));
 const chain = models.map((m, i) => ({
