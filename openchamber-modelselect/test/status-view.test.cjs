@@ -498,9 +498,9 @@ describe('status view', () => {
     assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
     assert.equal(rows['chain-0'].badge.label, 'auto-free-first');
     assert.match(rows['chain-0'].tooltip, /#2\/3/);
-    assert.match(rows['chain-0'].tooltip, /Think High/);
+    assert.match(rows['chain-0'].tooltip, /<del>Think High<\/del>/);
     assert.match(rows['chain-0'].tooltip, /Jev pinned@0\.8/);
-    assert.match(rows['chain-0'].tooltip, /Source auto/);
+    assert.match(rows['chain-0'].tooltip, /<del>Source auto<\/del>/);
     assert.equal(rows['chain-1'].label, 'opencode-go/gpt-5.6-luna');
     assert.equal(rows['chain-1'].value, 'blocked');
     assert.equal(rows['chain-1'].badge, undefined, 'a non-used chain row does not repeat its reason');

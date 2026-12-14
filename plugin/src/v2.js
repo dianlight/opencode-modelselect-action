@@ -3097,7 +3097,7 @@ async function setup(ctx) {
           media: stickyRosetta.media ?? mediaReq,
           taskType,
           tier: typeof prev.tier === 'string' ? prev.tier : opts.tier,
-          source: `${prev.source ?? 'config'}+rosetta-sticky`,
+          source: `${String(prev.source ?? 'config').replace(/(?:\+rosetta-sticky)+$/, '')}+rosetta-sticky`,
           goOk: prev.goOk ?? null,
           freeExhausted: prev.freeExhausted ?? null,
           usage: null,

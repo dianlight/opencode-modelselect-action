@@ -1,8 +1,9 @@
 'use strict';
 
-// Rosetta sticky: second turn reuses the pinned upstream instead of
-// re-resolving (and switching) every turn. Only a failure moves it,
-// with a chat failover report.
+// Rosetta sticky: later turns reuse the pinned upstream instead of
+// re-resolving (and switching) every turn, and the +rosetta-sticky
+// source tag must not accumulate across reuse turns. Only a failure
+// moves it, with a chat failover report.
 const VIRTUAL = { providerID: 'modelselect', id: 'auto-rosetta' };
 
 module.exports = {
@@ -29,12 +30,18 @@ module.exports = {
       hook: 'http.request',
       with: { sessionID: 's1', model: VIRTUAL, requestBody: JSON.stringify({ model: 'auto-rosetta', input: [] }) },
     },
+    { hook: 'context', with: { sessionID: 's1', agent: 'review', model: VIRTUAL, messages: [] } },
+    {
+      hook: 'http.request',
+      with: { sessionID: 's1', model: VIRTUAL, requestBody: JSON.stringify({ model: 'auto-rosetta', input: [] }) },
+    },
   ],
   expect: {
     plugin: {
       headers: { 'x-modelselect-model': 'b', 'x-modelselect-provider': 'f', 'x-modelselect-virtual': 'auto-rosetta' },
       noSwitch: true,
       statusSourceContains: 'rosetta-sticky',
+      statusSourceNotContains: 'rosetta-sticky+rosetta-sticky',
     },
   },
 };

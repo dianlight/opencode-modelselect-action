@@ -463,9 +463,9 @@ function usedDetail(snap, anchor, rank, len) {
   const bits = [];
   if (anchor) bits.push(anchorId(anchor));
   if (rank >= 0 && len > 0) bits.push('#' + (rank + 1) + '/' + len);
-  bits.push('Think ' + thinkLabel(status));
+  bits.push('<del>Think ' + thinkLabel(status) + '</del>');
   bits.push('Jev ' + (status.jev || '—'));
-  bits.push('Source ' + (status.source || '—'));
+  bits.push('<del>Source ' + (status.source || '—') + '</del>');
   return cut(bits.join(' · ') + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps), TEXT_MAX);
 }
 
