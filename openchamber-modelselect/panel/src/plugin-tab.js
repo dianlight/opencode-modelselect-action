@@ -234,7 +234,7 @@ export function mountPluginTab(pane, snapshot, ctx) {
           ctx.reload().catch(() => {});
           ctx.toast({
             kind: 'success',
-            message: 'modelselect added to the global config.'
+            message: 'modelselect added to the global config. OpenCode loads it on its next config reload or restart.'
           });
         }, (err) => {
           addButton.update({ disabled: false });
