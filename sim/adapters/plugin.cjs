@@ -150,6 +150,15 @@ function verify(scenario, result) {
   if (e.proxyFetchContains && !String(seen.proxyFetchUrl || '').includes(e.proxyFetchContains)) {
     failures.push(`proxy upstream ${JSON.stringify(seen.proxyFetchUrl)} missing ${JSON.stringify(e.proxyFetchContains)}`);
   }
+  if (e.proxyFetchHeaderContains) {
+    const headers = seen.proxyFetchHeaders || {};
+    for (const [name, expected] of Object.entries(e.proxyFetchHeaderContains)) {
+      const got = headers[String(name).toLowerCase()];
+      if (typeof got !== 'string' || !got.includes(expected)) {
+        failures.push(`proxy upstream header ${name} ${JSON.stringify(got)} missing ${JSON.stringify(expected)}`);
+      }
+    }
+  }
   if (e.proxyWireModel !== undefined && seen.proxyWireModel !== e.proxyWireModel) {
     failures.push(`proxy wire model ${JSON.stringify(seen.proxyWireModel)} != ${JSON.stringify(e.proxyWireModel)}`);
   }

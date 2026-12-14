@@ -270,6 +270,11 @@ const fakeCtx = {
           if (isUpstream) {
             seen.proxyFetch = fetchRecord;
             seen.proxyFetches.push(fetchRecord);
+            // Forwarded request headers (lower-cased) so a scenario can pin
+            // the credential the proxy attached for a provider.
+            seen.proxyFetchHeaders = Object.fromEntries(
+              Object.entries((init && init.headers) || {}).map(([k, v]) => [String(k).toLowerCase(), String(v)]),
+            );
           }
           // `delayUpstreamMs` hangs the FIRST upstream forward only (probes
           // are unaffected) so a scenario can exercise the proxy's
@@ -478,6 +483,7 @@ const fakeCtx = {
         proxyStatus: seen.proxyStatus,
         proxyFetchUrl: seen.proxyFetch ? seen.proxyFetch.url : undefined,
         proxyFetchUrls: (seen.proxyFetches || []).map((f) => f.url),
+        proxyFetchHeaders: seen.proxyFetchHeaders,
         proxyWireModel: seen.proxyWireBody ? seen.proxyWireBody.model : undefined,
         proxyWirePrefixTexts: (seen.proxyWireBodies || []).map((b) => wirePrefixText(b)),
         proxyWireModels: (seen.proxyWireBodies || []).map((b) => (b ? b.model : undefined)),

@@ -926,7 +926,9 @@ async function setup(ctx) {
       const pid = String(providerID ?? '').trim();
       if (pid) {
         const bare = pid.startsWith('console-') ? pid.slice('console-'.length) : pid;
-        const ids = [...new Set([pid, bare, `console-${bare}`])];
+        // Same console-first preference as `upstreamFor`: the credential
+        // belongs to the runtime entry the request is forwarded to.
+        const ids = [...new Set(bare === pid ? [`console-${pid}`, pid] : [pid, bare])];
         for (const file of authFileCandidates(process.env)) {
           let data = null;
           try {
@@ -1264,8 +1266,11 @@ async function setup(ctx) {
     // slug (`openrouter`) while the provider registry registers the runtime
     // id (`console-openrouter`). Try both forms in both maps so a pick
     // resolves regardless of which side captured the upstream first.
+    // The console-connected runtime entry wins when both exist: the host
+    // prefixes console providers with `console-`, and a bare catalog-slug
+    // entry (models.dev) is not configured and rejects the OpenCode key.
     const bare = pid.startsWith('console-') ? pid.slice('console-'.length) : pid;
-    const ids = bare === pid ? [pid, `console-${pid}`] : [pid, bare];
+    const ids = bare === pid ? [`console-${pid}`, pid] : [pid, bare];
     for (const id of ids) {
       const hit = upstream.get(id);
       if (hit && hit.baseURL) return hit;
