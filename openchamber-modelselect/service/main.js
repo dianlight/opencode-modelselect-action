@@ -5018,40 +5018,6 @@ var TIER_VALUES = TIER_OPTIONS.map((o) => o.value);
 var TURN_EVENT_TYPES = new Set(["turn-started", "turn-finished", "turn-failed"]);
 var ASK_EVENT_TYPES = new Set(["permission-asked", "question-asked"]);
 var DELIVERY_PREVIEW_MAX = 160;
-var RELOAD_PATH = "/api/location/reload";
-var DEFAULT_PORT = 4096;
-function reloadPorts(env = process.env) {
-  const out = [];
-  const push = (v) => {
-    const n = Number(String(v ?? "").trim());
-    if (Number.isInteger(n) && n > 0 && n <= 65535 && !out.includes(n))
-      out.push(n);
-  };
-  try {
-    push(env.OPENCODE_PORT);
-    push(env.OPENCODE_SERVER_PORT);
-    push(env.PORT);
-  } catch {}
-  push(DEFAULT_PORT);
-  return out;
-}
-async function postJson(url, body, { timeoutMs = 5000 } = {}) {
-  const ctrl = new AbortController;
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body || {})
-    });
-    return { ok: res.ok, status: res.status };
-  } catch (e) {
-    return { ok: false, status: 0, error: String(e && e.message || e) };
-  } finally {
-    clearTimeout(timer);
-  }
-}
 var TOKEN = String(process.env.OPENCHAMBER_SERVICE_TOKEN || "");
 var rawPort = process.env.OPENCHAMBER_SERVICE_PORT;
 var PORT = Number(rawPort);
@@ -5463,22 +5429,6 @@ function sessionOf(url) {
 function messageOf(err, fallback) {
   return String(err && err.message || fallback || err).slice(0, 300);
 }
-async function reloadOpenCode() {
-  const tried = [];
-  let last = null;
-  for (const port of reloadPorts()) {
-    tried.push(port);
-    const result = await postJson("http://127.0.0.1:" + port + RELOAD_PATH, null);
-    last = result;
-    if (result.ok)
-      return { ok: true, port, tried };
-  }
-  return {
-    ok: false,
-    tried,
-    error: "OpenCode config reload failed on " + tried.join(", ") + ": " + String(last && last.error || last && last.status)
-  };
-}
 async function handleControl(directory, body) {
   if (!directory)
     return { status: 400, body: { message: "No project is open." } };
@@ -5536,20 +5486,7 @@ async function handleControl(directory, body) {
     } catch (e) {
       return { status: 409, body: { message: messageOf(e, "Could not write the plugin options.") } };
     }
-    const reload = await reloadOpenCode();
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        reload: reload.ok ? { ok: true, port: reload.port } : { ok: false, error: reload.error }
-      }
-    };
-  }
-  if (event.id === "config-reload") {
-    const reload = await reloadOpenCode();
-    if (reload.ok)
-      return { status: 200, body: { ok: true, port: reload.port, tried: reload.tried } };
-    return { status: 502, body: { message: reload.error } };
+    return { status: 200, body: { ok: true } };
   }
   return {
     status: 400,
@@ -5574,7 +5511,6 @@ async function handleConfigSave(directory, body) {
       const status = /not valid JSON|No modelselect entry/.test(messageOf(e)) ? 409 : 500;
       return { status, body: { message: messageOf(e, "Could not write the global OpenCode config.") } };
     }
-    const reload = await reloadOpenCode();
     return {
       status: 200,
       body: {
@@ -5583,15 +5519,13 @@ async function handleConfigSave(directory, body) {
           form: saved.entry.form,
           package: saved.entry.package,
           options: publicOptions(saved.entry.options)
-        },
-        reload: reload.ok ? { ok: true, port: reload.port } : { ok: false, error: reload.error }
+        }
       }
     };
   }
   if (request.kind === "plugin-add") {
     try {
       const added = await addPluginEntry();
-      const reload = added.added ? await reloadOpenCode() : { ok: true };
       return {
         status: 200,
         body: {
@@ -5601,8 +5535,7 @@ async function handleConfigSave(directory, body) {
             form: added.entry.form,
             package: added.entry.package,
             options: publicOptions(added.entry.options)
-          },
-          reload: reload.ok ? { ok: true, port: reload.port } : { ok: false, error: reload.error }
+          }
         }
       };
     } catch (e) {

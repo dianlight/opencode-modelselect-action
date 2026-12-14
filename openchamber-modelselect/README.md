@@ -14,7 +14,7 @@ of file I/O**:
 | Path | Who calls it |
 |---|---|
 | `GET /status` | the host, while the section is shown (2 s), with `directory`, `locale` and the open `sessionId` when the host knows it |
-| `POST /status` | the section's controls: `routing-sync`, `tier`, `models-toggle`, `exhausted-toggle`, `status-refresh`, `config-reload` |
+| `POST /status` | the section's controls: `routing-sync`, `tier`, `models-toggle`, `exhausted-toggle`, `status-refresh` |
 | `GET/POST /config` | the settings panel: one snapshot, then saves |
 | `GET /chain` | the settings panel's Models tab |
 | `GET /pick` | the background session action |
@@ -26,10 +26,11 @@ is presentation only (`panel/src/main.js` shell, `plugin-tab.js`,
 `ext-tab.js`, `models-tab.js`, `fields.js`, `api.js`, `dom.js`). Never edit the
 bundles by hand.
 
-Requires OpenChamber >= 2.8.1 (web, desktop and phone). That floor carries the
+Requires OpenChamber >= 2.8.2 (web, desktop and phone). That floor carries the
 row icons and header status controls the section uses, the `sessionControl.answers`
-grant and session events the service subscribes to, and the `panel.mobile` opt-in
-plus `ready.device` the phone panel needs. The source contract sends
+grant and session events the service subscribes to, the `panel.mobile` opt-in
+plus `ready.device` the phone panel needs, and actions that wait for app
+readiness before they run. The source contract sends
 `?directory=` and `?locale=`, plus `?sessionId=` on hosts that know the open
 session (OpenChamber 2.9 and later); with a session id the section shows that
 session, and without one it falls back to the newest `status-*.json` in the
@@ -82,8 +83,9 @@ extension never compiles TypeScript on the host, so a stale bundle ships stale
 code; CI fails on a bundle that does not match its source.
 
 The SDK is pinned to `@openchamber/sdk` `2.8.2` in `package.json` and `bun.lock`,
-matching the `>=2.8.1` engine floor. That stable release documents the phone
-panel opt-in and `ready.device`, so the extension needs no canary host. A bump
+matching the `>=2.8.2` engine floor. That stable release documents the phone
+panel opt-in, `ready.device` and action readiness, so the extension needs no
+canary host. A bump
 means: change the pin in `package.json`, run the four commands above, and commit
 the three rebuilt bundles with it.
 
@@ -114,8 +116,8 @@ rows stay icon-free. Rows, in order:
 - `Tier` — the picked tier, with a status dot from the last Go probe
   (success = OK, error = exhausted, muted = unknown) and the explanation in its
   tooltip. When the global OpenCode config has a modelselect entry the row carries a
-  `select` (auto / go / free) that writes the plugin option and reloads
-  OpenCode, so the tier changes without opening the panel;
+  `select` (auto / go / free) that writes the plugin option, so the tier
+  changes without opening the panel;
 - `Delivery` — the host turn event for the session: `running` (info),
   `idle` (success), `failed` (error), `waiting` (warning, an ask left to the
   user when answers are off) or `retrying` (warning, a running turn with a
@@ -183,7 +185,7 @@ stored-deviations shape) are kept fresh from two places, both best-effort:
   so any responsive model in the chain can answer.
 - This service, on host-scheduled wakes: at most once every 30 s per project,
   and immediately when the switch is turned back on. Saving plugin options
-  only reloads OpenCode; routing refreshes on the next plugin sync or wake.
+  writes the config only; routing refreshes on the next plugin sync or wake.
   A read of `/status` never writes it. The manifest declares two cron entries,
   `routing-refresh` (every minute) and `quota-probe` (every five minutes); both
   post to `POST /schedule`, which the service accepts with the SDK's wire
@@ -302,7 +304,10 @@ simply keeps waiting.
 
 ## Session action
 
-`contributes.actions` adds **Model select pick** to a session's menu. It runs
+`contributes.actions` adds **Model select pick** to a session's menu. The host
+runs actions only once the app is ready (OpenChamber >= 2.8.2), so the
+extension does no waiting of its own: it never guesses the OpenCode server port
+and never posts a forced config reload. It runs
 in the background entry (`background/main.js`, no UI): `GET /pick?session=…`
 returns the one-line summary (`bugfix · free · opencode/zen-free · High ·
 5m ago`, with `last known` past ~10 min) and the frame shows it as a toast with
@@ -396,8 +401,9 @@ Structured quota data is parsed directly; fingerprint classification
 (`freequota.js` / shared core) applies only to unstructured failed-request
 bodies and never runs as a synthetic probe. Latch TTLs in
 `core/free-quota.js` are retention windows, not retry TTLs, and are
-unchanged. The `>=2.8.1` OpenChamber floor above is unchanged
-(`engines.openchamber` in `package.json`).
+unchanged. The OpenChamber floor above is `>=2.8.2`
+(`engines.openchamber` in `package.json`): 2.8.2 is the release that runs
+actions only once the app is ready.
 
 ## Settings panel
 
@@ -428,11 +434,8 @@ the drawer instead of calling `setHeight`:
   place. A missing entry shows an "Add to global config" button that writes a
   bare entry and reloads the panel. An unparseable config shows an error
   banner and no form — nothing is ever written over it. After a successful
-  save the service reloads OpenCode's configuration
-  (`POST /api/location/reload`, OpenCode >= 2.2.1) so the new options apply
-  without restarting OpenChamber; if the reload
-  endpoint is unavailable the familiar "restart required" notice is shown
-  instead.
+  save the service writes the config and answers; OpenCode applies the new
+  options on its next config reload or restart.
 - **Extension tab** — the router-sync switch (project
   `.opencode/.modelselect-cache/routing-sync.json`, same file the status
   section toggles) plus `~/.config/openchamber/modelselect.json`

@@ -35,6 +35,13 @@
   attaches it per row.
 
 ### Changed
+- **Actions rely on host readiness instead of port guessing.** OpenChamber
+  >= 2.8.2 runs extension actions only once the app is up, so the service no
+  longer probes `OPENCODE_PORT` / `OPENCODE_SERVER_PORT` / `PORT` / `4096` or
+  POSTs a forced `/api/location/reload` after config writes. The
+  `config-reload` status control is gone, and a plugin save or tier change
+  answers without a reload field; OpenCode applies the new options on its next
+  config reload or restart. The routing-refresh throttle is unchanged.
 - **Work Status rows are collapsible and quieter.** The auto chain now opens
   closed around the used model (its title) with a `Show all N` / `Hide list`
   button; the `Go monthly` row is gone (the per-model Console budget rows

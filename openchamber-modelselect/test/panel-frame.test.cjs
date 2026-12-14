@@ -390,8 +390,8 @@ describe('panel frame', () => {
     assert.equal(options.token, 'NEWSECRET'); // blank draft keeps the stored value
     assert.deepEqual(options.futureOption, { keep: true }); // unknown option preserved
     assert.equal('fallbackModel' in options, false); // empty optional models are dropped
-    assert.match(textOf(frame.root), /restart required/);
-    assert.match(textOf(frame.root), /restart OpenCode/i);
+    assert.match(textOf(frame.root), /Plugin options saved/);
+    assert.match(textOf(frame.root), /next config reload or restart/i);
   });
 
   it('offers to add the plugin when the global config has no entry', async () => {
