@@ -64,7 +64,17 @@ const ICON = {
   source: 'git-branch-line',
   updated: 'time-line',
   delivery: 'pulse-line',
-  exhausted: 'error-warning-line'
+  // Accordion affordance: the row carrying a show/hide toggle becomes a
+  // chevron that flips with the open state (the action itself is icon-only).
+  'chevron-down': 'arrow-down-s-line',
+  'chevron-up': 'arrow-up-s-line'
+};
+
+/** Icon-only button glyphs; the words live in the row's tooltip popover. */
+const GLYPH = {
+  expand: '▾',
+  collapse: '▴',
+  refresh: '⟳'
 };
 
 /** One icon per delivery activity; the row also carries its tone as a dot. */
@@ -417,12 +427,12 @@ function updatedRow(snap, rows) {
     actions: [{
       kind: 'button',
       id: 'status-refresh',
-      label: 'Force update',
+      label: GLYPH.refresh,
       variant: 'outline'
     }],
     tooltip: 'Session ' + (snap.sessionID || 'unknown') + ' · ' +
       (typeof status.updatedAt === 'number' ? new Date(status.updatedAt).toISOString() : 'no timestamp') +
-      ' · Force update re-reads the routing inputs and syncs routing.json when the router is on.' +
+      ' · ' + GLYPH.refresh + ' Force update re-reads the routing inputs and syncs routing.json when the router is on.' +
       (stale ? ' The pick has not been rewritten for a while (stale by design outside routed turns).' : '')
   }));
 }
@@ -464,7 +474,42 @@ function usedDetail(snap, rank, len) {
   bits.push(str(status.model) || '—');
   if (rank >= 0 && len > 0) bits.push('#' + (rank + 1) + '/' + len);
   bits.push('Jev ' + (status.jev || '—'));
-  return cut(bits.join(' · ') + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps), TEXT_MAX);
+  return bits.join(' · ') + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps);
+}
+
+/**
+ * A compact, copy-ready slice of the plugin's redacted exclusion log for a
+ * row's hover tooltip. The panel's Models tab shows the whole multi-line log;
+ * the status row can only afford one line, so this keeps the HTTP status, the
+ * cause and the newest provider message. Rows without persisted evidence get
+ * nothing — their short `reason` already says enough.
+ */
+function errorLogDetail(entry) {
+  if (!entry || (!entry.logText && !entry.exclusion && !(entry.latch && str(entry.latch.detail).trim()))) return '';
+  const lines = str(entry.logText).split('\n').map((s) => str(s).trim()).filter(Boolean);
+  const field = (name) => {
+    const prefix = name + ':';
+    for (const l of lines) if (l.indexOf(prefix) === 0) return l.slice(prefix.length).trim();
+    return '';
+  };
+  const bits = [];
+  const http = field('status');
+  if (http) bits.push(http);
+  const cause = field('cause');
+  if (cause) bits.push(cut(cause, 70));
+  const message = field('message');
+  if (message) bits.push(cut(message, 70));
+  const latchDetail = entry.latch && str(entry.latch.detail).trim();
+  if (latchDetail && bits.indexOf(latchDetail) === -1) bits.push(cut(latchDetail, 70));
+  return bits.length ? ' · log: ' + bits.join(' · ') : '';
+}
+
+/** Words behind an icon-only toggle, shown in the accordion header's tooltip. */
+function toggleTip(toggle) {
+  if (!toggle) return '';
+  return toggle.open
+    ? ' · ' + GLYPH.collapse + ' Hide list'
+    : ' · ' + GLYPH.expand + ' Show all ' + toggle.total + ' chain models';
 }
 
 /** The rank/cost/capability detail behind one non-used chain row. */
@@ -483,21 +528,29 @@ function chainDetail(entry, rank, state) {
   if (entry.bar && entry.bar.label) {
     bits.push(entry.bar.label.replace(/^PICK · /, ''));
   }
-  return cut(bits.join(' · '), TEXT_MAX);
+  return bits.join(' · ');
 }
 
-function chainRow(entry, rank, index, ctx, len) {
+function chainRow(entry, rank, index, ctx, len, toggle) {
   entry = entry || {};
   const state = chainState(entry, ctx);
   const used = refKey(entry.model) === ctx.used;
+  // An accordion header carries a chevron; the icon-less rows keep their
+  // model/source glyph. The toggle itself is icon-only, its words in the tip.
+  const header = Boolean(toggle);
+  const icon = header
+    ? (toggle.open ? ICON['chevron-up'] : ICON['chevron-down'])
+    : (used ? ICON.model : ICON.source);
+  const detail = cut((used ? usedDetail(ctx.snap, rank, len) : chainDetail(entry, rank, state)) +
+    errorLogDetail(entry) + toggleTip(toggle), TEXT_MAX);
   return line({
     id: 'chain-' + index,
-    label: entry.model,
-    icon: used ? ICON.model : ICON.source,
+    label: '#' + (rank + 1) + ' ' + str(entry.model),
+    icon: icon,
     value: state.word,
     valueTone: state.tone,
     ...(used && state.why ? { badge: { label: state.why, tone: state.tone } } : {}),
-    tooltip: used ? usedDetail(ctx.snap, rank, len) : chainDetail(entry, rank, state)
+    tooltip: detail
   });
 }
 
@@ -529,13 +582,14 @@ function chainRows(snap, rows, anchor) {
     // reveals the earlier candidates (capped at CHAIN_ROWS_MAX).
     const open = Boolean(snap.ui && snap.ui.modelsOpen);
     const shown = open ? segment.slice(0, CHAIN_ROWS_MAX) : segment.slice(0, 1);
+    const toggle = segment.length > 1 ? { open: open, total: segment.length } : null;
     const start = rows.length;
-    shown.forEach((item, i) => rows.push(chainRow(item.entry, item.rank, i, ctx, list.length)));
-    if (segment.length > 1) {
+    shown.forEach((item, i) => rows.push(chainRow(item.entry, item.rank, i, ctx, list.length, i === 0 ? toggle : null)));
+    if (toggle) {
       rows[start].actions = [{
         kind: 'button',
         id: 'models-toggle',
-        label: open ? 'Hide list' : 'Show all ' + segment.length,
+        label: open ? GLYPH.collapse : GLYPH.expand,
         variant: 'outline'
       }];
     }
@@ -552,7 +606,7 @@ function chainRows(snap, rows, anchor) {
     dot: 'success',
     value: anchorId(anchor),
     badge: { label: 'auto', tone: 'accent' },
-    tooltip: usedDetail(snap, -1, 0)
+    tooltip: cut(usedDetail(snap, -1, 0), TEXT_MAX)
   }));
 }
 
@@ -646,16 +700,17 @@ function exhaustedRow(snap, rows, fresh) {
   rows.push(line({
     id: 'exhausted',
     label: 'Exhausted',
-    icon: ICON.exhausted,
+    icon: open ? ICON['chevron-up'] : ICON['chevron-down'],
     dot: 'warning',
     value: String(fresh.length),
     actions: [{
       kind: 'button',
       id: 'exhausted-toggle',
-      label: open ? 'Hide details' : 'Show details',
+      label: open ? GLYPH.collapse : GLYPH.expand,
       variant: 'outline'
     }],
-    tooltip: cut(kinds + ' · next retry in ' + formatCountdown(next - snap.now), TEXT_MAX)
+    tooltip: cut(kinds + ' · next retry in ' + formatCountdown(next - snap.now) +
+      ' · ' + (open ? GLYPH.collapse + ' Hide details' : GLYPH.expand + ' Show details'), TEXT_MAX)
   }));
   if (!open) return;
   fresh.forEach((entry, index) => {

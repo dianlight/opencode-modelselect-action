@@ -41,7 +41,7 @@ module.exports = {
         status: 200,
         jsonContains: {
           rows: [
-            { id: 'chain-0', label: 'p/m', value: 'used', tooltip: 'p/m · #1/1 · Jev kept:error' },
+            { id: 'chain-0', label: '#1 p/m', value: 'used', tooltip: 'p/m · #1/1 · Jev kept:error' },
           ],
         },
       },

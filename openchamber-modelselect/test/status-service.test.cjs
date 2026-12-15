@@ -191,20 +191,22 @@ describe('status service', () => {
       const auto = await service.get('/status', { directory: fixture.project, sessionId: 'ses_auto' });
       assert.equal(guestStatusViewSchema.safeParse(auto.body).success, true);
       let rows = Object.fromEntries(auto.body.rows.map((row) => [row.id, row]));
-      assert.equal(rows['chain-0'].label, 'opencode-go/gpt-5.6-luna');
+      assert.equal(rows['chain-0'].label, '#2 opencode-go/gpt-5.6-luna');
+      assert.equal(rows['chain-0'].icon, 'arrow-down-s-line');
       assert.equal(rows['chain-0'].value, 'used');
       assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
       assert.equal(rows['chain-0'].badge.label, 'auto-go-first');
       assert.match(rows['chain-0'].tooltip, /^opencode-go\/gpt-5\.6-luna · #2\/3 · Jev off/);
       assert.doesNotMatch(rows['chain-0'].tooltip, /Think|Source|<del>|auto-go-first/);
       assert.equal(rows['chain-1'], undefined, 'the model list starts closed');
-      assert.match(rows['chain-0'].actions[0].label, /^Show all /);
+      assert.equal(rows['chain-0'].actions[0].label, '▾');
+      assert.match(rows['chain-0'].tooltip, /▾ Show all 2 chain models/);
       assert.equal(rows.model, undefined, 'the old Model row folded into the used chain row');
 
       await service.post('/status', q(), { id: 'models-toggle' });
       const opened = await service.get('/status', { directory: fixture.project, sessionId: 'ses_auto' });
       rows = Object.fromEntries(opened.body.rows.map((row) => [row.id, row]));
-      assert.equal(rows['chain-1'].label, 'opencode-go/gemini-4-argon');
+      assert.equal(rows['chain-1'].label, '#1 opencode-go/gemini-4-argon');
       assert.equal(rows['chain-1'].value, 'blocked');
       assert.equal(rows['chain-1'].badge, undefined, 'a non-used chain row does not repeat its reason');
       assert.match(rows['chain-1'].tooltip, /#1 · over maxCost \$3/);
@@ -279,12 +281,14 @@ describe('status service', () => {
     assert.deepEqual(toggle.body, { ok: true });
     const open = await service.get('/status', q());
     const openRow = open.body.rows.find((r) => r.id === 'exhausted');
-    assert.equal(openRow.actions[0].label, 'Hide details');
+    assert.equal(openRow.actions[0].label, '▴');
+    assert.equal(openRow.icon, 'arrow-up-s-line');
+    assert.match(openRow.tooltip, /▴ Hide details/);
     assert.ok(open.body.rows.some((r) => r.id === 'exhausted-0'), 'details are listed while open');
 
     await service.post('/status', q(), { id: 'exhausted-toggle' });
     const closed = await service.get('/status', q());
-    assert.equal(closed.body.rows.find((r) => r.id === 'exhausted').actions[0].label, 'Show details');
+    assert.equal(closed.body.rows.find((r) => r.id === 'exhausted').actions[0].label, '▾');
 
     const refresh = await service.post('/status', q(), { id: 'status-refresh' });
     assert.equal(refresh.status, 200);

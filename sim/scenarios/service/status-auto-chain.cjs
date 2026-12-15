@@ -24,7 +24,7 @@ module.exports = {
         status: 200,
         jsonContains: {
           rows: [
-            { id: 'chain-0', label: 'opencode-go/gpt-5.6-luna', value: 'used', badge: { label: 'auto-go-first' }, actions: [{ id: 'models-toggle' }] }
+            { id: 'chain-0', label: '#2 opencode-go/gpt-5.6-luna', icon: 'arrow-down-s-line', value: 'used', badge: { label: 'auto-go-first' }, actions: [{ id: 'models-toggle', label: '▾' }] }
           ]
         }
       },
@@ -33,8 +33,8 @@ module.exports = {
         status: 200,
         jsonContains: {
           rows: [
-            { id: 'chain-0', label: 'opencode-go/gpt-5.6-luna', value: 'used', actions: [{ id: 'models-toggle', label: 'Hide list' }] },
-            { id: 'chain-1', label: 'opencode-go/gemini-4-argon', value: 'blocked' }
+            { id: 'chain-0', label: '#2 opencode-go/gpt-5.6-luna', icon: 'arrow-up-s-line', value: 'used', actions: [{ id: 'models-toggle', label: '▴' }] },
+            { id: 'chain-1', label: '#1 opencode-go/gemini-4-argon', value: 'blocked' }
           ]
         }
       }

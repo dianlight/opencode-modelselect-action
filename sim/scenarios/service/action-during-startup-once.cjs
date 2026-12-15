@@ -49,7 +49,7 @@ module.exports = {
         },
       },
       { status: 200, jsonContains: { ok: true } },
-      { status: 200, jsonContains: { rows: [{ id: 'chain-1', label: 'opencode-go/gemini-4-argon' }] } },
+      { status: 200, jsonContains: { rows: [{ id: 'chain-1', label: '#1 opencode-go/gemini-4-argon' }] } },
       { status: 400, jsonContains: { message: "Unknown control 'config-reload'." } },
       { status: 200, jsonContains: { ok: true } },
     ],

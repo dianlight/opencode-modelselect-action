@@ -129,27 +129,34 @@ rows stay icon-free. Rows, in order:
 - `Think` (non-auto) — effective effort (`High`, `Low (manual, task High)`);
 - `Jev`, `Source` (non-auto);
 - chain rows (`auto-free-first`, `auto-go-first`, `auto-rosetta` sessions) —
-  the used model titles a closed list; its `Show all N` button opens the
-  preview chain from the first candidate up to the model actually used,
-  drawn in reverse (used first): `used` success, a ref the session failed on
-  `error`, blocked candidates `error`/`warning`, standby `info`, skipped
-  `warning`. The used row's badge names the anchor and its tooltip carries
-  Think, Jev, Source, limits and caps (the rows above fold into it); every
-  other row's tooltip carries rank, reason, side, score, cost, context,
-  output and the usage bar label. At most eight chain rows plus a
-  `+N earlier candidates` note. The `Hide list` button folds it again;
+  the used model titles a closed list, each row prefixed with its chain
+  position (`#2 opencode/model`). The header is an accordion: a down/up
+  chevron icon flips with the state, and the toggle is an icon-only `▾` /
+  `▴` button whose words (`Show all N chain models` / `Hide list`) live in
+  the header's tooltip. It opens the preview chain from the first candidate
+  up to the model actually used, drawn in reverse (used first): `used`
+  success, a ref the session failed on `error`, blocked candidates
+  `error`/`warning`, standby `info`, skipped `warning`. The used row's badge
+  names the anchor and its tooltip carries Think, Jev, Source, limits and
+  caps (the rows above fold into it); every other row's tooltip carries rank,
+  reason, side, score, cost, context, output and the usage bar label, plus a
+  one-line `log:` excerpt (HTTP status, gate, newest message) when the plugin
+  persisted a redacted exclusion log for that ref. At most eight chain rows
+  plus a `+N earlier candidates` note;
 - `Updated` — the pick's age (`just now`, `4m ago`), `last known` warning
-  badge past ~10 min, session id + timestamp in the tooltip, and a
-  `Force update` action that drops the service's short caches and syncs
-  `routing.json` once when the router is on;
+  badge past ~10 min, session id + timestamp in the tooltip, and an icon-only
+  `⟳` action (words in the tooltip) that drops the service's short caches and
+  syncs `routing.json` once when the router is on;
 - one line per model under each Console budget (`<budget> — <model>`:
   `$spent / $limit`, progress bar tone by consumed percent, reset in the
   tooltip); hidden when the snapshot has no budget model data;
 - one generic `Exhausted` row (`value` = the number of fresh free-tier
-  latches, warning dot). Its `Show details` button opens one `note` per latch
-  (`Free tier exhausted — <model> — retry in 2h 15m · <detail>`,
-  `Rate limited` for the 1h window), the countdown recomputed on every poll;
-  `Hide details` folds them again;
+  latches, warning dot). It is an accordion too: a down/up chevron icon flips
+  with the state and the toggle is an icon-only `▾` / `▴` button whose words
+  (`Show details` / `Hide details`) live in the row's tooltip. It opens one
+  `note` per latch (`Free tier exhausted — <model> — retry in 2h 15m ·
+  <detail>`, `Rate limited` for the 1h window), the countdown recomputed on
+  every poll; `Hide details` folds them again;
 - The router switch is **not a row**: `Auto-update router` is a header
   `controls` select (On / Off, id `routing-sync`), so it never spends one of the
   16 rows — the freed slot goes to a budget or latch row.

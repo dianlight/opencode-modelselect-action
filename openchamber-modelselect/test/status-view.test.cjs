@@ -279,8 +279,11 @@ describe('status view', () => {
     const row = rowsById(view).exhausted;
     assert.equal(row.value, '2', 'two fresh latches, the expired one is dropped');
     assert.equal(row.dot, 'warning');
+    assert.equal(row.icon, 'arrow-down-s-line', 'closed accordion shows a down chevron');
     assert.equal(row.actions[0].id, 'exhausted-toggle');
+    assert.equal(row.actions[0].label, '▾', 'the toggle is an icon-only button');
     assert.match(row.tooltip, /next retry in 5m 30s/);
+    assert.match(row.tooltip, /▾ Show details/, 'the toggle words live in the popover');
 
     const open = validate(buildView(snapshot({
       freeQuota: {
@@ -292,6 +295,10 @@ describe('status view', () => {
       },
       ui: { exhaustedOpen: true }
     })));
+    const openRow = rowsById(open).exhausted;
+    assert.equal(openRow.icon, 'arrow-up-s-line', 'open accordion shows an up chevron');
+    assert.equal(openRow.actions[0].label, '▴');
+    assert.match(openRow.tooltip, /▴ Hide details/);
     const notes = open.rows.filter((r) => r.kind === 'note');
     assert.equal(notes.length, 2);
     assert.match(notes[0].text, /Free tier exhausted — opencode\/zen-free — retry in 2h 15m · quota spent/);
@@ -370,11 +377,12 @@ describe('status view', () => {
     assert.match(retrying.tooltip, /retrying opencode-go\/gpt-5\.6-luna · retry in 5m 0s/);
   });
 
-  it('gives the Updated row a force-update action', () => {
+  it('gives the Updated row an icon-only force-update action', () => {
     const row = rowsById(validate(buildView(snapshot()))).updated;
     assert.equal(row.actions[0].kind, 'button');
     assert.equal(row.actions[0].id, 'status-refresh');
-    assert.match(row.tooltip, /Force update re-reads the routing inputs/);
+    assert.equal(row.actions[0].label, '⟳', 'the force-update button is an icon glyph');
+    assert.match(row.tooltip, /⟳ Force update re-reads the routing inputs/, 'the words live in the popover');
   });
 
   it('moves the router out of the rows into a unique header control', () => {
@@ -466,14 +474,18 @@ describe('status view', () => {
       chainView: { found: true, chain }
     };
     const closed = rowsById(validate(buildView(snapshot(base))));
-    assert.equal(closed['chain-0'].label, 'a/used', 'the used model titles the list');
+    assert.equal(closed['chain-0'].label, '#3 a/used', 'the used model titles the list with its chain position');
+    assert.equal(closed['chain-0'].icon, 'arrow-down-s-line', 'a closed list shows a down chevron');
     assert.equal(closed['chain-1'], undefined, 'the other models stay folded away');
     assert.equal(closed['chain-0'].actions[0].id, 'models-toggle');
-    assert.match(closed['chain-0'].actions[0].label, /Show all 3/);
+    assert.equal(closed['chain-0'].actions[0].label, '▾', 'the list toggle is an icon-only button');
+    assert.match(closed['chain-0'].tooltip, /▾ Show all 3 chain models/, 'the words live in the popover');
 
     const open = rowsById(validate(buildView(snapshot(Object.assign({ ui: { modelsOpen: true } }, base)))));
-    assert.equal(open['chain-0'].actions[0].label, 'Hide list');
-    assert.equal(open['chain-2'].label, 'a/one');
+    assert.equal(open['chain-0'].icon, 'arrow-up-s-line', 'an open list shows an up chevron');
+    assert.equal(open['chain-0'].actions[0].label, '▴');
+    assert.match(open['chain-0'].tooltip, /▴ Hide list/);
+    assert.equal(open['chain-2'].label, '#1 a/one');
     assert.match(open['chain-2'].tooltip,
       /#1 · failover #1 of 3 · free tier · score 90 · \$0\/1M · 200k ctx · free · no quota cap/);
   });
@@ -493,13 +505,13 @@ describe('status view', () => {
     })));
     const rows = rowsById(view);
     assert.deepEqual(Object.keys(rows), ['task', 'tier', 'chain-0', 'chain-1', 'updated']);
-    assert.equal(rows['chain-0'].label, 'opencode-go/gemini-4-argon');
+    assert.equal(rows['chain-0'].label, '#2 opencode-go/gemini-4-argon');
     assert.equal(rows['chain-0'].value, 'used');
     assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
     assert.equal(rows['chain-0'].badge.label, 'auto-free-first');
     assert.match(rows['chain-0'].tooltip, /^opencode-go\/gemini-4-argon · #2\/3 · Jev pinned@0\.8/);
     assert.doesNotMatch(rows['chain-0'].tooltip, /Think|Source|<del>|auto-free-first/);
-    assert.equal(rows['chain-1'].label, 'opencode-go/gpt-5.6-luna');
+    assert.equal(rows['chain-1'].label, '#1 opencode-go/gpt-5.6-luna');
     assert.equal(rows['chain-1'].value, 'blocked');
     assert.equal(rows['chain-1'].badge, undefined, 'a non-used chain row does not repeat its reason');
     assert.match(rows['chain-1'].tooltip, /#1 · quota latched · retry in 1h 0m/);
@@ -526,6 +538,41 @@ describe('status view', () => {
     assert.match(row.tooltip, /rate-limited · retry in 5m 0s/);
   });
 
+  it('puts the detailed, redacted error log in a failed row tooltip', () => {
+    const view = validate(buildView(snapshot({
+      status: status({ anchor: 'modelselect/auto-go-first', model: 'opencode-go/used' }),
+      ui: { modelsOpen: true },
+      chainView: {
+        found: true,
+        chain: [
+          {
+            model: 'opencode-go/refused', status: 'excluded', reason: 'rate-limited',
+            logText: [
+              'model: opencode-go/refused',
+              'cause: rate-limit · gate: Go quota',
+              'status: HTTP 429',
+              'events: 2',
+              '',
+              '[1] rate-limit · HTTP 429',
+              'message: quota exhausted for api key [redacted]',
+              'body: {"error":"rate_limit_exceeded"}'
+            ].join('\n'),
+            exclusion: { status: 429, count: 2, events: [] },
+            latch: { kind: 'rate-limit', detail: 'retry in 30s' }
+          },
+          { model: 'opencode-go/used', status: 'pick' }
+        ]
+      }
+    })));
+    const row = rowsById(view)['chain-1'];
+    assert.equal(row.value, 'blocked');
+    assert.match(row.tooltip, /log: HTTP 429/);
+    assert.match(row.tooltip, /rate-limit · gate: Go quota/);
+    assert.match(row.tooltip, /quota exhausted for api key \[redacted\]/);
+    assert.doesNotMatch(row.tooltip, /\n/, 'the log is flattened to one tooltip line');
+    assert.ok(row.tooltip.length <= 200, 'the tooltip stays within the host text cap');
+  });
+
   it('caps the chain and says how many earlier candidates are hidden', () => {
     const chain = [];
     for (let i = 0; i < 13; i += 1) {
@@ -538,8 +585,8 @@ describe('status view', () => {
     })));
     const shown = view.rows.filter((row) => row.id.startsWith('chain-') && row.id !== 'chain-more');
     assert.equal(shown.length, 8, 'used row plus seven earlier ones');
-    assert.equal(shown[0].label, 'p/m-12');
-    assert.equal(shown[7].label, 'p/m-5');
+    assert.equal(shown[0].label, '#13 p/m-12');
+    assert.equal(shown[7].label, '#6 p/m-5');
     assert.match(rowsById(view)['chain-more'].text, /\+5 earlier candidates/);
   });
 

@@ -2685,7 +2685,13 @@ var ICON = {
   source: "git-branch-line",
   updated: "time-line",
   delivery: "pulse-line",
-  exhausted: "error-warning-line"
+  "chevron-down": "arrow-down-s-line",
+  "chevron-up": "arrow-up-s-line"
+};
+var GLYPH = {
+  expand: "▾",
+  collapse: "▴",
+  refresh: "⟳"
 };
 var DELIVERY_ICON = {
   running: "loader-4-line",
@@ -2992,10 +2998,10 @@ function updatedRow(snap, rows) {
     actions: [{
       kind: "button",
       id: "status-refresh",
-      label: "Force update",
+      label: GLYPH.refresh,
       variant: "outline"
     }],
-    tooltip: "Session " + (snap.sessionID || "unknown") + " · " + (typeof status.updatedAt === "number" ? new Date(status.updatedAt).toISOString() : "no timestamp") + " · Force update re-reads the routing inputs and syncs routing.json when the router is on." + (stale ? " The pick has not been rewritten for a while (stale by design outside routed turns)." : "")
+    tooltip: "Session " + (snap.sessionID || "unknown") + " · " + (typeof status.updatedAt === "number" ? new Date(status.updatedAt).toISOString() : "no timestamp") + " · " + GLYPH.refresh + " Force update re-reads the routing inputs and syncs routing.json when the router is on." + (stale ? " The pick has not been rewritten for a while (stale by design outside routed turns)." : "")
   }));
 }
 function chainState(entry, ctx) {
@@ -3028,7 +3034,39 @@ function usedDetail(snap, rank, len) {
   if (rank >= 0 && len > 0)
     bits.push("#" + (rank + 1) + "/" + len);
   bits.push("Jev " + (status.jev || "—"));
-  return cut(bits.join(" · ") + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps), TEXT_MAX);
+  return bits.join(" · ") + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps);
+}
+function errorLogDetail(entry) {
+  if (!entry || !entry.logText && !entry.exclusion && !(entry.latch && str(entry.latch.detail).trim()))
+    return "";
+  const lines = str(entry.logText).split(`
+`).map((s) => str(s).trim()).filter(Boolean);
+  const field = (name) => {
+    const prefix = name + ":";
+    for (const l of lines)
+      if (l.indexOf(prefix) === 0)
+        return l.slice(prefix.length).trim();
+    return "";
+  };
+  const bits = [];
+  const http = field("status");
+  if (http)
+    bits.push(http);
+  const cause = field("cause");
+  if (cause)
+    bits.push(cut(cause, 70));
+  const message = field("message");
+  if (message)
+    bits.push(cut(message, 70));
+  const latchDetail = entry.latch && str(entry.latch.detail).trim();
+  if (latchDetail && bits.indexOf(latchDetail) === -1)
+    bits.push(cut(latchDetail, 70));
+  return bits.length ? " · log: " + bits.join(" · ") : "";
+}
+function toggleTip(toggle) {
+  if (!toggle)
+    return "";
+  return toggle.open ? " · " + GLYPH.collapse + " Hide list" : " · " + GLYPH.expand + " Show all " + toggle.total + " chain models";
 }
 function chainDetail(entry, rank, state) {
   const bits = ["#" + (rank + 1)];
@@ -3049,20 +3087,23 @@ function chainDetail(entry, rank, state) {
   if (entry.bar && entry.bar.label) {
     bits.push(entry.bar.label.replace(/^PICK · /, ""));
   }
-  return cut(bits.join(" · "), TEXT_MAX);
+  return bits.join(" · ");
 }
-function chainRow(entry, rank, index, ctx, len) {
+function chainRow(entry, rank, index, ctx, len, toggle) {
   entry = entry || {};
   const state = chainState(entry, ctx);
   const used = refKey(entry.model) === ctx.used;
+  const header = Boolean(toggle);
+  const icon = header ? toggle.open ? ICON["chevron-up"] : ICON["chevron-down"] : used ? ICON.model : ICON.source;
+  const detail = cut((used ? usedDetail(ctx.snap, rank, len) : chainDetail(entry, rank, state)) + errorLogDetail(entry) + toggleTip(toggle), TEXT_MAX);
   return line({
     id: "chain-" + index,
-    label: entry.model,
-    icon: used ? ICON.model : ICON.source,
+    label: "#" + (rank + 1) + " " + str(entry.model),
+    icon,
     value: state.word,
     valueTone: state.tone,
     ...used && state.why ? { badge: { label: state.why, tone: state.tone } } : {},
-    tooltip: used ? usedDetail(ctx.snap, rank, len) : chainDetail(entry, rank, state)
+    tooltip: detail
   });
 }
 function chainRows(snap, rows, anchor) {
@@ -3090,13 +3131,14 @@ function chainRows(snap, rows, anchor) {
       segment.push({ entry: list[i], rank: i });
     const open = Boolean(snap.ui && snap.ui.modelsOpen);
     const shown = open ? segment.slice(0, CHAIN_ROWS_MAX) : segment.slice(0, 1);
+    const toggle = segment.length > 1 ? { open, total: segment.length } : null;
     const start = rows.length;
-    shown.forEach((item, i) => rows.push(chainRow(item.entry, item.rank, i, ctx, list.length)));
-    if (segment.length > 1) {
+    shown.forEach((item, i) => rows.push(chainRow(item.entry, item.rank, i, ctx, list.length, i === 0 ? toggle : null)));
+    if (toggle) {
       rows[start].actions = [{
         kind: "button",
         id: "models-toggle",
-        label: open ? "Hide list" : "Show all " + segment.length,
+        label: open ? GLYPH.collapse : GLYPH.expand,
         variant: "outline"
       }];
     }
@@ -3113,7 +3155,7 @@ function chainRows(snap, rows, anchor) {
     dot: "success",
     value: anchorId(anchor),
     badge: { label: "auto", tone: "accent" },
-    tooltip: usedDetail(snap, -1, 0)
+    tooltip: cut(usedDetail(snap, -1, 0), TEXT_MAX)
   }));
 }
 function statusRows(snap, rows) {
@@ -3179,16 +3221,16 @@ function exhaustedRow(snap, rows, fresh) {
   rows.push(line({
     id: "exhausted",
     label: "Exhausted",
-    icon: ICON.exhausted,
+    icon: open ? ICON["chevron-up"] : ICON["chevron-down"],
     dot: "warning",
     value: String(fresh.length),
     actions: [{
       kind: "button",
       id: "exhausted-toggle",
-      label: open ? "Hide details" : "Show details",
+      label: open ? GLYPH.collapse : GLYPH.expand,
       variant: "outline"
     }],
-    tooltip: cut(kinds + " · next retry in " + formatCountdown(next - snap.now), TEXT_MAX)
+    tooltip: cut(kinds + " · next retry in " + formatCountdown(next - snap.now) + " · " + (open ? GLYPH.collapse + " Hide details" : GLYPH.expand + " Show details"), TEXT_MAX)
   }));
   if (!open)
     return;

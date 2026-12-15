@@ -20,8 +20,8 @@ module.exports = {
           rows: [
             { id: 'task', icon: 'task-line' },
             { id: 'model', icon: 'cpu-line' },
-            { id: 'exhausted', actions: [{ id: 'exhausted-toggle', label: 'Show details' }] },
-            { id: 'updated', actions: [{ id: 'status-refresh' }] },
+            { id: 'exhausted', icon: 'arrow-down-s-line', actions: [{ id: 'exhausted-toggle', label: '▾' }] },
+            { id: 'updated', actions: [{ id: 'status-refresh', label: '⟳' }] },
           ],
           controls: [{ kind: 'select', id: 'routing-sync', value: 'on', options: [{ value: 'on' }, { value: 'off' }] }],
         },
@@ -31,7 +31,7 @@ module.exports = {
         status: 200,
         jsonContains: {
           rows: [
-            { id: 'exhausted', actions: [{ id: 'exhausted-toggle', label: 'Hide details' }] },
+            { id: 'exhausted', icon: 'arrow-up-s-line', actions: [{ id: 'exhausted-toggle', label: '▴' }] },
             { id: 'exhausted-0' },
           ],
         },

@@ -1,4 +1,14 @@
 ## [Unreleased]
+### Changed
+- **Work Status section: accordion controls, chain positions and error log in
+  tooltips.** The model-list and Exhausted-details toggles are now icon-only
+  (`▾` / `▴`) buttons whose words live in the row tooltip, and their rows show
+  a down/up chevron like the other accordion sections; the `Force update`
+  action is an icon-only `⟳` button with its words in the tooltip. Chain rows
+  are prefixed with their position (`#2 provider/model`), and a row with a
+  persisted redacted exclusion log shows a one-line `log:` excerpt (HTTP
+  status, gate, newest message) in its hover tooltip.
+
 ### Added
 - **Auto chain in the Work Status section.** When the open session is on a
   `modelselect/auto-*` anchor (`auto-free-first`, `auto-go-first`,
