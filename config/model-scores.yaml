@@ -227,6 +227,66 @@ model_scores:
     overall: 65.0             # unverified single source: StealthMark 54.7 (stealthmodels.com via HF card) = deepseek-v4.1-flash 54.7 (LB v2 73.3 / fallback 65.9), discounted to v1
     reasoning: 72.0           # unverified single source: StealthMark General 52.0 + Stitchlight 65.0 (#7/47), no GPQA/HLE; discounted vs deepseek-v4.1-flash 87
     vision: 50.0              # unverified single source: multimodal (HF tags + OpenCode catalog image/video/audio); StealthMark Visual 61.2 discounted, not a v2 design value
+  claude-fable-5-1:
+    coding: 81.0              # unverified single source: BenchLM coding category 81 (Anthropic Fable 5.1 launch snapshot, multi-benchmark aggregate)
+    instruction_following: 73.3  # unverified single source: BenchLM inst.-following category 73.3
+    overall: 78.6             # unverified single source: BenchLM overall 78.6 (AA Intelligence Index 50, different scale — not copied)
+    reasoning: 74.9           # unverified single source: BenchLM reasoning category 74.9
+    vision: 76.1              # unverified single source: BenchLM multimodal category 76.1; multimodal per AA page (text+image)
+  claude-fable-5-2:
+    coding: 92.4              # unverified single source: BenchLM coding category 92.4 (Anthropic Fable 5.2 launch snapshot)
+    instruction_following: 87.7  # unverified single source: BenchLM inst.-following category 87.7
+    overall: 93.3             # unverified single source: BenchLM overall 93.3 (AA Intelligence Index 65, different scale — not copied)
+    reasoning: 93.7           # unverified single source: BenchLM reasoning category 93.7
+    vision: 87.6              # unverified single source: BenchLM multimodal category 87.6; multimodal per AA page (text+image+video)
+  claude-opus-5-5:
+    coding: 87.5              # unverified single source: BenchLM coding category 87.5 (Anthropic Opus 5.5 system-card snapshot)
+    instruction_following: 76.0  # unverified single source: BenchLM inst.-following category 76
+    overall: 82.4             # unverified single source: BenchLM overall 82.4 (AA Intelligence Index 59, different scale — not copied)
+    reasoning: 80.6           # unverified single source: BenchLM reasoning category 80.6
+    vision: 80.8              # unverified single source: BenchLM multimodal category 80.8; multimodal per AA page (text+image+video)
+  claude-sonnet-5-5:
+    coding: 86.0              # unverified single source: BenchLM coding category 86
+    instruction_following: 69.6  # unverified single source: BenchLM inst.-following category 69.6
+    overall: 77.4             # unverified single source: BenchLM overall 77.4 (AA Intelligence Index 55, different scale — not copied)
+    reasoning: 75.0           # unverified single source: BenchLM reasoning category 75
+    vision: 72.6              # unverified single source: BenchLM multimodal category 72.6; multimodal per AA page (text+image+video)
+  gpt-6-sol:
+    coding: 75.2              # unverified single source: BenchLM coding category 75.2 (OpenAI launch rows); covers both gpt-6-sol and freemodel/gpt-6-sol ids
+    instruction_following: 68.3  # unverified single source: BenchLM inst.-following category 68.3
+    overall: 73.8             # unverified single source: BenchLM overall 73.8 (AA Intelligence Index 44, different scale — not copied)
+    reasoning: 73.3           # unverified single source: BenchLM reasoning category 73.3
+    vision: 73.1              # unverified single source: BenchLM multimodal category 73.1; text+image input per AA page + benchlm note
+  gemini-3.5-flash-lite:
+    coding: 46.0              # unverified single source: BenchLM coding category 46
+    instruction_following: 47.5  # unverified single source: BenchLM inst.-following category 47.5
+    overall: 48.1             # unverified single source: BenchLM overall 48.1 (no AA page)
+    reasoning: 48.3           # unverified single source: BenchLM reasoning category 48.3
+    vision: 46.2              # unverified single source: BenchLM multimodal category 46.2; Gemini Flash multimodal (Google docs), no AA page/HF repo
+  gemini-3.6-flash:
+    coding: 58.0              # unverified single source: BenchLM coding category 58
+    instruction_following: 58.5  # unverified single source: BenchLM inst.-following category 58.5
+    overall: 61.8             # unverified single source: BenchLM overall 61.8 (no AA page)
+    reasoning: 60.9           # unverified single source: BenchLM reasoning category 60.9
+    vision: 64.0              # unverified single source: BenchLM multimodal category 64; Gemini Flash multimodal (Google docs), no AA page/HF repo
+  gemini-3.7-flash:
+    coding: 65.0              # unverified single source: BenchLM coding category 65
+    instruction_following: 62.5  # unverified single source: BenchLM inst.-following category 62.5
+    overall: 66.7             # unverified single source: BenchLM overall 66.7 (no AA page)
+    reasoning: 67.1           # unverified single source: BenchLM reasoning category 67.1
+    vision: 65.6              # unverified single source: BenchLM multimodal category 65.6; Gemini Flash multimodal (Google docs), no AA page/HF repo
+  grok-4.5:
+    coding: 60.7              # unverified single source: BenchLM coding category 60.7 (xAI launch rows)
+    instruction_following: 57.8  # unverified single source: BenchLM inst.-following category 57.8
+    overall: 60.5             # unverified single source: BenchLM overall 60.5 (no AA page)
+    reasoning: 59.9           # unverified single source: BenchLM reasoning category 59.9
+    vision: 62.7              # unverified single source: BenchLM multimodal category 62.7; text+image input per benchlm note (no AA page)
+  qwen3.8-omni-flash:
+    coding: 60.8              # unverified single source: BenchLM coding category 60.8 (Qwen launch rows)
+    instruction_following: 55.5  # unverified single source: BenchLM inst.-following category 55.5; vendor IFBench 81.5 discounted, not copied 1:1
+    overall: 59.0             # unverified single source: BenchLM overall 59 (no AA page)
+    reasoning: 82.0           # unverified single source: GPQA-D 91 / HLE 36.5 (Qwen launch) discounted vs qwen3.8-flash 86; BenchLM has no Reasoning category for this row
+    vision: 64.9              # unverified single source: BenchLM multimodal category 64.9; text+image+audio+video per benchlm note (no AA page/HF repo)
 # Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08, 2026-12-09 + 2026-12-12):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
@@ -240,3 +300,31 @@ model_scores:
 # tinsel-alpha-free (StealthMark via HF card) added above as unverified single sources.
 # Resolved 2026-12-09: flint-v1.1-free added above as unverified single source
 # (HF RecursiveSI/flint-v1.1 card + eval-results table; BenchLM page has no scores).
+#
+# Audit 2026-12-15 — added 10 models above from BenchLM's LiveBench-scale category
+# aggregates (each marked unverified single source; AA corroborates modality where a
+# page exists, but its Intelligence Index is a different scale and was not copied).
+# Added: claude-fable-5-1, claude-fable-5-2, claude-opus-5-5, claude-sonnet-5-5,
+# gpt-6-sol (also covers freemodel/gpt-6-sol), gemini-3.5-flash-lite,
+# gemini-3.6-flash, gemini-3.7-flash, grok-4.5, qwen3.8-omni-flash.
+# SKIPPED — no LiveBench-scale score from any protocol source (no value may be inserted):
+#  * Speech/TTS/embedding models (BenchLM pages are display-only with no overall score,
+#    or 404; AA 404): gemini-transcribe-1, gpt-transcribe, grok-voice-transcribe-2.0,
+#    grok-voice-tts-1.0, kokoro-82m, voxtral-mini-transcribe-3,
+#    voxtral-small-transcribe-3, voxtral-tts-3, whisper-large-v3,
+#    whisper-large-v3-turbo, openrouter/nvidia/nemotron-3-embed-1b:free.
+#  * Decision/router/tool-call models (BenchLM display-only/404, AA 404; no published
+#    decision-index score): openrouter/antdigital/lingdt-decision-fast-1.0:free,
+#    openrouter/parallel/decisions-fast, openrouter/perplexity/pplx-decider-flash-v1.3:free,
+#    openrouter/perplexity/pplx-decider-v1.3:free, openrouter/openrouter/free,
+#    orcarouter/orcarouter/free, openrouter/scaledown/toolcall:free,
+#    vercel-ai-gateway/scaledown/toolcall, openrouter/~unbiased/pareto-latest.
+#  * Models absent from BenchLM and AA (HF repos carry modality tags but no eval scores):
+#    muse-ember-1.0, google/gemini-2.5-computer-use-preview-10-2025,
+#    google/gemma-4-26b-a4b-it (HF google/gemma-4-26B-A4B-it), openrouter/google/gemma-4-26b-a4b-it:free,
+#    openrouter/inclusionai/ling-3.2-flash:free, openrouter/liquid/lfm-3-1.7b:free (HF LiquidAI/LFM3-1.7B),
+#    openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free (HF NVIDIA omni repo),
+#    openrouter/particle-ai/particle-1:free, openrouter/recursive/flint-v1.0:free,
+#    openrouter/respan/span-01-lite, openrouter/respan/span-01-lite:free,
+#    openrouter/baidu/ernie-5.5-flash-preview:free (HF baidu/ERNIE-5.5-Flash-Preview),
+#    sonic-3, vercel-ai-gateway/stealth/glyph-cluster (HF stealth-model/glyph-cluster).
