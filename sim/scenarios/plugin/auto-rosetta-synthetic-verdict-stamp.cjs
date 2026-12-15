@@ -58,7 +58,7 @@ module.exports = {
         },
         body: { model: 'auto-rosetta', input: [{ role: 'user', content: [{ type: 'input_text', text: 'hi' }] }], stream: false },
         status: 403,
-        response: JSON.stringify({ error: { message: 'Forbidden' } }),
+        response: JSON.stringify({ error: { message: 'Unauthorized: invalid API key', type: 'authentication' } }),
       },
     },
     {

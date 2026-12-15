@@ -56,7 +56,7 @@ module.exports = {
         // timeout); later replies fall back to the last entry, the answer.
         responses: [
           { status: 200, response: '{}' },
-          { status: 200, response: 'data: {"choices":[{"delta":{"content":"live"}}]}\n\ndata: [DONE]\n\n' },
+          { status: 200, response: 'data: {"choices":[{"delta":{"content":"live"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n' },
         ],
       },
     },

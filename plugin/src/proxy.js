@@ -368,7 +368,7 @@ function classifyStatelessFailure(status, bodyText, serverVersion) {
     // candidate, as before.
     allowRetry: s !== 400,
   });
-  return verdictFromDecision(s, decision);
+  return verdictFromDecision(s, decision, text);
 }
 
 // Verdicts that never latch: a per-candidate/per-request signal, not a dead
@@ -381,21 +381,31 @@ const NON_LATCHING_KINDS = new Set([
   'invalid-output',
 ]);
 
+// A 403 becomes an auth latch only with positive credential evidence. A
+// permission/routing rejection ("included in your Go subscription, use the go
+// provider") is not a dead key: another candidate can still answer it.
+const CREDENTIAL_AUTH_RE =
+  /invalid[_\s-]?api[_\s-]?key|unauthori[sz]ed|authentication|credentials?|token (?:expired|invalid)|permission denied/i;
+
 /**
  * Map a shared decision onto the proxy verdict. The one proxy-specific rule:
- * the table treats 401 as `auth`, and a 403 rejection is the same class here
- * (the key or its access was rejected) unless the table found a more specific
- * non-latching cause. The latch TTL travels with the verdict so the latch
- * writer and the exclusion log use one TTL truth.
+ * the table treats 401 as `auth`; a 403 is the same class only when the body
+ * carries credential evidence, otherwise it stays a retryable, non-latching
+ * decision. The latch TTL travels with the verdict so the latch writer and the
+ * exclusion log use one TTL truth.
  */
-function verdictFromDecision(status, decision) {
+function verdictFromDecision(status, decision, haystack = '') {
   let kind = decision.kind;
   let latch = decision.latch;
+  let retry = Boolean(decision.retry) || kind === 'auth';
   if (Number(status) === 403 && !NON_LATCHING_KINDS.has(kind)) {
-    kind = 'auth';
-    latch = { kind: 'auth', ttlMs: FREE_RATE_LIMIT_TTL_MS, perModel: true };
+    if (CREDENTIAL_AUTH_RE.test(String(haystack ?? ''))) {
+      kind = 'auth';
+      latch = { kind: 'auth', ttlMs: FREE_RATE_LIMIT_TTL_MS, perModel: true };
+    }
+    retry = true;
   }
-  const verdict = { retry: Boolean(decision.retry) || kind === 'auth', latch: Boolean(latch), kind };
+  const verdict = { retry, latch: Boolean(latch), kind };
   if (kind === 'refusal' && (decision.refusalSource === 'explicit' || decision.refusalSource === 'inferred')) {
     verdict.refusalSource = decision.refusalSource;
   }
@@ -483,7 +493,10 @@ function sseEventsTerminal(events) {
     if (String(ev?.event ?? '').trim() === 'error') return true;
     const data = String(ev?.data ?? '').trim();
     if (!data) continue;
-    if (data === '[DONE]') return true;
+    // A bare [DONE] is not a terminal marker: a Chat decoder still needs a
+    // choice with finish_reason, and a Responses decoder needs a terminal
+    // event. Treating [DONE] alone as terminal relays a truncated 200.
+    if (data === '[DONE]') continue;
     const obj = parseJsonObject(data);
     if (obj && isTerminalPayload(obj)) return true;
   }
@@ -522,7 +535,7 @@ function inspectSuccessBody(text) {
     if (String(ev.event ?? '').trim() === 'error') terminal = true;
     const data = String(ev.data ?? '').trim();
     if (!data) continue;
-    if (data === '[DONE]') { terminal = true; continue; }
+    if (data === '[DONE]') continue;
     const obj = parseJsonObject(data);
     if (!obj) continue;
     const hit = inspectPayload(obj);
@@ -695,7 +708,12 @@ function truncatedStreamErrorEvent(protocol) {
   if (p === 'google') {
     return `data: ${JSON.stringify({ error: { code: 500, message: TRUNCATED_STREAM_MESSAGE, status: 'INTERNAL' } })}\n\n`;
   }
-  return `data: ${JSON.stringify({ error: { message: TRUNCATED_STREAM_MESSAGE, type: 'provider.invalid-output' } })}\n\ndata: [DONE]\n\n`;
+  // The error envelope alone is invisible to an OpenAI Chat decoder: it needs
+  // a choice with a finish_reason. Without one the host reports its own
+  // "stream ended without finish_reason" instead of this wire defect.
+  return `data: ${JSON.stringify({ error: { message: TRUNCATED_STREAM_MESSAGE, type: 'provider.invalid-output' } })}\n\n`
+    + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] })}\n\n`
+    + 'data: [DONE]\n\n';
 }
 
 // One SSE block that carries only [DONE] (plus optional event:/comment
@@ -917,7 +935,9 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, s
     if (chatOutput) {
       await writeChunk(
         res,
-        `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\ndata: [DONE]\n\n`,
+        `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\n`
+          + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] })}\n\n`
+          + 'data: [DONE]\n\n',
       );
     } else {
       await writeEvent(rosetta.responsesErrorEvent(message));
@@ -979,8 +999,11 @@ async function translateBufferedResponse(collected, protocol, converter, outputP
     if (chatOutput) {
       // The host's chat decoder needs a finish_reason; a converted stream that
       // never carried one is reported as an explicit error, not a silent end.
-      if (!outEvents.some((event) => isTerminalChatChunk(event) || (event && event.error != null))) {
+      // An error envelope alone is not terminal for a Chat decoder: it must
+      // also see a choice with finish_reason or it reports its own error.
+      if (!outEvents.some((event) => isTerminalChatChunk(event))) {
         outEvents.push({ error: { message: TRUNCATED_STREAM_MESSAGE, type: 'provider.invalid-output' } });
+        outEvents.push({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] });
       }
       body = outEvents.map(serializeChatEvent).join('') + 'data: [DONE]\n\n';
     } else {
@@ -1473,8 +1496,13 @@ async function startProxy({
         // Per-upstream-request signal: linked to the downstream request and,
         // for a stateless attempt, bounded by the attempt timeout / walk
         // deadline.
+        // Fair-share the remaining walk budget over the candidates still
+        // untried: a hung early model must not consume the whole host budget
+        // before a healthy later candidate gets a chance to answer.
+        const remainingMs = Math.max(1, walkDeadline - Date.now());
+        const remainingCandidates = statelessChain ? Math.max(1, statelessChain.length - statelessAt) : 1;
         const attemptBudgetMs = stateless
-          ? Math.max(1, Math.min(upstreamAttemptTimeoutMs, walkDeadline - Date.now()))
+          ? Math.max(1, Math.min(upstreamAttemptTimeoutMs, Math.floor(remainingMs / remainingCandidates)))
           : 0;
         const attemptSignal = abortSignalWithTimeout(downstreamAbort.signal, attemptBudgetMs);
         let upstreamRes;

@@ -401,12 +401,13 @@ describe('markFreeQuota / freshness (normalized windows + escalation)', () => {
       assert.equal(fromTtl.until, at + 5 * 60_000, 'ttlMs wins over the 12h kind window');
       const fromUntil = markFreeQuota(dir, { model: 'x/two', until: at + 20 * 60_000 }, at);
       assert.equal(fromUntil.until, at + 20 * 60_000, 'explicit until is stored as given');
-      // Escalation still applies on a fresh latch: a shorter explicit value
-      // never shortens, a longer one extends.
+      // An explicit absolute deadline still escalates; a repeated explicit
+      // ttlMs must not slide the first-detection window.
       const short = markFreeQuota(dir, { model: 'x/two', until: at + 2 * 60_000 }, at + 1000);
       assert.equal(short.until, at + 20 * 60_000);
-      const long = markFreeQuota(dir, { model: 'x/two', ttlMs: 60 * 60_000 }, at + 2000);
-      assert.equal(long.until, at + 2000 + 60 * 60_000);
+      const sameKind = markFreeQuota(dir, { model: 'x/two', ttlMs: 60 * 60_000 }, at + 2000);
+      assert.equal(sameKind.until, at + 20 * 60_000, 'explicit ttlMs must not slide a fresh latch');
+      assert.equal(sameKind.at, at);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

@@ -367,8 +367,11 @@ const fakeCtx = {
         const headerMap = {};
         for (const [k, v] of event.request.headers.entries()) headerMap[k] = v;
         let requestBodyModel;
+        let requestBodyPreviousResponseId;
         try {
-          requestBodyModel = JSON.parse(await event.request.clone().text()).model;
+          const parsedRequest = JSON.parse(await event.request.clone().text());
+          requestBodyModel = parsedRequest.model;
+          requestBodyPreviousResponseId = parsedRequest.previous_response_id ?? null;
         } catch {
           requestBodyModel = undefined;
         }
@@ -383,6 +386,7 @@ const fakeCtx = {
         seen.httpSteps.push({
           headers: headerMap,
           requestBodyModel,
+          requestBodyPreviousResponseId,
           responseStatus: event.response && typeof event.response.status === 'number' ? event.response.status : null,
           responseBody: event.response && typeof event.response.clone === 'function'
             ? await event.response.clone().text()

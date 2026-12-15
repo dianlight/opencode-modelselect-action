@@ -303,8 +303,10 @@ nothing latches, and the partial stream is never relayed as the answer.
 
 The walk is bounded by the ranked chain itself, with a 32-attempt runaway
 guard for a resolver that never reports exhaustion; the per-walk deadline
-(180 s by default) is the true safety bound when attempts are slow. An
-upstream `Retry-After` is honored between candidates, capped by that deadline.
+(110 s by default, below the smallest host generation budget) is the true
+safety bound when attempts are slow. Each attempt gets a fair share of the
+remaining deadline so an early hung candidate cannot spend the whole budget.
+An upstream `Retry-After` is honored between candidates, capped by that deadline.
 After a GLOBAL latch (the shared 429 backoff) the proxy re-consults the
 resolver so the rest of the walk sees the updated availability instead of a
 stale chain; that re-resolution is best-effort and fails open to the

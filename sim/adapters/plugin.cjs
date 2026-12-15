@@ -89,6 +89,11 @@ function verify(scenario, result) {
   if (e.requestBodyModel !== undefined && lastHttpStep?.requestBodyModel !== e.requestBodyModel) {
     failures.push(`http.request body model ${JSON.stringify(lastHttpStep?.requestBodyModel)} != ${JSON.stringify(e.requestBodyModel)}`);
   }
+  if (e.requestBodyPreviousResponseId !== undefined && lastHttpStep?.requestBodyPreviousResponseId !== e.requestBodyPreviousResponseId) {
+    failures.push(
+      `http.request previous_response_id ${JSON.stringify(lastHttpStep?.requestBodyPreviousResponseId)} != ${JSON.stringify(e.requestBodyPreviousResponseId)}`,
+    );
+  }
   if (e.httpStepFetchCount !== undefined && lastHttpStep?.fetchCount !== e.httpStepFetchCount) {
     failures.push(`http.request fetch count ${JSON.stringify(lastHttpStep?.fetchCount)} != ${e.httpStepFetchCount}`);
   }

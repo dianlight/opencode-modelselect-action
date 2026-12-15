@@ -704,6 +704,16 @@ async function setup(ctx) {
   const virtualSessions = new Set(); // sessions whose current model is a virtual anchor
   const virtualIds = new Map(); // sessionID -> virtual model id (pins the preference)
   const lastVirtualPick = new Map(); // sessionID -> { providerID, id }: last resolved pick, for aux requests
+  // A Responses id minted by one concrete model cannot be continued by another:
+  // after a concrete failover the next request must be re-anchored to full
+  // history instead of carrying the old previous_response_id.
+  const staleContinuation = new Set(); // sessionID -> drop previous_response_id once
+  const setVirtualPick = (sid, next) => {
+    if (!sid || !next) return;
+    const prev = lastVirtualPick.get(sid);
+    if (prev && (prev.providerID !== next.providerID || prev.id !== next.id)) staleContinuation.add(sid);
+    lastVirtualPick.set(sid, next);
+  };
   const upstream = new Map(); // providerID -> { baseURL, headers }: live-captured, refreshed per materialize
   const liveCaps = new Map(); // "provider/bare" + bare -> live catalog input capabilities (media filter)
   const registrations = []; // provider/command transform registrations (disposed on cleanup)
@@ -784,6 +794,7 @@ async function setup(ctx) {
     virtualSessions.delete(sid);
     virtualIds.delete(sid);
     lastVirtualPick.delete(sid);
+    staleContinuation.delete(sid);
     for (const key of [...catalogMissRetry.keys()]) {
       if (key.startsWith(`${sid}|`)) catalogMissRetry.delete(key);
     }
@@ -795,6 +806,7 @@ async function setup(ctx) {
     for (const map of [prompts, promptFiles, lastMedia, announced, fallbackExplained, failureReasons, history, failoverArmed, failoverAttempts, protocolRetry, catalogMissRetry, interceptStatusSignature, triedRefs, virtualIds, lastVirtualPick]) {
       map.clear();
     }
+    staleContinuation.clear();
     autoReturned.clear();
     virtualSessions.clear();
   }
@@ -2775,7 +2787,7 @@ async function setup(ctx) {
         media: picked.media ?? lastMedia.get(sessionID) ?? [],
       };
       if (isVirtual) {
-        lastVirtualPick.set(sessionID, pick);
+        setVirtualPick(sessionID, pick);
         if (virtualId) await syncVirtualApiFor(pick, virtualId, sessionID);
         writePickStatus(sessionID, picked, { sourceSuffix: '+failover', taskType, media, refusalSource: armed.refusalSource ?? null });
       } else {
@@ -3153,7 +3165,7 @@ async function setup(ctx) {
         );
         // Still record the pick: aux requests (title/…) on a virtual
         // session need a dispatchable ref even in trial mode.
-        if (virtual && sessionID) lastVirtualPick.set(sessionID, { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null });
+        if (virtual && sessionID) setVirtualPick(sessionID, { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null });
         return;
       }
       // The session stays on its virtual anchor for its whole life:
@@ -3161,7 +3173,7 @@ async function setup(ctx) {
       // past the proxy on the wrong driver) and nothing is ever persisted.
       // The `http.request` hook stamps the pick into routing headers +
       // body, and the proxy forwards it to the real base.
-      if (virtual && sessionID) lastVirtualPick.set(sessionID, { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null });
+      if (virtual && sessionID) setVirtualPick(sessionID, { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null });
       // Point THIS virtual model's catalog `api` at the pick's protocol
       // before the runner resolves the model (per-model wanted state —
       // the two virtual models route independently).
@@ -3228,7 +3240,7 @@ async function setup(ctx) {
           });
           const ref = splitModelRef(picked.model);
           pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null };
-          lastVirtualPick.set(sessionID, pick);
+          setVirtualPick(sessionID, pick);
         }
         // Aux requests dispatch through the same route machinery — apply
         // the pick's protocol before the runner resolves the model.
@@ -3295,7 +3307,7 @@ async function setup(ctx) {
         const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: { ...opts, autoPreference: preference }, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability({ sessionID }), tried: triedFor(sessionID) });
         const ref = splitModelRef(picked.model);
         pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null };
-        lastVirtualPick.set(sessionID, pick);
+        setVirtualPick(sessionID, pick);
         writePickStatus(sessionID, picked, { sourceSuffix: '+reresolve', taskType: taskTypeForVirtualId(virtualId, taskType), media: mediaReq });
       }
       // Catalog-miss guard: a ref absent from the runtime inventory can never
@@ -3320,7 +3332,7 @@ async function setup(ctx) {
           const nextPick = pickFrom(picked, pick.media);
           if (refString(nextPick) !== failingRef) {
             pick = nextPick;
-            lastVirtualPick.set(sessionID, pick);
+            setVirtualPick(sessionID, pick);
             writePickStatus(sessionID, picked, { sourceSuffix: '+catalog-miss' });
             await emitFailoverReport(event, sessionID, [failingRef], refString(nextPick));
             if (opts.verbose) console.log(`[modelselect] catalog miss ${failingRef} → ${refString(pick)} session=${sessionID}`);
@@ -3344,7 +3356,7 @@ async function setup(ctx) {
             const nextPick = pickFrom(picked, pick.media);
             if (refString(nextPick) !== badRef && rosetta.canTranslateTarget(nextPick.endpoint ?? 'chat')) {
               pick = nextPick;
-              lastVirtualPick.set(sessionID, pick);
+              setVirtualPick(sessionID, pick);
               writePickStatus(sessionID, picked, { sourceSuffix: '+rosetta-unsupported' });
               await emitFailoverReport(event, sessionID, [badRef], refString(nextPick));
             } else {
@@ -3417,6 +3429,15 @@ async function setup(ctx) {
         return; // headers stamped: proxy routes by headers, not stateless
       }
       if (!body || typeof body !== 'object' || !VIRTUAL_MODELS.includes(body.model)) return;
+      if (staleContinuation.has(sessionID)) {
+        staleContinuation.delete(sessionID);
+        if (body.previous_response_id != null) {
+          delete body.previous_response_id;
+          if (opts.verbose) {
+            console.log('[modelselect] dropped stale Responses continuation after concrete failover');
+          }
+        }
+      }
       body.model = pick.id;
       try {
         const next = new Request(req, { body: JSON.stringify(body) });
@@ -3643,7 +3664,7 @@ async function setup(ctx) {
             await emitFailoverReport(event, sessionID, triedFor(sessionID) || [missingRef], null);
             return;
           }
-          lastVirtualPick.set(sessionID, nextPick);
+          setVirtualPick(sessionID, nextPick);
           if (virtualId) await syncVirtualApiFor(nextPick, virtualId, sessionID);
           await emitFailoverReport(event, sessionID, [missingRef], refString(nextPick));
           event.decision = { retry: true, delay: 0 };
@@ -3747,7 +3768,7 @@ async function setup(ctx) {
             chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null,
           };
           markTried(sessionID, `${pick.providerID}/${pick.id}`);
-          lastVirtualPick.set(sessionID, pick);
+          setVirtualPick(sessionID, pick);
           if (virtualId) await syncVirtualApiFor(pick, virtualId, sessionID);
           // Rosetta never leaves its virtual anchor: the proxy translates
           // Responses to the upstream protocol, so a mismatch is re-synced

@@ -751,6 +751,7 @@ describe('session relay stream termination', () => {
       const text = await r.text();
       assert.match(text, /partial/, 'already-relayed content is kept');
       assert.match(text, /without a terminal event/, 'the truncation is named');
+      assert.match(text, /"finish_reason":"error"/, 'the truncation is terminal for a chat decoder');
       assert.match(text, /\[DONE\]/, 'the error event is a well-formed chat stream');
     } finally {
       await proxy.close();
@@ -987,14 +988,24 @@ describe('classifyStatelessFailure (stateless proxy)', () => {
     assert.equal(verdict.ttlMs, 12 * 60 * 60 * 1000, 'the quota window, not the auth one');
   });
 
-  it('classifies a 403 auth rejection as auth, not as a quota window', () => {
+  it('classifies a 403 credential rejection as auth, not as a quota window', () => {
     const verdict = classifyStatelessFailure(
       403,
-      JSON.stringify({ error: { message: 'Model access is disabled' } }),
+      JSON.stringify({ error: { message: 'Unauthorized: invalid API key' } }),
     );
     assert.equal(verdict.kind, 'auth');
     assert.equal(verdict.latch, true);
     assert.equal(verdict.ttlMs, 60 * 60 * 1000, 'the auth window, not the 12h quota one');
+  });
+
+  it('retries a 403 routing rejection without latching it as auth', () => {
+    const verdict = classifyStatelessFailure(
+      403,
+      JSON.stringify({ error: { message: 'glm is included in your Go subscription; use opencode-go/glm instead' } }),
+    );
+    assert.equal(verdict.retry, true);
+    assert.equal(verdict.latch, false, 'a wrong-provider rejection is not a dead key');
+    assert.notEqual(verdict.kind, 'auth');
   });
 
   it('retries a 400 validation failure on the next candidate without latching', () => {
@@ -1116,6 +1127,21 @@ describe('classifyStatelessFailure (stateless proxy)', () => {
     ].join('\n');
     const verdict = classifyStatelessFailure(200, partial);
     assert.deepEqual(verdict, { retry: true, latch: false, kind: 'invalid-output' });
+  });
+
+  it('treats a buffered SSE stream with only [DONE] as invalid-output', () => {
+    const doneOnly = [
+      'data: {"choices":[{"index":0,"delta":{"content":"par"}}]}',
+      '',
+      'data: [DONE]',
+      '',
+      '',
+    ].join('\n');
+    assert.deepEqual(classifyStatelessFailure(200, doneOnly), {
+      retry: true,
+      latch: false,
+      kind: 'invalid-output',
+    });
   });
 
   it('accepts a buffered SSE stream that reached a terminal event', () => {

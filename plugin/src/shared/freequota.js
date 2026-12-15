@@ -213,10 +213,12 @@ function markFreeQuota(cacheDir, fields = {}, now = Date.now()) {
       ? explicitUntil
       : now + (explicitTtl !== null ? explicitTtl : latchTtlMs(kind));
     const at = fresh ? Number(prev.at) : now;
-    // Escalate only on a stronger kind, or when the decision supplied an
-    // explicit until/ttl (a reset-aware window): a plain same-kind repeat
-    // keeps the first-detection window, and nothing ever shortens.
-    const escalating = fresh && (upgraded || explicitUntil !== null || explicitTtl !== null);
+    // Escalate only on a stronger kind, or on an explicit absolute until (a
+    // reset-aware window): a plain same-kind repeat keeps the first-detection
+    // window, and nothing ever shortens. An explicit ttlMs on every stateless
+    // failure is not a reset — honouring it here slides the latch each time
+    // the same candidate is retried.
+    const escalating = fresh && (upgraded || explicitUntil !== null);
     let until;
     if (!fresh) until = candidateUntil;
     else if (escalating) until = Math.max(Number(prev.until), candidateUntil);
