@@ -15,14 +15,38 @@
  */
 
 const { normModelName } = require('./model-ref');
+const { rowsForModel } = require('./catalog');
 
-function rankedCost(row) {
+/**
+ * Blended cost of a ranked row. Slim published rows carry only
+ * `{model, score}`; when `index` (a `core/catalog.js` index) is given the
+ * cost is read from the inventory instead — exact provider/id match for
+ * qualified refs, else the cheapest known variant of the canonical model.
+ */
+function rankedCost(row, index) {
   if (!row || typeof row !== 'object') return null;
   const c = row.blended_cost;
-  return typeof c === 'number' && Number.isFinite(c) && c >= 0 ? c : null;
+  if (typeof c === 'number' && Number.isFinite(c) && c >= 0) return c;
+  if (index && typeof row.model === 'string' && row.model) {
+    const rows = rowsForModel(index, row.model);
+    const ref = row.model;
+    const slash = ref.indexOf('/');
+    let candidates = rows;
+    if (slash > 0) {
+      const provider = ref.slice(0, slash).toLowerCase();
+      const id = ref.slice(slash + 1);
+      const exact = rows.filter((r) => r.provider === provider && r.id === id);
+      if (exact.length) candidates = exact;
+    }
+    const known = candidates
+      .map((r) => r.blended_cost)
+      .filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+    if (known.length) return Math.min(...known);
+  }
+  return null;
 }
 
-function selectWithinBudget(entry, taskKey, tier, recommended, maxCost) {
+function selectWithinBudget(entry, taskKey, tier, recommended, maxCost, index) {
   const ranked = entry ? entry[`${tier}_ranked`] : null;
   if (!Array.isArray(ranked)) {
     throw new Error(
@@ -38,8 +62,8 @@ function selectWithinBudget(entry, taskKey, tier, recommended, maxCost) {
       const sa = typeof a.score === 'number' ? a.score : -Infinity;
       const sb = typeof b.score === 'number' ? b.score : -Infinity;
       if (sb !== sa) return sb - sa;
-      const ca = rankedCost(a);
-      const cb = rankedCost(b);
+      const ca = rankedCost(a, index);
+      const cb = rankedCost(b, index);
       if (ca === null && cb === null) return 0;
       if (ca === null) return 1;
       if (cb === null) return -1;
@@ -47,7 +71,7 @@ function selectWithinBudget(entry, taskKey, tier, recommended, maxCost) {
     });
   const wanted = normModelName(recommended);
   const rec = ordered.find((r) => normModelName(r.model) === wanted);
-  const recCost = rec ? rankedCost(rec) : null;
+  const recCost = rec ? rankedCost(rec, index) : null;
   if (recCost !== null && recCost <= maxCost) {
     // Both branches must return a dispatchable, ranked-row-consistent ref.
     // An already provider-qualified recommendation is kept verbatim (the
@@ -59,10 +83,10 @@ function selectWithinBudget(entry, taskKey, tier, recommended, maxCost) {
     return { model, cost: String(recCost) };
   }
   for (const row of ordered) {
-    const c = rankedCost(row);
+    const c = rankedCost(row, index);
     if (c !== null && c <= maxCost) return { model: row.model, cost: String(c) };
   }
-  const known = ordered.map(rankedCost).filter((c) => c !== null);
+  const known = ordered.map((r) => rankedCost(r, index)).filter((c) => c !== null);
   const cheapest = known.length ? Math.min(...known) : null;
   return {
     model: null,

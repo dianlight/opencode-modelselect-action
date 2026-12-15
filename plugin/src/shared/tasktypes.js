@@ -3,13 +3,18 @@
 /**
  * Remote task-type definitions (option B).
  *
- * The Jev `choice` criteria are built from this file — not from a hardcoded
- * map — so adding a task type to `config/task-types.yaml` (published to
- * `data/task-types.json` by the maintenance run) needs no plugin change.
+ * The Jev `choice` criteria are built from the task meta published inside
+ * each `data/model-config.json` entry (`label`, `description`,
+ * `jev_criteria`, `agent` — copied from `config/task-types.yaml` by the
+ * maintenance run) — not from a hardcoded map — so adding a task type
+ * needs no plugin change.
  *
  * Loading mirrors the model config (`select.js`): same
  * `configRefreshMinutes` cadence, same cache directory, separate
  * `task-types-cache.json` file, stale cache surviving fetch failures.
+ * The meta is derived from the model-config cache when present; the
+ * remote fetch (default: the model config itself) is the fallback, and
+ * an explicit legacy `taskTypesUrl` keeps working.
  * Only the Jev path uses it (Jev is the only consumer of the full
  * type list); when the remote is unreachable with no cache the caller
  * fails open to the heuristic task-type, so this module never breaks
@@ -20,7 +25,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DEFAULT_TASK_TYPES_URL =
-  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/task-types.json';
+  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
 const TASK_TYPES_CACHE_NAME = 'task-types-cache.json';
 const FETCH_TIMEOUT_MS = 10000;
 // Cache schema version. Bump when the normalized entry shape changes so
@@ -121,6 +126,21 @@ async function loadTaskTypes(opts, cacheDir) {
   const cached = readTaskTypesCache(cacheDir);
   if (isFresh(cached, opts.configRefreshMinutes)) {
     return { taskTypes: cached.taskTypes, source: 'cache', stale: false };
+  }
+  // Preferred source: the model-config cache the session already loaded
+  // (`select.js` writes it beside this cache). Entries without meta
+  // (pre-merge caches) normalize to null and fall through to the fetch.
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(String(cacheDir), 'model-config-cache.json'), 'utf8'));
+    if (raw && typeof raw === 'object' && raw.config && isFresh({ fetchedAt: raw.fetchedAt }, opts.configRefreshMinutes)) {
+      const derived = normalizeTaskTypes(raw.config);
+      if (derived) {
+        writeTaskTypesCache(cacheDir, derived);
+        return { taskTypes: derived, source: 'model-config-cache', stale: false };
+      }
+    }
+  } catch {
+    // no usable model-config cache — fall through to the remote fetch
   }
   let remote = null;
   let error = null;

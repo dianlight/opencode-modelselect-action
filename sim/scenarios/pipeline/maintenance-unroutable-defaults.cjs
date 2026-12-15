@@ -29,15 +29,12 @@ module.exports = {
       'pipeline/data/livebench.json': { models: {} },
     },
   },
-  expectFiles: ['data/model-config.json', 'data/model-config-v2.json'],
+  expectFiles: ['data/model-config.json'],
   expect: {
     driverExit: 0,
     files: {
       'pipeline/data/model-config.json': {
         contains: '"task-types"',
-        notContains: 'nemotron-3-ultra-free',
-      },
-      'pipeline/data/model-config-v2.json': {
         notContains: 'nemotron-3-ultra-free',
       },
     },

@@ -3,7 +3,7 @@
 /**
  * Runtime model inventory + catalog-miss ledger (fail-soft, Node-only).
  *
- * The remote catalog (`data/provider-catalog.json`, `model-registry-v2.json`)
+ * The remote inventory (`data/model-registry-v2.json`, the sole inventory file)
  * says where a model COULD be served. It cannot see this machine's runtime:
  * a Zen model can be published on models.dev yet absent from OpenCode's
  * provider catalog for this account/config (e.g. `opencode/qwen3.8-flash`

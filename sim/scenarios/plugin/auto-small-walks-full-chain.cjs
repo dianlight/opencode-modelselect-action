@@ -2,7 +2,7 @@
 
 /**
  * The Small Model must succeed whenever ANY model in its chain can answer.
- * `data/model-config-v2.json::small-model.models` carries 15 ids, so a fixed
+ * the derived v2 view (`small-model` ranked list) carries 15 ids, so a fixed
  * attempt bound below that (the old hard-coded 8) silently dropped candidates
  * that could have replied. This walks a 12-candidate chain whose ninth entry
  * is the only one that answers; a bounded walk leaves the caller with the

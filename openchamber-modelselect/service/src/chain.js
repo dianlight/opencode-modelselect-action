@@ -11,10 +11,10 @@
  * Inputs:
  * - catalogConfig: the parsed `model-config-cache.json` `config` object
  *   (`config['task-types'][task] = { go, free, go_ranked[], free_ranked[] }`,
- *   rows `{ model, score, input_cost, output_cost, blended_cost }`).
- * - configV2: the parsed `model-config-v2-cache.json` `config` object
- *   (`config['task-types-v2'][task] = { model }`), null when the plugin has
- *   not cached the v2 task table.
+ *   slim rows `{ model, score }`; costs/caps come from the registry).
+ * - configV2: an explicit legacy v2 task table when the plugin cached one,
+ *   otherwise null — the v2 view is derived from `catalogConfig` itself
+ *   (core/registry.js `taskTableV2` fallback).
  * - options: the saved modelselect plugin options (camelCase/kebab-case
  *   aliases tolerated, like the plugin).
  * - latchData: the parsed `free-quota.json` (or null when unreadable).
@@ -27,6 +27,7 @@ import modelRefShared from '../../../core/model-ref.js';
 import budgetShared from '../../../core/budget.js';
 import freeQuotaShared from '../../../core/free-quota.js';
 import registryShared from '../../../core/registry.js';
+import catalogShared from '../../../core/catalog.js';
 import exclusionShared from '../../../core/exclusion-log.js';
 import { usageMonthly } from './view.js';
 
@@ -35,6 +36,7 @@ const { firstPaidModel } = modelRefShared;
 const { selectWithinBudget } = budgetShared;
 const { latchEntries, freeQuotaFresh, latchKeyApplies } = freeQuotaShared;
 const { taskEntryV2, modelEntry, variantRows, buildV2Chain } = registryShared;
+const { indexCatalog } = catalogShared;
 const { exclusionFor, formatExclusionLog } = exclusionShared;
 
 function str(v) { return v == null ? '' : String(v); }
@@ -279,7 +281,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   // Provider-model v2: the task names ONE model id and the registry lists its
   // free/paid provider variants. Preview that chain when the registry is
   // available; an empty result keeps the v1 preview below.
-  const v2Task = registry ? taskEntryV2(configV2 || {}, taskType) : null;
+  const v2Task = registry ? taskEntryV2(configV2 || catalogConfig, taskType) : null;
   if (v2Task) {
     const v2 = previewV2(v2Task);
     if (v2) return v2;
@@ -332,7 +334,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   if (maxCost !== null && model) {
     let budgeted = null;
     try {
-      budgeted = selectWithinBudget(entry, key, side, model, maxCost);
+      budgeted = selectWithinBudget(entry, key, side, model, maxCost, registry ? indexCatalog(registry) : null);
     } catch (e) { budgeted = null; }
     if (budgeted && budgeted.model) {
       if (budgeted.model !== model) pickNote = 'over budget → $' + budgeted.cost + '/1M pick';

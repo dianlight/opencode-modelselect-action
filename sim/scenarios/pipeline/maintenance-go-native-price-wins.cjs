@@ -71,12 +71,12 @@ module.exports = {
         notContains: '"input": "$4.00 $2.00"',
       },
       'pipeline/data/model-config.json': {
-        contains: '"blended_cost": 4.0',
-        notContains: '"blended_cost": 8.0',
+        contains: '"go-priced"',
+        notContains: '"blended_cost"',
       },
       'pipeline/data/model-registry-v2.json': {
-        contains: '"go-teams": 35',
-        notContains: '"input_cost": 4.0',
+        contains: '"cost": 4.0',
+        notContains: '"cost": 8.0',
       },
     },
   },

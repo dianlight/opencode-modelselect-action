@@ -843,50 +843,66 @@ class SmallModelTaskTypeTest(unittest.TestCase):
         self.assertIn("instruction_following", tts["small-model"]["relevant_subscores"])
 
 
-class TaskTypesJsonTest(unittest.TestCase):
-    def test_writes_labels_and_descriptions(self):
+class TaskMetaPublishedTest(unittest.TestCase):
+    """Task meta (label/description/jev_criteria/agent) publishes inside
+    each model-config entry; config/task-types.yaml stays the sole source."""
+
+    def test_matches_task_types_yaml(self):
+        import json
+
+        cfg = m.load_yaml(ROOT / "config" / "task-types.yaml")
+        data = json.loads((ROOT / "data" / "model-config.json").read_text())
+        for t in cfg.get("task_types", []):
+            entry = data["task-types"][t["name"]]
+            self.assertEqual(entry["label"], t.get("label", t["name"]), t["name"])
+            self.assertEqual(entry["description"], t.get("description", ""), t["name"])
+            self.assertEqual(
+                entry["jev_criteria"],
+                str(t.get("jev_criteria", "") or "").strip(),
+                t["name"],
+            )
+            if str(t.get("agent", "") or "").strip():
+                self.assertEqual(entry["agent"], str(t["agent"]).strip(), t["name"])
+            else:
+                self.assertNotIn("agent", entry, t["name"])
+
+    def test_generate_publishes_meta_and_slim_ranked_rows(self):
         import json
         import tempfile
 
+        free_models = [{"id": "f-a", "endpoint": "https://opencode.ai/inference/openai/v1/chat/completions"}]
+        livebench = {"models": {"f-a": {"overall": 90.0}}}
+        catalog = {"models": [
+            {"provider": "opencode", "id": "f-a", "canonical": "f-a", "blended_cost": 0},
+        ]}
+        registry = m.build_model_registry(catalog, livebench)
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "task-types.json"
-            with patch.object(m, "TASK_TYPES_JSON_PATH", target):
-                changed = m.generate_task_types_json([
-                    {"name": "plan", "label": "Plan", "description": "Planning things", "jev_criteria": "Decide structure", "agent": "plan"},
-                    {"name": "bare"},
-                    {"label": "No name skipped"},
-                    "not-a-dict-skipped",
-                ])
-                self.assertTrue(changed)
-                data = json.loads(target.read_text())
-                self.assertEqual(
-                    data["task-types"]["plan"],
-                    {"label": "Plan", "description": "Planning things", "jev_criteria": "Decide structure", "agent": "plan"},
+            out = Path(tmp) / "model-config.json"
+            with patch.object(m, "MODEL_CONFIG_PATH", out):
+                m.generate_model_config(
+                    free_models=free_models,
+                    go_models=[],
+                    livebench=livebench,
+                    task_types=[{
+                        "name": "plan", "label": "Plan",
+                        "description": "Planning things",
+                        "jev_criteria": "Decide structure", "agent": "plan",
+                        "priority": "overall",
+                    }],
+                    threshold_pct=5,
+                    go_ids=set(),
+                    catalog=catalog,
+                    registry=registry,
                 )
-                self.assertEqual(
-                    data["task-types"]["bare"], {"label": "bare", "description": "", "jev_criteria": ""}
-                )
-                self.assertNotIn("No name skipped", str(data["task-types"]))
-                # second run with identical input reports no change
-                self.assertFalse(
-                    m.generate_task_types_json([
-                        {"name": "plan", "label": "Plan", "description": "Planning things", "jev_criteria": "Decide structure", "agent": "plan"},
-                        {"name": "bare"},
-                        {"label": "No name skipped"},
-                        "not-a-dict-skipped",
-                    ])
-                )
-
-    def test_matches_task_types_yaml(self):
-        cfg = m.load_yaml(ROOT / "config" / "task-types.yaml")
-        names = {t["name"] for t in cfg.get("task_types", [])}
-        with patch.object(m, "TASK_TYPES_JSON_PATH", ROOT / "data" / "task-types.json"):
-            import json
-
-            data = json.loads((ROOT / "data" / "task-types.json").read_text())
-            self.assertEqual(set(data["task-types"]), names)
-            for name, entry in data["task-types"].items():
-                self.assertTrue(entry["description"], f"{name} missing description")
+                data = json.loads(out.read_text())
+        entry = data["task-types"]["plan"]
+        self.assertEqual(entry["label"], "Plan")
+        self.assertEqual(entry["description"], "Planning things")
+        self.assertEqual(entry["jev_criteria"], "Decide structure")
+        self.assertEqual(entry["agent"], "plan")
+        for side in ("go_ranked", "free_ranked"):
+            for row in entry[side]:
+                self.assertEqual(set(row), {"model", "score"}, side)
 
 
 class ModelConfigThinkTest(unittest.TestCase):
@@ -917,8 +933,7 @@ class ModelConfigThinkTest(unittest.TestCase):
             for mid in ("g-a", "gemini-4-argon")
         ]}
         registry = m.build_model_registry(catalog, livebench)
-        with patch.object(m, "MODEL_CONFIG_PATH", Path(tmp) / "model-config.json"), \
-             patch.object(m, "MODEL_CONFIG_V2_PATH", Path(tmp) / "model-config-v2.json"):
+        with patch.object(m, "MODEL_CONFIG_PATH", Path(tmp) / "model-config.json"):
             m.generate_model_config(
                 free_models=free_models,
                 go_models=go_models,
@@ -1293,16 +1308,13 @@ class ModelConfigIdResolutionTest(unittest.TestCase):
     def _generate(self, tmp, free, go, livebench, catalog, task_types):
         registry = m.build_model_registry(catalog, livebench)
         v1_path = Path(tmp) / "model-config.json"
-        v2_path = Path(tmp) / "model-config-v2.json"
-        with patch.object(m, "MODEL_CONFIG_PATH", v1_path), \
-             patch.object(m, "MODEL_CONFIG_V2_PATH", v2_path):
+        with patch.object(m, "MODEL_CONFIG_PATH", v1_path):
             m.generate_model_config(
                 free, go, livebench, task_types, 5, {x["id"] for x in go},
                 catalog=catalog, registry=registry,
             )
             return (
                 json.loads(v1_path.read_text()),
-                json.loads(v2_path.read_text()),
                 registry,
             )
 
@@ -1318,7 +1330,7 @@ class ModelConfigIdResolutionTest(unittest.TestCase):
                 "zz-inv-free": {"overall": 90.0},
                 "zz-ghost-free": {"overall": 95.0},  # scored, absent from catalog
             }}
-            v1, v2, registry = self._generate(
+            v1, registry = self._generate(
                 tmp,
                 [
                     {"id": "zz-inv-free",
@@ -1340,10 +1352,7 @@ class ModelConfigIdResolutionTest(unittest.TestCase):
                 for key in ("go_ranked", "free_ranked", "ranked"):
                     for row in entry[key]:
                         allowed(row["model"])
-            for entry in v2["task-types-v2"].values():
-                for model in [entry["model"], *entry["models"]]:
-                    allowed(model)
-            dumped = json.dumps(v1["task-types"]) + json.dumps(v2)
+            dumped = json.dumps(v1["task-types"])
             self.assertNotIn("zz-ghost", dumped)
             self.assertIn("zz-inv", dumped)
 
@@ -1357,31 +1366,29 @@ class ModelConfigIdResolutionTest(unittest.TestCase):
                 {"provider": "opencode-go", "id": "deepseek-v4-pro",
                  "canonical": "deepseek-v4-pro", "class": "go-plan", "blended_cost": 1},
             ]}
-            v1, v2, _ = self._generate(
+            v1, _ = self._generate(
                 tmp,
                 [{"id": "zz-unscored-free"}], [{"id": "zz-unscored-go"}],
                 {"models": {}}, catalog, [{"name": "review"}],
             )
             self.assertNotIn("review", v1["task-types"])
-            self.assertNotIn("review", v2["task-types-v2"])
-            dumped = json.dumps(v1["task-types"]) + json.dumps(v2)
+            dumped = json.dumps(v1["task-types"])
             self.assertNotIn("nemotron-3-ultra-free", dumped)
             self.assertNotIn("deepseek-v4-pro", dumped)
 
-    def test_unroutable_fallback_v2_is_not_published(self):
+    def test_unroutable_fallback_is_not_published(self):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmp:
             free = [{"id": "zz-ghost",
                      "endpoint": "https://opencode.ai/inference/openai/v1/chat/completions"}]
             livebench = {"models": {"zz-ghost": {"overall": 91.0}}}
-            v1, v2, _ = self._generate(
+            v1, _ = self._generate(
                 tmp, free, [], livebench, {"models": []},
                 [{"name": "code", "priority": "overall"}],
             )
             self.assertNotIn("code", v1["task-types"])
-            self.assertNotIn("code", v2["task-types-v2"])
-            self.assertNotIn("zz-ghost", json.dumps(v2))
+            self.assertNotIn("zz-ghost", json.dumps(v1["task-types"]))
 
 
 class MalformedPayloadTest(unittest.TestCase):

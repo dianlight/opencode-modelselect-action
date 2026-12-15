@@ -1,6 +1,38 @@
 {
   "schema_version": 2,
   "timestamp": "2026-12-15T04:41:50.655193+00:00",
+  "providers": {
+    "opencode": {
+      "name": "opencode",
+      "class": "zen",
+      "source": "zen-docs"
+    },
+    "opencode-go": {
+      "name": "opencode-go",
+      "class": "go",
+      "source": "go-docs"
+    },
+    "google": {
+      "name": "Google",
+      "class": "external",
+      "source": "console"
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "class": "external",
+      "source": "console"
+    },
+    "freemodel": {
+      "name": "FreeModel",
+      "class": "external",
+      "source": "console"
+    },
+    "vercel-ai-gateway": {
+      "name": "Vercel AI Gateway",
+      "class": "external",
+      "source": "console"
+    }
+  },
   "models": {
     "amazon-ergo-1-0": {
       "id": "amazon-ergo-1-0",

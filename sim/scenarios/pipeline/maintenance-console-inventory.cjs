@@ -2,7 +2,7 @@
 
 // The Console MCP can reject a workspace's OIDC token with 403 while the
 // Console model list API accepts it. External providers must still reach the
-// catalog and the generated docs from the REST inventory.
+// sole registry inventory and the generated docs from the REST inventory.
 const consoleModels = {
   opencode: {
     id: 'opencode',
@@ -51,14 +51,13 @@ module.exports = {
     },
   },
   env: { OPENCODE_API_KEY: 'sim-console-token' },
-  expectFiles: ['data/provider-catalog.json', 'docs/providers.md', 'data/audit_results.json'],
+  expectFiles: ['data/model-registry-v2.json', 'docs/providers.md', 'data/audit_results.json'],
   expect: {
     driverExit: 0,
     files: {
-      'pipeline/data/provider-catalog.json': {
+      'pipeline/data/model-registry-v2.json': {
         jsonContains: {
           providers: { openrouter: { class: 'external' } },
-          sources: { console: 'https://opencode.ai/console/api/v1/models' },
         },
         contains: '"provider": "openrouter"',
       },

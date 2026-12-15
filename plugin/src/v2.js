@@ -542,7 +542,10 @@ function syntheticProxyInfoFromError(err) {
     if (seen.size > 12) break;
   }
   const hay = `${err?.message ?? ''} ${err?.code ?? ''} ${err?.type ?? ''} ${err?.error?.message ?? ''}`;
-  if (/modelselect proxy: upstream|modelselect_upstream_/.test(hay)) {
+  // An unstamped (old) synthetic envelope degrades to transport, never to a
+  // quota verdict re-derived from our own wording. Translation retries are
+  // recognized alongside upstream ones for envelopes that predate the stamp.
+  if (/modelselect proxy: upstream|modelselect_upstream_|modelselect proxy: translation|modelselect_translation_/.test(hay)) {
     return { kind: 'unknown', ttlMs: null, perModel: null, refusalSource: null };
   }
   return null;
@@ -704,6 +707,7 @@ async function setup(ctx) {
   const virtualSessions = new Set(); // sessions whose current model is a virtual anchor
   const virtualIds = new Map(); // sessionID -> virtual model id (pins the preference)
   const lastVirtualPick = new Map(); // sessionID -> { providerID, id }: last resolved pick, for aux requests
+  const translationBlocked = new Map(); // sessionID -> Set<ref>: picks a translation failure proved unusable (aux re-resolve)
   // A Responses id minted by one concrete model cannot be continued by another:
   // after a concrete failover the next request must be re-anchored to full
   // history instead of carrying the old previous_response_id.
@@ -794,6 +798,7 @@ async function setup(ctx) {
     virtualSessions.delete(sid);
     virtualIds.delete(sid);
     lastVirtualPick.delete(sid);
+    translationBlocked.delete(sid);
     staleContinuation.delete(sid);
     for (const key of [...catalogMissRetry.keys()]) {
       if (key.startsWith(`${sid}|`)) catalogMissRetry.delete(key);
@@ -803,7 +808,7 @@ async function setup(ctx) {
 
   /** Clear all session-keyed state (cleanup). */
   function clearAllSessionState() {
-    for (const map of [prompts, promptFiles, lastMedia, announced, fallbackExplained, failureReasons, history, failoverArmed, failoverAttempts, protocolRetry, catalogMissRetry, interceptStatusSignature, triedRefs, virtualIds, lastVirtualPick]) {
+    for (const map of [prompts, promptFiles, lastMedia, announced, fallbackExplained, failureReasons, history, failoverArmed, failoverAttempts, protocolRetry, catalogMissRetry, interceptStatusSignature, triedRefs, virtualIds, lastVirtualPick, translationBlocked]) {
       map.clear();
     }
     staleContinuation.clear();
@@ -858,7 +863,7 @@ async function setup(ctx) {
     return `${String(sessionID || '')}|${parts.sort().join(',')}|${normalizeRef(nextRef) || ''}`;
   }
 
-  // Key-agnostic provider catalog (`data/provider-catalog.json`) + live
+  // Key-agnostic provider inventory (`data/model-registry-v2.json`, flattened by core/catalog.js) + live
   // availability (local `/api/model` inventory + Go spend/latches) — the
   // plugin side of the shared chain (F4). Failures degrade: no catalog →
   // legacy tier logic; no availability → unfiltered chain.
@@ -2888,6 +2893,7 @@ async function setup(ctx) {
       // same broken models are not re-walked on every prompt.
       if (event.sessionID) {
         clearTried(event.sessionID);
+        translationBlocked.delete(event.sessionID);
         failureReasons.delete(event.sessionID);
         failoverAttempts.delete(event.sessionID);
         failoverArmed.delete(event.sessionID);
@@ -3220,13 +3226,21 @@ async function setup(ctx) {
         // A latched pick must never be dispatched again: the latch is the
         // evidence that this ref just failed (quota, auth, paid limit), and
         // an aux request has no retry hook to move off it. Re-resolve under
-        // the fresh latch instead of syncing the dead pick.
-        if (!pick || pickLatched(pick)) {
+        // the fresh latch instead of syncing the dead pick. The same holds for
+        // a pick the proxy could not translate for this session's request
+        // shape (recorded by the http.response hook): retrying it unchanged
+        // only repeats the failure.
+        const blocked = translationBlocked.get(sessionID);
+        const pickRef = pick && pick.providerID && pick.id ? normalizeRef(`${pick.providerID}/${pick.id}`) : '';
+        const translationBlockedPick = Boolean(pickRef && blocked && blocked.has(pickRef));
+        if (!pick || pickLatched(pick) || translationBlockedPick) {
           const mediaReq = lastMedia.get(sessionID) ?? collectMedia({ files: promptFiles.get(sessionID) ?? [] });
           // Title/rename, generate and compaction are exactly the work the
           // `small-model` task exists for. Don't inherit the main turn's
           // task (or the generic default) for these auxiliary calls.
           const taskType = 'small-model';
+          const tried = [...(triedFor(sessionID) || [])];
+          if (translationBlockedPick && !tried.includes(pickRef)) tried.push(pickRef);
           const picked = await resolveModel({
             taskType,
             opts: { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) },
@@ -3236,7 +3250,7 @@ async function setup(ctx) {
             catalog,
             registry,
             availability: await currentAvailability({ sessionID }),
-            tried: triedFor(sessionID),
+            tried,
           });
           const ref = splitModelRef(picked.model);
           pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null };
@@ -3472,7 +3486,29 @@ async function setup(ctx) {
   // compaction/generate calls keep their own models.
   await registerSessionHook('http.response', async (event) => {
     try {
-      if (event.kind && event.kind !== 'primary') return;
+      if (event.kind && event.kind !== 'primary') {
+        // Aux/warm calls have no retry hook to move off a dead ref. A
+        // translation failure is tied to the pick and this request shape, so
+        // remember the pick: the aux hook re-resolves past it on the next
+        // call instead of repeating the same failure unchanged.
+        const auxRes = event.response;
+        if (auxRes && typeof auxRes.status === 'number' && auxRes.status >= 400) {
+          let auxText = '';
+          try { auxText = await auxRes.clone().text(); } catch { auxText = ''; }
+          const auxSynthetic = syntheticProxyInfoFromBody(auxText);
+          if (auxSynthetic && auxSynthetic.kind === 'invalid-request' && event.sessionID) {
+            const auxRef = normalizeRef(
+              refString(refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick)),
+            );
+            if (auxRef) {
+              const blocked = translationBlocked.get(event.sessionID) || new Set();
+              blocked.add(auxRef);
+              translationBlocked.set(event.sessionID, blocked);
+            }
+          }
+        }
+        return;
+      }
       // Backstop: this session's attempt already went out, so a hold it still
       // carries (a turn aborted between its sync and its dispatch) must not
       // keep a peer session waiting on the virtual id's lock. Normally the

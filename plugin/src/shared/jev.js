@@ -33,7 +33,7 @@ const JEV_STATE_MAX_CHARS = 4000;
 
 // Offline fallback only: used when the remote task-types file is
 // unreachable and no cache exists yet. The live criteria always come from
-// data/task-types.json (see tasktypes.js) so new types need no code change.
+// the model-config task meta (see tasktypes.js) so new types need no code change.
 const FALLBACK_JEV_CRITERIA = {
   plan: 'Planning, architecture, task breakdown',
   'issue-triage': 'Triage, label or route an issue',
@@ -85,7 +85,7 @@ function buildJevState({ prompt, files, agent } = {}) {
 function buildJevQuestions(taskTypes) {
   const criteria = {};
   if (taskTypes && typeof taskTypes === 'object' && !Array.isArray(taskTypes)) {
-    // Remote definitions: { name: { jev_criteria } } from data/task-types.json.
+    // Remote definitions: { name: { jev_criteria } } from the model-config task meta.
     // jev_criteria is primary with no fallback on description: entries with
     // an empty criteria are ignored (Jev cannot choose them).
     for (const [name, meta] of Object.entries(taskTypes)) {

@@ -34,8 +34,13 @@ const { buildV2Chain, taskEntryV2, excludedVariants } = require('./core/registry
 
 const DEFAULT_CONFIG_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
-const DEFAULT_CONFIG_V2_URL = 'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config-v2.json';
-const DEFAULT_CATALOG_URL = 'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/provider-catalog.json';
+// No separate v2 task file is published: the v2 view is derived from the
+// v1 config's `ranked` lists (core/registry.js). The URL stays as an
+// explicit-override option for forks that still publish the legacy file.
+const DEFAULT_CONFIG_V2_URL = '';
+// The registry is the sole published inventory; core/catalog.js flattens
+// its variants into catalog rows for the v1 chain.
+const DEFAULT_CATALOG_URL = 'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-registry-v2.json';
 const DEFAULT_REGISTRY_URL = 'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-registry-v2.json';
 const DEFAULT_CATALOG_REFRESH_MINUTES = 1440;
 const DEFAULT_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage';
@@ -349,7 +354,7 @@ function writeCatalogCache(cacheDir, catalog) {
   fs.writeFileSync(cacheFile(cacheDir, CATALOG_CACHE_BASENAME), JSON.stringify({ fetchedAt: Date.now(), catalog }), 'utf8');
 }
 
-/** Key-agnostic provider catalog (`data/provider-catalog.json`), cached like the config. Never throws. */
+/** Key-agnostic provider inventory (the registry file; variants flattened by core/catalog.js), cached like the config. Never throws. */
 async function loadCatalogFor(opts, cacheDir) {
   const url = String(opts?.catalogUrl ?? DEFAULT_CATALOG_URL);
   const refresh = Number(opts?.catalogRefreshMinutes ?? DEFAULT_CATALOG_REFRESH_MINUTES);
@@ -463,14 +468,24 @@ async function loadConfig(opts, cacheDir) {
 const CONFIG_V2_CACHE_BASENAME = 'model-config-v2-cache.json';
 
 /**
- * Provider-model v2 task table (`data/model-config-v2.json`), cached beside
- * the v1 config with the same refresh window. Never throws; null degrades to
- * the v1 task entries.
+ * Explicit legacy v2 task table (only when a URL is configured), cached
+ * beside the v1 config with the same refresh window. Never throws; with
+ * no URL configured the v2 view is derived from the v1 config instead.
  */
 async function loadConfigV2(opts, cacheDir) {
-  const url = String(opts?.configV2Url ?? DEFAULT_CONFIG_V2_URL);
+  const url = String(opts?.configV2Url ?? DEFAULT_CONFIG_V2_URL).trim();
   const refresh = Number(opts?.configRefreshMinutes ?? 1440);
   const cached = readCache(cacheDir, CONFIG_V2_CACHE_BASENAME);
+  // No explicit v2 URL configured: the v2 view is derived from the v1
+  // config at resolve time (core/registry.js taskTableV2), so there is
+  // nothing to fetch. A still-fresh legacy cache wins (it was generated
+  // from the same ranked lists); an expired one yields to derivation.
+  if (!url) {
+    if (cached && isCacheFresh(cached.fetchedAt, refresh * 60 * 1000)) {
+      return { config: cached.config, source: 'cache', stale: false };
+    }
+    return { config: null, source: 'derived', stale: false };
+  }
   if (cached && isCacheFresh(cached.fetchedAt, refresh * 60 * 1000)) {
     return { config: cached.config, source: 'cache', stale: false };
   }
@@ -843,7 +858,7 @@ function modelSupportsMedia(model, media, capabilitiesFor) {
  * candidate keeps the original pick (the retry fail-soft still gets its
  * chance). An explicit `fallbackModel` pick is never refined here.
  */
-function refinePickForRoute(entry, tier, model, { config, cacheDir, media, capabilitiesFor, maxCost, verbose } = {}) {
+function refinePickForRoute(entry, tier, model, { config, cacheDir, media, capabilitiesFor, maxCost, verbose, catalogIndex } = {}) {
   if (!entry || !model) return model;
   const ranked = entry[`${tier}_ranked`];
   if (!Array.isArray(ranked) || ranked.length === 0) return model;
@@ -858,7 +873,19 @@ function refinePickForRoute(entry, tier, model, { config, cacheDir, media, capab
     if (!modelSupportsMedia(cand, media, capabilitiesFor)) continue;
     if (isFreeQuotaFresh(cacheDir, undefined, cand)) continue;
     if (maxCost !== null && maxCost !== undefined) {
-      const c = row.blended_cost;
+      let c = row.blended_cost;
+      if ((typeof c !== 'number' || !Number.isFinite(c)) && catalogIndex) {
+        // Slim ranked rows carry no cost: read it from the inventory index.
+        const rows = rowsForModel(catalogIndex, cand);
+        const slash = cand.indexOf('/');
+        let pool = rows;
+        if (slash > 0) {
+          const exact = rows.filter((r) => r.provider === cand.slice(0, slash).toLowerCase() && r.id === cand.slice(slash + 1));
+          if (exact.length) pool = exact;
+        }
+        const known = pool.map((r) => r.blended_cost).filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+        c = known.length ? Math.min(...known) : null;
+      }
       if (typeof c === 'number' && Number.isFinite(c) && c > maxCost) continue;
     }
     if (verbose) console.log(`[modelselect] route-refine (${reason}) ${model} → ${cand}`);
@@ -906,8 +933,10 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   const { config, source: source0, stale } = await loadConfig(opts, cacheDir);
   const fallbackModel = normalizeRef(opts.fallbackModel || '');
   let source = source0;
-  // Provider-model v2 task table, in its own file/cache; fail-soft so an
-  // unreachable v2 config leaves the v1 task entries in charge.
+  // Provider-model v2 task table: an explicit legacy file when configured,
+  // otherwise derived from the v1 config's `ranked` lists at the call site.
+  // Fail-soft: derivation needs no network, so an unreachable v2 file only
+  // loses to the derived view, never breaks resolution.
   let configV2 = null;
   try {
     configV2 = (await loadConfigV2(opts, cacheDir)).config || null;
@@ -1019,7 +1048,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   // the expensive part of the v2 path.
   let exclusions = [];
   let v2ReportArgs = null;
-  const v2Task = taskEntryV2(configV2, taskType);
+  const v2Task = taskEntryV2(configV2 || config, taskType);
   if (v2Task) {
     let registry = registryIn || null;
     if (!registry) {
@@ -1126,7 +1155,8 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   if (!sourceV2 && opts.maxCost !== null && opts.maxCost !== undefined) {
     let budgeted = null;
     try {
-      budgeted = selectWithinBudget(entry, key, tier, model, opts.maxCost);
+      const budgetIndex = catalog ? indexCatalog(catalog) : null;
+      budgeted = selectWithinBudget(entry, key, tier, model, opts.maxCost, budgetIndex);
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] max-cost skipped: ${err.message}`);
       budgeted = null;
@@ -1162,6 +1192,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
       capabilitiesFor,
       maxCost: opts.maxCost,
       verbose: opts.verbose,
+      catalogIndex: catalog ? indexCatalog(catalog) : null,
     });
     if (refined !== model) {
       model = refined;

@@ -4,7 +4,7 @@
  * Live provider availability for the plugin's chain resolution (F4).
  *
  * The GitHub Action reads a static, key-agnostic provider catalog
- * (`data/provider-catalog.json`) and applies static availability (declared
+ * (the registry inventory, flattened by core/catalog.js) and applies static availability (declared
  * providers, Go plan, budgets). The plugin runs the SAME chain
  * (`core/chain.js`) but must know what is actually usable RIGHT NOW on the
  * machine it runs on: which provider models are enabled, whether the Go

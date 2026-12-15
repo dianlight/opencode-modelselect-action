@@ -42,7 +42,7 @@ PROVIDERS_DOC_PATH = DOCS_DIR / "providers.md"
 TASK_TYPES_PATH = CONFIG_DIR / "task-types.yaml"
 MODEL_SCORES_PATH = CONFIG_DIR / "model-scores.yaml"
 # Provider classes + console inventory policy for the key-agnostic
-# provider catalog (data/provider-catalog.json).
+# provider inventory (published as registry variants).
 PROVIDERS_CONFIG_PATH = CONFIG_DIR / "providers.yaml"
 # Curated per-model capabilities (context window + input modalities):
 # wins over the models.dev lookup for the ids listed here.
@@ -60,25 +60,15 @@ COVERAGE_ISSUES_PATH = DATA_DIR / "coverage_issues.json"
 # maintenance run recomputes it and the workflow commits it directly, so the
 # newly computed models immediately become the selection target.
 MODEL_CONFIG_PATH = DATA_DIR / "model-config.json"
-# Provider-model v2 task table (task -> ONE model id), kept in its own file
-# so data/model-config.json stays pure v1. Resolved at runtime through the
-# v2 registry by core/registry.js.
-MODEL_CONFIG_V2_PATH = DATA_DIR / "model-config-v2.json"
-# Key-agnostic provider catalog: one row per (provider, model) with price,
-# context and media. Consumed by core/catalog.js + core/chain.js in the
-# action and the plugin; availability is resolved by each consumer.
-PROVIDER_CATALOG_PATH = DATA_DIR / "provider-catalog.json"
-# Provider-model v2 registry: one entry per model with its free/non-free
-# provider variants and costs. Coexists with the v1 catalog during the
-# transition; readers prefer v2 (core/registry.js) and fall back to v1.
+# Provider-model v2 registry: the sole published inventory — one entry per
+# canonical model with its free/non-free provider variants and costs.
+# Readers flatten it into catalog rows (core/catalog.js) or resolve
+# variants from it directly (core/registry.js); availability is resolved
+# by each consumer with its own token. The v1 task table and the v2 task
+# view both live in MODEL_CONFIG_PATH (v2 is derived from `ranked`).
 MODEL_REGISTRY_PATH = DATA_DIR / "model-registry-v2.json"
-# v2 data schema version published in data/model-config-v2.json and
-# data/model-registry-v2.json.
+# v2 data schema version published in data/model-registry-v2.json.
 MODEL_SCHEMA_VERSION = 2
-# Remote task-type definitions consumed by the plugin's Jev refinement
-# (see plugin/src/shared/tasktypes.js, option B: standalone file with its
-# own parallel cache, generated from config/task-types.yaml).
-TASK_TYPES_JSON_PATH = DATA_DIR / "task-types.json"
 # Valid reasoning-effort values published as `task-types.<name>.think`
 # (mirrored by plugin/src/shared/select.js `normalizeThink`).
 _THINK_LEVELS = ("default", "minimal", "low", "medium", "high", "xhigh")
@@ -1072,9 +1062,12 @@ def build_provider_catalog(
     console_inventory: dict[str, Any] | None,
     previous: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Assemble data/provider-catalog.json.
+    """Assemble the in-memory provider catalog.
 
-    Rows describe capabilities only (cost, context, media). Enabled flags,
+    Published only as registry variants in data/model-registry-v2.json
+    (see build_model_registry); the flat catalog shape also feeds the
+    generated provider docs and the config resolvable-id checks. Rows
+    describe capabilities only (cost, context, media). Enabled flags,
     quota state and budgets stay out: the action and the plugin resolve
     those with the key they actually run under.
     """
@@ -1276,28 +1269,6 @@ def _model_resolves(
     return raw.lower() in refs or _canonical_catalog_key(raw) in canonical
 
 
-def write_provider_catalog(catalog: dict[str, Any]) -> bool:
-    """Write data/provider-catalog.json; True when the content changed."""
-    if PROVIDER_CATALOG_PATH.exists():
-        try:
-            current = load_json(PROVIDER_CATALOG_PATH)
-        except (OSError, json.JSONDecodeError):
-            current = None
-        if isinstance(current, dict):
-            left = {k: v for k, v in current.items() if k != "timestamp"}
-            right = {k: v for k, v in catalog.items() if k != "timestamp"}
-            if left == right:
-                print("  v Provider catalog unchanged")
-                return False
-    save_json(PROVIDER_CATALOG_PATH, catalog)
-    print(
-        f"  ! Provider catalog updated — wrote {PROVIDER_CATALOG_PATH} "
-        f"({len(catalog.get('models') or [])} rows, "
-        f"{len(catalog.get('providers') or {})} providers)"
-    )
-    return True
-
-
 def _variant_order(variant: dict[str, Any]) -> tuple:
     """Registry file order: free first, cheapest, engine provider first."""
     cost = variant.get("cost")
@@ -1318,10 +1289,12 @@ def build_model_registry(
     """Assemble data/model-registry-v2.json (provider-model v2).
 
     One entry per canonical model, listing every provider variant that
-    serves it with its cost and free/non-free state. v2 task entries
-    (`data/model-config-v2.json` `task-types-v2`) reference these ids and
-    `core/registry.js` resolves the variant at runtime. The v1 catalog and
-    v1 task entries stay in place during the transition (design D1).
+    serves it with its cost and free/non-free state. This is the sole
+    published inventory: v1 chain consumers flatten the variants into
+    catalog rows (`core/catalog.js`) and v2 consumers resolve variants
+    directly (`core/registry.js`). The catalog `providers` map rides
+    along so a later run can reuse external console rows from the
+    registry alone (see `_catalog_from_registry`).
     """
     models: dict[str, Any] = {}
     for row in (catalog or {}).get("models") or []:
@@ -1369,8 +1342,48 @@ def build_model_registry(
     return {
         "schema_version": MODEL_SCHEMA_VERSION,
         "timestamp": datetime.now(UTC).isoformat(),
+        "providers": (catalog or {}).get("providers") or {},
         "models": {key: models[key] for key in sorted(models)},
     }
+
+
+def _catalog_from_registry(registry: Any) -> dict[str, Any] | None:
+    """Rebuild the in-memory catalog shape from a published registry.
+
+    Used as the `previous` input when a run has no Console access: the
+    external rows are kept verbatim from the last published inventory,
+    exactly as the retired flat catalog file provided them.
+    """
+    if not isinstance(registry, dict) or not isinstance(registry.get("models"), dict):
+        return None
+    providers = registry.get("providers") if isinstance(registry.get("providers"), dict) else {}
+    rows: list[dict[str, Any]] = []
+    for canonical, entry in registry["models"].items():
+        if not isinstance(entry, dict):
+            continue
+        for variant in entry.get("variants") or []:
+            if not isinstance(variant, dict):
+                continue
+            provider = str(variant.get("provider") or "")
+            info = providers.get(provider) if isinstance(providers.get(provider), dict) else {}
+            cost = variant.get("cost")
+            rows.append({
+                "provider": provider,
+                "id": variant.get("model"),
+                "canonical": canonical,
+                "name": variant.get("name") or entry.get("name"),
+                "class": "free" if variant.get("free") else info.get("class") or "external",
+                "free": bool(variant.get("free")),
+                "input_cost": variant.get("input_cost"),
+                "output_cost": variant.get("output_cost"),
+                "blended_cost": cost,
+                "context": variant.get("context"),
+                "media_in": variant.get("media_in"),
+                "media_out": variant.get("media_out"),
+                "output": variant.get("output"),
+                "monthly_usage": variant.get("monthly_usage"),
+            })
+    return {"providers": providers, "models": rows}
 
 
 def write_model_registry(registry: dict[str, Any]) -> bool:
@@ -2027,10 +2040,10 @@ def generate_model_config(
     free/paid models for the task type (prefixed, e.g. `opencode-go/kimi-k3`)
     after the blended cost selector and the free-first policy.
 
-    `catalog` (data/provider-catalog.json) adds the provider-agnostic
-    `ranked` list: one entry per canonical model. Availability, provider
-    choice and failover are resolved at runtime by `core/chain.js`, so the
-    config stays valid for any account/key.
+    The in-memory `catalog` adds the provider-agnostic `ranked` list: one
+    entry per canonical model. Availability, provider choice and failover
+    are resolved at runtime by `core/chain.js` against the published
+    registry inventory, so the config stays valid for any account/key.
 
     Every task id is verified against this run's catalog index / v2 registry
     before publication: ids the runtime cannot resolve are dropped, and a task
@@ -2038,18 +2051,20 @@ def generate_model_config(
     published — they are not scored in this run and are a common source of
     "not in runtime inventory" cascades.
 
-    The same run publishes the v2 layer in its own file
-    (data/model-config-v2.json): top-level `schema_version` plus
-    `task-types-v2.<task>.models` (the full ordered list of scored, routable
-    canonical model ids per task, resolved through data/model-registry-v2.json by
-    `core/registry.js`). `model` is kept as the first entry for backward
-    compat. The v1 entries above stay untouched during the transition.
+    This file is the sole published task contract. Each entry also carries
+    the task meta (`label`, `description`, `jev_criteria`, optional
+    `agent`) the plugin's Jev refinement reads, copied from
+    config/task-types.yaml — the yaml stays the only human-edited source.
+    The v2 task view (canonical `models` order per task) is derived from
+    `ranked` at runtime by `core/registry.js`; no separate v2 file is
+    published. Tier rankings publish slim `{model, score}` rows only:
+    costs/capabilities live once in the registry inventory, and the
+    budget walk reads them there.
 
     Returns True when the written config differs from the previous commit
     (i.e. the models actually changed).
     """
     task_map: dict[str, Any] = {}
-    task_map_v2: dict[str, Any] = {}
     blend = cost_blend or DEFAULT_COST_BLEND
     index = catalog_index(catalog)
     refs, canonical = _resolvable_model_sets(index, registry)
@@ -2119,7 +2134,20 @@ def generate_model_config(
         if not (go_ref or free_ref or ranked):
             print(f"  w {name}: no scored model resolves in this run's inventory — omitting task")
             continue
+        # Task meta for the plugin's Jev refinement and the extension
+        # views, copied from config/task-types.yaml (the sole human-edited
+        # source). `jev_criteria` is primary with no fallback: empty means
+        # the category is ignored by Jev. `agent` publishes only when set.
+        meta: dict[str, Any] = {
+            "label": tt.get("label", name),
+            "description": tt.get("description", ""),
+            "jev_criteria": str(tt.get("jev_criteria", "") or "").strip(),
+        }
+        agent = str(tt.get("agent", "") or "").strip()
+        if agent:
+            meta["agent"] = agent
         task_map[name] = {
+            **meta,
             "go": go_ref,
             "free": free_ref,
             # Reasoning-effort hint (default|minimal|low|medium|high|xhigh)
@@ -2127,40 +2155,19 @@ def generate_model_config(
             # view. Invalid or missing values publish as null (rendered
             # as "—").
             "think": think if think in _THINK_LEVELS else None,
-            # Full best-to-worst ranking per tier so the select-model action
-            # can walk down to a cheaper fit when `max-cost` filters the pick.
-            "go_ranked": go_ranked,
-            "free_ranked": free_ranked,
-            # Provider-agnostic ranking (one row per canonical model).
-            # Consumers expand it into `(provider, model)` candidates from
-            # the provider catalog and filter by their own availability.
+            # Slim best-to-worst ranking per tier (`{model, score}` only)
+            # so the select-model action can walk down to a cheaper fit
+            # when `max-cost` filters the pick; costs/capabilities are
+            # read from the registry inventory, never repeated here.
+            "go_ranked": [{"model": r["model"], "score": r["score"]} for r in go_ranked],
+            "free_ranked": [{"model": r["model"], "score": r["score"]} for r in free_ranked],
+            # Provider-agnostic ranking (one row per canonical model); the
+            # v2 task view (canonical order) is derived from this list at
+            # runtime. Consumers expand it into `(provider, model)`
+            # candidates from the registry inventory and filter by their
+            # own availability.
             "ranked": ranked,
         }
-        # v2: task -> the full ordered ranking (canonical ids), resolved
-        # through the model registry (data/model-registry-v2.json) at runtime.
-        # No top-N cutoff: every scored, routable model goes into the chain,
-        # so runtime gates (latch, Go quota, maxCost, runtime inventory) decide
-        # what is usable instead of a fixed score cliff hiding lower-scored
-        # free models. The runtime still sorts by score then cost, so the
-        # winner is unchanged and failover has every remaining candidate.
-        # `model` is kept as the first entry for backward compat with older
-        # caches/clients.
-        models_v2 = [
-            r["model"] for r in ranked
-            if isinstance(r.get("model"), str)
-            and _model_resolves(r["model"], refs, canonical)
-        ]
-        if not models_v2:
-            fallback_v2 = _canonical_catalog_key(best_go or best_free or "")
-            if _model_resolves(fallback_v2, refs, canonical):
-                models_v2 = [fallback_v2]
-        if models_v2:
-            task_map_v2[name] = {
-                "models": models_v2,
-                "model": models_v2[0],
-                "score": ranked[0]["score"] if ranked else None,
-                "think": think if think in _THINK_LEVELS else None,
-            }
 
     # Google-native models (Gemini) dispatch through the proxy as chat,
     # translated by the Console: the native Google route 404s from
@@ -2211,9 +2218,6 @@ def generate_model_config(
                 proposed["endpoint_paths"][ref] = chat_base
                 print(f"  i {ref}: google-native route remapped to proxy chat ({chat_base})")
 
-    # v2 task table in its own file; the v1 config above stays pure v1.
-    v2_updated = _write_model_config_v2(task_map_v2)
-
     if not MODEL_CONFIG_PATH.exists():
         # No committed config yet: write the computed one so the action has
         # a target to resolve from.
@@ -2229,79 +2233,10 @@ def generate_model_config(
         and (current.get("endpoint_paths") or {}) == proposed["endpoint_paths"]
     ):
         print("  v Central model config unchanged")
-        return v2_updated
+        return False
 
     save_json(MODEL_CONFIG_PATH, proposed)
     print(f"  ! Central model config updated — wrote {MODEL_CONFIG_PATH} (committed by the workflow)")
-    return True
-
-
-def _write_model_config_v2(task_map_v2: dict[str, Any]) -> bool:
-    """Write data/model-config-v2.json (the v2 task layer); True when changed."""
-    proposed = {
-        "schema_version": MODEL_SCHEMA_VERSION,
-        "task-types-v2": task_map_v2,
-    }
-    if MODEL_CONFIG_V2_PATH.exists():
-        try:
-            current = load_json(MODEL_CONFIG_V2_PATH)
-        except (OSError, json.JSONDecodeError):
-            current = None
-        if isinstance(current, dict):
-            left = {k: v for k, v in current.items() if k != "timestamp"}
-            right = {k: v for k, v in proposed.items() if k != "timestamp"}
-            if left == right:
-                print("  v Model v2 config unchanged")
-                return False
-    save_json(MODEL_CONFIG_V2_PATH, proposed)
-    print(f"  ! Model v2 config updated — wrote {MODEL_CONFIG_V2_PATH}")
-    return True
-
-
-def generate_task_types_json(task_types: list[dict[str, Any]]) -> bool:
-    """Publish the task-type definitions for the plugin's Jev refinement.
-
-    Writes data/task-types.json from config/task-types.yaml: each entry
-    carries the label + description plus the `jev_criteria` string the Jev
-    `choice` criteria are built from (primary, no fallback: empty means the
-    category is ignored) and the optional `agent` to set on the matching
-    OpenChamber routing category (only when set; otherwise the user's value
-    is left alone). Adding a task type needs no plugin change (option B:
-    the plugin fetches this file with its own parallel cache, like the
-    model config). Entries without a name are skipped.
-
-    Returns True when the written file differs from the previous commit.
-    """
-    table = {}
-    for tt in task_types:
-        if not isinstance(tt, dict) or not tt.get("name"):
-            continue
-        entry: dict[str, Any] = {
-            "label": tt.get("label", tt["name"]),
-            "description": tt.get("description", ""),
-            "jev_criteria": str(tt.get("jev_criteria", "") or "").strip(),
-        }
-        agent = str(tt.get("agent", "") or "").strip()
-        if agent:
-            entry["agent"] = agent
-        table[tt["name"]] = entry
-    proposed = {
-        "timestamp": datetime.now(UTC).isoformat(),
-        "task-types": table,
-    }
-
-    if TASK_TYPES_JSON_PATH.exists():
-        try:
-            current = load_json(TASK_TYPES_JSON_PATH)
-        except (OSError, json.JSONDecodeError) as e:
-            print(f"  w Failed to read {TASK_TYPES_JSON_PATH}: {e}")
-            current = {}
-        if (current.get("task-types") if isinstance(current, dict) else None) == table:
-            print("  v Task-types file unchanged")
-            return False
-
-    save_json(TASK_TYPES_JSON_PATH, proposed)
-    print(f"  ! Task types updated — wrote {TASK_TYPES_JSON_PATH} (committed by the workflow)")
     return True
 
 
@@ -3019,91 +2954,6 @@ def score_all_zen_models(
     return result
 
 
-def get_benchmark_summary(
-    zen_models: list[dict[str, Any]],
-    go_models: list[dict[str, Any]],
-    livebench: dict[str, Any],
-    task_types: list[dict[str, Any]],
-    price_lookup: dict[str, dict[str, Any]] | None = None,
-    cost_blend: tuple[float, float] | None = None,
-) -> dict[str, Any]:
-    """Generate a benchmark summary with best models per task type.
-
-    This creates the data for data/benchmark_results.json:
-    - best_zen_per_task: best overall Zen model for each task type
-    - best_go_per_task: best Go (paid) model for each task type (= benchmark ceiling)
-    - all_zen_ranked: full ranking of all Zen models per task type
-    Best entries carry in/out/blended $/1M costs and score-per-$ value when
-    pricing context is provided.
-    """
-    go_ids = {m["id"] for m in go_models}
-    w_in, w_out = cost_blend or DEFAULT_COST_BLEND
-
-    def _cost_fields(model_id: str | None) -> dict[str, Any]:
-        if model_id is None or price_lookup is None:
-            return {}
-        cost = get_model_cost(model_id, price_lookup, w_in, w_out)
-        return {
-            "input_cost": cost["input"],
-            "output_cost": cost["output"],
-            "blended_cost": cost["blended"],
-        }
-
-    best_zen_per_task = {}
-    best_go_per_task = {}
-    for tt in task_types:
-        name = tt["name"]
-        # "subscore" is a display label; use the v1 name for consistency
-        subscore_label = tt.get("priority", "overall")
-
-        # Best Zen
-        zid, zscore, _ = get_best_zen_model_for_task(
-            name, zen_models, livebench, task_types
-        )
-        best_zen_per_task[name] = {
-            "model": zid,
-            "score": zscore,
-            "subscore": subscore_label,
-            **(_cost_fields(zid) if zid else {}),
-        }
-
-        # Best Go (paid) = benchmark ceiling
-        zen_ids = [m["id"] for m in zen_models]
-        go_scored = []
-        for model_id in zen_ids:
-            if model_id not in go_ids:
-                continue
-            priority = _model_priority(tt, model_id, livebench)
-            score = get_model_score(model_id, livebench, priority)
-            if score is not None:
-                go_scored.append((model_id, score))
-        if go_scored:
-            go_scored.sort(key=lambda x: x[1], reverse=True)
-            gid, gscore = go_scored[0]
-            best_go_per_task[name] = {
-                "model": gid,
-                "score": gscore,
-                "subscore": subscore_label,
-                **_cost_fields(gid),
-            }
-        else:
-            best_go_per_task[name] = {
-                "model": None,
-                "score": None,
-                "subscore": subscore_label,
-            }
-
-    all_zen_ranked = score_all_zen_models(
-        zen_models, livebench, task_types, price_lookup, (w_in, w_out)
-    )
-
-    return {
-        "best_zen_per_task": best_zen_per_task,
-        "best_go_per_task": best_go_per_task,
-        "all_zen_ranked": all_zen_ranked,
-    }
-
-
 def apply_free_first_rule(
     best_free: str,
     best_go: str,
@@ -3703,8 +3553,8 @@ def generate_provider_table(catalog: dict[str, Any] | None) -> str:
         "# Provider Catalog",
         "",
         "> Automatically updated by the `opencode-maintenance` workflow from",
-        "> `data/provider-catalog.json` (one row per provider/model) and",
-        "> `data/model-registry-v2.json` (the v2 model variants). Do not edit by hand.",
+        "> `data/model-registry-v2.json` (the sole inventory: one entry per",
+        "> canonical model with every provider variant). Do not edit by hand.",
         "",
         "| Provider | Class | Models | Free variants | Cheapest paid $/1M |",
         "|----------|-------|--------|---------------|--------------------|",
@@ -3759,24 +3609,26 @@ The generated tables live in their own files:
 
 README_V2_SECTION = """## Provider-model v2
 
-The v1 config keeps publishing the v1 layer; the v2 layer lives in its own
-files (`-v2` suffix), same data, separate concerns:
+Two published files carry the whole routing contract:
 
-- **v1** (`data/model-config.json` `task-types.<name>`) — `go`/`free` picks
-  plus the per-tier ranked lists (`go_ranked`, `free_ranked`,
-  provider-agnostic `ranked`).
-- **v2** (`data/model-config-v2.json` `schema_version: 2`,
-  `task-types-v2.<name>.model`) — each task references **one** model id.
-  `data/model-registry-v2.json` lists every model once, with its
-  free/non-free provider **variants** and their costs.
+- **Tasks** (`data/model-config.json` `task-types.<name>`) — `go`/`free`
+  picks, the `think` hint, task meta (`label`, `description`,
+  `jev_criteria`), and the rankings (`go_ranked`, `free_ranked`,
+  provider-agnostic `ranked`). The v2 task view — each task's ordered
+  canonical model ids — is derived from `ranked` at runtime.
+- **Inventory** (`data/model-registry-v2.json`) — every model once, with
+  its free/non-free provider **variants** and their costs. This is the
+  sole inventory file; v1 chain consumers flatten the variants into
+  provider rows at runtime.
 
 At selection time the runtime (action, plugin, OpenChamber models preview)
-prefers v2: it resolves task → model id → variant, ordering the variants by
-the `free-first` / `go-first` preference, then cost, and on equal cost+score
-it picks the engine provider (`opencode` / `opencode-go`) over an external
-one. When v2 has no entry or no usable variant (provider unreachable,
-latched, over budget), the reader falls back to the v1 task entries. The
-v1 and v2 artifacts are written by the same maintenance run.
+prefers the v2 resolution: it resolves task → canonical model ids →
+variants, ordering the variants by the `free-first` / `go-first`
+preference, then cost, and on equal cost+score it picks the engine
+provider (`opencode` / `opencode-go`) over an external one. When v2 has no
+usable variant (provider unreachable, latched, over budget), the reader
+falls back to the v1 task entries. Both artifacts are written by the same
+maintenance run.
 """
 
 
@@ -3873,38 +3725,6 @@ def main() -> None:
         price_lookup=price_lookup, cost_blend=cost_blend,
     )
 
-    # 4. Generate and save benchmark data
-    print("-> Generating benchmark data...")
-    benchmark = get_benchmark_summary(
-        all_zen_models, go_models, livebench, task_types,
-        price_lookup, cost_blend,
-    )
-    benchmark_path = DATA_DIR / "benchmark_results.json"
-    save_json(
-        benchmark_path,
-        {
-            "timestamp": datetime.now(UTC).isoformat(),
-            "livebench_snapshot": livebench.get("_snapshot_date")
-            if isinstance(livebench, dict)
-            else None,
-            "livebench_source": livebench.get("_source")
-            if isinstance(livebench, dict)
-            else None,
-            "livebench_v1_snapshot": livebench.get("_v1_snapshot_date")
-            if isinstance(livebench, dict)
-            else None,
-            "zen_models_count": len(all_zen_models),
-            "go_models_count": len(go_models),
-            "cost_blend": {
-                "input_weight": cost_blend[0],
-                "output_weight": cost_blend[1],
-            },
-            "pricing_source": ZEN_PRICING_URL,
-            **benchmark,
-        },
-    )
-    print(f"  v Benchmark data saved to {benchmark_path}")
-
     # 5. Update README + generated docs (README links; tables in docs/).
     # The provider table needs the catalog from 5c, so the docs write runs
     # after it.
@@ -3938,20 +3758,22 @@ def main() -> None:
         or ""
     ).strip()
     console_inventory = fetch_console_inventory(console_token, providers_cfg)
-    previous_catalog = (
-        load_json(PROVIDER_CATALOG_PATH) if PROVIDER_CATALOG_PATH.exists() else None
+    # Previous inventory for the console-outage reuse path comes from the
+    # published registry (the flat catalog file is no longer published).
+    previous_registry = (
+        load_json(MODEL_REGISTRY_PATH) if MODEL_REGISTRY_PATH.exists() else None
     )
+    previous_catalog = _catalog_from_registry(previous_registry)
     catalog = build_provider_catalog(
         free_models, go_models, all_zen_models, price_lookup, cost_blend,
         capability_map, models_dev, providers_cfg, console_inventory,
-        previous_catalog if isinstance(previous_catalog, dict) else None,
+        previous_catalog,
     )
-    catalog_updated = write_provider_catalog(catalog)
 
     # 5d. Provider-model v2 registry: one entry per model with its
     # free/non-free provider variants and costs, built from the same catalog
-    # rows. Coexists with the v1 catalog during the transition (design D1);
-    # readers prefer v2 and fall back to v1.
+    # rows. This is the sole published inventory; v1 chain consumers flatten
+    # it into catalog rows at runtime (core/catalog.js).
     print("-> Building provider-model v2 registry...")
     registry = build_model_registry(catalog, livebench)
     registry_updated = write_model_registry(registry)
@@ -3968,10 +3790,8 @@ def main() -> None:
         price_lookup, cost_blend, capability_map, catalog, registry,
     )
 
-    # 6b. Publish the task-type definitions for the plugin's Jev refinement
-    # (standalone data/task-types.json, committed by the workflow like the
-    # model config so the choice criteria stay in sync with task-types.yaml).
-    task_types_updated = generate_task_types_json(task_types)
+    # Task meta for Jev refinement rides inside each model-config entry
+    # (step 6 above); no standalone task-types file is published.
 
     save_json(
         AUDIT_RESULTS_PATH,
@@ -4005,7 +3825,6 @@ def main() -> None:
                 else None,
             },
             "provider_catalog": {
-                "updated": catalog_updated,
                 "rows": len(catalog.get("models") or []),
                 "providers": sorted((catalog.get("providers") or {}).keys()),
                 "console": bool(console_inventory),
@@ -4062,12 +3881,9 @@ def main() -> None:
     print(f"  README updated: {README_PATH}")
     print(f"  Audit data: {AUDIT_RESULTS_PATH}")
     print(f"  Model config: {MODEL_CONFIG_PATH}")
-    print(f"  Model v2 config: {MODEL_CONFIG_V2_PATH}")
-    print(f"  Provider catalog: {PROVIDER_CATALOG_PATH}"
-          f" ({len(catalog.get('models') or [])} rows)")
-    print(f"  Model registry (v2): {MODEL_REGISTRY_PATH}"
-          f" ({len(registry.get('models') or {})} models)")
-    print(f"  Task types: {TASK_TYPES_JSON_PATH}{' (updated)' if task_types_updated else ''}")
+    print(f"  Model registry (sole inventory): {MODEL_REGISTRY_PATH}"
+          f" ({len(registry.get('models') or {})} models,"
+          f" {len(catalog.get('models') or [])} provider rows)")
     if config_updated:
         print(f"  ! Model config changed — {MODEL_CONFIG_PATH} updated (committed by the workflow)")
     print("=" * 60)

@@ -239,7 +239,7 @@ describe('modelselect proxy', () => {
   });
 
   it('walks the whole small-model chain: the 9th candidate answers', async () => {
-    // `data/model-config-v2.json::small-model.models` carries 15 ids. The old
+    // the derived v2 view (`small-model` ranked list) carries 15 ids. The old
     // fixed bound of 8 attempts dropped everything past the 8th candidate, so
     // a chain whose only working model sits at position 9 failed even though
     // it could answer — the Small Model must succeed whenever ANY model in

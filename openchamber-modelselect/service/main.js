@@ -1032,60 +1032,6 @@ var require_lookup = __commonJS(function(exports, module) {
   };
 });
 
-// ../core/budget.js
-var require_budget = __commonJS(function(exports, module) {
-  var { normModelName } = require_model_ref();
-  function rankedCost(row) {
-    if (!row || typeof row !== "object")
-      return null;
-    const c = row.blended_cost;
-    return typeof c === "number" && Number.isFinite(c) && c >= 0 ? c : null;
-  }
-  function selectWithinBudget(entry, taskKey, tier, recommended, maxCost) {
-    const ranked = entry ? entry[`${tier}_ranked`] : null;
-    if (!Array.isArray(ranked)) {
-      throw new Error(`Input 'max-cost' needs a '${tier}_ranked' best-to-worst ranking for ` + `task-type='${taskKey}' in the model config; regenerate ` + "data/model-config.json via maintenance.");
-    }
-    const ordered = ranked.filter((r) => r && typeof r.model === "string" && r.model).slice().sort((a, b) => {
-      const sa = typeof a.score === "number" ? a.score : -Infinity;
-      const sb = typeof b.score === "number" ? b.score : -Infinity;
-      if (sb !== sa)
-        return sb - sa;
-      const ca = rankedCost(a);
-      const cb = rankedCost(b);
-      if (ca === null && cb === null)
-        return 0;
-      if (ca === null)
-        return 1;
-      if (cb === null)
-        return -1;
-      return ca - cb;
-    });
-    const wanted = normModelName(recommended);
-    const rec = ordered.find((r) => normModelName(r.model) === wanted);
-    const recCost = rec ? rankedCost(rec) : null;
-    if (recCost !== null && recCost <= maxCost) {
-      const model = String(recommended).includes("/") ? recommended : rec.model;
-      return { model, cost: String(recCost) };
-    }
-    for (const row of ordered) {
-      const c = rankedCost(row);
-      if (c !== null && c <= maxCost)
-        return { model: row.model, cost: String(c) };
-    }
-    const known = ordered.map(rankedCost).filter((c) => c !== null);
-    const cheapest = known.length ? Math.min(...known) : null;
-    return {
-      model: null,
-      hint: cheapest === null ? "no ranked model has a known cost" : `cheapest ranked model costs $${cheapest}/1M`
-    };
-  }
-  module.exports = {
-    rankedCost,
-    selectWithinBudget
-  };
-});
-
 // ../core/catalog.js
 var require_catalog = __commonJS(function(exports, module) {
   var VARIANT_SUFFIXES = ["contributor", "unlimited", "free"];
@@ -1183,13 +1129,55 @@ var require_catalog = __commonJS(function(exports, module) {
       return "zen-paid";
     return "external";
   }
+  function flattenInventoryRows(rows) {
+    const out = [];
+    for (const row of rows) {
+      if (!isObject(row))
+        continue;
+      if (!Array.isArray(row.variants)) {
+        out.push(row);
+        continue;
+      }
+      const canonical = String(row.canonical ?? row.id ?? row.model ?? "").trim();
+      for (const variant of row.variants) {
+        if (!isObject(variant))
+          continue;
+        out.push({
+          provider: variant.provider,
+          id: variant.model ?? variant.id,
+          canonical: variant.canonical ?? canonical,
+          name: variant.name ?? row.name ?? variant.model ?? variant.id,
+          free: variant.free,
+          input_cost: variant.input_cost,
+          output_cost: variant.output_cost,
+          blended_cost: variant.cost ?? variant.blended_cost,
+          context: variant.context,
+          media_in: variant.media_in,
+          media_out: variant.media_out ?? null,
+          output: variant.output,
+          monthly_usage: variant.monthly_usage,
+          score: variant.score ?? row.score
+        });
+      }
+    }
+    return out;
+  }
   function catalogRows(catalog) {
     if (Array.isArray(catalog))
-      return catalog.filter(isObject);
+      return flattenInventoryRows(catalog.filter(isObject));
     if (!isObject(catalog))
       return [];
     if (Array.isArray(catalog.models))
-      return catalog.models.filter(isObject);
+      return flattenInventoryRows(catalog.models.filter(isObject));
+    if (isObject(catalog.models)) {
+      const rows = [];
+      for (const [key, entry] of Object.entries(catalog.models)) {
+        if (!isObject(entry))
+          continue;
+        rows.push({ ...entry, canonical: entry.canonical ?? entry.id ?? key });
+      }
+      return flattenInventoryRows(rows);
+    }
     return [];
   }
   function indexCatalog(catalog) {
@@ -1211,7 +1199,9 @@ var require_catalog = __commonJS(function(exports, module) {
         context: knownCost(row.context),
         output: knownCost(row.output),
         media_in: Array.isArray(row.media_in) ? row.media_in.slice() : null,
-        media_out: Array.isArray(row.media_out) ? row.media_out.slice() : null
+        media_out: Array.isArray(row.media_out) ? row.media_out.slice() : null,
+        monthly_usage: isObject(row.monthly_usage) ? { ...row.monthly_usage } : null,
+        score: knownCost(row.score)
       };
       normalized.class = classOf(normalized);
       normalized.free = normalized.class === "free";
@@ -1302,6 +1292,79 @@ var require_catalog = __commonJS(function(exports, module) {
     indexCatalog,
     rowsForModel,
     effectiveLimit
+  };
+});
+
+// ../core/budget.js
+var require_budget = __commonJS(function(exports, module) {
+  var { normModelName } = require_model_ref();
+  var { rowsForModel } = require_catalog();
+  function rankedCost(row, index) {
+    if (!row || typeof row !== "object")
+      return null;
+    const c = row.blended_cost;
+    if (typeof c === "number" && Number.isFinite(c) && c >= 0)
+      return c;
+    if (index && typeof row.model === "string" && row.model) {
+      const rows = rowsForModel(index, row.model);
+      const ref = row.model;
+      const slash = ref.indexOf("/");
+      let candidates = rows;
+      if (slash > 0) {
+        const provider = ref.slice(0, slash).toLowerCase();
+        const id = ref.slice(slash + 1);
+        const exact = rows.filter((r) => r.provider === provider && r.id === id);
+        if (exact.length)
+          candidates = exact;
+      }
+      const known = candidates.map((r) => r.blended_cost).filter((v) => typeof v === "number" && Number.isFinite(v) && v >= 0);
+      if (known.length)
+        return Math.min(...known);
+    }
+    return null;
+  }
+  function selectWithinBudget(entry, taskKey, tier, recommended, maxCost, index) {
+    const ranked = entry ? entry[`${tier}_ranked`] : null;
+    if (!Array.isArray(ranked)) {
+      throw new Error(`Input 'max-cost' needs a '${tier}_ranked' best-to-worst ranking for ` + `task-type='${taskKey}' in the model config; regenerate ` + "data/model-config.json via maintenance.");
+    }
+    const ordered = ranked.filter((r) => r && typeof r.model === "string" && r.model).slice().sort((a, b) => {
+      const sa = typeof a.score === "number" ? a.score : -Infinity;
+      const sb = typeof b.score === "number" ? b.score : -Infinity;
+      if (sb !== sa)
+        return sb - sa;
+      const ca = rankedCost(a, index);
+      const cb = rankedCost(b, index);
+      if (ca === null && cb === null)
+        return 0;
+      if (ca === null)
+        return 1;
+      if (cb === null)
+        return -1;
+      return ca - cb;
+    });
+    const wanted = normModelName(recommended);
+    const rec = ordered.find((r) => normModelName(r.model) === wanted);
+    const recCost = rec ? rankedCost(rec, index) : null;
+    if (recCost !== null && recCost <= maxCost) {
+      const model = String(recommended).includes("/") ? recommended : rec.model;
+      return { model, cost: String(recCost) };
+    }
+    for (const row of ordered) {
+      const c = rankedCost(row, index);
+      if (c !== null && c <= maxCost)
+        return { model: row.model, cost: String(c) };
+    }
+    const known = ordered.map((r) => rankedCost(r, index)).filter((c) => c !== null);
+    const cheapest = known.length ? Math.min(...known) : null;
+    return {
+      model: null,
+      hint: cheapest === null ? "no ranked model has a known cost" : `cheapest ranked model costs $${cheapest}/1M`
+    };
+  }
+  module.exports = {
+    rankedCost,
+    selectWithinBudget
   };
 });
 
@@ -1650,7 +1713,27 @@ var require_registry = __commonJS(function(exports, module) {
     if (!isObject(config))
       return null;
     const table = config["task-types-v2"] ?? config.task_types_v2;
-    return isObject(table) ? table : null;
+    if (isObject(table))
+      return table;
+    const v1 = config["task-types"] ?? config.task_types;
+    if (!isObject(v1))
+      return null;
+    const derived = {};
+    for (const [key, entry] of Object.entries(v1)) {
+      if (!isObject(entry) || !Array.isArray(entry.ranked) || entry.ranked.length === 0)
+        continue;
+      const models = entry.ranked.map((row) => str(row && (typeof row === "string" ? row : row.model))).filter(Boolean);
+      if (models.length === 0)
+        continue;
+      const first = entry.ranked[0];
+      derived[key] = {
+        models,
+        model: models[0],
+        score: first && typeof first === "object" && typeof first.score === "number" ? first.score : null,
+        think: entry.think ?? null
+      };
+    }
+    return Object.keys(derived).length ? derived : null;
   }
   function taskEntryV2(config, taskType) {
     const table = taskTableV2(config);
@@ -1680,9 +1763,40 @@ var require_registry = __commonJS(function(exports, module) {
       for (const model of registry.models) {
         if (!isObject(model))
           continue;
-        const id = str(model.id ?? model.model);
-        if (id)
-          out[id] = model;
+        if (Array.isArray(model.variants)) {
+          const id = str(model.id ?? model.model);
+          if (id)
+            out[id] = model;
+          continue;
+        }
+        const provider = providerSlug(model);
+        const modelId = str(model.id ?? model.model);
+        if (!provider || !modelId)
+          continue;
+        const key = str(model.canonical) || canonicalModel(modelId);
+        if (!key)
+          continue;
+        if (!out[key]) {
+          out[key] = {
+            id: key,
+            name: model.name ?? modelId,
+            score: typeof model.score === "number" ? model.score : undefined,
+            variants: []
+          };
+        }
+        out[key].variants.push({
+          provider,
+          model: modelId,
+          free: model.free === true,
+          cost: model.cost ?? model.blended_cost,
+          input_cost: model.input_cost,
+          output_cost: model.output_cost,
+          context: model.context,
+          media_in: model.media_in,
+          output: model.output,
+          monthly_usage: model.monthly_usage,
+          score: model.score
+        });
       }
       return out;
     }
@@ -3316,12 +3430,14 @@ var import_model_ref = __toESM(require_model_ref(), 1);
 var import_budget = __toESM(require_budget(), 1);
 var import_free_quota = __toESM(require_free_quota(), 1);
 var import_registry = __toESM(require_registry(), 1);
+var import_catalog = __toESM(require_catalog(), 1);
 var import_exclusion_log = __toESM(require_exclusion_log(), 1);
 var { entryFor } = import_lookup.default;
 var { firstPaidModel } = import_model_ref.default;
 var { selectWithinBudget } = import_budget.default;
 var { latchEntries: latchEntries2, freeQuotaFresh: freeQuotaFresh2, latchKeyApplies } = import_free_quota.default;
 var { taskEntryV2, modelEntry, variantRows, buildV2Chain } = import_registry.default;
+var { indexCatalog } = import_catalog.default;
 var { exclusionFor, formatExclusionLog } = import_exclusion_log.default;
 function str2(v) {
   return v == null ? "" : String(v);
@@ -3534,7 +3650,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       });
     });
   };
-  const v2Task = registry ? taskEntryV2(configV2 || {}, taskType) : null;
+  const v2Task = registry ? taskEntryV2(configV2 || catalogConfig, taskType) : null;
   if (v2Task) {
     const v2 = previewV2(v2Task);
     if (v2)
@@ -3589,7 +3705,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
   if (maxCost !== null && model) {
     let budgeted = null;
     try {
-      budgeted = selectWithinBudget(entry, key, side, model, maxCost);
+      budgeted = selectWithinBudget(entry, key, side, model, maxCost, registry ? indexCatalog(registry) : null);
     } catch (e) {
       budgeted = null;
     }
@@ -3887,11 +4003,11 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
 }
 
 // service/src/quota.js
-var import_catalog = __toESM(require_catalog(), 1);
+var import_catalog2 = __toESM(require_catalog(), 1);
 var import_free_quota2 = __toESM(require_free_quota(), 1);
 var import_probe = __toESM(require_probe(), 1);
 var import_registry2 = __toESM(require_registry(), 1);
-var { canonicalModel } = import_catalog.default;
+var { canonicalModel } = import_catalog2.default;
 var { latchEntries: latchEntries3, freeQuotaFresh: freeQuotaFresh3, latchKeyApplies: latchKeyApplies2 } = import_free_quota2.default;
 var { parseGoUsageWindows } = import_probe.default;
 var { taskTableV2, modelEntry: modelEntry2, variantRows: variantRows2 } = import_registry2.default;
@@ -4044,7 +4160,7 @@ function chainGroups({ configV2, registry, catalogConfig }) {
   const map = new Map;
   const list = [];
   try {
-    const covered = groupsFromV2(configV2, registry, map, list);
+    const covered = groupsFromV2(configV2 || catalogConfig, registry, map, list);
     groupsFromCatalog(catalogConfig, covered, map, list);
   } catch (e) {
     return [];
@@ -4392,7 +4508,7 @@ var PLUGIN_CONFIG_PATH = GLOBAL_CONFIG_PATHS[0];
 var ROUTING_SYNC_FILE = "routing-sync.json";
 var PLUGIN_PACKAGE = "@dianlight/opencode-modelselect-plugin";
 var DEFAULT_CONFIG_URL = "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json";
-var DEFAULT_TASK_TYPES_URL = "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/task-types.json";
+var DEFAULT_TASK_TYPES_URL = "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json";
 var DEFAULT_JEV_ENDPOINT = "https://opencode.ai/zen/v1/systemone";
 var FALLBACK_COST_MIN = 0;
 var FALLBACK_COST_MAX = 8;
@@ -5001,6 +5117,18 @@ async function readCatalog(directory) {
       });
     });
   });
+  if (!costs.length) {
+    const regData = await readJsonAt(directory, path.join(CACHE_REL, "model-registry-v2-cache.json"));
+    const reg = regData && regData.registry || null;
+    const models = reg && typeof reg.models === "object" && !Array.isArray(reg.models) ? reg.models : {};
+    Object.values(models).forEach((entry) => {
+      (entry && Array.isArray(entry.variants) ? entry.variants : []).forEach((variant) => {
+        const c = variant && typeof variant.cost === "number" ? variant.cost : null;
+        if (c != null && Number.isFinite(c))
+          costs.push(c);
+      });
+    });
+  }
   const bounds = { min: FALLBACK_COST_MIN, max: FALLBACK_COST_MAX };
   if (costs.length) {
     bounds.min = Math.min.apply(null, costs);
@@ -5161,10 +5289,10 @@ function tierOf(current) {
   const tier = typeof current.entry.options.tier === "string" ? current.entry.options.tier : "auto";
   return TIER_VALUES.includes(tier) ? tier : "auto";
 }
-function pickedCaps(config, model) {
-  if (!config || !model)
+function pickedCaps(config, model, registry) {
+  if (!model)
     return null;
-  const types = config["task-types"] || config.taskTypes || {};
+  const types = config && (config["task-types"] || config.taskTypes) || {};
   const bare = String(model).split("/").pop();
   for (const entry of Object.values(types)) {
     if (!entry || typeof entry !== "object")
@@ -5178,8 +5306,24 @@ function pickedCaps(config, model) {
         output: typeof row.output === "number" && row.output > 0 ? row.output : null,
         monthlyUsage: row.monthly_usage && typeof row.monthly_usage === "object" ? row.monthly_usage : null
       };
-      return caps.output || caps.monthlyUsage ? caps : null;
+      if (caps.output || caps.monthlyUsage)
+        return caps;
+      break;
     }
+  }
+  const models = registry && typeof registry === "object" && !Array.isArray(registry.models) ? registry.models : {};
+  const parts = String(model).split("/");
+  const provider = parts.length > 1 ? parts[0].toLowerCase() : "";
+  for (const entry of Object.values(models)) {
+    const variants = entry && Array.isArray(entry.variants) ? entry.variants : [];
+    const variant = variants.find((v) => v && typeof v === "object" && (provider ? String(v.provider || "").toLowerCase() === provider && v.model === bare : v.model === bare));
+    if (!variant)
+      continue;
+    const caps = {
+      output: typeof variant.output === "number" && variant.output > 0 ? variant.output : null,
+      monthlyUsage: variant.monthly_usage && typeof variant.monthly_usage === "object" ? variant.monthly_usage : null
+    };
+    return caps.output || caps.monthlyUsage ? caps : null;
   }
   return null;
 }
@@ -5265,6 +5409,7 @@ async function readView(directory, sessionID) {
     reportCardState("ok", null);
   }
   const chainView = await readChainFor(directory, newest && newest.data, config, freeQuota, usage, pluginConfig.entry.options || {}, now);
+  const chainInputsForCaps = await readChainInputs(directory, now);
   return buildView({
     now,
     directory,
@@ -5272,7 +5417,7 @@ async function readView(directory, sessionID) {
     status: newest ? newest.data : null,
     sessionID: activeSession || "",
     knownTypes: knownTaskTypes(config),
-    pickedCaps: pickedCaps(config, newest && newest.data && newest.data.model),
+    pickedCaps: pickedCaps(config, newest && newest.data && newest.data.model, chainInputsForCaps.registry),
     sync: syncOn,
     freeQuota,
     usage,

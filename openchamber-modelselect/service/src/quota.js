@@ -197,7 +197,9 @@ function chainGroups({ configV2, registry, catalogConfig }) {
   const map = new Map();
   const list = [];
   try {
-    const covered = groupsFromV2(configV2, registry, map, list);
+    // No legacy v2 file cached: taskTableV2 derives the v2 view from the
+    // v1 config's `ranked` lists.
+    const covered = groupsFromV2(configV2 || catalogConfig, registry, map, list);
     groupsFromCatalog(catalogConfig, covered, map, list);
   } catch (e) {
     return [];

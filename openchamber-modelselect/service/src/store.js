@@ -43,7 +43,7 @@ export const PLUGIN_PACKAGE = '@dianlight/opencode-modelselect-plugin';
 export const DEFAULT_CONFIG_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
 export const DEFAULT_TASK_TYPES_URL =
-  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/task-types.json';
+  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
 export const DEFAULT_JEV_ENDPOINT = 'https://opencode.ai/zen/v1/systemone';
 export const FALLBACK_COST_MIN = 0;
 export const FALLBACK_COST_MAX = 8;
@@ -699,8 +699,10 @@ export function writeRoutingSync(directory, on) {
 }
 
 /**
- * Task types plus the blended-cost bounds of the ranked catalog rows. The
- * names come only from the plugin's own cache — never hardcoded.
+ * Task types plus the blended-cost bounds across the inventory. The
+ * names come only from the plugin's own caches — never hardcoded. Slim
+ * ranked rows carry no costs, so bounds come from the registry cache
+ * variants (legacy full-row caches still contribute theirs).
  */
 export async function readCatalog(directory) {
   const data = await readJsonAt(directory, path.join(CACHE_REL, 'model-config-cache.json'));
@@ -718,6 +720,17 @@ export async function readCatalog(directory) {
       });
     });
   });
+  if (!costs.length) {
+    const regData = await readJsonAt(directory, path.join(CACHE_REL, 'model-registry-v2-cache.json'));
+    const reg = (regData && regData.registry) || null;
+    const models = reg && typeof reg.models === 'object' && !Array.isArray(reg.models) ? reg.models : {};
+    Object.values(models).forEach((entry) => {
+      (entry && Array.isArray(entry.variants) ? entry.variants : []).forEach((variant) => {
+        const c = variant && typeof variant.cost === 'number' ? variant.cost : null;
+        if (c != null && Number.isFinite(c)) costs.push(c);
+      });
+    });
+  }
   const bounds = { min: FALLBACK_COST_MIN, max: FALLBACK_COST_MAX };
   if (costs.length) {
     bounds.min = Math.min.apply(null, costs);

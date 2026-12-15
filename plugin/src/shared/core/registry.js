@@ -8,10 +8,11 @@
  * `plugin/src/shared/core/` by `scripts/build-core.js`; edit `core/`,
  * never the vendored copies.
  *
- * v2 splits what v1 kept in one task entry: a task names ONE model id
- * (`task-types-v2.<task>.model` in data/model-config-v2.json) and the model
- * registry (`data/model-registry-v2.json`) lists every place that model is
- * served:
+ * v2 splits what v1 kept in one task entry: a task names canonical model
+ * ids (derived from the v1 entry's `ranked` list when no legacy
+ * `task-types-v2` table is present) and the model registry
+ * (`data/model-registry-v2.json`, the sole inventory) lists every place
+ * that model is served:
  *
  *   models: {
  *     "<canonical id>": {
@@ -54,11 +55,36 @@ function knownCost(value) {
   return value !== null && value !== undefined && Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-/** v2 task table (`task-types-v2` from data/model-config-v2.json), accepting the underscore alias. */
+/**
+ * v2 task table, accepting the underscore alias. When the config carries
+ * no `task-types-v2` table (the published v1 config is the sole task
+ * contract), the table is derived from the v1 entries: each entry's
+ * provider-agnostic `ranked` list is exactly the v2 `models` order, its
+ * first row is `model`/`score`, and `think` rides along. Callers may pass
+ * either the legacy v2 config object or the v1 model config.
+ */
 function taskTableV2(config) {
   if (!isObject(config)) return null;
   const table = config['task-types-v2'] ?? config.task_types_v2;
-  return isObject(table) ? table : null;
+  if (isObject(table)) return table;
+  const v1 = config['task-types'] ?? config.task_types;
+  if (!isObject(v1)) return null;
+  const derived = {};
+  for (const [key, entry] of Object.entries(v1)) {
+    if (!isObject(entry) || !Array.isArray(entry.ranked) || entry.ranked.length === 0) continue;
+    const models = entry.ranked
+      .map((row) => str(row && (typeof row === 'string' ? row : row.model)))
+      .filter(Boolean);
+    if (models.length === 0) continue;
+    const first = entry.ranked[0];
+    derived[key] = {
+      models,
+      model: models[0],
+      score: first && typeof first === 'object' && typeof first.score === 'number' ? first.score : null,
+      think: entry.think ?? null,
+    };
+  }
+  return Object.keys(derived).length ? derived : null;
 }
 
 /**
@@ -85,15 +111,49 @@ function taskEntryV2(config, taskType) {
   return { key, entry, model, models };
 }
 
-/** The model map of a registry, accepting the file shape or a bare map. */
+/**
+ * The model map of a registry, accepting the file shape or a bare map.
+ * A bare array of flat catalog rows (no `variants`) is grouped by
+ * canonical id into registry entries, so the retired flat provider
+ * catalog shape keeps resolving as a registry.
+ */
 function registryModels(registry) {
   if (!isObject(registry)) return {};
   if (Array.isArray(registry.models)) {
     const out = {};
     for (const model of registry.models) {
       if (!isObject(model)) continue;
-      const id = str(model.id ?? model.model);
-      if (id) out[id] = model;
+      if (Array.isArray(model.variants)) {
+        const id = str(model.id ?? model.model);
+        if (id) out[id] = model;
+        continue;
+      }
+      const provider = providerSlug(model);
+      const modelId = str(model.id ?? model.model);
+      if (!provider || !modelId) continue;
+      const key = str(model.canonical) || canonicalModel(modelId);
+      if (!key) continue;
+      if (!out[key]) {
+        out[key] = {
+          id: key,
+          name: model.name ?? modelId,
+          score: typeof model.score === 'number' ? model.score : undefined,
+          variants: [],
+        };
+      }
+      out[key].variants.push({
+        provider,
+        model: modelId,
+        free: model.free === true,
+        cost: model.cost ?? model.blended_cost,
+        input_cost: model.input_cost,
+        output_cost: model.output_cost,
+        context: model.context,
+        media_in: model.media_in,
+        output: model.output,
+        monthly_usage: model.monthly_usage,
+        score: model.score,
+      });
     }
     return out;
   }

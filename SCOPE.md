@@ -139,8 +139,12 @@ features.
 3. Define task types in `config/task-types.yaml`, with fallback scores,
    capabilities and providers in the sibling config files.
 4. In the maintenance run, fetch the Zen/Go catalogs and LiveBench, read
-   prices from the model-list APIs, score per task type, and write the
-   `data/*.json` artifacts (v1 and v2) plus the README tables.
+   prices from the model-list APIs, score per task type, and write the two
+   published artifacts (`data/model-config.json` task contract with the
+   v2 view derived from `ranked`, `data/model-registry-v2.json` sole
+   inventory) plus maintenance-internal snapshots/reports and the README
+   tables. `config/` stays hand-authored input only; `data/` stays
+   generated only.
 5. Commit the recomputed config so every consumer picks it up at its next run.
 6. Cover maintenance, benchmark and catalog logic with the Python tests, and
    the action and plugin with their Node tests.

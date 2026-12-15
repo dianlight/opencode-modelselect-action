@@ -7,14 +7,16 @@
  * `plugin/src/shared/core/` by `scripts/build-core.js`; edit `core/`,
  * never the vendored copies.
  *
- * The catalog is written by `scripts/opencode_maintenance.py`
- * (`data/provider-catalog.json`) and is deliberately key-agnostic: it
+ * The inventory is published by `scripts/opencode_maintenance.py` as
+ * `data/model-registry-v2.json` (grouped variants; flattened here) and is
+ * deliberately key-agnostic: it
  * carries WHAT a model is and WHAT it costs, never whether the caller may
  * use it (enabled/credit/budget stay runtime concerns).
  *
  * One row per `(provider, model)`:
  *   { provider, id, canonical, name?, class?, free?,
  *     input_cost, output_cost, blended_cost, context, media_in, media_out }
+ * Flat legacy catalog rows are accepted as-is.
  *
  * `provider` is a stable slug (the OpenCode provider id for the two engine
  * providers, the vendor slug — the live catalog's `canonical` field — for
@@ -133,11 +135,58 @@ function classOf(row) {
   return 'external';
 }
 
-/** Catalog rows, accepting both the file shape and a bare array. */
+/**
+ * Flatten registry-shaped inventory (`models` as a canonical-id map whose
+ * entries carry `variants`) into flat catalog rows, one per variant. The
+ * registry (`data/model-registry-v2.json`) is the sole published inventory;
+ * catalog consumers keep working on the flattened view. A variant row is
+ * recognised by its `variants` array (bare registry model arrays included).
+ */
+function flattenInventoryRows(rows) {
+  const out = [];
+  for (const row of rows) {
+    if (!isObject(row)) continue;
+    if (!Array.isArray(row.variants)) {
+      out.push(row);
+      continue;
+    }
+    const canonical = String(row.canonical ?? row.id ?? row.model ?? '').trim();
+    for (const variant of row.variants) {
+      if (!isObject(variant)) continue;
+      out.push({
+        provider: variant.provider,
+        id: variant.model ?? variant.id,
+        canonical: variant.canonical ?? canonical,
+        name: variant.name ?? row.name ?? variant.model ?? variant.id,
+        free: variant.free,
+        input_cost: variant.input_cost,
+        output_cost: variant.output_cost,
+        blended_cost: variant.cost ?? variant.blended_cost,
+        context: variant.context,
+        media_in: variant.media_in,
+        media_out: variant.media_out ?? null,
+        output: variant.output,
+        monthly_usage: variant.monthly_usage,
+        score: variant.score ?? row.score,
+      });
+    }
+  }
+  return out;
+}
+
+/** Catalog rows, accepting the catalog file shape, the registry shape, and bare arrays. */
 function catalogRows(catalog) {
-  if (Array.isArray(catalog)) return catalog.filter(isObject);
+  if (Array.isArray(catalog)) return flattenInventoryRows(catalog.filter(isObject));
   if (!isObject(catalog)) return [];
-  if (Array.isArray(catalog.models)) return catalog.models.filter(isObject);
+  if (Array.isArray(catalog.models)) return flattenInventoryRows(catalog.models.filter(isObject));
+  if (isObject(catalog.models)) {
+    const rows = [];
+    for (const [key, entry] of Object.entries(catalog.models)) {
+      if (!isObject(entry)) continue;
+      rows.push({ ...entry, canonical: entry.canonical ?? entry.id ?? key });
+    }
+    return flattenInventoryRows(rows);
+  }
   return [];
 }
 
@@ -165,6 +214,8 @@ function indexCatalog(catalog) {
       output: knownCost(row.output),
       media_in: Array.isArray(row.media_in) ? row.media_in.slice() : null,
       media_out: Array.isArray(row.media_out) ? row.media_out.slice() : null,
+      monthly_usage: isObject(row.monthly_usage) ? { ...row.monthly_usage } : null,
+      score: knownCost(row.score),
     };
     normalized.class = classOf(normalized);
     normalized.free = normalized.class === 'free';

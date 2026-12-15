@@ -42,10 +42,7 @@ m.AUDIT_RESULTS_PATH = data / "audit_results.json"
 m.BENCHMARK_PATH = data / "benchmark_scores.json"
 m.COVERAGE_ISSUES_PATH = data / "coverage_issues.json"
 m.MODEL_CONFIG_PATH = data / "model-config.json"
-m.MODEL_CONFIG_V2_PATH = data / "model-config-v2.json"
-m.PROVIDER_CATALOG_PATH = data / "provider-catalog.json"
 m.MODEL_REGISTRY_PATH = data / "model-registry-v2.json"
-m.TASK_TYPES_JSON_PATH = data / "task-types.json"
 
 for rel, content in (scenario.get("seedFiles") or {}).items():
     p = tmp / rel

@@ -252,29 +252,35 @@ class BuildModelRegistryTest(unittest.TestCase):
         self.assertEqual(m.build_model_registry({"models": []})["models"], {})
 
 
-class ProviderModelV2ArtifactsTest(unittest.TestCase):
-    """The committed artifacts coexist during the transition (task 1.2)."""
+class SoleInventoryArtifactsTest(unittest.TestCase):
+    """The published contract is exactly two files: the slim model config
+    (v2 view derived from `ranked`) and the registry inventory."""
 
     @classmethod
     def setUpClass(cls):
         cls.config = json.loads((ROOT / "data" / "model-config.json").read_text(encoding="utf-8"))
-        cls.config_v2 = json.loads((ROOT / "data" / "model-config-v2.json").read_text(encoding="utf-8"))
         cls.registry = json.loads((ROOT / "data" / "model-registry-v2.json").read_text(encoding="utf-8"))
 
-    def test_v1_and_v2_task_entries_coexist(self):
-        self.assertEqual(self.config_v2.get("schema_version"), 2)
-        self.assertTrue(self.config.get("task-types"))
-        v2 = self.config_v2.get("task-types-v2") or {}
-        self.assertTrue(v2)
-        self.assertEqual(set(self.config["task-types"]), set(v2))
+    def test_retired_published_files_are_gone(self):
+        for name in (
+            "model-config-v2.json",
+            "provider-catalog.json",
+            "task-types.json",
+            "benchmark_results.json",
+        ):
+            self.assertFalse((ROOT / "data" / name).exists(), name)
 
-    def test_every_v2_task_model_resolves_in_the_registry(self):
+    def test_every_ranked_model_resolves_in_the_registry(self):
         registry_models = self.registry.get("models") or {}
-        for name, entry in (self.config_v2.get("task-types-v2") or {}).items():
-            self.assertIn(entry["model"], registry_models, name)
+        self.assertTrue(self.config.get("task-types"))
+        for name, entry in self.config["task-types"].items():
+            self.assertTrue(entry["ranked"], name)
+            for row in entry["ranked"]:
+                self.assertIn(row["model"], registry_models, name)
 
     def test_registry_entries_carry_variants_with_costs(self):
         self.assertEqual(self.registry.get("schema_version"), 2)
+        self.assertTrue(self.registry.get("providers"))
         for model_id, entry in (self.registry.get("models") or {}).items():
             self.assertEqual(entry["id"], model_id)
             self.assertTrue(entry["variants"], model_id)

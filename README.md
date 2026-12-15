@@ -90,24 +90,26 @@ automatically at their next run.
 
 ## Provider-model v2
 
-The v1 config keeps publishing the v1 layer; the v2 layer lives in its own
-files (`-v2` suffix), same data, separate concerns:
+Two published files carry the whole routing contract:
 
-- **v1** (`data/model-config.json` `task-types.<name>`) — `go`/`free` picks
-  plus the per-tier ranked lists (`go_ranked`, `free_ranked`,
-  provider-agnostic `ranked`).
-- **v2** (`data/model-config-v2.json` `schema_version: 2`,
-  `task-types-v2.<name>.model`) — each task references **one** model id.
-  `data/model-registry-v2.json` lists every model once, with its
-  free/non-free provider **variants** and their costs.
+- **Tasks** (`data/model-config.json` `task-types.<name>`) — `go`/`free`
+  picks, the `think` hint, task meta (`label`, `description`,
+  `jev_criteria`), and the rankings (`go_ranked`, `free_ranked`,
+  provider-agnostic `ranked`). The v2 task view — each task's ordered
+  canonical model ids — is derived from `ranked` at runtime.
+- **Inventory** (`data/model-registry-v2.json`) — every model once, with
+  its free/non-free provider **variants** and their costs. This is the
+  sole inventory file; v1 chain consumers flatten the variants into
+  provider rows at runtime.
 
 At selection time the runtime (action, plugin, OpenChamber models preview)
-prefers v2: it resolves task → model id → variant, ordering the variants by
-the `free-first` / `go-first` preference, then cost, and on equal cost+score
-it picks the engine provider (`opencode` / `opencode-go`) over an external
-one. When v2 has no entry or no usable variant (provider unreachable,
-latched, over budget), the reader falls back to the v1 task entries. The
-v1 and v2 artifacts are written by the same maintenance run.
+prefers the v2 resolution: it resolves task → canonical model ids →
+variants, ordering the variants by the `free-first` / `go-first`
+preference, then cost, and on equal cost+score it picks the engine
+provider (`opencode` / `opencode-go`) over an external one. When v2 has no
+usable variant (provider unreachable, latched, over budget), the reader
+falls back to the v1 task entries. Both artifacts are written by the same
+maintenance run.
 
 ## Model Recommendations by Task Type
 

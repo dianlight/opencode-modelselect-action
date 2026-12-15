@@ -3,504 +3,131 @@
   "livebench_snapshot": "2026-11-06",
   "task-types": {
     "plan": {
+      "label": "Plan",
+      "description": "Planning, architecture decisions, task decomposition",
+      "jev_criteria": "Planning and architecture work: decide structure, decompose tasks, weigh trade-offs across files and modules.",
+      "agent": "plan",
       "go": "opencode/muse-ember-1.1-free",
       "free": "opencode/muse-ember-1.1-free",
       "think": "xhigh",
       "go_ranked": [
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 95.1,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 95.1
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 93.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 93.0
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 91.1,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 91.1
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 90.7
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 89.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 89.1,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 89.1
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 88.2,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 88.2
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 86.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 86.0
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 83.9,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 83.9
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 83.0
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 82.7,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.7
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 82.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.4
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 81.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.8
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 77.6,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 77.6
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 76.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 76.7
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 89.1,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 89.1
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 80.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 78.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 78.8
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 61.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 61.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 25.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 25.0
         }
       ],
       "ranked": [
@@ -637,285 +264,82 @@
       ]
     },
     "issue-triage": {
+      "label": "Issue Triage",
+      "description": "Triage, label, categorize, route issues",
+      "jev_criteria": "Triage work: read an issue, decide what it is, how urgent it is, where it belongs and what happens next.",
       "go": "opencode-go/longcat-2.5",
       "free": "opencode/mimo-v2.6-flash-free",
       "think": "low",
       "go_ranked": [
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 81.6,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.6
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 81.3,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 81.3
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 75.0,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 75.0
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 74.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 70.3,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 70.3
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 66.9,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 66.9
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 65.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 65.0
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 65.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 65.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 71.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 71.0
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 68.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 68.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 65.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 65.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 60.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 60.0
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 35.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 35.0
         }
       ],
       "ranked": [
@@ -1002,504 +426,131 @@
       ]
     },
     "review": {
+      "label": "Review",
+      "description": "Review PRs, pull requests, diffs",
+      "jev_criteria": "Review work: read diffs and pull requests, judge correctness and risks, decide what must change before merge.",
+      "agent": "plan",
       "go": "opencode/muse-ember-1.1-free",
       "free": "opencode/muse-ember-1.1-free",
       "think": "high",
       "go_ranked": [
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 95.1,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 95.1
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 93.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 93.0
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 91.1,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 91.1
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 90.7
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 89.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 89.1,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 89.1
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 88.2,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 88.2
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 86.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 86.0
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 83.9,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 83.9
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 83.0
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 82.7,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.7
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 82.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.4
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 81.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.8
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 77.6,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 77.6
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 76.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 76.7
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 89.1,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 89.1
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 80.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 78.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 78.8
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 61.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 61.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 25.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 25.0
         }
       ],
       "ranked": [
@@ -1636,504 +687,131 @@
       ]
     },
     "ui-design": {
+      "label": "UI Design",
+      "description": "UI design, components, layouts, mockups",
+      "jev_criteria": "UI design work: decide components, layout and visual structure, design-system and styling choices.",
+      "agent": "build",
       "go": "opencode-go/hy4",
       "free": "opencode/deepseek-v4.1-flash-free",
       "think": "medium",
       "go_ranked": [
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 79.8,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 79.8
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 76.6,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 76.6
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 76.1,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 76.1
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 75.0,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 75.0
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 74.8,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 74.8
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 73.7,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 73.7
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 73.7,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 73.7
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 72.5,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 72.5
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 70.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 70.8
         },
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 69.2,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 69.2
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 63.6,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 63.6
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 62.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 62.0
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 60.0,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.0
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 60.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 60.0
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 57.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 57.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 56.4,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 56.4
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 55.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 55.0
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 50.2,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 50.2
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 45.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 45.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 79.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 79.8
         },
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 70.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 70.8
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 60.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 60.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 55.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 55.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 45.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 45.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 38.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 38.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 8.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 8.0
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 5.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 5.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 5.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 5.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 5.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 5.0
         }
       ],
       "ranked": [
@@ -2270,504 +948,131 @@
       ]
     },
     "ui-testing": {
+      "label": "UI Testing",
+      "description": "Playwright, Cypress, E2E, frontend tests",
+      "jev_criteria": "Frontend testing work: reason about user flows and E2E scenarios with Playwright or Cypress, decide what to assert.",
+      "agent": "build",
       "go": "opencode-go/claude-haiku-5-5",
       "free": "opencode/deepseek-v4.1-flash-free",
       "think": "medium",
       "go_ranked": [
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 91.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 91.4
         },
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 85.7,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 85.7
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 84.4,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 84.4
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 80.4,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 80.4
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 78.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 78.2
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 73.1,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 73.1
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 70.9,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 70.9
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 70.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 70.8
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 67.8,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 67.8
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 62.5,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 62.5
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 62.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 62.0
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 60.9,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.9
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 60.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.0
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 59.3,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 59.3
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 59.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 59.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 53.6,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 53.6
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 53.1,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 53.1
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 51.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 51.7
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 80.4,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.4
         },
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 78.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 78.2
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 75.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 75.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 71.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 71.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 67.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 67.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 65.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 65.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 52.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 52.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 36.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 36.2
         },
         {
           "model": "opencode/iceman-free",
-          "score": 30.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 30.0
         }
       ],
       "ranked": [
@@ -2904,504 +1209,131 @@
       ]
     },
     "api-testing": {
+      "label": "API Testing",
+      "description": "API testing, integration tests, OpenAPI, Postman",
+      "jev_criteria": "API testing work: reason about endpoints, contracts and integration cases with OpenAPI or Postman.",
+      "agent": "build",
       "go": "opencode-go/claude-haiku-5-5",
       "free": "opencode/deepseek-v4.1-flash-free",
       "think": "medium",
       "go_ranked": [
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 91.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 91.4
         },
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 85.7,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 85.7
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 84.4,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 84.4
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 80.4,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 80.4
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 78.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 78.2
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 73.1,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 73.1
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 70.9,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 70.9
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 70.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 70.8
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 67.8,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 67.8
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 62.5,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 62.5
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 62.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 62.0
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 60.9,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.9
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 60.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.0
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 59.3,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 59.3
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 59.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 59.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 53.6,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 53.6
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 53.1,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 53.1
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 51.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 51.7
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 80.4,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.4
         },
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 78.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 78.2
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 75.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 75.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 71.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 71.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 67.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 67.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 65.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 65.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 52.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 52.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 36.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 36.2
         },
         {
           "model": "opencode/iceman-free",
-          "score": 30.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 30.0
         }
       ],
       "ranked": [
@@ -3538,285 +1470,82 @@
       ]
     },
     "docs": {
+      "label": "Docs",
+      "description": "Documentation, READMEs, changelogs, docstrings",
+      "jev_criteria": "Documentation work: explain, summarize or document behavior in READMEs, changelogs and docstrings.",
       "go": "opencode-go/longcat-2.5",
       "free": "opencode/mimo-v2.6-flash-free",
       "think": "low",
       "go_ranked": [
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 81.6,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.6
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 81.3,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 81.3
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 75.0,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 75.0
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 74.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 70.3,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 70.3
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 66.9,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 66.9
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 65.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 65.0
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 65.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 65.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 71.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 71.0
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 68.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 68.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 65.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 65.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 60.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 60.0
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 35.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 35.0
         }
       ],
       "ranked": [
@@ -3903,504 +1632,131 @@
       ]
     },
     "debug": {
+      "label": "Debug",
+      "description": "Debugging, reproductions, crash and exception triage",
+      "jev_criteria": "Debugging work: diagnose crashes, exceptions and reproductions from traces and symptoms to root cause.",
+      "agent": "build",
       "go": "opencode/muse-ember-1.1-free",
       "free": "opencode/muse-ember-1.1-free",
       "think": "high",
       "go_ranked": [
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 95.1,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 95.1
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 93.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 93.0
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 91.1,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 91.1
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 90.7
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 89.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 89.1,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 89.1
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 88.2,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 88.2
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 86.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 86.0
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 83.9,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 83.9
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 83.0
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 82.7,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.7
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 82.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.4
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 81.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.8
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 77.6,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 77.6
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 76.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 76.7
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 89.1,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 89.1
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 80.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 78.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 78.8
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 61.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 61.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 25.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 25.0
         }
       ],
       "ranked": [
@@ -4537,504 +1893,131 @@
       ]
     },
     "refactor": {
+      "label": "Refactor",
+      "description": "Refactoring, cleanup, tech-debt reduction",
+      "jev_criteria": "Refactoring work: restructure and clean up code across modules while preserving behavior.",
+      "agent": "build",
       "go": "opencode-go/claude-haiku-5-5",
       "free": "opencode/deepseek-v4.1-flash-free",
       "think": "medium",
       "go_ranked": [
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 91.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 91.4
         },
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 85.7,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 85.7
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 84.4,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 84.4
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 80.4,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 80.4
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 78.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 78.2
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 73.1,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 73.1
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 70.9,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 70.9
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 70.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 70.8
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 67.8,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 67.8
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 62.5,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 62.5
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 62.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 62.0
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 60.9,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.9
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 60.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.0
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 59.3,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 59.3
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 59.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 59.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 53.6,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 53.6
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 53.1,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 53.1
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 51.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 51.7
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 80.4,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.4
         },
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 78.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 78.2
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 75.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 75.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 71.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 71.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 67.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 67.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 65.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 65.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 52.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 52.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 36.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 36.2
         },
         {
           "model": "opencode/iceman-free",
-          "score": 30.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 30.0
         }
       ],
       "ranked": [
@@ -5171,504 +2154,130 @@
       ]
     },
     "security": {
+      "label": "Security",
+      "description": "Security review, vulnerabilities, hardening",
+      "jev_criteria": "Security work: spot vulnerabilities, judge exploitability and the hardening needed.",
       "go": "opencode/muse-ember-1.1-free",
       "free": "opencode/muse-ember-1.1-free",
       "think": "high",
       "go_ranked": [
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 95.1,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 95.1
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 93.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 93.0
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 91.1,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 91.1
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 90.7
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 89.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 89.1,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 89.1
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 88.2,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 88.2
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 86.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 86.0
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 83.9,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 83.9
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 83.0
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 82.7,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.7
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 82.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.4
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 81.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.8
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 77.6,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 77.6
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 76.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 76.7
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 89.1,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 89.1
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 80.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 78.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 78.8
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 61.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 61.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 25.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 25.0
         }
       ],
       "ranked": [
@@ -5805,504 +2414,131 @@
       ]
     },
     "code": {
+      "label": "Code",
+      "description": "Code generation, implementation, features",
+      "jev_criteria": "Implementation work: write features, functions and endpoints from requirements to working code.",
+      "agent": "build",
       "go": "opencode-go/claude-haiku-5-5",
       "free": "opencode/deepseek-v4.1-flash-free",
       "think": "medium",
       "go_ranked": [
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 91.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 91.4
         },
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 85.7,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 85.7
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 84.4,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 84.4
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 80.4,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 80.4
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 78.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 78.2
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 73.1,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 73.1
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 70.9,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 70.9
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 70.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 70.8
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 67.8,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 67.8
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 62.5,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 62.5
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 62.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 62.0
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 60.9,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.9
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 60.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 60.0
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 59.3,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 59.3
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 59.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 59.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 53.6,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 53.6
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 53.1,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 53.1
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 51.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 51.7
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 80.4,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.4
         },
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 78.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 78.2
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 75.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 75.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 71.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 71.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 67.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 67.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 65.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 65.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 52.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 52.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 36.2,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 36.2
         },
         {
           "model": "opencode/iceman-free",
-          "score": 30.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 30.0
         }
       ],
       "ranked": [
@@ -6439,504 +2675,130 @@
       ]
     },
     "mechanical-engineer": {
+      "label": "Mechanical Engineer",
+      "description": "Mechanical engineering, calculations, CAD, thermodynamics, materials",
+      "jev_criteria": "Mechanical engineering work: calculations, CAD, thermodynamics and material decisions.",
       "go": "opencode/muse-ember-1.1-free",
       "free": "opencode/muse-ember-1.1-free",
       "think": "xhigh",
       "go_ranked": [
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 95.1,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 95.1
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 93.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 93.0
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 91.1,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 91.1
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 90.7
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 89.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 89.1,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 89.1
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 88.2,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 88.2
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 86.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 86.0
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 83.9,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 83.9
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 83.0
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 82.7,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.7
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 82.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.4
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 81.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.8
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 77.6,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 77.6
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 76.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 76.7
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 89.1,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 89.1
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 80.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 78.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 78.8
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 61.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 61.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 25.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 25.0
         }
       ],
       "ranked": [
@@ -7073,504 +2935,131 @@
       ]
     },
     "web-search": {
+      "label": "Web Search",
+      "description": "Ricerche approfondite sul web, sintesi multi-fonte",
+      "jev_criteria": "Research work: gather, compare and synthesize answers from multiple web sources.",
+      "agent": "plan",
       "go": "opencode/muse-ember-1.1-free",
       "free": "opencode/muse-ember-1.1-free",
       "think": "medium",
       "go_ranked": [
         {
           "model": "opencode-go/gemini-4-argon",
-          "score": 95.1,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "blended_cost": 8.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 95.1
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 93.0,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 93.0
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
-          "score": 91.1,
-          "input_cost": 2.0,
-          "output_cost": 10.0,
-          "blended_cost": 4.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 91.1
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7,
-          "input_cost": 3.0,
-          "output_cost": 15.0,
-          "blended_cost": 6.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 90.7
         },
         {
           "model": "opencode-go/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 89.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 89.1,
-          "input_cost": 0.15,
-          "output_cost": 0.6,
-          "blended_cost": 0.2625,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 100,
-            "go-plus": 200,
-            "go-teams": 105
-          }
+          "score": 89.1
         },
         {
           "model": "opencode-go/qwen3.8-max",
-          "score": 88.2,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 88.2
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 86.0,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 86.0
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 83.9,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 83.9
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 83.0
         },
         {
           "model": "opencode-go/grok-4.7",
-          "score": 82.7,
-          "input_cost": 2.0,
-          "output_cost": 6.0,
-          "blended_cost": 3.0,
-          "context": 500000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 500000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.7
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 82.4,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 82.4
         },
         {
           "model": "opencode-go/gpt-6-luna",
-          "score": 81.8,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.8
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 77.6,
-          "input_cost": 0.15,
-          "output_cost": 0.5,
-          "blended_cost": 0.2375,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 77.6
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 76.7,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 76.7
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 90.6,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000,
-          "monthly_usage": null
+          "score": 90.6
         },
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 89.1,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 89.1
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 85.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 85.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 80.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 80.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 78.8,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 78.8
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 61.5,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 61.5
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 25.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 25.0
         }
       ],
       "ranked": [
@@ -7707,285 +3196,82 @@
       ]
     },
     "generic": {
+      "label": "Generic",
+      "description": "General Q&A, explanations, analysis, everything else",
+      "jev_criteria": "General work: explanations, analysis and Q&A not covered by other categories.",
       "go": "opencode-go/longcat-2.5",
       "free": "opencode/mimo-v2.6-flash-free",
       "think": "default",
       "go_ranked": [
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 81.6,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.6
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 81.3,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 81.3
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 75.0,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 75.0
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 74.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 70.3,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 70.3
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 66.9,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 66.9
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 65.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 65.0
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 65.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 65.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 71.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 71.0
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 68.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 68.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 65.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 65.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 60.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 60.0
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 35.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 35.0
         }
       ],
       "ranked": [
@@ -8072,285 +3358,82 @@
       ]
     },
     "small-model": {
+      "label": "Small Model",
+      "description": "Lightweight utility tasks: commit messages, session titles/renames, summaries",
+      "jev_criteria": "Trivial mechanical work: commit messages, session titles and renames, short summaries with no design judgement.",
       "go": "opencode-go/longcat-2.5",
       "free": "opencode/mimo-v2.6-flash-free",
       "think": "minimal",
       "go_ranked": [
         {
           "model": "opencode-go/gpt-5.6-luna",
-          "score": 81.6,
-          "input_cost": 0.2,
-          "output_cost": 1.2,
-          "blended_cost": 0.45,
-          "context": 1050000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 81.6
         },
         {
           "model": "opencode-go/qwen3.8-flash",
-          "score": 81.3,
-          "input_cost": 0.15,
-          "output_cost": 0.47,
-          "blended_cost": 0.23,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 30,
-            "go-plus": 90,
-            "go-teams": 35
-          }
+          "score": 81.3
         },
         {
           "model": "opencode-go/claude-haiku-5-5",
-          "score": 75.0,
-          "input_cost": 0.1,
-          "output_cost": 0.5,
-          "blended_cost": 0.2,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 128000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 75.0
         },
         {
           "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 74.0,
-          "input_cost": 0.1,
-          "output_cost": 0.2,
-          "blended_cost": 0.125,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 120,
-            "go-teams": 65
-          }
+          "score": 74.0
         },
         {
           "model": "opencode-go/qwen3.7-plus",
-          "score": 72.0,
-          "input_cost": 0.4,
-          "output_cost": 1.6,
-          "blended_cost": 0.7,
-          "context": 1000000,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 65536,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 72.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
-          "score": 70.3,
-          "input_cost": 0.66,
-          "output_cost": 1.98,
-          "blended_cost": 0.99,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 384000,
-          "monthly_usage": {
-            "go": 15,
-            "go-plus": 60,
-            "go-teams": 20
-          }
+          "score": 70.3
         },
         {
           "model": "opencode-go/minimax-m3",
-          "score": 66.9,
-          "input_cost": 0.3,
-          "output_cost": 1.2,
-          "blended_cost": 0.525,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 60,
-            "go-plus": 180,
-            "go-teams": 65
-          }
+          "score": 66.9
         },
         {
           "model": "opencode-go/subq-savant-1.4-free",
-          "score": 65.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 65.0
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 65.0,
-          "input_cost": 1.4,
-          "output_cost": 4.4,
-          "blended_cost": 2.15,
-          "context": 1000000,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 200,
-            "go-plus": 400,
-            "go-teams": 205
-          }
+          "score": 65.0
         }
       ],
       "free_ranked": [
         {
           "model": "opencode/mimo-v2.6-flash-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text",
-            "image",
-            "audio",
-            "video"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/nemotron-3.5-lightning-free",
-          "score": 72.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 72.0
         },
         {
           "model": "opencode/nemotron-3.5-super-vl-free",
-          "score": 71.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 71.0
         },
         {
           "model": "opencode/flint-v1.1-free",
-          "score": 68.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 262144,
-          "monthly_usage": null
+          "score": 68.0
         },
         {
           "model": "opencode/subq-savant-1.4-free",
-          "score": 65.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 4194304,
-          "modalities": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": 4194304,
-          "monthly_usage": null
+          "score": 65.0
         },
         {
           "model": "opencode/big-pickle",
-          "score": 60.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 200000,
-          "modalities": [
-            "text"
-          ],
-          "output": 32000,
-          "monthly_usage": null
+          "score": 60.0
         },
         {
           "model": "opencode/hy4-flash-free",
-          "score": 58.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 1048576,
-          "modalities": [
-            "text",
-            "image"
-          ],
-          "output": 65536,
-          "monthly_usage": null
+          "score": 58.0
         },
         {
           "model": "opencode/iceman-free",
-          "score": 35.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "blended_cost": 0.0,
-          "context": 262144,
-          "modalities": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": null
+          "score": 35.0
         }
       ],
       "ranked": [

@@ -44,11 +44,11 @@ module.exports = {
     driverExit: 0,
     files: {
       'pipeline/data/model-config.json': {
-        contains: '"blended_cost": 2.125',
-        notContains: '"output": null',
+        contains: '"go-native"',
+        notContains: '"blended_cost"',
       },
       'pipeline/data/model-registry-v2.json': {
-        contains: '"go-teams": 65',
+        contains: '"cost": 2.125',
         notContains: '"cost": null',
       },
     },

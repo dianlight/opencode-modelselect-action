@@ -270,7 +270,7 @@ function sortRows(rows) {
  *
  * @param {object} input
  * @param {object} input.entry        task entry from the model config
- * @param {object|Array} input.catalog provider catalog (`data/provider-catalog.json`)
+ * @param {object|Array} input.catalog provider inventory (registry-shaped or flat catalog)
  * @param {object} [input.availability] `{ providers: {slug: bool|{budget_remaining}}, latched: string[]|Set }`
  * @param {'free'|'go'|'auto'|'abs'} [input.mode]
  * @param {'free-first'|'go-first'} [input.preference]

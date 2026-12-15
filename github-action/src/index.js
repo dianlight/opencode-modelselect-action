@@ -29,9 +29,10 @@
  *   config-url      Remote URL of the central model config.
  *   config-path     Local path (relative to GITHUB_WORKSPACE) preferred
  *                   over the remote URL when present.
- *   config-v2-url   Remote URL of the v2 task table
- *                   (`data/model-config-v2.json`).
- *   config-v2-path  Local path of the v2 task table, preferred when present.
+ *   config-v2-url   Deprecated legacy v2 task-table URL. Empty (default):
+ *                   the v2 view is derived from the model config `ranked`.
+ *   config-v2-path  Deprecated legacy v2 task-table local path, preferred
+ *                   over config-v2-url when set.
  *   registry-url    Remote URL of the provider-model v2 registry
  *                   (`data/model-registry-v2.json`).
  *   registry-path   Local path of the v2 registry, preferred when present.
@@ -61,10 +62,14 @@ const FETCH_TIMEOUT_MS = 15000;
 const DEFAULT_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage';
 const DEFAULT_PROBE_URL = 'https://opencode.ai/zen/v1/chat/completions';
 const DEFAULT_PROBE_RESPONSES_URL = 'https://opencode.ai/zen/v1/responses';
+// The registry is the sole published inventory; core/catalog.js flattens
+// its variants into catalog rows for the v1 chain. No v2 task file is
+// published either: the v2 view derives from the v1 config's `ranked`
+// lists (core/registry.js), so the config-v2 inputs default to empty
+// (explicit legacy files still load when a caller sets them).
 const DEFAULT_CATALOG_URL =
-  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/provider-catalog.json';
-const DEFAULT_CONFIG_V2_URL =
-  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config-v2.json';
+  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-registry-v2.json';
+const DEFAULT_CONFIG_V2_URL = '';
 const DEFAULT_REGISTRY_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-registry-v2.json';
 const DEFAULT_PROVIDERS = 'opencode,opencode-go';
@@ -178,9 +183,10 @@ function sleep(ms) {
 }
 
 /**
- * Provider catalog (`data/provider-catalog.json`): the key-agnostic model
- * inventory the chain expands visibility from. Optional — a missing or
- * unreadable catalog degrades to the legacy single-model tiers.
+ * Provider inventory (`data/model-registry-v2.json`, the sole published
+ * inventory): core/catalog.js flattens its variants into the catalog rows
+ * the chain expands visibility from. Optional — a missing or unreadable
+ * inventory degrades to the legacy single-model tiers.
  */
 async function loadCatalog(workspace, catalogPath, catalogUrl, label = 'provider catalog') {
   if (catalogPath) {
@@ -409,7 +415,7 @@ async function main() {
   const configUrl = getInput('config-url');
   const configPath = getInput('config-path', { fallback: 'data/model-config.json' });
   const configV2Url = getInput('config-v2-url');
-  const configV2Path = getInput('config-v2-path', { fallback: 'data/model-config-v2.json' });
+  const configV2Path = getInput('config-v2-path');
   let fallbackModel = getInput('fallback-model');
   const maxCostInput = getInput('max-cost');
   const tokenInput = getInput('opencode-token');
@@ -494,10 +500,11 @@ async function main() {
     );
   }
 
-  // Provider-model v2 task table (data/model-config-v2.json): optional and
-  // fail-soft — without it the v1 task entries drive selection (design D1).
+  // Provider-model v2 task table: an explicitly configured legacy file
+  // when given, otherwise derived from the v1 config at the call site
+  // (core/registry.js). Optional and fail-soft either way.
   let configV2 = null;
-  const localV2 = loadLocalConfig(workspace, configV2Path);
+  const localV2 = configV2Path ? loadLocalConfig(workspace, configV2Path) : null;
   if (localV2) {
     configV2 = localV2.data;
     notice(`Loaded model v2 config from ${localV2.file}`);
@@ -511,30 +518,34 @@ async function main() {
     }
   }
 
-  // Key-agnostic provider catalog: optional. When present, the chain
-  // (core/chain.js — the SAME algorithm the plugin runs) expands the task's
-  // canonical ranking into provider/model candidates and applies the
-  // caller's provider allowlist, media, context and cost filters.
+  // Sole published inventory (`data/model-registry-v2.json`): one entry per
+  // model with its free/paid provider variants. Optional — without it the
+  // v1 task entries drive selection. When catalog and registry inputs
+  // point at the same file (both defaults do), it is loaded once and
+  // serves both shapes: core/catalog.js flattens the variants into rows
+  // for the v1 chain, core/registry.js resolves variants directly.
   const allowedProviders = parseProviders(
     getInput('available-providers', { fallback: DEFAULT_PROVIDERS }),
   );
-  const catalogPath = getInput('catalog-path', { fallback: 'data/provider-catalog.json' });
+  const catalogPath = getInput('catalog-path', { fallback: 'data/model-registry-v2.json' });
   const catalogUrl = getInput('catalog-url', { fallback: DEFAULT_CATALOG_URL });
   const loadedCatalog = await loadCatalog(workspace, catalogPath, catalogUrl);
   const catalog = loadedCatalog ? loadedCatalog.data : null;
   if (catalog) {
-    notice(`Loaded provider catalog from ${loadedCatalog.file} (providers: ${allowedProviders.join(', ')}).`);
+    notice(`Loaded provider inventory from ${loadedCatalog.file} (providers: ${allowedProviders.join(', ')}).`);
   }
 
-  // Provider-model v2 registry (`data/model-registry-v2.json`): one entry per
-  // model with its free/paid provider variants. Optional — without it the v1
-  // task entries drive selection.
   const registryPath = getInput('registry-path', { fallback: 'data/model-registry-v2.json' });
   const registryUrl = getInput('registry-url', { fallback: DEFAULT_REGISTRY_URL });
-  const loadedRegistry = await loadCatalog(workspace, registryPath, registryUrl, 'model registry');
-  const registry = loadedRegistry ? loadedRegistry.data : null;
-  if (registry) {
-    notice(`Loaded provider-model v2 registry from ${loadedRegistry.file}.`);
+  let registry = null;
+  if (loadedCatalog && catalogPath === registryPath && catalogUrl === registryUrl) {
+    registry = catalog;
+  } else {
+    const loadedRegistry = await loadCatalog(workspace, registryPath, registryUrl, 'model registry');
+    registry = loadedRegistry ? loadedRegistry.data : null;
+    if (registry) {
+      notice(`Loaded provider-model v2 registry from ${loadedRegistry.file}.`);
+    }
   }
 
   const table = config['task-types'] ?? config.task_types;
@@ -697,7 +708,7 @@ async function main() {
   let chainRefs = [];
   let checkedExclusions = [];
   let v2Picked = false;
-  const v2Task = registry ? taskEntryV2(configV2, taskTypeInput) : null;
+  const v2Task = registry ? taskEntryV2(configV2 || config, taskTypeInput) : null;
   if (!fromFallback && v2Task) {
     const v2Args = {
       taskEntry: v2Task.entry,
@@ -772,7 +783,7 @@ async function main() {
   if (maxCost !== null && !fromFallback && chainRefs.length === 0) {
     let budgeted;
     try {
-      budgeted = selectWithinBudget(entry, key, tierSelected, model, maxCost);
+      budgeted = selectWithinBudget(entry, key, tierSelected, model, maxCost, catalog ? indexCatalog(catalog) : null);
     } catch (err) {
       fail(err.message); // core throws; re-fail with the identical message
     }

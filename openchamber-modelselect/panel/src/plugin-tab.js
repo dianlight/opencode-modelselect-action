@@ -21,7 +21,7 @@ import { mountBanner, mountButton } from '@openchamber/sdk/ui';
 const DEFAULT_CONFIG_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
 const DEFAULT_TASK_TYPES_URL =
-  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/task-types.json';
+  'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
 const DEFAULT_JEV_ENDPOINT = 'https://opencode.ai/zen/v1/systemone';
 const DEFAULT_HISTORY_CHARS = 2000;
 const DEFAULT_REFRESH_MINUTES = 1440;

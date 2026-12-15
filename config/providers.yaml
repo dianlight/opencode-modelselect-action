@@ -1,4 +1,4 @@
-# Provider classes for the provider catalog (data/provider-catalog.json).
+# Provider classes for the provider inventory (published as registry variants).
 #
 # The catalog is intentionally key-agnostic: it records what a model is and
 # what it costs, never whether the caller may use it. Enabled models, quota

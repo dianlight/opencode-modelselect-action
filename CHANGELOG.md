@@ -1,5 +1,14 @@
 ## [Unreleased]
 ### Changed
+- **Published routing contract deduped from five files to two.** `data/model-config.json` is now the sole task contract (slim `{model, score}` tier
+  rankings, task meta merged into each entry, v2 task view derived from
+  `ranked` at runtime) and `data/model-registry-v2.json` the sole inventory
+  (v1 chain consumers flatten its variants via `core/catalog.js`). Retired:
+  `data/model-config-v2.json`, `data/provider-catalog.json`,
+  `data/task-types.json` and the write-only `data/benchmark_results.json`.
+  Costs/capabilities are read from the inventory (budget walk included)
+  instead of being repeated per task. `config/` remains the hand-authored
+  input layer only; `data/` remains generated only.
 - **Work Status section: accordion controls, chain positions and error log in
   tooltips.** The model-list and Exhausted-details toggles are now icon-only
   (`▾` / `▴`) buttons whose words live in the row tooltip, and their rows show

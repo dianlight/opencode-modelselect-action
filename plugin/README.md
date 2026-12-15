@@ -93,7 +93,7 @@ e.g. `1.2.0-canary.20261202.1`) and is published with the `canary` dist-tag.
   "token": "",              // tier auto + jev; falls back to OPENCODE_API_KEY, then auth.json
   "configUrl": "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json",
   "configRefreshMinutes": 1440, // 0 = refetch every request, default 24h (also governs the task-types cache below)
-  "taskTypesUrl": "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/task-types.json",
+  "taskTypesUrl": "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json",
   "fallbackModel": "",      // escape hatch when nothing resolves
   "maxCost": "",            // blended $/1M budget cap; over-budget picks swap to the best ranked fit ("" = off)
   "verbose": false,
@@ -118,7 +118,7 @@ e.g. `1.2.0-canary.20261202.1`) and is published with the `canary` dist-tag.
 | `token` | `""` | Token for `tier: auto` probing and the Jev call; falls back to `OPENCODE_API_KEY`, then to the `opencode` / `opencode-go` key in OpenCode's `auth.json` (GUI hosts never inherit the shell env). Never logged. See [Token resolution](#token-resolution). |
 | `configUrl` | (see above) | Remote central model config, cached locally. |
 | `configRefreshMinutes` | `1440` | Cache validity in minutes for both the model config and the task-type list; `0` refetches every request. Stale cache survives fetch failures. |
-| `taskTypesUrl` | (see above) | Remote task-type definitions (`data/task-types.json`, published from `config/task-types.yaml` by the maintenance run), cached locally as `task-types-cache.json`. Only fetched when Jev refinement is enabled (`jevModel` set): it supplies the Jev `choice` criteria and the accepted answer list. Accepts `task-types-url` as alias. |
+| `taskTypesUrl` | (see above) | Remote task-type definitions: the task meta inside each `data/model-config.json` entry (published from `config/task-types.yaml` by the maintenance run; derived from the model-config cache when present), cached locally as `task-types-cache.json`. Only fetched when Jev refinement is enabled (`jevModel` set): it supplies the Jev `choice` criteria and the accepted answer list. Accepts `task-types-url` as alias. |
 | `fallbackModel` | `""` | Used when no model resolves; empty keeps the current session model with a logged error. |
 | `maxCost` | `""` | Blended $/1M budget cap (same semantics as the action's `max-cost`, needs `<tier>_ranked` in the config): an over-budget pick is replaced by the best-scoring ranked model within budget; when nothing fits, `fallbackModel` is used or the turn keeps the current model (logged error). Empty disables. Accepts `max-cost` alias. |
 | `verbose` | `false` | Log each selection (`task/tier/model`). |
@@ -643,8 +643,8 @@ cache. Validate with `node --check` on touched files and
 `npm test` inside `plugin/` (runs `node --test test/`).
 
 To add a new part: a new task-type starts in `config/task-types.yaml`
-plus regenerated `data/model-config.json` and `data/task-types.json`
-(the latter feeds the Jev `choice` criteria automatically — no plugin
+plus regenerated `data/model-config.json` (the task meta inside each
+entry feeds the Jev `choice` criteria automatically — no plugin
 change needed); a new detection signal goes
 in `src/shared/detect.js` with a case in `plugin/test/plugin.test.js`; a
 new option goes through `normalizeOptions` in `src/shared/select.js`

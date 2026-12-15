@@ -15,7 +15,7 @@ module.exports = {
   id: 'pipeline/maintenance-v2-full-ranking',
   component: 'pipeline',
   kind: 'maintenance',
-  title: 'maintenance publishes every scored model in the v2 chain, not just the top 10',
+  title: 'maintenance publishes every scored model in the ranked chain, not just the top 10',
   net: [
     { match: 'zen/v1/models', body: { data: catalog } },
     { match: 'zen/go/v1/models', body: { data: catalog } },
@@ -39,13 +39,15 @@ module.exports = {
       'pipeline/data/livebench.json': { models: {} },
     },
   },
-  expectFiles: ['data/model-config-v2.json', 'data/model-config.json'],
+  expectFiles: ['data/model-config.json', 'data/model-registry-v2.json'],
   expect: {
     driverExit: 0,
-    // m11 is the 12th-best model: a top-10 cutoff drops it from the v2 chain.
+    // m11 is the 12th-best model: a top-10 cutoff drops it from the chain.
+    // The v2 view is derived from `ranked` at runtime, so the full order
+    // lives in the single model-config file.
     files: {
-      'pipeline/data/model-config-v2.json': { contains: '"m11"' },
-      'pipeline/data/model-config.json': { contains: 'm11' },
+      'pipeline/data/model-config.json': { contains: '"m11"' },
+      'pipeline/data/model-registry-v2.json': { contains: '"m11"' },
     },
   },
 };

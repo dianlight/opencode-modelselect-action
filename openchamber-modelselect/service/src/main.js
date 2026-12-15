@@ -229,9 +229,9 @@ function tierOf(current) {
  * Read from the v1 config cache (the section already reads it for task types)
  * so the host-rendered status needs no extra file or network call.
  */
-function pickedCaps(config, model) {
-  if (!config || !model) return null;
-  const types = config['task-types'] || config.taskTypes || {};
+function pickedCaps(config, model, registry) {
+  if (!model) return null;
+  const types = (config && (config['task-types'] || config.taskTypes)) || {};
   const bare = String(model).split('/').pop();
   for (const entry of Object.values(types)) {
     if (!entry || typeof entry !== 'object') continue;
@@ -245,8 +245,27 @@ function pickedCaps(config, model) {
         monthlyUsage: row.monthly_usage && typeof row.monthly_usage === 'object'
           ? row.monthly_usage : null,
       };
-      return caps.output || caps.monthlyUsage ? caps : null;
+      if (caps.output || caps.monthlyUsage) return caps;
+      // Slim rows carry no caps: fall through to the registry lookup.
+      break;
     }
+  }
+  const models = registry && typeof registry === 'object' && !Array.isArray(registry.models)
+    ? registry.models : {};
+  const parts = String(model).split('/');
+  const provider = parts.length > 1 ? parts[0].toLowerCase() : '';
+  for (const entry of Object.values(models)) {
+    const variants = entry && Array.isArray(entry.variants) ? entry.variants : [];
+    const variant = variants.find((v) => v && typeof v === 'object' &&
+      (provider ? String(v.provider || '').toLowerCase() === provider && v.model === bare
+        : v.model === bare));
+    if (!variant) continue;
+    const caps = {
+      output: typeof variant.output === 'number' && variant.output > 0 ? variant.output : null,
+      monthlyUsage: variant.monthly_usage && typeof variant.monthly_usage === 'object'
+        ? variant.monthly_usage : null,
+    };
+    return caps.output || caps.monthlyUsage ? caps : null;
   }
   return null;
 }
@@ -373,6 +392,8 @@ async function readView(directory, sessionID) {
     now
   );
 
+  const chainInputsForCaps = await readChainInputs(directory, now);
+
   return buildView({
     now: now,
     directory: directory,
@@ -380,7 +401,7 @@ async function readView(directory, sessionID) {
     status: newest ? newest.data : null,
     sessionID: activeSession || '',
     knownTypes: store.knownTaskTypes(config),
-    pickedCaps: pickedCaps(config, newest && newest.data && newest.data.model),
+    pickedCaps: pickedCaps(config, newest && newest.data && newest.data.model, chainInputsForCaps.registry),
     sync: syncOn,
     freeQuota: freeQuota,
     usage: usage,
