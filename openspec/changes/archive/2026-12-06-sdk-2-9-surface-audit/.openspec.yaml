@@ -6,3 +6,5 @@ x-minOpenchamberSdk:
   canary: ">=2.9.0"
   stable: ">=2.9.0"
 x-minOpenCode: ">=2.4.5"
+x-status: outdated
+x-supersededBy: sdk-2-10-1-surface-audit
