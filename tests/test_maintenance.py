@@ -744,6 +744,74 @@ class GoPricingParseTest(unittest.TestCase):
         self.assertIn("muse-spark-1.3-contributor", pricing)
 
 
+class ConsoleCandidateMergeTest(unittest.TestCase):
+    INVENTORY = {
+        "providers": [
+            {
+                "conn_id": "opencode",
+                "name": "OpenCode",
+                "slug": "opencode",
+                "built_in": True,
+                "models": [
+                    {
+                        "id": "zen-extra-free",
+                        "pricing": {"input": "Free", "output": "Free"},
+                        "endpoint": "https://opencode.ai/inference/openai/v1",
+                        "wire": "chat",
+                    }
+                ],
+            },
+            {
+                "conn_id": "console-vercel-ai-gateway",
+                "name": "Vercel AI Gateway",
+                "slug": "vercel-ai-gateway",
+                "built_in": False,
+                "models": [
+                    {
+                        "id": "meta/muse-ember-1.1",
+                        "pricing": {"input": "Free", "output": "Free"},
+                        "endpoint": "https://opencode.ai/inference/custom/conn_v",
+                    },
+                    {
+                        "id": "scaledown/toolcall",
+                        "pricing": {"input": "$1", "output": "$2"},
+                        "endpoint": None,
+                    },
+                ],
+            },
+        ]
+    }
+
+    def test_console_extras_and_partner_rows(self):
+        all_zen, free, go, partners = m.merge_console_candidates(
+            [{"id": "zen-a"}], [{"id": "free-a"}], [{"id": "go-a"}], self.INVENTORY
+        )
+        zen_ids = {r["id"] for r in all_zen}
+        self.assertIn("zen-extra-free", zen_ids)
+        self.assertIn("zen-extra-free", {r["id"] for r in free})
+        # Partners stay out of the engine tier lists; the caller places them.
+        self.assertNotIn("vercel-ai-gateway/meta/muse-ember-1.1", {r["id"] for r in go})
+        self.assertNotIn("vercel-ai-gateway/meta/muse-ember-1.1", {r["id"] for r in free})
+        by_id = {r["id"]: r for r in partners}
+        free_row = by_id["vercel-ai-gateway/meta/muse-ember-1.1"]
+        self.assertTrue(free_row["free"])
+        self.assertTrue(free_row["console"])
+        self.assertEqual(free_row["endpoint"], "https://opencode.ai/inference/custom/conn_v")
+        paid_row = by_id["vercel-ai-gateway/scaledown/toolcall"]
+        self.assertFalse(paid_row["free"])
+        # No published api block: the conn-id route is the fallback.
+        self.assertEqual(
+            paid_row["endpoint"],
+            f"{m.CUSTOM_INFERENCE_BASE}/console-vercel-ai-gateway",
+        )
+
+    def test_free_by_suffix_without_pricing(self):
+        self.assertTrue(m._is_free_price({"input": None, "output": None}, "foo:free"))
+        self.assertTrue(m._is_free_price({"input": None, "output": None}, "foo-free"))
+        self.assertFalse(m._is_free_price({"input": None, "output": None}, "foo"))
+        self.assertFalse(m._is_free_price({"input": 1.0, "output": 2.0}, "foo-free"))
+
+
 class EndpointTokenTest(unittest.TestCase):
     def test_known_protocols(self):
         self.assertEqual(
@@ -798,6 +866,20 @@ class EndpointTokenTest(unittest.TestCase):
             "/inference/go/openai/v1",
         )
         self.assertIsNone(m._endpoint_base_path(""))
+
+    def test_custom_console_route(self):
+        url = "https://opencode.ai/inference/custom/conn_01M8VJN74VX1GQM5DTZAJFBDYY"
+        self.assertEqual(m._endpoint_token(url), "custom")
+        self.assertIn("custom", m.ROUTABLE_TOKENS)
+        self.assertEqual(
+            m._endpoint_base_path(url),
+            "/inference/custom/conn_01M8VJN74VX1GQM5DTZAJFBDYY",
+        )
+        # A protocol path after the conn id never leaks into the base.
+        self.assertEqual(
+            m._endpoint_base_path(f"{url}/chat/completions"),
+            "/inference/custom/conn_01M8VJN74VX1GQM5DTZAJFBDYY",
+        )
 
     def test_endpoint_url_falls_back_to_canonical_base(self):
         endpoints = {
@@ -940,7 +1022,7 @@ class ModelConfigThinkTest(unittest.TestCase):
                 livebench=livebench,
                 task_types=task_types,
                 threshold_pct=5,
-                go_ids={"g-a"},
+                go_ids={"g-a", "gemini-4-argon"},
                 catalog=catalog,
                 registry=registry,
             )

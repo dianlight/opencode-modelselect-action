@@ -198,7 +198,17 @@ const ENDPOINT_PACKAGES = {
   messages: '@ai-sdk/anthropic',
   chat: '@ai-sdk/openai-compatible',
   google: '@ai-sdk/google',
+  // Console partner route: the live catalog model's own package wins when it
+  // is an @ai-sdk one; this is the OpenAI-compatible fallback the custom
+  // route speaks.
+  custom: '@ai-sdk/openai-compatible',
 };
+
+/** True for the Console partner inference route (`/inference/custom/<conn_id>`). */
+function isCustomEndpointPath(value) {
+  const raw = String(value ?? '').trim();
+  return raw === '/inference/custom' || raw.startsWith('/inference/custom/');
+}
 
 // `session.http.request` gained the response surface in OpenCode 2.4.4. Below
 // that floor (or with no version on the context) the branch is disabled and
@@ -932,16 +942,20 @@ async function setup(ctx) {
    * Per-provider bearer token for the proxy/availability probes:
    * explicit option > env key > the requested provider's auth.json entry
    * (console- aliases tried both ways) > the shared resolveToken chain
-   * (Zen, then Go). Never throws, never logs.
+   * (Zen, then Go). A custom Console route (`/inference/custom/<conn_id>`)
+   * authenticates with the OpenCode console credential: the partner's own
+   * auth.json entry is skipped there (it is still used for direct
+   * upstreams). Never throws, never logs.
    */
-  function tokenForProvider(providerID) {
+  function tokenForProvider(providerID, endpointPath) {
     try {
       const explicit = String(rawOptions.token || rawOptions['opencode-token'] || '').trim();
       if (explicit) return explicit;
       const fromEnv = String(process.env.OPENCODE_API_KEY ?? '').trim();
       if (fromEnv) return fromEnv;
+      const customRoute = isCustomEndpointPath(endpointPath);
       const pid = String(providerID ?? '').trim();
-      if (pid) {
+      if (pid && !customRoute) {
         const bare = pid.startsWith('console-') ? pid.slice('console-'.length) : pid;
         // Same console-first preference as `upstreamFor`: the credential
         // belongs to the runtime entry the request is forwarded to.
@@ -1639,7 +1653,7 @@ async function setup(ctx) {
       getUpstream: upstreamFor,
       // Per-provider token (proxy contract): resolves the requested
       // provider's own auth.json entry when it has one.
-      getToken: (providerID) => tokenForProvider(providerID),
+      getToken: (providerID, endpointPath) => tokenForProvider(providerID, endpointPath),
       resolveFallback: resolveStatelessVirtualPick,
       isVirtualModel: (id) => VIRTUAL_MODELS.includes(String(id ?? '')),
       onStatelessFailure: noteStatelessFailure,
@@ -1879,17 +1893,21 @@ async function setup(ctx) {
       }
       let endpoint = typeof pick.endpoint === 'string' ? pick.endpoint : null;
       let endpointPath = typeof pick.endpointPath === 'string' ? pick.endpointPath : null;
-      if (!endpoint) {
-        // Picks stored without an endpoint — derive it from the config's
-        // bare-id map.
+      if (!endpoint || !endpointPath) {
         const { config } = await loadConfig(opts, cacheDir);
-        const map = config && config.endpoints;
+        const ref = `${pick.providerID}/${pick.id}`;
         const bare = String(pick.id).split('/').pop();
-        endpoint = map && typeof map[bare] === 'string' ? map[bare] : null;
-      }
-      if (!endpointPath) {
-        const { config } = await loadConfig(opts, cacheDir);
-        endpointPath = endpointPathFor(config, `${pick.providerID}/${String(pick.id).split('/').pop()}`);
+        const map = config && config.endpoints;
+        if (!endpoint) {
+          // Picks stored without an endpoint: the provider-scoped key wins,
+          // the bare-id map is the historical fallback.
+          endpoint = map && typeof map === 'object'
+            ? (typeof map[ref] === 'string' ? map[ref] : typeof map[bare] === 'string' ? map[bare] : null)
+            : null;
+        }
+        if (!endpointPath) {
+          endpointPath = endpointPathFor(config, ref);
+        }
       }
       if (disposed) return;
       virtualApiWanted.set(virtualId, { providerID: pick.providerID || null, id: pick.id, endpoint, endpointPath });
@@ -4040,5 +4058,6 @@ module.exports = {
   HEADER_PROVIDER,
   HEADER_MODEL,
   HEADER_ENDPOINT,
+  isCustomEndpointPath,
 };
 module.exports.default = module.exports;

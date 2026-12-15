@@ -122,6 +122,15 @@ LIVEBENCH_GITHUB_IO_RAW_BASE = (
 # in the site's JS bundle as an array of YYYYMMDD strings.
 LIVEBENCH_V2_DATA_BASE = "https://livebench.ai/data"
 
+# Console-connected partner providers reach their models through the same
+# OpenAI-compatible inference surface as Zen, on a per-provider custom route:
+# ``https://opencode.ai/inference/custom/<conn_id>``. The Console model entry
+# publishes it under ``api.<protocol>.base_url`` (captured by
+# ``fetch_console_inventory``); the conn-id route is only the fallback when a
+# provider entry carries no api block (e.g. Google partner rows).
+CUSTOM_INFERENCE_BASE = "https://opencode.ai/inference/custom"
+CUSTOM_ENDPOINT_MARKER = "/inference/custom/"
+
 # v2 subscore aliases: when a v1 subscore is requested for a v2 model,
 # look up the v2 equivalent. instruction_following has no v2 equivalent
 # (returns None → falls back to static scores).
@@ -921,6 +930,18 @@ def _models_dev_model(
     return None, None
 
 
+# Console api block protocol key -> wire-protocol token (the same tokens the
+# plugin's ENDPOINT_PACKAGES speaks). Unknown protocols stay None: the model
+# keeps the provider default.
+_CONSOLE_PROTOCOL_TOKENS = {
+    "chat-completions": "chat",
+    "responses": "responses",
+    "messages": "messages",
+    "google": "google",
+    "generate-content": "google",
+}
+
+
 def fetch_console_inventory(token: str, providers_cfg: dict[str, Any]) -> dict[str, Any] | None:
     """List the console's providers and models through the Console model API.
 
@@ -985,12 +1006,33 @@ def fetch_console_inventory(token: str, providers_cfg: dict[str, Any]) -> dict[s
             mid = str(model.get("id") or model_id)
             if not mid:
                 continue
+            # Active only: an entry the Console marks disabled or unavailable
+            # is not a routing candidate. Absent flags keep the old default.
+            if model.get("enabled") is False or model.get("available") is False:
+                continue
+            api = model.get("api") if isinstance(model.get("api"), dict) else {}
+            # The Console publishes the provider-relative inference base under
+            # api.<protocol>.base_url (engine and partner rows alike); the
+            # first one is the model's route. The protocol key names the wire
+            # format even when the base has no protocol suffix.
+            base_url = None
+            wire = None
+            for proto_name, proto in api.items():
+                if isinstance(proto, dict) and isinstance(proto.get("base_url"), str):
+                    base_url = proto["base_url"]
+                    wire = _CONSOLE_PROTOCOL_TOKENS.get(str(proto_name))
+                    break
             models.append(
                 {
                     "id": mid,
                     "name": model.get("name") or mid,
+                    "type": model.get("type"),
                     "enabled": True,
                     "available": True,
+                    "endpoint": base_url,
+                    "wire": wire,
+                    "pricing": _native_pricing(model),
+                    "limit": model.get("limit") if isinstance(model.get("limit"), dict) else {},
                 }
             )
         providers.append(
@@ -1013,6 +1055,121 @@ def fetch_console_inventory(token: str, providers_cfg: dict[str, Any]) -> dict[s
         )
     )
     return {"providers": providers, "source": CONSOLE_MODELS_API_URL}
+
+
+def _console_pricing(model: dict[str, Any]) -> dict[str, float | None]:
+    """In/out $/1M from a console model entry's native cost block."""
+    pricing = model.get("pricing") or {}
+    return {
+        "input": _parse_price_value(pricing.get("input")),
+        "output": _parse_price_value(pricing.get("output")),
+    }
+
+
+def _is_free_price(prices: dict[str, float | None], model_id: str) -> bool:
+    """Zero-priced (either leg) or a free-tier id with no published price."""
+    pin, pout = prices.get("input"), prices.get("output")
+    if pin == 0.0 and (pout == 0.0 or pout is None):
+        return True
+    if pout == 0.0 and pin is None:
+        return True
+    if pin is None and pout is None:
+        return model_id.endswith("-free") or model_id.endswith(":free")
+    return False
+
+
+def merge_console_candidates(
+    all_zen: list[dict[str, Any]],
+    free_models: list[dict[str, Any]],
+    go_models: list[dict[str, Any]],
+    console_inventory: dict[str, Any] | None,
+    models_dev: dict[str, Any] | None = None,
+) -> tuple[
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+]:
+    """Fold the live Console inventory into the candidate pool.
+
+    Universe: the union of the public Zen/Go catalogs and every active
+    Console model (engine and partner providers). Console-only engine rows
+    are appended with their published pricing and endpoint. Partner rows are
+    provider-scoped ``<provider>/<model>`` refs so two providers serving the
+    same bare id never collide in scoring or in the config maps; their
+    endpoint is the entry's custom base URL (or the conn-id route) and their
+    price the Console cost, with models.dev as gap-fill.
+
+    Free/paid membership follows the price and is carried on each partner
+    row as `free` (zero-priced); the caller assembles the tiers so engine
+    rows keep their own endpoints.
+
+    Returns ``(all_zen, free_models, go_models, partner_models)``.
+    """
+    zen_ids = {str(m.get("id")) for m in all_zen}
+    go_ids = {str(m.get("id")) for m in go_models}
+    free_ids = {str(m.get("id")) for m in free_models}
+    partner_models: list[dict[str, Any]] = []
+    seen_partner: set[str] = set()
+
+    for provider in (console_inventory or {}).get("providers") or []:
+        if not isinstance(provider, dict):
+            continue
+        slug = str(provider.get("slug") or "")
+        conn = str(provider.get("conn_id") or "")
+        if not slug:
+            continue
+        for model in provider.get("models") or []:
+            if not isinstance(model, dict):
+                continue
+            mid = str(model.get("id") or "")
+            if not mid:
+                continue
+            entry = dict(model)
+            prices = _console_pricing(entry)
+            if prices["input"] is None and prices["output"] is None and models_dev:
+                md_entry, _api = _models_dev_model(models_dev, slug, mid)
+                if md_entry is None:
+                    md_entry, _api = _models_dev_model(
+                        models_dev, slug, _canonical_model_base(mid)
+                    )
+                cost = (md_entry or {}).get("cost") or {}
+                prices = {
+                    "input": _to_float(cost.get("input")),
+                    "output": _to_float(cost.get("output")),
+                }
+            entry["pricing"] = prices
+            if not entry.get("endpoint") and conn:
+                entry["endpoint"] = f"{CUSTOM_INFERENCE_BASE}/{conn}"
+            free = _is_free_price(prices, mid)
+
+            if provider.get("built_in"):
+                # Engine rows keep their bare id: the public catalog is the
+                # primary list, Console only adds what it does not publish.
+                if slug == "opencode-go":
+                    if mid not in go_ids:
+                        go_ids.add(mid)
+                        go_models.append(entry)
+                        entry["provider"] = slug
+                elif mid not in zen_ids:
+                    zen_ids.add(mid)
+                    all_zen.append(entry)
+                    entry["provider"] = slug
+                if free and mid not in free_ids:
+                    free_ids.add(mid)
+                    free_models.append(entry)
+                continue
+
+            ref = f"{slug}/{mid}"
+            if ref in seen_partner:
+                continue
+            seen_partner.add(ref)
+            entry["id"] = ref
+            entry["provider"] = slug
+            entry["console"] = True
+            entry["free"] = free
+            partner_models.append(entry)
+    return all_zen, free_models, go_models, partner_models
 
 
 def _row(
@@ -1134,14 +1291,26 @@ def build_provider_catalog(
                 seen.add(key)
                 entry, api = _models_dev_model(models_dev, slug, mid)
                 cost_field = (entry or {}).get("cost") or {}
+                console_cost = model.get("pricing") or {}
+
+                def _price_leg(key: str) -> float | None:
+                    # The Console model entry is authoritative for its own
+                    # provider; models.dev fills a leg it does not publish.
+                    native = _parse_price_value(console_cost.get(key))
+                    return native if native is not None else _to_float(cost_field.get(key))
+
                 cost = {
-                    "input": _to_float(cost_field.get("input")),
-                    "output": _to_float(cost_field.get("output")),
+                    "input": _price_leg("input"),
+                    "output": _price_leg("output"),
                     "blended": None,
                 }
                 if cost["input"] is not None and cost["output"] is not None:
                     cost["blended"] = round(cost["input"] * w_in + cost["output"] * w_out, 6)
                 limit = (entry or {}).get("limit") or {}
+                console_limit = model.get("limit") or {}
+                context = limit.get("context")
+                if not isinstance(context, int):
+                    context = console_limit.get("context")
                 modalities = (entry or {}).get("modalities") or {}
                 rows.append(
                     _row(
@@ -1149,7 +1318,7 @@ def build_provider_catalog(
                         mid,
                         "external",
                         cost,
-                        limit.get("context") if isinstance(limit.get("context"), int) else None,
+                        context if isinstance(context, int) else None,
                         modalities.get("input") if isinstance(modalities.get("input"), list) else None,
                         modalities.get("output") if isinstance(modalities.get("output"), list) else None,
                         name=model.get("name"),
@@ -1854,6 +2023,11 @@ def _endpoint_token(url: str | None) -> str | None:
     if not url:
         return None
     path = url.rstrip("/")
+    # Console-connected partner models dispatch through the custom inference
+    # route; it is its own wire protocol (the proxy composes the protocol
+    # path), never the incoming `chat` token.
+    if CUSTOM_ENDPOINT_MARKER in path:
+        return "custom"
     for suffix, token in (
         ("/chat/completions", "chat"),
         ("/responses", "responses"),
@@ -1874,7 +2048,8 @@ def _endpoint_token(url: str | None) -> str | None:
 # next ranked model at runtime. Ranking them would poison the budget
 # walk (the GitHub Action has no refine step) and mislead the Models
 # tab, so they are excluded from the per-task chains here.
-ROUTABLE_TOKENS = frozenset({"chat", "responses", "messages", "google"})
+# `custom` is the Console partner route (/inference/custom/<conn_id>).
+ROUTABLE_TOKENS = frozenset({"chat", "responses", "messages", "google", "custom"})
 
 # Mirror of the plugin's FALLBACK_ENDPOINTS (plugin/src/shared/select.js)
 # for models whose config entry is missing. Same precedence as the
@@ -1941,6 +2116,12 @@ def _endpoint_base_path(url: str | None) -> str | None:
         path = urlsplit(url).path.rstrip("/")
     except (TypeError, ValueError):
         return None
+    # Custom partner routes are already a provider-relative base
+    # (/inference/custom/<conn_id>) with no protocol suffix.
+    if CUSTOM_ENDPOINT_MARKER in path:
+        head, _, tail = path.partition(CUSTOM_ENDPOINT_MARKER)
+        conn = tail.split("/", 1)[0]
+        return f"{head}{CUSTOM_ENDPOINT_MARKER}{conn}" if conn else None
     for suffix in ("/chat/completions", "/responses", "/messages"):
         if path.endswith(suffix):
             return path[: -len(suffix)] or "/"
@@ -1956,7 +2137,7 @@ def _rank_models_for_config(
     priority: str,
     price_lookup: dict[str, dict[str, Any]] | None,
     cost_blend: tuple[float, float],
-    engine: str,
+    engine: str | Callable[[str], str],
     tt: dict[str, Any] | None = None,
     capabilities: dict[str, dict[str, Any]] | None = None,
     routable: set[str] | None = None,
@@ -1966,6 +2147,9 @@ def _rank_models_for_config(
     Ordered by LiveBench score descending (blended-cost ascending, then name,
     as tie-breaks). Each entry carries prefixed model, score and in/out/blended
     $/1M costs (None when unknown). Models without a score are excluded.
+    `engine` is a provider prefix for bare ids, or a per-id resolver when the
+    list mixes engines (paid tier: Zen, Go and partners); a provider-scoped
+    partner ref keeps its own prefix.
     When `tt` (task-type dict) is given, per-model priorities are used
     (v2 models get `priority_v2`); otherwise the single `priority` string
     applies to all models. When `capabilities` (bare id ->
@@ -1993,7 +2177,9 @@ def _rank_models_for_config(
             else {"input": None, "output": None, "blended": None}
         )
         row: dict[str, Any] = {
-            "model": _add_model_prefix(mid, engine=engine),
+            "model": _add_model_prefix(
+                mid, engine=engine(mid) if callable(engine) else engine
+            ),
             "score": score,
             "input_cost": cost["input"],
             "output_cost": cost["output"],
@@ -2070,12 +2256,23 @@ def generate_model_config(
     refs, canonical = _resolvable_model_sets(index, registry)
     free_ids = [m["id"] for m in free_models]
     tier_go_ids = [m["id"] for m in go_models]
+
+    def engine_for(mid: str) -> str:
+        """Provider prefix for a candidate id.
+
+        Partner refs are already ``<provider>/<model>``; bare engine ids are
+        ``opencode-go`` when the Go catalog serves them, else ``opencode``.
+        """
+        if "/" in mid:
+            return mid.split("/", 1)[0]
+        return "opencode-go" if mid in go_ids else "opencode"
+
     # Routing chains only admit dispatchable wire protocols (mirrors the
     # plugin's refine filter; the Action's budget walk has no such step).
     endpoint_tokens = {
-        m["id"]: _endpoint_token(m["endpoint"])
+        m["id"]: _endpoint_token(m.get("endpoint")) or m.get("wire")
         for m in (*free_models, *go_models)
-        if m.get("id") and m.get("endpoint") and _endpoint_token(m["endpoint"])
+        if m.get("id") and (_endpoint_token(m.get("endpoint")) or m.get("wire"))
     }
     routable_ids = {
         mid
@@ -2101,12 +2298,12 @@ def generate_model_config(
         )
         go_ranked = _rank_models_for_config(
             tier_go_ids, livebench, priority, price_lookup, blend,
-            engine="opencode-go", tt=tt, capabilities=capabilities,
+            engine=engine_for, tt=tt, capabilities=capabilities,
             routable=routable_ids,
         )
         free_ranked = _rank_models_for_config(
             free_ids, livebench, priority, price_lookup, blend,
-            engine="opencode", tt=tt, capabilities=capabilities,
+            engine=engine_for, tt=tt, capabilities=capabilities,
             routable=routable_ids,
         )
         # Only publish ids this run's catalog index / v2 registry can resolve;
@@ -2181,34 +2378,44 @@ def generate_model_config(
         "opencode-go": "/inference/go/openai/v1",
     }
 
+    # Wire-protocol + base path per candidate. The bare-id `endpoints` map
+    # keeps engine rows under their historical bare key; partner refs are
+    # keyed in full (<provider>/<model>) so a shared bare id never collides.
+    # `endpoint_paths` is always keyed by the provider-scoped ref.
+    endpoints: dict[str, str] = {}
+    endpoint_paths: dict[str, str] = {}
+    for m in (*free_models, *go_models):
+        mid = str(m.get("id") or "")
+        if not mid:
+            continue
+        token = _endpoint_token(m.get("endpoint")) or m.get("wire")
+        if token:
+            endpoints.setdefault(mid, token)
+        base_path = _endpoint_base_path(m.get("endpoint"))
+        if base_path:
+            endpoint_paths.setdefault(_add_model_prefix(mid, go_ids), base_path)
+
     proposed = {
         "timestamp": datetime.now(UTC).isoformat(),
         "livebench_snapshot": livebench.get("_snapshot_date")
         if isinstance(livebench, dict)
         else None,
         "task-types": task_map,
-        # Bare model id -> wire-protocol token, so the plugin can put a
-        # picked model on the right Zen endpoint (responses/messages/chat)
-        # instead of inheriting the provider default. Models with unknown
-        # endpoints are omitted (provider default applies).
-        "endpoints": {
-            m["id"]: _endpoint_token(m["endpoint"])
-            for m in (*free_models, *go_models)
-            if m.get("id") and m.get("endpoint") and _endpoint_token(m["endpoint"])
-        },
+        # Model id (bare for engine rows, provider-scoped for partners) ->
+        # wire-protocol token, so the plugin can put a picked model on the
+        # right endpoint (responses/messages/chat/custom) instead of
+        # inheriting the provider default. Models with unknown endpoints are
+        # omitted (provider default applies).
+        "endpoints": endpoints,
         # Fully qualified model ref -> provider-relative API base path. The
         # same bare model id may be published on different paths by Zen and
         # Go, so unlike `endpoints` this map is keyed by provider/model.
-        "endpoint_paths": {
-            f"{engine}/{model['id']}": base_path
-            for engine, models in (("opencode", free_models), ("opencode-go", go_models))
-            for model in models
-            if model.get("id")
-            and (base_path := _endpoint_base_path(model.get("endpoint")))
-        },
+        "endpoint_paths": endpoint_paths,
     }
     # Remap google-native rows to the translating chat route (see above).
     for ref in list(proposed["endpoint_paths"]):
+        if ref.split("/")[0] not in GOOGLE_CHAT_BASE_PATH:
+            continue
         bare = ref.split("/")[-1]
         if proposed["endpoints"].get(bare) == "google":
             engine = ref.split("/")[0]
@@ -3069,12 +3276,18 @@ def detect_coverage_issues(
                 }
             )
 
-    # Check all OpenCode models for missing scores. The free and Go catalogs
+    # Check all OpenCode models for missing scores. The free and paid catalogs
     # overlap (a free id can be listed in both), so union them: a duplicate
     # entry would make the backup benchmark run twice for the same model.
     free_ids = {m["id"] for m in free_models}
     all_ids = {m["id"] for m in free_models} | {m["id"] for m in go_models}
     catalog = {m["id"]: m for m in [*free_models, *go_models]}
+
+    def tier_label(model_id: str) -> str:
+        if catalog.get(model_id, {}).get("console"):
+            return "Partner"
+        return "Free" if model_id in free_ids else "Go (Paid)"
+
     for model_id in sorted(all_ids):
         if model_id in NO_BENCHMARK_MODELS:
             continue
@@ -3082,8 +3295,9 @@ def detect_coverage_issues(
             continue
         source = get_model_source(model_id, livebench)
         if source == "missing":
-            tier = "Free" if model_id in free_ids else "Go (Paid)"
-            issues["missing_scores"].append({"model": model_id, "tier": tier})
+            issues["missing_scores"].append(
+                {"model": model_id, "tier": tier_label(model_id)}
+            )
 
     # Check paid models for missing in/out pricing
     if price_lookup is not None:
@@ -3091,7 +3305,7 @@ def detect_coverage_issues(
             price_in, price_out = _lookup_price(model_id, price_lookup)
             if price_in is None or price_out is None:
                 issues["missing_prices"].append(
-                    {"model": model_id, "tier": "Go (Paid)"}
+                    {"model": model_id, "tier": tier_label(model_id)}
                 )
 
     # Check all models for missing context/modality data
@@ -3099,9 +3313,8 @@ def detect_coverage_issues(
         for model_id in sorted(all_ids):
             caps = capability_map.get(model_id, {})
             if caps.get("context") is None and not caps.get("modalities"):
-                tier = "Free" if model_id in free_ids else "Go (Paid)"
                 issues["missing_capabilities"].append(
-                    {"model": model_id, "tier": tier}
+                    {"model": model_id, "tier": tier_label(model_id)}
                 )
 
     return issues
@@ -3682,45 +3895,95 @@ def main() -> None:
     # 1. Fetch model catalogs
     free_models, go_models = fetch_opencode_models()
 
+    # 1b. Live Console inventory + models.dev registry. The Console is the
+    # source for console-connected providers (partners included); models.dev
+    # fills capability and price gaps. Both fail soft.
+    providers_cfg = load_yaml(PROVIDERS_CONFIG_PATH)
+    console_token = (
+        os.environ.get("OPENCODE_CONSOLE_TOKEN")
+        or os.environ.get("OPENCODE_API_KEY")
+        or ""
+    ).strip()
+    console_inventory = fetch_console_inventory(console_token, providers_cfg)
+    models_dev = fetch_models_dev()
+
+    # 1c. Candidate universe: union of the public Zen/Go catalogs and every
+    # active Console model (Zen, Go and partner providers). Partner rows are
+    # provider-scoped refs; their endpoint is the Console custom route.
+    zen_data_obj = load_json(ZEN_MODELS_PATH) if ZEN_MODELS_PATH.exists() else {}
+    all_zen_models = zen_data_obj.get("all", [])
+    (
+        all_zen_models,
+        engine_free_models,
+        go_models,
+        partner_models,
+    ) = merge_console_candidates(
+        all_zen_models, free_models, go_models, console_inventory, models_dev
+    )
+    free_ids = {m["id"] for m in engine_free_models}
+    free_tier = list(engine_free_models)
+    for m in partner_models:
+        if m.get("free") and m["id"] not in free_ids:
+            free_ids.add(m["id"])
+            free_tier.append(m)
+    # Paid tier: every remaining candidate (Go, paid Zen, paid partner). The
+    # historical `go` entry is the paid pick; Go rows come first so a model
+    # served by both engines keeps its Go endpoint.
+    paid_tier: list[dict[str, Any]] = []
+    seen_paid: set[str] = set()
+    for m in [*go_models, *all_zen_models, *partner_models]:
+        mid = str(m.get("id") or "")
+        if not mid or mid in free_ids or mid in seen_paid:
+            continue
+        seen_paid.add(mid)
+        paid_tier.append(m)
+    go_ids = {m["id"] for m in go_models}
+    print(
+        f"  v Candidates: {len(all_zen_models)} Zen, {len(go_models)} Go, "
+        f"{len(partner_models)} partner row(s) -> "
+        f"{len(free_tier)} free + {len(paid_tier)} paid"
+    )
+
     # 2. Fetch LiveBench scores
     livebench = fetch_livebench()
 
     # 2b. Backup benchmark for free models still missing score data.
     # Last resort only: runs the tiny task battery against the OpenCode Zen
     # endpoint when LiveBench, static fallback, and secondary sources all
-    # miss. Fail-soft: never aborts the maintenance run.
+    # miss. Only engine rows are served there (partner refs are not).
+    # Fail-soft: never aborts the maintenance run.
     print("-> Running backup benchmark for unscored free models (if needed)...")
     try:
         import benchmark_models as _bm
 
-        _bm.run_backup(free_models, go_models, livebench, max_models=5)
+        _bm.run_backup(
+            [m for m in free_tier if not m.get("console")],
+            go_models,
+            livebench,
+            max_models=5,
+        )
     except Exception as e:  # noqa: BLE001
         print(f"  w Backup benchmark skipped: {e}")
 
     # 3. Generate recommendations
     print("-> Computing recommendations...")
 
-    # All Zen models (free + paid) for benchmark scoring
-    zen_data_obj = load_json(ZEN_MODELS_PATH) if ZEN_MODELS_PATH.exists() else {}
-    all_zen_models = zen_data_obj.get("all", [])
-    go_ids = {m["id"] for m in go_models}
-    free_ids = {m["id"] for m in free_models}
-
     # In/out token costs ($/1M) from Zen + Go pricing; Go-only ids resolve
-    # via the Go docs page, canonical-base fallback, or Nx scaling.
-    price_lookup = _build_price_lookup(all_zen_models, free_ids, go_models)
+    # via the Go docs page, canonical-base fallback, or Nx scaling. Partner
+    # rows carry the Console cost under their provider-scoped ref.
+    price_lookup = _build_price_lookup(all_zen_models, free_ids, paid_tier)
     print(
         f"  v Pricing: {sum(1 for v in price_lookup.values() if v['input'] is not None)} "
         f"model(s) with costs, blend {cost_blend[0]:.0%} in / {cost_blend[1]:.0%} out"
     )
 
     model_table = generate_model_recommendation_table(
-        task_types, free_models, go_models, livebench, threshold_pct,
+        task_types, free_tier, paid_tier, livebench, threshold_pct,
         zen_models=all_zen_models,
         price_lookup=price_lookup, cost_blend=cost_blend,
     )
     score_table = generate_score_reference_table(
-        livebench, free_models, go_models,
+        livebench, free_tier, paid_tier,
         zen_models=all_zen_models, task_types=task_types,
         price_lookup=price_lookup, cost_blend=cost_blend,
     )
@@ -3734,13 +3997,12 @@ def main() -> None:
     # config rows: curated table first, models.dev fills the gaps.
     print("-> Resolving model capabilities...")
     curated_caps = load_curated_capabilities()
-    models_dev = fetch_models_dev()
     capability_ids = list(dict.fromkeys(
-        [m["id"] for m in free_models] + [m["id"] for m in go_models]
+        [m["id"] for m in free_tier] + [m["id"] for m in paid_tier]
     ))
     capability_map = build_capability_map(
         capability_ids, models_dev, curated_caps,
-        [*free_models, *go_models],
+        [*free_tier, *paid_tier],
     )
     known = sum(1 for v in capability_map.values() if v["source"] != "unknown")
     print(f"  v capabilities: {known}/{len(capability_map)} known "
@@ -3751,13 +4013,6 @@ def main() -> None:
     # Console model list API with the workflow's own token; enabled flags,
     # quota and budgets stay out (each consumer resolves them with its own key).
     print("-> Building provider catalog...")
-    providers_cfg = load_yaml(PROVIDERS_CONFIG_PATH)
-    console_token = (
-        os.environ.get("OPENCODE_CONSOLE_TOKEN")
-        or os.environ.get("OPENCODE_API_KEY")
-        or ""
-    ).strip()
-    console_inventory = fetch_console_inventory(console_token, providers_cfg)
     # Previous inventory for the console-outage reuse path comes from the
     # published registry (the flat catalog file is no longer published).
     previous_registry = (
@@ -3765,7 +4020,7 @@ def main() -> None:
     )
     previous_catalog = _catalog_from_registry(previous_registry)
     catalog = build_provider_catalog(
-        free_models, go_models, all_zen_models, price_lookup, cost_blend,
+        free_tier, go_models, all_zen_models, price_lookup, cost_blend,
         capability_map, models_dev, providers_cfg, console_inventory,
         previous_catalog,
     )
@@ -3786,7 +4041,7 @@ def main() -> None:
     # workflow commits it, so the new models immediately become the target.
     # `config_updated` reports whether the models actually changed this run.
     config_updated = generate_model_config(
-        free_models, go_models, livebench, task_types, threshold_pct, go_ids,
+        free_tier, paid_tier, livebench, task_types, threshold_pct, go_ids,
         price_lookup, cost_blend, capability_map, catalog, registry,
     )
 
@@ -3810,8 +4065,9 @@ def main() -> None:
             if isinstance(livebench, dict)
             else None,
             "livebench_models": len(_lb_models(livebench)),
-            "free_models": len(free_models),
-            "go_models": len(go_models),
+            "free_models": len(free_tier),
+            "go_models": len(paid_tier),
+            "partner_models": len(partner_models),
             "cost_blend": {
                 "input_weight": cost_blend[0],
                 "output_weight": cost_blend[1],
@@ -3840,7 +4096,7 @@ def main() -> None:
     # 7. Detect coverage issues (stale fallback, missing scores/prices)
     print("-> Checking model coverage...")
     coverage = detect_coverage_issues(
-        free_models, go_models, livebench, price_lookup, capability_map
+        free_tier, paid_tier, livebench, price_lookup, capability_map
     )
     # 7b. Secondary-source vision check (HF tags + AA pages, both must agree
     # to flag; fail-soft offline). Numeric coding/IF/reasoning raws stay

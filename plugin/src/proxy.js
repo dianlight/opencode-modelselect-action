@@ -1038,9 +1038,11 @@ async function translateBufferedResponse(collected, protocol, converter, outputP
 
 /**
  * Start the proxy. `getUpstream(providerID)` returns
- * `{ baseURL, headers } | null`; `getToken(providerID)` returns the bearer
- * token for that provider ('' when none — the request then goes out without
- * one, same as today).
+ * `{ baseURL, headers } | null`; `getToken(providerID, endpointPath)` returns
+ * the bearer token for that provider and route ('' when none — the request
+ * then goes out without one, same as today). The endpoint path lets a
+ * console custom route authenticate with the console credential instead of
+ * the partner's own key.
  * Resolves `{ port, close }`. The listening socket is unref'd so unit
  * tests don't hang on exit; the OpenCode host stays alive on its own.
  */
@@ -1473,7 +1475,7 @@ async function startProxy({
           if (v !== undefined) headers[String(k).toLowerCase()] = v;
         }
         if (!headers.authorization) {
-          const token = getToken ? getToken(providerID) : '';
+          const token = getToken ? getToken(providerID, endpointBasePath) : '';
           if (token) headers.authorization = `Bearer ${token}`;
         }
         const method = String(req.method || 'POST').toUpperCase();

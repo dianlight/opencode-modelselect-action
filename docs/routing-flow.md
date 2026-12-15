@@ -414,7 +414,7 @@ proxy (see above). Its transport contract:
   (`getUpstream(providerID)`) are applied after caller headers, so a caller
   header can never clobber them; when the provider supplies no
   `authorization`, the candidate provider's own token is attached via
-  `getToken(providerID)`. A full allowlist is not possible because upstreams
+  `getToken(providerID, endpointBasePath)`. A full allowlist is not possible because upstreams
   use arbitrary protocol headers, so the boundary is "credential-shaped names
   never pass".
 - **Downstream abort.** One `AbortController` per downstream request aborts
@@ -486,6 +486,17 @@ host prefixes console providers with `console-`, a bare slug is not
 configured, and it rejects the OpenCode key. `tokenForProvider` follows the
 same preference and falls back to the OpenCode API key (the `opencode`
 auth.json entry) for a console provider that has no key of its own.
+
+Console-connected partner models reach their upstream through the custom
+inference route (`/inference/custom/<conn_id>`, published per model in
+`endpoint_paths`). `custom` is its own wire-protocol token, never `chat`: the
+maintenance publishes it under the provider-scoped ref in `endpoints`
+(`<provider>/<model>`), so a partner id shared with an engine model never
+inherits the engine's protocol, and `endpointFor` checks the provider-scoped
+key before the historical bare-id key. On that route the partner's own
+auth.json entry is skipped and the request authenticates with the OpenCode
+console credential (`resolveToken`: Zen, then Go); direct upstreams keep
+using the partner entry.
 
 ## Effective model limits behind routing aliases
 

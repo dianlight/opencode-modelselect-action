@@ -19,6 +19,16 @@
   status, gate, newest message) in its hover tooltip.
 
 ### Added
+- **Console partner models as routing candidates.** The maintenance candidate
+  universe is now the union of the public Zen/Go catalogs and every active
+  Console model (Zen, Go and partners). Partner rows are provider-scoped
+  `<provider>/<model>` refs on the custom inference route
+  (`/inference/custom/<conn_id>`), so a bare id shared with an engine model
+  never collides. `custom` is a first-class wire protocol (`ROUTABLE_TOKENS`,
+  `ROUTABLE_ENDPOINTS`, `ENDPOINT_PACKAGES`), the provider-scoped `endpoints`
+  key wins over the historical bare-id key, `endpoint_paths` publishes the
+  custom base per ref, and requests on that route authenticate with the
+  OpenCode console credential instead of the partner's own key.
 - **Auto chain in the Work Status section.** When the open session is on a
   `modelselect/auto-*` anchor (`auto-free-first`, `auto-go-first`,
   `auto-rosetta`), the section lists the models chain from the first

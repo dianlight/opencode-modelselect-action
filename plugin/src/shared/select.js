@@ -679,9 +679,15 @@ const FALLBACK_ENDPOINTS = {
 };
 function endpointFor(config, model) {
   if (!model) return null;
-  const id = String(model).split('/').pop();
+  const ref = String(model).trim();
+  const id = ref.split('/').pop();
   const map = config && config.endpoints;
-  if (map && typeof map === 'object' && typeof map[id] === 'string') return map[id];
+  if (map && typeof map === 'object') {
+    // Provider-scoped keys (partner refs on the custom route) win over the
+    // historical bare-id key, which can be shared by several providers.
+    if (typeof map[ref] === 'string') return map[ref];
+    if (typeof map[id] === 'string') return map[id];
+  }
   if (/^claude-/.test(id)) return 'messages';
   return typeof FALLBACK_ENDPOINTS[id] === 'string' ? FALLBACK_ENDPOINTS[id] : null;
 }
@@ -715,12 +721,14 @@ function endpointPathFor(config, model) {
  * `responses` and `messages` go through the localhost proxy, which uses the
  * model's published endpoint base path when present; `google` dispatches
  * natively at its published root (per-model `.../google/v1beta/models/<id>`
- * routes). `systemone` needs a different base with no known package mapping,
+ * routes); `custom` is the Console partner route
+ * (`/inference/custom/<conn_id>`), also served by the proxy. `systemone`
+ * needs a different base with no known package mapping,
  * and `null` (unknown — e.g. `omen-alpha` with no endpoint at all) inherits
  * the chat default: both are filtered to the next ranked model (see
  * refinePickForRoute). An explicit `fallbackModel` always wins.
  */
-const ROUTABLE_ENDPOINTS = new Set(['chat', 'responses', 'messages', 'google']);
+const ROUTABLE_ENDPOINTS = new Set(['chat', 'responses', 'messages', 'google', 'custom']);
 function endpointRoutable(config, model) {
   return ROUTABLE_ENDPOINTS.has(endpointFor(config, model));
 }
