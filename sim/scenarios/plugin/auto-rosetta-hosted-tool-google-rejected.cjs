@@ -3,10 +3,10 @@
 // P9: a Responses request carrying a hosted web_search tool cannot be
 // represented on the google target (the library would silently degrade it to
 // an empty googleSearch), so whole-document validation rejects it with
-// ROSETTA_UNSUPPORTED_FEATURE before anything is dispatched: the proxy
-// returns the explicit translation error (502) and the upstream is never
-// called, so the session/stateless caller can fail over to a candidate whose
-// protocol represents the request instead of acting on a degraded one.
+// ROSETTA_UNSUPPORTED_FEATURE before anything is dispatched: on a stamped
+// request the proxy returns the retryable translation envelope (503) and the
+// upstream is never called, so the session hooks can fail over to a candidate
+// whose protocol represents the request instead of acting on a degraded one.
 module.exports = {
   id: 'plugin/auto-rosetta-hosted-tool-google-rejected',
   component: 'plugin',
@@ -38,7 +38,7 @@ module.exports = {
   ],
   expect: {
     plugin: {
-      proxyStatus: 502,
+      proxyStatus: 503,
       proxyFetchCount: 0,
       proxyResponseContains: 'ROSETTA_UNSUPPORTED_FEATURE',
     },

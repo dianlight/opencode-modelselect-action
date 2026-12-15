@@ -186,6 +186,18 @@
   `upstream_error`. (Stateless rosetta already walks the chain inside the
   proxy. Non-rosetta relay is unchanged.)
 
+### Fixed
+- **A translation failure on an auto-rosetta session no longer stops the
+  turn.** When a target protocol cannot represent the request
+  (`ROSETTA_UNSUPPORTED_FEATURE`), the proxy returned a terminal 502 provider
+  error. It now returns the same stamped, retryable envelope as an upstream
+  model error (503 `modelselect_translation_retry`,
+  `modelselect_kind: invalid-request`, no latch), so the session `retry` hook
+  walks to the next chain candidate and keeps the rosetta anchor. Aux/warm
+  calls, which have no retry hook, remember the failed pick and re-resolve
+  past it next time. Requests no candidate can fix (empty or malformed) stay
+  terminal.
+
 ## [1.3.0] - 2026-12-02
 ### Added
 - The modelselect plugin now publishes a daily **canary** release to npm

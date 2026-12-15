@@ -1367,6 +1367,26 @@ async function startProxy({
               ? `target=${targetProtocol} keys=[${Object.keys(sourceBody).join(',')}] input=${Array.isArray(sourceBody.input) ? 'array' : typeof sourceBody.input}`
               : `target=${targetProtocol}`;
             const msg = `modelselect proxy: translation failed (${reason || err}) [${shape}]`;
+            // A target protocol that cannot represent this request is a
+            // per-candidate failure: another candidate speaks another
+            // protocol and may accept the same history. A malformed or empty
+            // request is not (no candidate fixes it) and stays terminal.
+            const candidateSpecific = err?.code === 'ROSETTA_UNSUPPORTED_FEATURE';
+            if (!stateless && candidateSpecific) {
+              // Return the same stamped, retryable envelope the upstream-error
+              // path uses so modelselect's retry hook moves the session to the
+              // next chain candidate instead of surfacing a terminal provider
+              // error. Never latch: this says nothing about the model's quota.
+              sendJson(res, 503, {
+                error: {
+                  message: `${msg}; failing over inside proxy`,
+                  type: 'modelselect_translation_retry',
+                  code: 'modelselect_translation_retry',
+                  modelselect_kind: 'invalid-request',
+                },
+              });
+              return;
+            }
             if (!stateless) { sendJson(res, 502, { error: { message: msg, code: err?.code || 'ROSETTA_TRANSLATION_ERROR' } }); return; }
             // Translation failure is not a model quota signal; try next candidate.
             lastFailure = { status: 502, headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ error: { message: msg, code: err?.code || 'ROSETTA_TRANSLATION_ERROR' } })), text: msg };

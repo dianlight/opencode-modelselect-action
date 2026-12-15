@@ -761,6 +761,50 @@ describe('virtual routing', () => {
     }
   });
 
+  it('a rosetta translation failure arms a retry on the next chain candidate', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': {
+          review: {
+            go: 'opencode-go/paid-a',
+            free: 'opencode/free-a',
+            ranked: [
+              { model: 'opencode/free-a', score: 95 },
+              { model: 'opencode-go/paid-a', score: 90 },
+            ],
+          },
+        },
+      });
+      seedRoutedCatalog(iso.dir);
+      const seen = await setupV2(iso.dir);
+      const ROSETTA = { providerID: 'modelselect', id: 'auto-rosetta' };
+      const sessionID = 's-rosetta-translate';
+      await seen.context({ sessionID, model: { ...ROSETTA }, messages: [], agent: 'review' });
+
+      const r = {
+        sessionID,
+        agent: 'review',
+        model: { ...ROSETTA },
+        error: {
+          type: 'ProviderInternal',
+          message: "modelselect proxy: translation failed (ROSETTA_UNSUPPORTED_FEATURE: rosetta: cannot represent input item(s) [reasoning:reasoning_content] for target 'messages')",
+          error: { code: 'modelselect_translation_retry', modelselect_kind: 'invalid-request' },
+        },
+        attempt: 2,
+        decision: { retry: false },
+      };
+      await seen.retry(r);
+      assert.deepEqual(r.decision, { retry: true, delay: 0 }, 'translation failure is retried, not surfaced');
+      assert.deepEqual(r.model, ROSETTA, 'the rosetta session stays on its virtual anchor');
+      assert.deepEqual(seen.switches, [], 'rosetta failover never calls switchModel');
+      const st = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), `status-${sessionID}.json`), 'utf8'));
+      assert.equal(st.model, 'opencode-go/paid-a', 'the next chain candidate is the new pick');
+    } finally {
+      iso.restore();
+    }
+  });
+
   it('announce gate: virtual sessions announce (from turn 2, after context marks them)', async () => {
     const iso = withIsolation(undefined);
     try {

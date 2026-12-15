@@ -277,12 +277,23 @@ describe('auto-rosetta proxy translation', () => {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end('{}');
     });
-    const proxy = await startProxyTo(stub);
+    const proxy = await startProxyTo(stub, {
+      resolveFallback: async () => ({
+        chain: [{ providerID: 'opencode', id: 'chat-target', endpoint: 'chat', endpointPath: null }],
+      }),
+      isVirtualModel: (id) => id === 'auto-rosetta',
+    });
     try {
-      const r = await post(proxy, {
-        model: 'auto-rosetta',
-        input: [{ role: 'user', content: [{ type: 'input_text', text: 'keep me' }, { type: 'mystery_part', payload: 'x' }] }],
-        stream: false,
+      // No routing headers: the stateless walk owns failover, so an
+      // unrepresentable request that exhausts the chain stays terminal.
+      const r = await fetch(`http://127.0.0.1:${proxy.port}/v1/responses`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: 'auto-rosetta',
+          input: [{ role: 'user', content: [{ type: 'input_text', text: 'keep me' }, { type: 'mystery_part', payload: 'x' }] }],
+          stream: false,
+        }),
       });
       assert.equal(r.status, 502);
       const body = JSON.parse(await r.text());
@@ -489,11 +500,45 @@ describe('auto-rosetta proxy translation', () => {
         tools: [{ type: 'web_search_preview' }],
         stream: false,
       }, { [HEADER_ENDPOINT]: 'google' });
-      assert.equal(r.status, 502);
+      // Stamped/session request: the target cannot represent the tool, so the
+      // failure is per-candidate and comes back retryable for the session
+      // hooks to walk on. Never dispatched.
+      assert.equal(r.status, 503);
       const body = JSON.parse(await r.text());
+      assert.equal(body.error.code, 'modelselect_translation_retry');
+      assert.equal(body.error.modelselect_kind, 'invalid-request');
       assert.match(body.error.message, /ROSETTA_UNSUPPORTED_FEATURE/);
       assert.match(body.error.message, /web_search_preview/);
       assert.equal(stub.seen.requests.length, 0, 'a silently-degraded request is never dispatched');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('(P9b) a stamped translation failure is retryable, not terminal', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{}');
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      // Same unrepresentable input as the stateless terminal case, but on a
+      // stamped/session request: the session hooks own the chain walk, so the
+      // proxy must hand them a retryable envelope instead of a terminal 502.
+      const r = await post(proxy, {
+        model: 'auto-rosetta',
+        input: [{ role: 'user', content: [{ type: 'input_text', text: 'keep me' }, { type: 'mystery_part', payload: 'x' }] }],
+        stream: false,
+      });
+      assert.equal(r.status, 503);
+      const body = JSON.parse(await r.text());
+      assert.equal(body.error.type, 'modelselect_translation_retry');
+      assert.equal(body.error.code, 'modelselect_translation_retry');
+      assert.equal(body.error.modelselect_kind, 'invalid-request', 'stamped for the session hooks');
+      assert.equal(body.error.modelselect_ttl_ms, undefined, 'never latches: not a model quota signal');
+      assert.match(body.error.message, /ROSETTA_UNSUPPORTED_FEATURE/);
+      assert.equal(stub.seen.requests.length, 0);
     } finally {
       await proxy.close();
       await stub.close();
