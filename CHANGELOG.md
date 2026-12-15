@@ -1,4 +1,6 @@
 ## [Unreleased]
+
+## [1.4.0] - 2026-12-15
 ### Changed
 - **Published routing contract deduped from five files to two.** `data/model-config.json` is now the sole task contract (slim `{model, score}` tier
   rankings, task meta merged into each entry, v2 task view derived from
