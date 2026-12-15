@@ -1,14 +1,372 @@
 {
   "stale_fallback": [],
-  "missing_scores": [],
-  "missing_prices": [],
+  "missing_scores": [
+    {
+      "model": "claude-fable-5-1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "claude-fable-5-2",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "claude-opus-5-5",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "freemodel/gpt-6-sol",
+      "tier": "Partner"
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-3.7-flash",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-transcribe-1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "google/gemini-2.5-computer-use-preview-10-2025",
+      "tier": "Partner"
+    },
+    {
+      "model": "google/gemma-4-26b-a4b-it",
+      "tier": "Partner"
+    },
+    {
+      "model": "gpt-6-sol",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gpt-transcribe",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-4.5",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-voice-transcribe-2.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-voice-tts-1.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "kokoro-82m",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "muse-ember-1.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "openrouter/antdigital/lingdt-decision-fast-1.0:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/baidu/ernie-5.5-flash-preview:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/inclusionai/ling-3.2-flash:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/liquid/lfm-3-1.7b:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nvidia/nemotron-3-embed-1b:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/openrouter/free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/parallel/decisions-fast",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/particle-ai/particle-1:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/perplexity/pplx-decider-flash-v1.3:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/perplexity/pplx-decider-v1.3:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/recursive/flint-v1.0:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/respan/span-01-lite",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/respan/span-01-lite:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/scaledown/toolcall:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/~unbiased/pareto-latest",
+      "tier": "Partner"
+    },
+    {
+      "model": "orcarouter/orcarouter/free",
+      "tier": "Partner"
+    },
+    {
+      "model": "qwen3.8-omni-flash",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "sonic-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "vercel-ai-gateway/scaledown/toolcall",
+      "tier": "Partner"
+    },
+    {
+      "model": "vercel-ai-gateway/stealth/glyph-cluster",
+      "tier": "Partner"
+    },
+    {
+      "model": "voxtral-mini-transcribe-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voxtral-small-transcribe-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voxtral-tts-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "whisper-large-v3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "whisper-large-v3-turbo",
+      "tier": "Go (Paid)"
+    }
+  ],
+  "missing_prices": [
+    {
+      "model": "freemodel/gpt-6-astra",
+      "tier": "Partner"
+    },
+    {
+      "model": "freemodel/gpt-6-luna",
+      "tier": "Partner"
+    },
+    {
+      "model": "freemodel/gpt-6-sol",
+      "tier": "Partner"
+    },
+    {
+      "model": "freemodel/gpt-6.1-sol",
+      "tier": "Partner"
+    },
+    {
+      "model": "freemodel/gpt-6.1-terra",
+      "tier": "Partner"
+    },
+    {
+      "model": "freemodel/gpt-6.2-sol",
+      "tier": "Partner"
+    },
+    {
+      "model": "freemodel/gpt-6.3-astra",
+      "tier": "Partner"
+    },
+    {
+      "model": "gemini-3.8-flash-lite-tts",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-3.8-flash-tts",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "google/gemini-2.5-computer-use-preview-10-2025",
+      "tier": "Partner"
+    },
+    {
+      "model": "gpt-live-1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gpt-live-1.1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gpt-transcribe",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-imagine-image-2.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-imagine-video-1.5",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-imagine-video-1.5-lite",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-voice-transcribe-2.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-voice-tts-1.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "kokoro-82m",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "openrouter/~unbiased/pareto-latest",
+      "tier": "Partner"
+    },
+    {
+      "model": "seedance-2.5",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "seedream-5.5",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "sonic-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "veo-3.1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "veo-3.1-fast",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voxtral-mini-transcribe-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voxtral-small-transcribe-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voxtral-tts-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "whisper-large-v3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "whisper-large-v3-turbo",
+      "tier": "Go (Paid)"
+    }
+  ],
   "missing_capabilities": [
+    {
+      "model": "codestral-embed",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "cohere-embed-v5-fast",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "cohere-embed-v5-pro",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-3.8-flash-tts",
+      "tier": "Go (Paid)"
+    },
     {
       "model": "gemini-decision-1",
       "tier": "Go (Paid)"
     },
     {
+      "model": "gemini-nano-banana-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-omni-1.2-flash",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-transcribe-1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "google/gemini-2.5-computer-use-preview-10-2025",
+      "tier": "Partner"
+    },
+    {
       "model": "gpt-6-luna-decision",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gpt-live-1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gpt-live-1.1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-voice-transcribe-2.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-voice-tts-1.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "jev-1.13",
       "tier": "Go (Paid)"
     },
     {
@@ -17,6 +375,118 @@
     },
     {
       "model": "jev-1.14",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "kokoro-82m",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "openrouter/antdigital/lingdt-decision-fast-1.0:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/baidu/ernie-5.5-flash-preview:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/cohere/north-mini-code:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/inclusionai/ling-3.2-flash:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nvidia/nemotron-3-embed-1b:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nvidia/nemotron-3.5-embed-1b:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nvidia/nemotron-3.5-embed-8b:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/parallel/decisions-fast",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/particle-ai/particle-1:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/perplexity/pplx-decider-flash-v1.3:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/perplexity/pplx-decider-v1.3:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/recursive/flint-v1.0:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/respan/span-01-lite",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/respan/span-01-lite:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/thinkingmachines/inkling-2-small:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/~unbiased/pareto-latest",
+      "tier": "Partner"
+    },
+    {
+      "model": "seedance-2.5",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "seedream-5.5",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "sonic-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "veo-3.1",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "veo-3.1-fast",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voxtral-mini-transcribe-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voxtral-small-transcribe-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voxtral-tts-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voyage-4",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "voyage-code-4",
       "tier": "Go (Paid)"
     }
   ],
