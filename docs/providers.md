@@ -9,9 +9,9 @@
 | `freemodel` | external | 7 | 0 | — |
 | `google` | external | 3 | 2 | — |
 | `hugging-face` | external | 0 | 0 | — |
-| `opencode` | zen | 130 | 12 | $0.0075 |
-| `opencode-go` | go | 38 | 3 | $0.0075 |
-| `openrouter` | external | 28 | 16 | — |
+| `opencode` | zen | 131 | 12 | $0.0075 |
+| `opencode-go` | go | 37 | 3 | $0.0075 |
+| `openrouter` | external | 33 | 20 | — |
 | `orcarouter` | external | 5 | 5 | — |
 | `venice-ai` | external | 0 | 0 | — |
 | `vercel-ai-gateway` | external | 6 | 5 | $0.14 |

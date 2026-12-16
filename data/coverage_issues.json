@@ -2,6 +2,34 @@
   "stale_fallback": [],
   "missing_scores": [
     {
+      "model": "freemodel/gpt-6-astra",
+      "tier": "Partner"
+    },
+    {
+      "model": "freemodel/gpt-6.1-sol",
+      "tier": "Partner"
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-3.8-flash-lite-tts",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-3.8-flash-tts",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-4-argon",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gemini-decision-2",
+      "tier": "Go (Paid)"
+    },
+    {
       "model": "gemini-transcribe-1",
       "tier": "Go (Paid)"
     },
@@ -10,11 +38,23 @@
       "tier": "Partner"
     },
     {
-      "model": "google/gemma-4-26b-a4b-it",
-      "tier": "Partner"
+      "model": "gpt-6-astra",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "tier": "Go (Paid)"
     },
     {
       "model": "gpt-transcribe",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "grok-4.6",
       "tier": "Go (Paid)"
     },
     {
@@ -30,10 +70,6 @@
       "tier": "Go (Paid)"
     },
     {
-      "model": "muse-ember-1.0",
-      "tier": "Go (Paid)"
-    },
-    {
       "model": "openrouter/antdigital/lingdt-decision-fast-1.0:free",
       "tier": "Partner"
     },
@@ -42,15 +78,11 @@
       "tier": "Partner"
     },
     {
-      "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+      "model": "openrouter/google/lyria-4",
       "tier": "Partner"
     },
     {
       "model": "openrouter/inclusionai/ling-3.2-flash:free",
-      "tier": "Partner"
-    },
-    {
-      "model": "openrouter/liquid/lfm-3-1.7b:free",
       "tier": "Partner"
     },
     {
@@ -66,7 +98,7 @@
       "tier": "Partner"
     },
     {
-      "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
       "tier": "Partner"
     },
     {
@@ -102,6 +134,10 @@
       "tier": "Partner"
     },
     {
+      "model": "openrouter/scaledown/toolcall-fast:free",
+      "tier": "Partner"
+    },
+    {
       "model": "openrouter/scaledown/toolcall:free",
       "tier": "Partner"
     },
@@ -114,7 +150,15 @@
       "tier": "Partner"
     },
     {
+      "model": "qwen3.8-max",
+      "tier": "Go (Paid)"
+    },
+    {
       "model": "sonic-3",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "step-5",
       "tier": "Go (Paid)"
     },
     {
@@ -302,6 +346,10 @@
       "tier": "Go (Paid)"
     },
     {
+      "model": "gemini-decision-2",
+      "tier": "Go (Paid)"
+    },
+    {
       "model": "gemini-nano-banana-3",
       "tier": "Go (Paid)"
     },
@@ -370,6 +418,10 @@
       "tier": "Partner"
     },
     {
+      "model": "openrouter/meta/muse-ember-1.1:free",
+      "tier": "Partner"
+    },
+    {
       "model": "openrouter/nace-ai/drex-v1.5",
       "tier": "Partner"
     },
@@ -379,6 +431,10 @@
     },
     {
       "model": "openrouter/nvidia/nemotron-3-embed-1b:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
       "tier": "Partner"
     },
     {

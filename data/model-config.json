@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-16T10:38:12.896737+00:00",
-  "livebench_snapshot": "2026-11-06",
+  "timestamp": "2026-12-16T22:50:59.291237+00:00",
+  "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
       "label": "Plan",
@@ -16,10 +16,6 @@
           "score": 96.1
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 95.1
-        },
-        {
           "model": "opencode/claude-fable-5-2",
           "score": 93.7
         },
@@ -29,6 +25,10 @@
         },
         {
           "model": "opencode/gpt-5",
+          "score": 93.0
+        },
+        {
+          "model": "opencode/gpt-5.6-terra",
           "score": 93.0
         },
         {
@@ -44,32 +44,8 @@
           "score": 93.0
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
           "model": "opencode/claude-opus-5",
           "score": 92.2
-        },
-        {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.6
-        },
-        {
-          "model": "opencode/grok-4.6",
-          "score": 91.2
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
@@ -77,7 +53,7 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7
+          "score": 91.1
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -85,10 +61,6 @@
         },
         {
           "model": "opencode/gpt-6.2-sol",
-          "score": 90.6
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
           "score": 90.6
         },
         {
@@ -112,10 +84,6 @@
           "score": 90.1
         },
         {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7
-        },
-        {
           "model": "opencode/muse-spark-1.3",
           "score": 89.7
         },
@@ -126,10 +94,6 @@
         {
           "model": "opencode/gemini-4-neon",
           "score": 89.6
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 89.3
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
@@ -146,10 +110,6 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 88.3
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 88.2
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -184,6 +144,10 @@
           "score": 85.6
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 85.2
+        },
+        {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
         },
@@ -192,16 +156,8 @@
           "score": 83.9
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 83.9
-        },
-        {
           "model": "opencode/claude-opus-4-7",
           "score": 83.6
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -328,6 +284,10 @@
           "score": 60.9
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 60.0
+        },
+        {
           "model": "opencode/grok-4.5",
           "score": 59.9
         },
@@ -355,6 +315,10 @@
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
+          "score": 90.6
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
           "score": 90.6
         },
         {
@@ -396,6 +360,10 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 76.0
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
         },
         {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
@@ -450,8 +418,24 @@
           "score": 42.9
         },
         {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 40.0
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 40.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 38.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 35.8
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 35.8
         },
         {
           "model": "opencode-go/iceman-contributor-free",
@@ -466,11 +450,6 @@
         {
           "model": "gpt-5-codex",
           "score": 96.1,
-          "free": false
-        },
-        {
-          "model": "gemini-4-argon",
-          "score": 95.1,
           "free": false
         },
         {
@@ -504,13 +483,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 92.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 92.6,
+          "model": "gpt-5-6-terra",
+          "score": 93.0,
           "free": false
         },
         {
@@ -519,13 +493,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.6,
-          "free": false
-        },
-        {
-          "model": "grok-4-6",
-          "score": 91.2,
+          "model": "kimi-k3",
+          "score": 91.1,
           "free": false
         },
         {
@@ -534,17 +503,7 @@
           "free": false
         },
         {
-          "model": "kimi-k3",
-          "score": 90.7,
-          "free": false
-        },
-        {
           "model": "gemini-4-carbon",
-          "score": 90.6,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
           "score": 90.6,
           "free": false
         },
@@ -584,11 +543,6 @@
           "free": false
         },
         {
-          "model": "gemini-3-8-flash",
-          "score": 89.3,
-          "free": false
-        },
-        {
           "model": "deepseek-v4-1-flash",
           "score": 89.1,
           "free": true
@@ -606,11 +560,6 @@
         {
           "model": "claude-opus-4-8",
           "score": 88.3,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 88.2,
           "free": false
         },
         {
@@ -659,6 +608,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 85.2,
+          "free": false
+        },
+        {
           "model": "subq-savant-1-4",
           "score": 85.0,
           "free": true
@@ -675,11 +629,6 @@
         },
         {
           "model": "deepseek-v4-pro",
-          "score": 83.9,
-          "free": false
-        },
-        {
-          "model": "mistral-large-4",
           "score": 83.9,
           "free": false
         },
@@ -801,7 +750,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-6-sol",
@@ -869,6 +818,11 @@
           "free": true
         },
         {
+          "model": "muse-ember-1-0",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "grok-4-5",
           "score": 59.9,
           "free": false
@@ -904,9 +858,24 @@
           "free": false
         },
         {
+          "model": "lfm-3-1-7b",
+          "score": 40.0,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 40.0,
+          "free": true
+        },
+        {
           "model": "north-mini-code",
           "score": 38.0,
           "free": false
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 35.8,
+          "free": true
         },
         {
           "model": "gpt-5-4-mini",
@@ -943,6 +912,10 @@
         },
         {
           "model": "opencode/gpt-5",
+          "score": 81.6
+        },
+        {
+          "model": "opencode/gpt-5.6-terra",
           "score": 81.6
         },
         {
@@ -988,10 +961,6 @@
         {
           "model": "opencode/gpt-5.4",
           "score": 74.1
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 74.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -1114,6 +1083,10 @@
           "score": 60.0
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 59.6
+        },
+        {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.5
         },
@@ -1212,6 +1185,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -1232,12 +1209,28 @@
           "score": 40.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 35.7
+        },
+        {
           "model": "opencode-go/iceman-contributor-free",
           "score": 35.0
         },
         {
           "model": "opencode/iceman-free",
           "score": 35.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 34.6
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 34.6
+        },
+        {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 34.1
         }
       ],
       "ranked": [
@@ -1268,6 +1261,11 @@
         },
         {
           "model": "gpt-5-6-sol",
+          "score": 81.6,
+          "free": false
+        },
+        {
+          "model": "gpt-5-6-terra",
           "score": 81.6,
           "free": false
         },
@@ -1464,7 +1462,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "subq-savant-1-4",
@@ -1504,6 +1502,11 @@
         {
           "model": "qwen3-5-plus",
           "score": 60.0,
+          "free": false
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 59.6,
           "free": false
         },
         {
@@ -1557,6 +1560,11 @@
           "free": false
         },
         {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 35.7,
+          "free": true
+        },
+        {
           "model": "gpt-5-4-nano",
           "score": 35.2,
           "free": false
@@ -1564,6 +1572,16 @@
         {
           "model": "iceman",
           "score": 35.0,
+          "free": true
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 34.6,
+          "free": true
+        },
+        {
+          "model": "lfm-3-1-7b",
+          "score": 34.1,
           "free": true
         }
       ]
@@ -1582,10 +1600,6 @@
           "score": 96.1
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 95.1
-        },
-        {
           "model": "opencode/claude-fable-5-2",
           "score": 93.7
         },
@@ -1595,6 +1609,10 @@
         },
         {
           "model": "opencode/gpt-5",
+          "score": 93.0
+        },
+        {
+          "model": "opencode/gpt-5.6-terra",
           "score": 93.0
         },
         {
@@ -1610,32 +1628,8 @@
           "score": 93.0
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
           "model": "opencode/claude-opus-5",
           "score": 92.2
-        },
-        {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.6
-        },
-        {
-          "model": "opencode/grok-4.6",
-          "score": 91.2
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
@@ -1643,7 +1637,7 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7
+          "score": 91.1
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -1651,10 +1645,6 @@
         },
         {
           "model": "opencode/gpt-6.2-sol",
-          "score": 90.6
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
           "score": 90.6
         },
         {
@@ -1678,10 +1668,6 @@
           "score": 90.1
         },
         {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7
-        },
-        {
           "model": "opencode/muse-spark-1.3",
           "score": 89.7
         },
@@ -1692,10 +1678,6 @@
         {
           "model": "opencode/gemini-4-neon",
           "score": 89.6
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 89.3
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
@@ -1712,10 +1694,6 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 88.3
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 88.2
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -1750,6 +1728,10 @@
           "score": 85.6
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 85.2
+        },
+        {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
         },
@@ -1758,16 +1740,8 @@
           "score": 83.9
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 83.9
-        },
-        {
           "model": "opencode/claude-opus-4-7",
           "score": 83.6
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -1894,6 +1868,10 @@
           "score": 60.9
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 60.0
+        },
+        {
           "model": "opencode/grok-4.5",
           "score": 59.9
         },
@@ -1921,6 +1899,10 @@
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
+          "score": 90.6
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
           "score": 90.6
         },
         {
@@ -1962,6 +1944,10 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 76.0
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
         },
         {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
@@ -2016,8 +2002,24 @@
           "score": 42.9
         },
         {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 40.0
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 40.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 38.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 35.8
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 35.8
         },
         {
           "model": "opencode-go/iceman-contributor-free",
@@ -2032,11 +2034,6 @@
         {
           "model": "gpt-5-codex",
           "score": 96.1,
-          "free": false
-        },
-        {
-          "model": "gemini-4-argon",
-          "score": 95.1,
           "free": false
         },
         {
@@ -2070,13 +2067,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 92.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 92.6,
+          "model": "gpt-5-6-terra",
+          "score": 93.0,
           "free": false
         },
         {
@@ -2085,13 +2077,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.6,
-          "free": false
-        },
-        {
-          "model": "grok-4-6",
-          "score": 91.2,
+          "model": "kimi-k3",
+          "score": 91.1,
           "free": false
         },
         {
@@ -2100,17 +2087,7 @@
           "free": false
         },
         {
-          "model": "kimi-k3",
-          "score": 90.7,
-          "free": false
-        },
-        {
           "model": "gemini-4-carbon",
-          "score": 90.6,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
           "score": 90.6,
           "free": false
         },
@@ -2150,11 +2127,6 @@
           "free": false
         },
         {
-          "model": "gemini-3-8-flash",
-          "score": 89.3,
-          "free": false
-        },
-        {
           "model": "deepseek-v4-1-flash",
           "score": 89.1,
           "free": true
@@ -2172,11 +2144,6 @@
         {
           "model": "claude-opus-4-8",
           "score": 88.3,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 88.2,
           "free": false
         },
         {
@@ -2225,6 +2192,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 85.2,
+          "free": false
+        },
+        {
           "model": "subq-savant-1-4",
           "score": 85.0,
           "free": true
@@ -2241,11 +2213,6 @@
         },
         {
           "model": "deepseek-v4-pro",
-          "score": 83.9,
-          "free": false
-        },
-        {
-          "model": "mistral-large-4",
           "score": 83.9,
           "free": false
         },
@@ -2367,7 +2334,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-6-sol",
@@ -2435,6 +2402,11 @@
           "free": true
         },
         {
+          "model": "muse-ember-1-0",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "grok-4-5",
           "score": 59.9,
           "free": false
@@ -2470,9 +2442,24 @@
           "free": false
         },
         {
+          "model": "lfm-3-1-7b",
+          "score": 40.0,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 40.0,
+          "free": true
+        },
+        {
           "model": "north-mini-code",
           "score": 38.0,
           "free": false
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 35.8,
+          "free": true
         },
         {
           "model": "gpt-5-4-mini",
@@ -2496,7 +2483,7 @@
       "description": "UI design, components, layouts, mockups",
       "jev_criteria": "UI design work: decide components, layout and visual structure, design-system and styling choices.",
       "agent": "build",
-      "go": "opencode-go/hy4",
+      "go": "opencode/deepseek-v4.1-flash-free",
       "free": "opencode/deepseek-v4.1-flash-free",
       "think": "medium",
       "go_ranked": [
@@ -2506,23 +2493,31 @@
         },
         {
           "model": "opencode/gpt-6.3-astra",
-          "score": 84.3
+          "score": 84.8
         },
         {
           "model": "freemodel/gpt-6.3-astra",
-          "score": 84.3
+          "score": 84.8
         },
         {
           "model": "opencode/claude-opus-5",
-          "score": 83.3
+          "score": 84.5
         },
         {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 82.8
+          "model": "opencode/gpt-6.2-sol",
+          "score": 83.8
+        },
+        {
+          "model": "freemodel/gpt-6.2-sol",
+          "score": 83.8
         },
         {
           "model": "opencode/gemini-4-neon",
-          "score": 81.5
+          "score": 81.7
+        },
+        {
+          "model": "freemodel/gpt-6.1-terra",
+          "score": 81.0
         },
         {
           "model": "opencode/claude-opus-5-5",
@@ -2530,50 +2525,26 @@
         },
         {
           "model": "opencode/gemini-4-carbon",
-          "score": 80.2
-        },
-        {
-          "model": "opencode/gpt-6.2-sol",
-          "score": 80.0
-        },
-        {
-          "model": "opencode/gpt-6-astra",
-          "score": 80.0
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 80.0
-        },
-        {
-          "model": "freemodel/gpt-6.2-sol",
-          "score": 80.0
+          "score": 80.8
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 79.8
+          "score": 80.2
         },
         {
-          "model": "freemodel/gpt-6.1-terra",
-          "score": 79.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 79.6
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 79.6
+          "model": "opencode/mistral-large-4",
+          "score": 80.1
         },
         {
           "model": "opencode/gemini-4-hydrogen",
-          "score": 77.3
+          "score": 77.8
         },
         {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 76.6
+          "model": "opencode-go/kimi-k3.1-pro",
+          "score": 76.3
         },
         {
-          "model": "opencode/grok-4.6",
+          "model": "opencode-go/kimi-k3",
           "score": 76.3
         },
         {
@@ -2589,23 +2560,15 @@
           "score": 76.1
         },
         {
-          "model": "opencode-go/grok-4.7",
-          "score": 75.0
-        },
-        {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 74.8
-        },
-        {
           "model": "opencode/muse-spark-1.3",
-          "score": 74.8
+          "score": 75.6
+        },
+        {
+          "model": "opencode-go/grok-4.7",
+          "score": 75.4
         },
         {
           "model": "opencode-go/glm-5.3-flash",
-          "score": 73.7
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro",
           "score": 73.7
         },
         {
@@ -2621,24 +2584,20 @@
           "score": 73.1
         },
         {
+          "model": "opencode/amazon-ergo-1.0",
+          "score": 72.9
+        },
+        {
           "model": "opencode/claude-sonnet-5-5",
           "score": 72.6
         },
         {
-          "model": "opencode-go/kimi-k3",
-          "score": 72.5
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
-          "score": 70.9
-        },
-        {
           "model": "opencode/muse-wonder-1.0",
-          "score": 70.9
+          "score": 71.3
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 70.8
+          "score": 70.7
         },
         {
           "model": "opencode/gpt-5.5",
@@ -2647,18 +2606,6 @@
         {
           "model": "opencode/gpt-5.5-pro",
           "score": 70.7
-        },
-        {
-          "model": "opencode/amazon-ergo-1.0",
-          "score": 70.2
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 69.7
-        },
-        {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 69.2
         },
         {
           "model": "opencode/gemini-3.5-flash",
@@ -2709,10 +2656,6 @@
           "score": 62.0
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 60.7
-        },
-        {
           "model": "opencode/gpt-5.1",
           "score": 60.4
         },
@@ -2745,6 +2688,10 @@
           "score": 57.0
         },
         {
+          "model": "opencode/gpt-5.6-terra",
+          "score": 57.0
+        },
+        {
           "model": "opencode/gpt-5.3-codex-spark",
           "score": 57.0
         },
@@ -2767,10 +2714,6 @@
         {
           "model": "opencode/gpt-5.2-codex",
           "score": 56.0
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 55.0
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash-fast",
@@ -2817,6 +2760,10 @@
           "score": 41.9
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 40.0
+        },
+        {
           "model": "opencode/claude-haiku-4-5",
           "score": 37.8
         },
@@ -2844,7 +2791,7 @@
       "free_ranked": [
         {
           "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 79.8
+          "score": 80.2
         },
         {
           "model": "orcarouter/z-ai/glm-5.3-flash-free",
@@ -2852,7 +2799,11 @@
         },
         {
           "model": "opencode/muse-ember-1.1-free",
-          "score": 70.8
+          "score": 70.7
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
+          "score": 70.7
         },
         {
           "model": "orcarouter/orcarouter/auto",
@@ -2860,7 +2811,11 @@
         },
         {
           "model": "openrouter/thinkingmachines/inkling-2-small:free",
-          "score": 65.7
+          "score": 65.9
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 63.6
         },
         {
           "model": "opencode/hy4-flash-free",
@@ -2889,6 +2844,18 @@
         {
           "model": "opencode-go/subq-savant-1.4-free",
           "score": 45.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 40.0
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 40.0
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 40.0
         },
         {
           "model": "opencode/mimo-v2.6-flash-free",
@@ -2931,6 +2898,10 @@
           "score": 5.0
         },
         {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 5.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3.5-lightning:free",
           "score": 5.0
         },
@@ -2959,22 +2930,27 @@
         },
         {
           "model": "gpt-6-3-astra",
-          "score": 84.3,
+          "score": 84.8,
           "free": false
         },
         {
           "model": "claude-opus-5",
-          "score": 83.3,
+          "score": 84.5,
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 82.8,
+          "model": "gpt-6-2-sol",
+          "score": 83.8,
           "free": false
         },
         {
           "model": "gemini-4-neon",
-          "score": 81.5,
+          "score": 81.7,
+          "free": false
+        },
+        {
+          "model": "gpt-6-1-terra",
+          "score": 81.0,
           "free": false
         },
         {
@@ -2984,46 +2960,31 @@
         },
         {
           "model": "gemini-4-carbon",
-          "score": 80.2,
-          "free": false
-        },
-        {
-          "model": "gpt-6-2-sol",
-          "score": 80.0,
-          "free": false
-        },
-        {
-          "model": "gpt-6-astra",
-          "score": 80.0,
+          "score": 80.8,
           "free": false
         },
         {
           "model": "deepseek-v4-1-flash",
-          "score": 79.8,
+          "score": 80.2,
           "free": true
         },
         {
-          "model": "gpt-6-1-terra",
-          "score": 79.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 79.6,
+          "model": "mistral-large-4",
+          "score": 80.1,
           "free": false
         },
         {
           "model": "gemini-4-hydrogen",
-          "score": 77.3,
+          "score": 77.8,
           "free": false
         },
         {
-          "model": "qwen3-8",
-          "score": 76.6,
+          "model": "kimi-k3",
+          "score": 76.3,
           "free": false
         },
         {
-          "model": "grok-4-6",
+          "model": "kimi-k3-1-pro",
           "score": 76.3,
           "free": false
         },
@@ -3038,24 +2999,19 @@
           "free": false
         },
         {
-          "model": "grok-4-7",
-          "score": 75.0,
+          "model": "muse-spark-1-3",
+          "score": 75.6,
           "free": false
         },
         {
-          "model": "muse-spark-1-3",
-          "score": 74.8,
+          "model": "grok-4-7",
+          "score": 75.4,
           "free": false
         },
         {
           "model": "glm-5-3-flash",
           "score": 73.7,
           "free": true
-        },
-        {
-          "model": "kimi-k3-1-pro",
-          "score": 73.7,
-          "free": false
         },
         {
           "model": "claude-fable-5",
@@ -3068,29 +3024,19 @@
           "free": false
         },
         {
+          "model": "amazon-ergo-1-0",
+          "score": 72.9,
+          "free": false
+        },
+        {
           "model": "claude-sonnet-5-5",
           "score": 72.6,
           "free": false
         },
         {
-          "model": "kimi-k3",
-          "score": 72.5,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
-          "score": 70.9,
-          "free": false
-        },
-        {
           "model": "muse-wonder-1-0",
-          "score": 70.9,
+          "score": 71.3,
           "free": false
-        },
-        {
-          "model": "muse-ember-1-1",
-          "score": 70.8,
-          "free": true
         },
         {
           "model": "gpt-5-5",
@@ -3103,19 +3049,9 @@
           "free": false
         },
         {
-          "model": "amazon-ergo-1-0",
-          "score": 70.2,
-          "free": false
-        },
-        {
-          "model": "gemini-3-8-flash",
-          "score": 69.7,
-          "free": false
-        },
-        {
-          "model": "gemini-4-argon",
-          "score": 69.2,
-          "free": false
+          "model": "muse-ember-1-1",
+          "score": 70.7,
+          "free": true
         },
         {
           "model": "gemini-3-5-flash",
@@ -3139,7 +3075,7 @@
         },
         {
           "model": "inkling-2-small",
-          "score": 65.7,
+          "score": 65.9,
           "free": false
         },
         {
@@ -3170,7 +3106,7 @@
         {
           "model": "glm-5-3",
           "score": 63.6,
-          "free": false
+          "free": true
         },
         {
           "model": "grok-4-5",
@@ -3185,11 +3121,6 @@
         {
           "model": "qwen3-7-plus",
           "score": 62.0,
-          "free": false
-        },
-        {
-          "model": "mistral-large-4",
-          "score": 60.7,
           "free": false
         },
         {
@@ -3254,6 +3185,11 @@
         },
         {
           "model": "gpt-5-6-sol",
+          "score": 57.0,
+          "free": false
+        },
+        {
+          "model": "gpt-5-6-terra",
           "score": 57.0,
           "free": false
         },
@@ -3338,6 +3274,21 @@
           "free": false
         },
         {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 40.0,
+          "free": true
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 40.0,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 40.0,
+          "free": true
+        },
+        {
           "model": "mimo-v2-6-flash",
           "score": 38.0,
           "free": true
@@ -3403,6 +3354,11 @@
           "free": true
         },
         {
+          "model": "lfm-3-1-7b",
+          "score": 5.0,
+          "free": true
+        },
+        {
           "model": "nemotron-3-5-lightning",
           "score": 5.0,
           "free": true
@@ -3420,7 +3376,7 @@
       "jev_criteria": "Frontend testing work: reason about user flows and E2E scenarios with Playwright or Cypress, decide what to assert.",
       "agent": "build",
       "go": "opencode-go/claude-haiku-5-5",
-      "free": "opencode/deepseek-v4.1-flash-free",
+      "free": "opencode/flint-v1.1-free",
       "think": "medium",
       "go_ranked": [
         {
@@ -3428,104 +3384,52 @@
           "score": 92.4
         },
         {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.9
-        },
-        {
           "model": "opencode-go/claude-haiku-5-5",
           "score": 91.4
         },
         {
-          "model": "opencode/gemini-4-carbon",
-          "score": 91.0
-        },
-        {
-          "model": "opencode/gemini-4-neon",
-          "score": 89.7
-        },
-        {
-          "model": "freemodel/gpt-6.1-terra",
-          "score": 89.2
-        },
-        {
           "model": "opencode/gpt-6.3-astra",
-          "score": 89.1
+          "score": 88.6
         },
         {
           "model": "freemodel/gpt-6.3-astra",
-          "score": 89.1
+          "score": 88.6
         },
         {
           "model": "opencode/claude-opus-5-5",
           "score": 87.5
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 87.5
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 87.5
-        },
-        {
-          "model": "opencode/claude-opus-5",
-          "score": 87.1
-        },
-        {
           "model": "opencode/claude-sonnet-5-5",
           "score": 86.0
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 85.7
-        },
-        {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/amazon-ergo-1.0",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/muse-spark-1.3",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
-          "score": 84.2
-        },
-        {
-          "model": "opencode/gpt-6.2-sol",
-          "score": 83.7
-        },
-        {
-          "model": "freemodel/gpt-6.2-sol",
-          "score": 83.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 82.1
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 82.1
+          "model": "opencode/gemini-4-carbon",
+          "score": 83.3
         },
         {
           "model": "opencode/claude-fable-5-1",
           "score": 81.0
         },
         {
-          "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 80.4
+          "model": "opencode/claude-opus-5",
+          "score": 79.3
         },
         {
-          "model": "opencode/gemini-4-hydrogen",
-          "score": 78.5
+          "model": "opencode/gemini-4-neon",
+          "score": 79.0
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 78.2
+          "model": "opencode/gpt-6.2-sol",
+          "score": 77.8
+        },
+        {
+          "model": "freemodel/gpt-6.2-sol",
+          "score": 77.8
+        },
+        {
+          "model": "freemodel/gpt-6.1-terra",
+          "score": 77.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash-fast",
@@ -3536,10 +3440,6 @@
           "score": 77.0
         },
         {
-          "model": "opencode/grok-4.6",
-          "score": 76.7
-        },
-        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -3548,32 +3448,8 @@
           "score": 75.2
         },
         {
-          "model": "opencode/muse-wonder-1.0",
-          "score": 74.9
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 73.3
-        },
-        {
-          "model": "opencode-go/grok-4.7",
-          "score": 73.1
-        },
-        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-flash",
-          "score": 70.9
-        },
-        {
-          "model": "opencode-go/gpt-6-luna",
-          "score": 70.8
-        },
-        {
-          "model": "freemodel/gpt-6-luna",
-          "score": 70.8
         },
         {
           "model": "opencode/claude-opus-4-7",
@@ -3584,8 +3460,8 @@
           "score": 69.4
         },
         {
-          "model": "opencode-go/kimi-k3.1-pro",
-          "score": 67.8
+          "model": "opencode/gemini-4-hydrogen",
+          "score": 68.6
         },
         {
           "model": "opencode/gpt-5.1-codex-max",
@@ -3596,8 +3472,24 @@
           "score": 66.6
         },
         {
+          "model": "opencode/amazon-ergo-1.0",
+          "score": 65.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 65.0
+        },
+        {
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "score": 64.1
+        },
+        {
+          "model": "opencode/muse-spark-1.3",
+          "score": 64.0
+        },
+        {
+          "model": "opencode-go/glm-5.3-flash",
+          "score": 63.4
         },
         {
           "model": "opencode/gpt-5.4",
@@ -3626,10 +3518,6 @@
         {
           "model": "opencode/claude-fable-5",
           "score": 61.6
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 60.9
         },
         {
           "model": "opencode/qwen3.8-omni-flash",
@@ -3664,6 +3552,10 @@
           "score": 60.0
         },
         {
+          "model": "opencode/gpt-5.6-terra",
+          "score": 60.0
+        },
+        {
           "model": "opencode/gpt-5.3-codex-spark",
           "score": 60.0
         },
@@ -3674,10 +3566,6 @@
         {
           "model": "opencode/gpt-5.4-pro",
           "score": 60.0
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 59.3
         },
         {
           "model": "opencode/minimax-m2.5",
@@ -3692,12 +3580,28 @@
           "score": 59.0
         },
         {
+          "model": "opencode-go/gpt-6-luna",
+          "score": 58.1
+        },
+        {
+          "model": "freemodel/gpt-6-luna",
+          "score": 58.1
+        },
+        {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.0
         },
         {
           "model": "opencode/claude-sonnet-4-6",
           "score": 57.3
+        },
+        {
+          "model": "opencode/muse-wonder-1.0",
+          "score": 56.9
+        },
+        {
+          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
+          "score": 56.8
         },
         {
           "model": "opencode/gpt-5-codex",
@@ -3716,16 +3620,16 @@
           "score": 56.1
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 56.0
+        },
+        {
           "model": "opencode-go/deepseek-v4-pro",
           "score": 53.6
         },
         {
           "model": "opencode/grok-build-0.1",
           "score": 53.6
-        },
-        {
-          "model": "opencode-go/kimi-k3",
-          "score": 53.1
         },
         {
           "model": "opencode/qwen3.5-plus",
@@ -3744,6 +3648,18 @@
           "score": 51.7
         },
         {
+          "model": "opencode-go/kimi-k3.1-pro",
+          "score": 51.0
+        },
+        {
+          "model": "opencode-go/kimi-k3",
+          "score": 51.0
+        },
+        {
+          "model": "opencode-go/grok-4.7",
+          "score": 50.3
+        },
+        {
           "model": "opencode/claude-haiku-4-5",
           "score": 48.9
         },
@@ -3752,31 +3668,19 @@
           "score": 46.0
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 44.4
-        },
-        {
           "model": "opencode/gpt-5.4-nano",
           "score": 41.0
         },
         {
           "model": "opencode/gpt-5.4-mini",
           "score": 40.1
+        },
+        {
+          "model": "opencode/muse-ember-1.0",
+          "score": 40.0
         }
       ],
       "free_ranked": [
-        {
-          "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 80.4
-        },
-        {
-          "model": "openrouter/thinkingmachines/inkling-2-small:free",
-          "score": 78.9
-        },
-        {
-          "model": "opencode/muse-ember-1.1-free",
-          "score": 78.2
-        },
         {
           "model": "opencode/flint-v1.1-free",
           "score": 75.0
@@ -3798,8 +3702,8 @@
           "score": 71.0
         },
         {
-          "model": "orcarouter/z-ai/glm-5.3-flash-free",
-          "score": 70.9
+          "model": "openrouter/thinkingmachines/inkling-2-small:free",
+          "score": 69.8
         },
         {
           "model": "opencode/big-pickle",
@@ -3814,6 +3718,18 @@
           "score": 65.5
         },
         {
+          "model": "opencode/deepseek-v4.1-flash-free",
+          "score": 64.1
+        },
+        {
+          "model": "orcarouter/z-ai/glm-5.3-flash-free",
+          "score": 63.4
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -3824,6 +3740,14 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 58.0
+        },
+        {
+          "model": "opencode/muse-ember-1.1-free",
+          "score": 56.8
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
+          "score": 56.8
         },
         {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -3866,12 +3790,28 @@
           "score": 35.0
         },
         {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 33.1
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 33.1
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 31.9
+        },
+        {
           "model": "opencode-go/iceman-contributor-free",
           "score": 30.0
         },
         {
           "model": "opencode/iceman-free",
           "score": 30.0
+        },
+        {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 25.4
         }
       ],
       "ranked": [
@@ -3881,33 +3821,13 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.9,
-          "free": false
-        },
-        {
           "model": "claude-haiku-5-5",
           "score": 91.4,
           "free": false
         },
         {
-          "model": "gemini-4-carbon",
-          "score": 91.0,
-          "free": false
-        },
-        {
-          "model": "gemini-4-neon",
-          "score": 89.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-terra",
-          "score": 89.2,
-          "free": false
-        },
-        {
           "model": "gpt-6-3-astra",
-          "score": 89.1,
+          "score": 88.6,
           "free": false
         },
         {
@@ -3916,48 +3836,13 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 87.5,
-          "free": false
-        },
-        {
-          "model": "claude-opus-5",
-          "score": 87.1,
-          "free": false
-        },
-        {
           "model": "claude-sonnet-5-5",
           "score": 86.0,
           "free": false
         },
         {
-          "model": "gemini-4-argon",
-          "score": 85.7,
-          "free": false
-        },
-        {
-          "model": "amazon-ergo-1-0",
-          "score": 84.4,
-          "free": false
-        },
-        {
-          "model": "muse-spark-1-3",
-          "score": 84.4,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
-          "score": 84.2,
-          "free": false
-        },
-        {
-          "model": "gpt-6-2-sol",
-          "score": 83.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 82.1,
+          "model": "gemini-4-carbon",
+          "score": 83.3,
           "free": false
         },
         {
@@ -3966,24 +3851,24 @@
           "free": false
         },
         {
-          "model": "deepseek-v4-1-flash",
-          "score": 80.4,
-          "free": true
-        },
-        {
-          "model": "inkling-2-small",
-          "score": 78.9,
+          "model": "claude-opus-5",
+          "score": 79.3,
           "free": false
         },
         {
-          "model": "gemini-4-hydrogen",
-          "score": 78.5,
+          "model": "gemini-4-neon",
+          "score": 79.0,
           "free": false
         },
         {
-          "model": "muse-ember-1-1",
-          "score": 78.2,
-          "free": true
+          "model": "gpt-6-2-sol",
+          "score": 77.8,
+          "free": false
+        },
+        {
+          "model": "gpt-6-1-terra",
+          "score": 77.7,
+          "free": false
         },
         {
           "model": "deepseek-v4-1-flash-fast",
@@ -3996,11 +3881,6 @@
           "free": false
         },
         {
-          "model": "grok-4-6",
-          "score": 76.7,
-          "free": false
-        },
-        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -4009,21 +3889,6 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
-        },
-        {
-          "model": "muse-wonder-1-0",
-          "score": 74.9,
-          "free": false
-        },
-        {
-          "model": "gemini-3-8-flash",
-          "score": 73.3,
-          "free": false
-        },
-        {
-          "model": "grok-4-7",
-          "score": 73.1,
-          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -4041,18 +3906,13 @@
           "free": true
         },
         {
-          "model": "glm-5-3-flash",
-          "score": 70.9,
-          "free": true
-        },
-        {
-          "model": "gpt-6-luna",
-          "score": 70.8,
+          "model": "claude-opus-4-7",
+          "score": 70.3,
           "free": false
         },
         {
-          "model": "claude-opus-4-7",
-          "score": 70.3,
+          "model": "inkling-2-small",
+          "score": 69.8,
           "free": false
         },
         {
@@ -4061,8 +3921,8 @@
           "free": false
         },
         {
-          "model": "kimi-k3-1-pro",
-          "score": 67.8,
+          "model": "gemini-4-hydrogen",
+          "score": 68.6,
           "free": false
         },
         {
@@ -4081,6 +3941,11 @@
           "free": false
         },
         {
+          "model": "amazon-ergo-1-0",
+          "score": 65.6,
+          "free": false
+        },
+        {
           "model": "nemotron-3-5-super-vl",
           "score": 65.5,
           "free": true
@@ -4089,6 +3954,21 @@
           "model": "gemini-3-7-flash",
           "score": 65.0,
           "free": false
+        },
+        {
+          "model": "deepseek-v4-1-flash",
+          "score": 64.1,
+          "free": true
+        },
+        {
+          "model": "muse-spark-1-3",
+          "score": 64.0,
+          "free": false
+        },
+        {
+          "model": "glm-5-3-flash",
+          "score": 63.4,
+          "free": true
         },
         {
           "model": "gpt-5-4",
@@ -4108,7 +3988,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-5-1",
@@ -4123,11 +4003,6 @@
         {
           "model": "claude-fable-5",
           "score": 61.6,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 60.9,
           "free": false
         },
         {
@@ -4186,6 +4061,11 @@
           "free": false
         },
         {
+          "model": "gpt-5-6-terra",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "minimax-m2-5",
           "score": 59.3,
           "free": false
@@ -4198,6 +4078,11 @@
         {
           "model": "qwen3-8-flash",
           "score": 59.0,
+          "free": false
+        },
+        {
+          "model": "gpt-6-luna",
+          "score": 58.1,
           "free": false
         },
         {
@@ -4216,9 +4101,19 @@
           "free": false
         },
         {
+          "model": "muse-wonder-1-0",
+          "score": 56.9,
+          "free": false
+        },
+        {
           "model": "gpt-5-codex",
           "score": 56.8,
           "free": false
+        },
+        {
+          "model": "muse-ember-1-1",
+          "score": 56.8,
+          "free": true
         },
         {
           "model": "nemotron-3-ultra-550b-a55b",
@@ -4241,6 +4136,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 56.0,
+          "free": false
+        },
+        {
           "model": "hy3",
           "score": 55.0,
           "free": true
@@ -4253,11 +4153,6 @@
         {
           "model": "grok-build-0-1",
           "score": 53.6,
-          "free": false
-        },
-        {
-          "model": "kimi-k3",
-          "score": 53.1,
           "free": false
         },
         {
@@ -4286,9 +4181,24 @@
           "free": false
         },
         {
+          "model": "kimi-k3",
+          "score": 51.0,
+          "free": false
+        },
+        {
+          "model": "kimi-k3-1-pro",
+          "score": 51.0,
+          "free": false
+        },
+        {
           "model": "deepseek-v4-flash",
           "score": 50.3,
           "free": true
+        },
+        {
+          "model": "grok-4-7",
+          "score": 50.3,
+          "free": false
         },
         {
           "model": "claude-haiku-4-5",
@@ -4306,11 +4216,6 @@
           "free": false
         },
         {
-          "model": "mistral-large-4",
-          "score": 44.4,
-          "free": false
-        },
-        {
           "model": "gpt-5-4-nano",
           "score": 41.0,
           "free": false
@@ -4318,6 +4223,11 @@
         {
           "model": "gpt-5-4-mini",
           "score": 40.1,
+          "free": false
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 40.0,
           "free": false
         },
         {
@@ -4331,8 +4241,23 @@
           "free": false
         },
         {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 33.1,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 31.9,
+          "free": true
+        },
+        {
           "model": "iceman",
           "score": 30.0,
+          "free": true
+        },
+        {
+          "model": "lfm-3-1-7b",
+          "score": 25.4,
           "free": true
         }
       ]
@@ -4343,7 +4268,7 @@
       "jev_criteria": "API testing work: reason about endpoints, contracts and integration cases with OpenAPI or Postman.",
       "agent": "build",
       "go": "opencode-go/claude-haiku-5-5",
-      "free": "opencode/deepseek-v4.1-flash-free",
+      "free": "opencode/flint-v1.1-free",
       "think": "medium",
       "go_ranked": [
         {
@@ -4351,104 +4276,52 @@
           "score": 92.4
         },
         {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.9
-        },
-        {
           "model": "opencode-go/claude-haiku-5-5",
           "score": 91.4
         },
         {
-          "model": "opencode/gemini-4-carbon",
-          "score": 91.0
-        },
-        {
-          "model": "opencode/gemini-4-neon",
-          "score": 89.7
-        },
-        {
-          "model": "freemodel/gpt-6.1-terra",
-          "score": 89.2
-        },
-        {
           "model": "opencode/gpt-6.3-astra",
-          "score": 89.1
+          "score": 88.6
         },
         {
           "model": "freemodel/gpt-6.3-astra",
-          "score": 89.1
+          "score": 88.6
         },
         {
           "model": "opencode/claude-opus-5-5",
           "score": 87.5
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 87.5
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 87.5
-        },
-        {
-          "model": "opencode/claude-opus-5",
-          "score": 87.1
-        },
-        {
           "model": "opencode/claude-sonnet-5-5",
           "score": 86.0
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 85.7
-        },
-        {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/amazon-ergo-1.0",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/muse-spark-1.3",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
-          "score": 84.2
-        },
-        {
-          "model": "opencode/gpt-6.2-sol",
-          "score": 83.7
-        },
-        {
-          "model": "freemodel/gpt-6.2-sol",
-          "score": 83.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 82.1
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 82.1
+          "model": "opencode/gemini-4-carbon",
+          "score": 83.3
         },
         {
           "model": "opencode/claude-fable-5-1",
           "score": 81.0
         },
         {
-          "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 80.4
+          "model": "opencode/claude-opus-5",
+          "score": 79.3
         },
         {
-          "model": "opencode/gemini-4-hydrogen",
-          "score": 78.5
+          "model": "opencode/gemini-4-neon",
+          "score": 79.0
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 78.2
+          "model": "opencode/gpt-6.2-sol",
+          "score": 77.8
+        },
+        {
+          "model": "freemodel/gpt-6.2-sol",
+          "score": 77.8
+        },
+        {
+          "model": "freemodel/gpt-6.1-terra",
+          "score": 77.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash-fast",
@@ -4459,10 +4332,6 @@
           "score": 77.0
         },
         {
-          "model": "opencode/grok-4.6",
-          "score": 76.7
-        },
-        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -4471,32 +4340,8 @@
           "score": 75.2
         },
         {
-          "model": "opencode/muse-wonder-1.0",
-          "score": 74.9
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 73.3
-        },
-        {
-          "model": "opencode-go/grok-4.7",
-          "score": 73.1
-        },
-        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-flash",
-          "score": 70.9
-        },
-        {
-          "model": "opencode-go/gpt-6-luna",
-          "score": 70.8
-        },
-        {
-          "model": "freemodel/gpt-6-luna",
-          "score": 70.8
         },
         {
           "model": "opencode/claude-opus-4-7",
@@ -4507,8 +4352,8 @@
           "score": 69.4
         },
         {
-          "model": "opencode-go/kimi-k3.1-pro",
-          "score": 67.8
+          "model": "opencode/gemini-4-hydrogen",
+          "score": 68.6
         },
         {
           "model": "opencode/gpt-5.1-codex-max",
@@ -4519,8 +4364,24 @@
           "score": 66.6
         },
         {
+          "model": "opencode/amazon-ergo-1.0",
+          "score": 65.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 65.0
+        },
+        {
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "score": 64.1
+        },
+        {
+          "model": "opencode/muse-spark-1.3",
+          "score": 64.0
+        },
+        {
+          "model": "opencode-go/glm-5.3-flash",
+          "score": 63.4
         },
         {
           "model": "opencode/gpt-5.4",
@@ -4549,10 +4410,6 @@
         {
           "model": "opencode/claude-fable-5",
           "score": 61.6
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 60.9
         },
         {
           "model": "opencode/qwen3.8-omni-flash",
@@ -4587,6 +4444,10 @@
           "score": 60.0
         },
         {
+          "model": "opencode/gpt-5.6-terra",
+          "score": 60.0
+        },
+        {
           "model": "opencode/gpt-5.3-codex-spark",
           "score": 60.0
         },
@@ -4597,10 +4458,6 @@
         {
           "model": "opencode/gpt-5.4-pro",
           "score": 60.0
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 59.3
         },
         {
           "model": "opencode/minimax-m2.5",
@@ -4615,12 +4472,28 @@
           "score": 59.0
         },
         {
+          "model": "opencode-go/gpt-6-luna",
+          "score": 58.1
+        },
+        {
+          "model": "freemodel/gpt-6-luna",
+          "score": 58.1
+        },
+        {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.0
         },
         {
           "model": "opencode/claude-sonnet-4-6",
           "score": 57.3
+        },
+        {
+          "model": "opencode/muse-wonder-1.0",
+          "score": 56.9
+        },
+        {
+          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
+          "score": 56.8
         },
         {
           "model": "opencode/gpt-5-codex",
@@ -4639,16 +4512,16 @@
           "score": 56.1
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 56.0
+        },
+        {
           "model": "opencode-go/deepseek-v4-pro",
           "score": 53.6
         },
         {
           "model": "opencode/grok-build-0.1",
           "score": 53.6
-        },
-        {
-          "model": "opencode-go/kimi-k3",
-          "score": 53.1
         },
         {
           "model": "opencode/qwen3.5-plus",
@@ -4667,6 +4540,18 @@
           "score": 51.7
         },
         {
+          "model": "opencode-go/kimi-k3.1-pro",
+          "score": 51.0
+        },
+        {
+          "model": "opencode-go/kimi-k3",
+          "score": 51.0
+        },
+        {
+          "model": "opencode-go/grok-4.7",
+          "score": 50.3
+        },
+        {
           "model": "opencode/claude-haiku-4-5",
           "score": 48.9
         },
@@ -4675,31 +4560,19 @@
           "score": 46.0
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 44.4
-        },
-        {
           "model": "opencode/gpt-5.4-nano",
           "score": 41.0
         },
         {
           "model": "opencode/gpt-5.4-mini",
           "score": 40.1
+        },
+        {
+          "model": "opencode/muse-ember-1.0",
+          "score": 40.0
         }
       ],
       "free_ranked": [
-        {
-          "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 80.4
-        },
-        {
-          "model": "openrouter/thinkingmachines/inkling-2-small:free",
-          "score": 78.9
-        },
-        {
-          "model": "opencode/muse-ember-1.1-free",
-          "score": 78.2
-        },
         {
           "model": "opencode/flint-v1.1-free",
           "score": 75.0
@@ -4721,8 +4594,8 @@
           "score": 71.0
         },
         {
-          "model": "orcarouter/z-ai/glm-5.3-flash-free",
-          "score": 70.9
+          "model": "openrouter/thinkingmachines/inkling-2-small:free",
+          "score": 69.8
         },
         {
           "model": "opencode/big-pickle",
@@ -4737,6 +4610,18 @@
           "score": 65.5
         },
         {
+          "model": "opencode/deepseek-v4.1-flash-free",
+          "score": 64.1
+        },
+        {
+          "model": "orcarouter/z-ai/glm-5.3-flash-free",
+          "score": 63.4
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -4747,6 +4632,14 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 58.0
+        },
+        {
+          "model": "opencode/muse-ember-1.1-free",
+          "score": 56.8
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
+          "score": 56.8
         },
         {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -4789,12 +4682,28 @@
           "score": 35.0
         },
         {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 33.1
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 33.1
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 31.9
+        },
+        {
           "model": "opencode-go/iceman-contributor-free",
           "score": 30.0
         },
         {
           "model": "opencode/iceman-free",
           "score": 30.0
+        },
+        {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 25.4
         }
       ],
       "ranked": [
@@ -4804,33 +4713,13 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.9,
-          "free": false
-        },
-        {
           "model": "claude-haiku-5-5",
           "score": 91.4,
           "free": false
         },
         {
-          "model": "gemini-4-carbon",
-          "score": 91.0,
-          "free": false
-        },
-        {
-          "model": "gemini-4-neon",
-          "score": 89.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-terra",
-          "score": 89.2,
-          "free": false
-        },
-        {
           "model": "gpt-6-3-astra",
-          "score": 89.1,
+          "score": 88.6,
           "free": false
         },
         {
@@ -4839,48 +4728,13 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 87.5,
-          "free": false
-        },
-        {
-          "model": "claude-opus-5",
-          "score": 87.1,
-          "free": false
-        },
-        {
           "model": "claude-sonnet-5-5",
           "score": 86.0,
           "free": false
         },
         {
-          "model": "gemini-4-argon",
-          "score": 85.7,
-          "free": false
-        },
-        {
-          "model": "amazon-ergo-1-0",
-          "score": 84.4,
-          "free": false
-        },
-        {
-          "model": "muse-spark-1-3",
-          "score": 84.4,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
-          "score": 84.2,
-          "free": false
-        },
-        {
-          "model": "gpt-6-2-sol",
-          "score": 83.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 82.1,
+          "model": "gemini-4-carbon",
+          "score": 83.3,
           "free": false
         },
         {
@@ -4889,24 +4743,24 @@
           "free": false
         },
         {
-          "model": "deepseek-v4-1-flash",
-          "score": 80.4,
-          "free": true
-        },
-        {
-          "model": "inkling-2-small",
-          "score": 78.9,
+          "model": "claude-opus-5",
+          "score": 79.3,
           "free": false
         },
         {
-          "model": "gemini-4-hydrogen",
-          "score": 78.5,
+          "model": "gemini-4-neon",
+          "score": 79.0,
           "free": false
         },
         {
-          "model": "muse-ember-1-1",
-          "score": 78.2,
-          "free": true
+          "model": "gpt-6-2-sol",
+          "score": 77.8,
+          "free": false
+        },
+        {
+          "model": "gpt-6-1-terra",
+          "score": 77.7,
+          "free": false
         },
         {
           "model": "deepseek-v4-1-flash-fast",
@@ -4919,11 +4773,6 @@
           "free": false
         },
         {
-          "model": "grok-4-6",
-          "score": 76.7,
-          "free": false
-        },
-        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -4932,21 +4781,6 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
-        },
-        {
-          "model": "muse-wonder-1-0",
-          "score": 74.9,
-          "free": false
-        },
-        {
-          "model": "gemini-3-8-flash",
-          "score": 73.3,
-          "free": false
-        },
-        {
-          "model": "grok-4-7",
-          "score": 73.1,
-          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -4964,18 +4798,13 @@
           "free": true
         },
         {
-          "model": "glm-5-3-flash",
-          "score": 70.9,
-          "free": true
-        },
-        {
-          "model": "gpt-6-luna",
-          "score": 70.8,
+          "model": "claude-opus-4-7",
+          "score": 70.3,
           "free": false
         },
         {
-          "model": "claude-opus-4-7",
-          "score": 70.3,
+          "model": "inkling-2-small",
+          "score": 69.8,
           "free": false
         },
         {
@@ -4984,8 +4813,8 @@
           "free": false
         },
         {
-          "model": "kimi-k3-1-pro",
-          "score": 67.8,
+          "model": "gemini-4-hydrogen",
+          "score": 68.6,
           "free": false
         },
         {
@@ -5004,6 +4833,11 @@
           "free": false
         },
         {
+          "model": "amazon-ergo-1-0",
+          "score": 65.6,
+          "free": false
+        },
+        {
           "model": "nemotron-3-5-super-vl",
           "score": 65.5,
           "free": true
@@ -5012,6 +4846,21 @@
           "model": "gemini-3-7-flash",
           "score": 65.0,
           "free": false
+        },
+        {
+          "model": "deepseek-v4-1-flash",
+          "score": 64.1,
+          "free": true
+        },
+        {
+          "model": "muse-spark-1-3",
+          "score": 64.0,
+          "free": false
+        },
+        {
+          "model": "glm-5-3-flash",
+          "score": 63.4,
+          "free": true
         },
         {
           "model": "gpt-5-4",
@@ -5031,7 +4880,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-5-1",
@@ -5046,11 +4895,6 @@
         {
           "model": "claude-fable-5",
           "score": 61.6,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 60.9,
           "free": false
         },
         {
@@ -5109,6 +4953,11 @@
           "free": false
         },
         {
+          "model": "gpt-5-6-terra",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "minimax-m2-5",
           "score": 59.3,
           "free": false
@@ -5121,6 +4970,11 @@
         {
           "model": "qwen3-8-flash",
           "score": 59.0,
+          "free": false
+        },
+        {
+          "model": "gpt-6-luna",
+          "score": 58.1,
           "free": false
         },
         {
@@ -5139,9 +4993,19 @@
           "free": false
         },
         {
+          "model": "muse-wonder-1-0",
+          "score": 56.9,
+          "free": false
+        },
+        {
           "model": "gpt-5-codex",
           "score": 56.8,
           "free": false
+        },
+        {
+          "model": "muse-ember-1-1",
+          "score": 56.8,
+          "free": true
         },
         {
           "model": "nemotron-3-ultra-550b-a55b",
@@ -5164,6 +5028,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 56.0,
+          "free": false
+        },
+        {
           "model": "hy3",
           "score": 55.0,
           "free": true
@@ -5176,11 +5045,6 @@
         {
           "model": "grok-build-0-1",
           "score": 53.6,
-          "free": false
-        },
-        {
-          "model": "kimi-k3",
-          "score": 53.1,
           "free": false
         },
         {
@@ -5209,9 +5073,24 @@
           "free": false
         },
         {
+          "model": "kimi-k3",
+          "score": 51.0,
+          "free": false
+        },
+        {
+          "model": "kimi-k3-1-pro",
+          "score": 51.0,
+          "free": false
+        },
+        {
           "model": "deepseek-v4-flash",
           "score": 50.3,
           "free": true
+        },
+        {
+          "model": "grok-4-7",
+          "score": 50.3,
+          "free": false
         },
         {
           "model": "claude-haiku-4-5",
@@ -5229,11 +5108,6 @@
           "free": false
         },
         {
-          "model": "mistral-large-4",
-          "score": 44.4,
-          "free": false
-        },
-        {
           "model": "gpt-5-4-nano",
           "score": 41.0,
           "free": false
@@ -5241,6 +5115,11 @@
         {
           "model": "gpt-5-4-mini",
           "score": 40.1,
+          "free": false
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 40.0,
           "free": false
         },
         {
@@ -5254,8 +5133,23 @@
           "free": false
         },
         {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 33.1,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 31.9,
+          "free": true
+        },
+        {
           "model": "iceman",
           "score": 30.0,
+          "free": true
+        },
+        {
+          "model": "lfm-3-1-7b",
+          "score": 25.4,
           "free": true
         }
       ]
@@ -5278,6 +5172,10 @@
         },
         {
           "model": "opencode/gpt-5",
+          "score": 81.6
+        },
+        {
+          "model": "opencode/gpt-5.6-terra",
           "score": 81.6
         },
         {
@@ -5323,10 +5221,6 @@
         {
           "model": "opencode/gpt-5.4",
           "score": 74.1
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 74.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -5449,6 +5343,10 @@
           "score": 60.0
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 59.6
+        },
+        {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.5
         },
@@ -5547,6 +5445,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -5567,12 +5469,28 @@
           "score": 40.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 35.7
+        },
+        {
           "model": "opencode-go/iceman-contributor-free",
           "score": 35.0
         },
         {
           "model": "opencode/iceman-free",
           "score": 35.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 34.6
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 34.6
+        },
+        {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 34.1
         }
       ],
       "ranked": [
@@ -5603,6 +5521,11 @@
         },
         {
           "model": "gpt-5-6-sol",
+          "score": 81.6,
+          "free": false
+        },
+        {
+          "model": "gpt-5-6-terra",
           "score": 81.6,
           "free": false
         },
@@ -5799,7 +5722,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "subq-savant-1-4",
@@ -5839,6 +5762,11 @@
         {
           "model": "qwen3-5-plus",
           "score": 60.0,
+          "free": false
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 59.6,
           "free": false
         },
         {
@@ -5892,6 +5820,11 @@
           "free": false
         },
         {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 35.7,
+          "free": true
+        },
+        {
           "model": "gpt-5-4-nano",
           "score": 35.2,
           "free": false
@@ -5899,6 +5832,16 @@
         {
           "model": "iceman",
           "score": 35.0,
+          "free": true
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 34.6,
+          "free": true
+        },
+        {
+          "model": "lfm-3-1-7b",
+          "score": 34.1,
           "free": true
         }
       ]
@@ -5917,10 +5860,6 @@
           "score": 96.1
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 95.1
-        },
-        {
           "model": "opencode/claude-fable-5-2",
           "score": 93.7
         },
@@ -5930,6 +5869,10 @@
         },
         {
           "model": "opencode/gpt-5",
+          "score": 93.0
+        },
+        {
+          "model": "opencode/gpt-5.6-terra",
           "score": 93.0
         },
         {
@@ -5945,32 +5888,8 @@
           "score": 93.0
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
           "model": "opencode/claude-opus-5",
           "score": 92.2
-        },
-        {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.6
-        },
-        {
-          "model": "opencode/grok-4.6",
-          "score": 91.2
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
@@ -5978,7 +5897,7 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7
+          "score": 91.1
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -5986,10 +5905,6 @@
         },
         {
           "model": "opencode/gpt-6.2-sol",
-          "score": 90.6
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
           "score": 90.6
         },
         {
@@ -6013,10 +5928,6 @@
           "score": 90.1
         },
         {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7
-        },
-        {
           "model": "opencode/muse-spark-1.3",
           "score": 89.7
         },
@@ -6027,10 +5938,6 @@
         {
           "model": "opencode/gemini-4-neon",
           "score": 89.6
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 89.3
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
@@ -6047,10 +5954,6 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 88.3
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 88.2
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -6085,6 +5988,10 @@
           "score": 85.6
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 85.2
+        },
+        {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
         },
@@ -6093,16 +6000,8 @@
           "score": 83.9
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 83.9
-        },
-        {
           "model": "opencode/claude-opus-4-7",
           "score": 83.6
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -6229,6 +6128,10 @@
           "score": 60.9
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 60.0
+        },
+        {
           "model": "opencode/grok-4.5",
           "score": 59.9
         },
@@ -6256,6 +6159,10 @@
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
+          "score": 90.6
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
           "score": 90.6
         },
         {
@@ -6297,6 +6204,10 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 76.0
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
         },
         {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
@@ -6351,8 +6262,24 @@
           "score": 42.9
         },
         {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 40.0
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 40.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 38.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 35.8
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 35.8
         },
         {
           "model": "opencode-go/iceman-contributor-free",
@@ -6367,11 +6294,6 @@
         {
           "model": "gpt-5-codex",
           "score": 96.1,
-          "free": false
-        },
-        {
-          "model": "gemini-4-argon",
-          "score": 95.1,
           "free": false
         },
         {
@@ -6405,13 +6327,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 92.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 92.6,
+          "model": "gpt-5-6-terra",
+          "score": 93.0,
           "free": false
         },
         {
@@ -6420,13 +6337,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.6,
-          "free": false
-        },
-        {
-          "model": "grok-4-6",
-          "score": 91.2,
+          "model": "kimi-k3",
+          "score": 91.1,
           "free": false
         },
         {
@@ -6435,17 +6347,7 @@
           "free": false
         },
         {
-          "model": "kimi-k3",
-          "score": 90.7,
-          "free": false
-        },
-        {
           "model": "gemini-4-carbon",
-          "score": 90.6,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
           "score": 90.6,
           "free": false
         },
@@ -6485,11 +6387,6 @@
           "free": false
         },
         {
-          "model": "gemini-3-8-flash",
-          "score": 89.3,
-          "free": false
-        },
-        {
           "model": "deepseek-v4-1-flash",
           "score": 89.1,
           "free": true
@@ -6507,11 +6404,6 @@
         {
           "model": "claude-opus-4-8",
           "score": 88.3,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 88.2,
           "free": false
         },
         {
@@ -6560,6 +6452,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 85.2,
+          "free": false
+        },
+        {
           "model": "subq-savant-1-4",
           "score": 85.0,
           "free": true
@@ -6576,11 +6473,6 @@
         },
         {
           "model": "deepseek-v4-pro",
-          "score": 83.9,
-          "free": false
-        },
-        {
-          "model": "mistral-large-4",
           "score": 83.9,
           "free": false
         },
@@ -6702,7 +6594,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-6-sol",
@@ -6770,6 +6662,11 @@
           "free": true
         },
         {
+          "model": "muse-ember-1-0",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "grok-4-5",
           "score": 59.9,
           "free": false
@@ -6805,9 +6702,24 @@
           "free": false
         },
         {
+          "model": "lfm-3-1-7b",
+          "score": 40.0,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 40.0,
+          "free": true
+        },
+        {
           "model": "north-mini-code",
           "score": 38.0,
           "free": false
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 35.8,
+          "free": true
         },
         {
           "model": "gpt-5-4-mini",
@@ -6832,7 +6744,7 @@
       "jev_criteria": "Refactoring work: restructure and clean up code across modules while preserving behavior.",
       "agent": "build",
       "go": "opencode-go/claude-haiku-5-5",
-      "free": "opencode/deepseek-v4.1-flash-free",
+      "free": "opencode/flint-v1.1-free",
       "think": "medium",
       "go_ranked": [
         {
@@ -6840,104 +6752,52 @@
           "score": 92.4
         },
         {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.9
-        },
-        {
           "model": "opencode-go/claude-haiku-5-5",
           "score": 91.4
         },
         {
-          "model": "opencode/gemini-4-carbon",
-          "score": 91.0
-        },
-        {
-          "model": "opencode/gemini-4-neon",
-          "score": 89.7
-        },
-        {
-          "model": "freemodel/gpt-6.1-terra",
-          "score": 89.2
-        },
-        {
           "model": "opencode/gpt-6.3-astra",
-          "score": 89.1
+          "score": 88.6
         },
         {
           "model": "freemodel/gpt-6.3-astra",
-          "score": 89.1
+          "score": 88.6
         },
         {
           "model": "opencode/claude-opus-5-5",
           "score": 87.5
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 87.5
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 87.5
-        },
-        {
-          "model": "opencode/claude-opus-5",
-          "score": 87.1
-        },
-        {
           "model": "opencode/claude-sonnet-5-5",
           "score": 86.0
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 85.7
-        },
-        {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/amazon-ergo-1.0",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/muse-spark-1.3",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
-          "score": 84.2
-        },
-        {
-          "model": "opencode/gpt-6.2-sol",
-          "score": 83.7
-        },
-        {
-          "model": "freemodel/gpt-6.2-sol",
-          "score": 83.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 82.1
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 82.1
+          "model": "opencode/gemini-4-carbon",
+          "score": 83.3
         },
         {
           "model": "opencode/claude-fable-5-1",
           "score": 81.0
         },
         {
-          "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 80.4
+          "model": "opencode/claude-opus-5",
+          "score": 79.3
         },
         {
-          "model": "opencode/gemini-4-hydrogen",
-          "score": 78.5
+          "model": "opencode/gemini-4-neon",
+          "score": 79.0
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 78.2
+          "model": "opencode/gpt-6.2-sol",
+          "score": 77.8
+        },
+        {
+          "model": "freemodel/gpt-6.2-sol",
+          "score": 77.8
+        },
+        {
+          "model": "freemodel/gpt-6.1-terra",
+          "score": 77.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash-fast",
@@ -6948,10 +6808,6 @@
           "score": 77.0
         },
         {
-          "model": "opencode/grok-4.6",
-          "score": 76.7
-        },
-        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -6960,32 +6816,8 @@
           "score": 75.2
         },
         {
-          "model": "opencode/muse-wonder-1.0",
-          "score": 74.9
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 73.3
-        },
-        {
-          "model": "opencode-go/grok-4.7",
-          "score": 73.1
-        },
-        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-flash",
-          "score": 70.9
-        },
-        {
-          "model": "opencode-go/gpt-6-luna",
-          "score": 70.8
-        },
-        {
-          "model": "freemodel/gpt-6-luna",
-          "score": 70.8
         },
         {
           "model": "opencode/claude-opus-4-7",
@@ -6996,8 +6828,8 @@
           "score": 69.4
         },
         {
-          "model": "opencode-go/kimi-k3.1-pro",
-          "score": 67.8
+          "model": "opencode/gemini-4-hydrogen",
+          "score": 68.6
         },
         {
           "model": "opencode/gpt-5.1-codex-max",
@@ -7008,8 +6840,24 @@
           "score": 66.6
         },
         {
+          "model": "opencode/amazon-ergo-1.0",
+          "score": 65.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 65.0
+        },
+        {
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "score": 64.1
+        },
+        {
+          "model": "opencode/muse-spark-1.3",
+          "score": 64.0
+        },
+        {
+          "model": "opencode-go/glm-5.3-flash",
+          "score": 63.4
         },
         {
           "model": "opencode/gpt-5.4",
@@ -7038,10 +6886,6 @@
         {
           "model": "opencode/claude-fable-5",
           "score": 61.6
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 60.9
         },
         {
           "model": "opencode/qwen3.8-omni-flash",
@@ -7076,6 +6920,10 @@
           "score": 60.0
         },
         {
+          "model": "opencode/gpt-5.6-terra",
+          "score": 60.0
+        },
+        {
           "model": "opencode/gpt-5.3-codex-spark",
           "score": 60.0
         },
@@ -7086,10 +6934,6 @@
         {
           "model": "opencode/gpt-5.4-pro",
           "score": 60.0
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 59.3
         },
         {
           "model": "opencode/minimax-m2.5",
@@ -7104,12 +6948,28 @@
           "score": 59.0
         },
         {
+          "model": "opencode-go/gpt-6-luna",
+          "score": 58.1
+        },
+        {
+          "model": "freemodel/gpt-6-luna",
+          "score": 58.1
+        },
+        {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.0
         },
         {
           "model": "opencode/claude-sonnet-4-6",
           "score": 57.3
+        },
+        {
+          "model": "opencode/muse-wonder-1.0",
+          "score": 56.9
+        },
+        {
+          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
+          "score": 56.8
         },
         {
           "model": "opencode/gpt-5-codex",
@@ -7128,16 +6988,16 @@
           "score": 56.1
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 56.0
+        },
+        {
           "model": "opencode-go/deepseek-v4-pro",
           "score": 53.6
         },
         {
           "model": "opencode/grok-build-0.1",
           "score": 53.6
-        },
-        {
-          "model": "opencode-go/kimi-k3",
-          "score": 53.1
         },
         {
           "model": "opencode/qwen3.5-plus",
@@ -7156,6 +7016,18 @@
           "score": 51.7
         },
         {
+          "model": "opencode-go/kimi-k3.1-pro",
+          "score": 51.0
+        },
+        {
+          "model": "opencode-go/kimi-k3",
+          "score": 51.0
+        },
+        {
+          "model": "opencode-go/grok-4.7",
+          "score": 50.3
+        },
+        {
           "model": "opencode/claude-haiku-4-5",
           "score": 48.9
         },
@@ -7164,31 +7036,19 @@
           "score": 46.0
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 44.4
-        },
-        {
           "model": "opencode/gpt-5.4-nano",
           "score": 41.0
         },
         {
           "model": "opencode/gpt-5.4-mini",
           "score": 40.1
+        },
+        {
+          "model": "opencode/muse-ember-1.0",
+          "score": 40.0
         }
       ],
       "free_ranked": [
-        {
-          "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 80.4
-        },
-        {
-          "model": "openrouter/thinkingmachines/inkling-2-small:free",
-          "score": 78.9
-        },
-        {
-          "model": "opencode/muse-ember-1.1-free",
-          "score": 78.2
-        },
         {
           "model": "opencode/flint-v1.1-free",
           "score": 75.0
@@ -7210,8 +7070,8 @@
           "score": 71.0
         },
         {
-          "model": "orcarouter/z-ai/glm-5.3-flash-free",
-          "score": 70.9
+          "model": "openrouter/thinkingmachines/inkling-2-small:free",
+          "score": 69.8
         },
         {
           "model": "opencode/big-pickle",
@@ -7226,6 +7086,18 @@
           "score": 65.5
         },
         {
+          "model": "opencode/deepseek-v4.1-flash-free",
+          "score": 64.1
+        },
+        {
+          "model": "orcarouter/z-ai/glm-5.3-flash-free",
+          "score": 63.4
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -7236,6 +7108,14 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 58.0
+        },
+        {
+          "model": "opencode/muse-ember-1.1-free",
+          "score": 56.8
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
+          "score": 56.8
         },
         {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -7278,12 +7158,28 @@
           "score": 35.0
         },
         {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 33.1
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 33.1
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 31.9
+        },
+        {
           "model": "opencode-go/iceman-contributor-free",
           "score": 30.0
         },
         {
           "model": "opencode/iceman-free",
           "score": 30.0
+        },
+        {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 25.4
         }
       ],
       "ranked": [
@@ -7293,33 +7189,13 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.9,
-          "free": false
-        },
-        {
           "model": "claude-haiku-5-5",
           "score": 91.4,
           "free": false
         },
         {
-          "model": "gemini-4-carbon",
-          "score": 91.0,
-          "free": false
-        },
-        {
-          "model": "gemini-4-neon",
-          "score": 89.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-terra",
-          "score": 89.2,
-          "free": false
-        },
-        {
           "model": "gpt-6-3-astra",
-          "score": 89.1,
+          "score": 88.6,
           "free": false
         },
         {
@@ -7328,48 +7204,13 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 87.5,
-          "free": false
-        },
-        {
-          "model": "claude-opus-5",
-          "score": 87.1,
-          "free": false
-        },
-        {
           "model": "claude-sonnet-5-5",
           "score": 86.0,
           "free": false
         },
         {
-          "model": "gemini-4-argon",
-          "score": 85.7,
-          "free": false
-        },
-        {
-          "model": "amazon-ergo-1-0",
-          "score": 84.4,
-          "free": false
-        },
-        {
-          "model": "muse-spark-1-3",
-          "score": 84.4,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
-          "score": 84.2,
-          "free": false
-        },
-        {
-          "model": "gpt-6-2-sol",
-          "score": 83.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 82.1,
+          "model": "gemini-4-carbon",
+          "score": 83.3,
           "free": false
         },
         {
@@ -7378,24 +7219,24 @@
           "free": false
         },
         {
-          "model": "deepseek-v4-1-flash",
-          "score": 80.4,
-          "free": true
-        },
-        {
-          "model": "inkling-2-small",
-          "score": 78.9,
+          "model": "claude-opus-5",
+          "score": 79.3,
           "free": false
         },
         {
-          "model": "gemini-4-hydrogen",
-          "score": 78.5,
+          "model": "gemini-4-neon",
+          "score": 79.0,
           "free": false
         },
         {
-          "model": "muse-ember-1-1",
-          "score": 78.2,
-          "free": true
+          "model": "gpt-6-2-sol",
+          "score": 77.8,
+          "free": false
+        },
+        {
+          "model": "gpt-6-1-terra",
+          "score": 77.7,
+          "free": false
         },
         {
           "model": "deepseek-v4-1-flash-fast",
@@ -7408,11 +7249,6 @@
           "free": false
         },
         {
-          "model": "grok-4-6",
-          "score": 76.7,
-          "free": false
-        },
-        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -7421,21 +7257,6 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
-        },
-        {
-          "model": "muse-wonder-1-0",
-          "score": 74.9,
-          "free": false
-        },
-        {
-          "model": "gemini-3-8-flash",
-          "score": 73.3,
-          "free": false
-        },
-        {
-          "model": "grok-4-7",
-          "score": 73.1,
-          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -7453,18 +7274,13 @@
           "free": true
         },
         {
-          "model": "glm-5-3-flash",
-          "score": 70.9,
-          "free": true
-        },
-        {
-          "model": "gpt-6-luna",
-          "score": 70.8,
+          "model": "claude-opus-4-7",
+          "score": 70.3,
           "free": false
         },
         {
-          "model": "claude-opus-4-7",
-          "score": 70.3,
+          "model": "inkling-2-small",
+          "score": 69.8,
           "free": false
         },
         {
@@ -7473,8 +7289,8 @@
           "free": false
         },
         {
-          "model": "kimi-k3-1-pro",
-          "score": 67.8,
+          "model": "gemini-4-hydrogen",
+          "score": 68.6,
           "free": false
         },
         {
@@ -7493,6 +7309,11 @@
           "free": false
         },
         {
+          "model": "amazon-ergo-1-0",
+          "score": 65.6,
+          "free": false
+        },
+        {
           "model": "nemotron-3-5-super-vl",
           "score": 65.5,
           "free": true
@@ -7501,6 +7322,21 @@
           "model": "gemini-3-7-flash",
           "score": 65.0,
           "free": false
+        },
+        {
+          "model": "deepseek-v4-1-flash",
+          "score": 64.1,
+          "free": true
+        },
+        {
+          "model": "muse-spark-1-3",
+          "score": 64.0,
+          "free": false
+        },
+        {
+          "model": "glm-5-3-flash",
+          "score": 63.4,
+          "free": true
         },
         {
           "model": "gpt-5-4",
@@ -7520,7 +7356,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-5-1",
@@ -7535,11 +7371,6 @@
         {
           "model": "claude-fable-5",
           "score": 61.6,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 60.9,
           "free": false
         },
         {
@@ -7598,6 +7429,11 @@
           "free": false
         },
         {
+          "model": "gpt-5-6-terra",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "minimax-m2-5",
           "score": 59.3,
           "free": false
@@ -7610,6 +7446,11 @@
         {
           "model": "qwen3-8-flash",
           "score": 59.0,
+          "free": false
+        },
+        {
+          "model": "gpt-6-luna",
+          "score": 58.1,
           "free": false
         },
         {
@@ -7628,9 +7469,19 @@
           "free": false
         },
         {
+          "model": "muse-wonder-1-0",
+          "score": 56.9,
+          "free": false
+        },
+        {
           "model": "gpt-5-codex",
           "score": 56.8,
           "free": false
+        },
+        {
+          "model": "muse-ember-1-1",
+          "score": 56.8,
+          "free": true
         },
         {
           "model": "nemotron-3-ultra-550b-a55b",
@@ -7653,6 +7504,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 56.0,
+          "free": false
+        },
+        {
           "model": "hy3",
           "score": 55.0,
           "free": true
@@ -7665,11 +7521,6 @@
         {
           "model": "grok-build-0-1",
           "score": 53.6,
-          "free": false
-        },
-        {
-          "model": "kimi-k3",
-          "score": 53.1,
           "free": false
         },
         {
@@ -7698,9 +7549,24 @@
           "free": false
         },
         {
+          "model": "kimi-k3",
+          "score": 51.0,
+          "free": false
+        },
+        {
+          "model": "kimi-k3-1-pro",
+          "score": 51.0,
+          "free": false
+        },
+        {
           "model": "deepseek-v4-flash",
           "score": 50.3,
           "free": true
+        },
+        {
+          "model": "grok-4-7",
+          "score": 50.3,
+          "free": false
         },
         {
           "model": "claude-haiku-4-5",
@@ -7718,11 +7584,6 @@
           "free": false
         },
         {
-          "model": "mistral-large-4",
-          "score": 44.4,
-          "free": false
-        },
-        {
           "model": "gpt-5-4-nano",
           "score": 41.0,
           "free": false
@@ -7730,6 +7591,11 @@
         {
           "model": "gpt-5-4-mini",
           "score": 40.1,
+          "free": false
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 40.0,
           "free": false
         },
         {
@@ -7743,8 +7609,23 @@
           "free": false
         },
         {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 33.1,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 31.9,
+          "free": true
+        },
+        {
           "model": "iceman",
           "score": 30.0,
+          "free": true
+        },
+        {
+          "model": "lfm-3-1-7b",
+          "score": 25.4,
           "free": true
         }
       ]
@@ -7762,10 +7643,6 @@
           "score": 96.1
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 95.1
-        },
-        {
           "model": "opencode/claude-fable-5-2",
           "score": 93.7
         },
@@ -7775,6 +7652,10 @@
         },
         {
           "model": "opencode/gpt-5",
+          "score": 93.0
+        },
+        {
+          "model": "opencode/gpt-5.6-terra",
           "score": 93.0
         },
         {
@@ -7790,32 +7671,8 @@
           "score": 93.0
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
           "model": "opencode/claude-opus-5",
           "score": 92.2
-        },
-        {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.6
-        },
-        {
-          "model": "opencode/grok-4.6",
-          "score": 91.2
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
@@ -7823,7 +7680,7 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7
+          "score": 91.1
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -7831,10 +7688,6 @@
         },
         {
           "model": "opencode/gpt-6.2-sol",
-          "score": 90.6
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
           "score": 90.6
         },
         {
@@ -7858,10 +7711,6 @@
           "score": 90.1
         },
         {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7
-        },
-        {
           "model": "opencode/muse-spark-1.3",
           "score": 89.7
         },
@@ -7872,10 +7721,6 @@
         {
           "model": "opencode/gemini-4-neon",
           "score": 89.6
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 89.3
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
@@ -7892,10 +7737,6 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 88.3
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 88.2
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -7930,6 +7771,10 @@
           "score": 85.6
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 85.2
+        },
+        {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
         },
@@ -7938,16 +7783,8 @@
           "score": 83.9
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 83.9
-        },
-        {
           "model": "opencode/claude-opus-4-7",
           "score": 83.6
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -8074,6 +7911,10 @@
           "score": 60.9
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 60.0
+        },
+        {
           "model": "opencode/grok-4.5",
           "score": 59.9
         },
@@ -8101,6 +7942,10 @@
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
+          "score": 90.6
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
           "score": 90.6
         },
         {
@@ -8142,6 +7987,10 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 76.0
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
         },
         {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
@@ -8196,8 +8045,24 @@
           "score": 42.9
         },
         {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 40.0
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 40.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 38.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 35.8
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 35.8
         },
         {
           "model": "opencode-go/iceman-contributor-free",
@@ -8212,11 +8077,6 @@
         {
           "model": "gpt-5-codex",
           "score": 96.1,
-          "free": false
-        },
-        {
-          "model": "gemini-4-argon",
-          "score": 95.1,
           "free": false
         },
         {
@@ -8250,13 +8110,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 92.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 92.6,
+          "model": "gpt-5-6-terra",
+          "score": 93.0,
           "free": false
         },
         {
@@ -8265,13 +8120,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.6,
-          "free": false
-        },
-        {
-          "model": "grok-4-6",
-          "score": 91.2,
+          "model": "kimi-k3",
+          "score": 91.1,
           "free": false
         },
         {
@@ -8280,17 +8130,7 @@
           "free": false
         },
         {
-          "model": "kimi-k3",
-          "score": 90.7,
-          "free": false
-        },
-        {
           "model": "gemini-4-carbon",
-          "score": 90.6,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
           "score": 90.6,
           "free": false
         },
@@ -8330,11 +8170,6 @@
           "free": false
         },
         {
-          "model": "gemini-3-8-flash",
-          "score": 89.3,
-          "free": false
-        },
-        {
           "model": "deepseek-v4-1-flash",
           "score": 89.1,
           "free": true
@@ -8352,11 +8187,6 @@
         {
           "model": "claude-opus-4-8",
           "score": 88.3,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 88.2,
           "free": false
         },
         {
@@ -8405,6 +8235,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 85.2,
+          "free": false
+        },
+        {
           "model": "subq-savant-1-4",
           "score": 85.0,
           "free": true
@@ -8421,11 +8256,6 @@
         },
         {
           "model": "deepseek-v4-pro",
-          "score": 83.9,
-          "free": false
-        },
-        {
-          "model": "mistral-large-4",
           "score": 83.9,
           "free": false
         },
@@ -8547,7 +8377,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-6-sol",
@@ -8615,6 +8445,11 @@
           "free": true
         },
         {
+          "model": "muse-ember-1-0",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "grok-4-5",
           "score": 59.9,
           "free": false
@@ -8650,9 +8485,24 @@
           "free": false
         },
         {
+          "model": "lfm-3-1-7b",
+          "score": 40.0,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 40.0,
+          "free": true
+        },
+        {
           "model": "north-mini-code",
           "score": 38.0,
           "free": false
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 35.8,
+          "free": true
         },
         {
           "model": "gpt-5-4-mini",
@@ -8677,7 +8527,7 @@
       "jev_criteria": "Implementation work: write features, functions and endpoints from requirements to working code.",
       "agent": "build",
       "go": "opencode-go/claude-haiku-5-5",
-      "free": "opencode/deepseek-v4.1-flash-free",
+      "free": "opencode/flint-v1.1-free",
       "think": "medium",
       "go_ranked": [
         {
@@ -8685,104 +8535,52 @@
           "score": 92.4
         },
         {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.9
-        },
-        {
           "model": "opencode-go/claude-haiku-5-5",
           "score": 91.4
         },
         {
-          "model": "opencode/gemini-4-carbon",
-          "score": 91.0
-        },
-        {
-          "model": "opencode/gemini-4-neon",
-          "score": 89.7
-        },
-        {
-          "model": "freemodel/gpt-6.1-terra",
-          "score": 89.2
-        },
-        {
           "model": "opencode/gpt-6.3-astra",
-          "score": 89.1
+          "score": 88.6
         },
         {
           "model": "freemodel/gpt-6.3-astra",
-          "score": 89.1
+          "score": 88.6
         },
         {
           "model": "opencode/claude-opus-5-5",
           "score": 87.5
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 87.5
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 87.5
-        },
-        {
-          "model": "opencode/claude-opus-5",
-          "score": 87.1
-        },
-        {
           "model": "opencode/claude-sonnet-5-5",
           "score": 86.0
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 85.7
-        },
-        {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/amazon-ergo-1.0",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/muse-spark-1.3",
-          "score": 84.4
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
-          "score": 84.2
-        },
-        {
-          "model": "opencode/gpt-6.2-sol",
-          "score": 83.7
-        },
-        {
-          "model": "freemodel/gpt-6.2-sol",
-          "score": 83.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 82.1
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 82.1
+          "model": "opencode/gemini-4-carbon",
+          "score": 83.3
         },
         {
           "model": "opencode/claude-fable-5-1",
           "score": 81.0
         },
         {
-          "model": "opencode-go/deepseek-v4.1-flash",
-          "score": 80.4
+          "model": "opencode/claude-opus-5",
+          "score": 79.3
         },
         {
-          "model": "opencode/gemini-4-hydrogen",
-          "score": 78.5
+          "model": "opencode/gemini-4-neon",
+          "score": 79.0
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 78.2
+          "model": "opencode/gpt-6.2-sol",
+          "score": 77.8
+        },
+        {
+          "model": "freemodel/gpt-6.2-sol",
+          "score": 77.8
+        },
+        {
+          "model": "freemodel/gpt-6.1-terra",
+          "score": 77.7
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash-fast",
@@ -8793,10 +8591,6 @@
           "score": 77.0
         },
         {
-          "model": "opencode/grok-4.6",
-          "score": 76.7
-        },
-        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -8805,32 +8599,8 @@
           "score": 75.2
         },
         {
-          "model": "opencode/muse-wonder-1.0",
-          "score": 74.9
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 73.3
-        },
-        {
-          "model": "opencode-go/grok-4.7",
-          "score": 73.1
-        },
-        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-flash",
-          "score": 70.9
-        },
-        {
-          "model": "opencode-go/gpt-6-luna",
-          "score": 70.8
-        },
-        {
-          "model": "freemodel/gpt-6-luna",
-          "score": 70.8
         },
         {
           "model": "opencode/claude-opus-4-7",
@@ -8841,8 +8611,8 @@
           "score": 69.4
         },
         {
-          "model": "opencode-go/kimi-k3.1-pro",
-          "score": 67.8
+          "model": "opencode/gemini-4-hydrogen",
+          "score": 68.6
         },
         {
           "model": "opencode/gpt-5.1-codex-max",
@@ -8853,8 +8623,24 @@
           "score": 66.6
         },
         {
+          "model": "opencode/amazon-ergo-1.0",
+          "score": 65.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 65.0
+        },
+        {
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "score": 64.1
+        },
+        {
+          "model": "opencode/muse-spark-1.3",
+          "score": 64.0
+        },
+        {
+          "model": "opencode-go/glm-5.3-flash",
+          "score": 63.4
         },
         {
           "model": "opencode/gpt-5.4",
@@ -8883,10 +8669,6 @@
         {
           "model": "opencode/claude-fable-5",
           "score": 61.6
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 60.9
         },
         {
           "model": "opencode/qwen3.8-omni-flash",
@@ -8921,6 +8703,10 @@
           "score": 60.0
         },
         {
+          "model": "opencode/gpt-5.6-terra",
+          "score": 60.0
+        },
+        {
           "model": "opencode/gpt-5.3-codex-spark",
           "score": 60.0
         },
@@ -8931,10 +8717,6 @@
         {
           "model": "opencode/gpt-5.4-pro",
           "score": 60.0
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 59.3
         },
         {
           "model": "opencode/minimax-m2.5",
@@ -8949,12 +8731,28 @@
           "score": 59.0
         },
         {
+          "model": "opencode-go/gpt-6-luna",
+          "score": 58.1
+        },
+        {
+          "model": "freemodel/gpt-6-luna",
+          "score": 58.1
+        },
+        {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.0
         },
         {
           "model": "opencode/claude-sonnet-4-6",
           "score": 57.3
+        },
+        {
+          "model": "opencode/muse-wonder-1.0",
+          "score": 56.9
+        },
+        {
+          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
+          "score": 56.8
         },
         {
           "model": "opencode/gpt-5-codex",
@@ -8973,16 +8771,16 @@
           "score": 56.1
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 56.0
+        },
+        {
           "model": "opencode-go/deepseek-v4-pro",
           "score": 53.6
         },
         {
           "model": "opencode/grok-build-0.1",
           "score": 53.6
-        },
-        {
-          "model": "opencode-go/kimi-k3",
-          "score": 53.1
         },
         {
           "model": "opencode/qwen3.5-plus",
@@ -9001,6 +8799,18 @@
           "score": 51.7
         },
         {
+          "model": "opencode-go/kimi-k3.1-pro",
+          "score": 51.0
+        },
+        {
+          "model": "opencode-go/kimi-k3",
+          "score": 51.0
+        },
+        {
+          "model": "opencode-go/grok-4.7",
+          "score": 50.3
+        },
+        {
           "model": "opencode/claude-haiku-4-5",
           "score": 48.9
         },
@@ -9009,31 +8819,19 @@
           "score": 46.0
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 44.4
-        },
-        {
           "model": "opencode/gpt-5.4-nano",
           "score": 41.0
         },
         {
           "model": "opencode/gpt-5.4-mini",
           "score": 40.1
+        },
+        {
+          "model": "opencode/muse-ember-1.0",
+          "score": 40.0
         }
       ],
       "free_ranked": [
-        {
-          "model": "opencode/deepseek-v4.1-flash-free",
-          "score": 80.4
-        },
-        {
-          "model": "openrouter/thinkingmachines/inkling-2-small:free",
-          "score": 78.9
-        },
-        {
-          "model": "opencode/muse-ember-1.1-free",
-          "score": 78.2
-        },
         {
           "model": "opencode/flint-v1.1-free",
           "score": 75.0
@@ -9055,8 +8853,8 @@
           "score": 71.0
         },
         {
-          "model": "orcarouter/z-ai/glm-5.3-flash-free",
-          "score": 70.9
+          "model": "openrouter/thinkingmachines/inkling-2-small:free",
+          "score": 69.8
         },
         {
           "model": "opencode/big-pickle",
@@ -9071,6 +8869,18 @@
           "score": 65.5
         },
         {
+          "model": "opencode/deepseek-v4.1-flash-free",
+          "score": 64.1
+        },
+        {
+          "model": "orcarouter/z-ai/glm-5.3-flash-free",
+          "score": 63.4
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -9081,6 +8891,14 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 58.0
+        },
+        {
+          "model": "opencode/muse-ember-1.1-free",
+          "score": 56.8
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
+          "score": 56.8
         },
         {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -9123,12 +8941,28 @@
           "score": 35.0
         },
         {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 33.1
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 33.1
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 31.9
+        },
+        {
           "model": "opencode-go/iceman-contributor-free",
           "score": 30.0
         },
         {
           "model": "opencode/iceman-free",
           "score": 30.0
+        },
+        {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 25.4
         }
       ],
       "ranked": [
@@ -9138,33 +8972,13 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.9,
-          "free": false
-        },
-        {
           "model": "claude-haiku-5-5",
           "score": 91.4,
           "free": false
         },
         {
-          "model": "gemini-4-carbon",
-          "score": 91.0,
-          "free": false
-        },
-        {
-          "model": "gemini-4-neon",
-          "score": 89.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-terra",
-          "score": 89.2,
-          "free": false
-        },
-        {
           "model": "gpt-6-3-astra",
-          "score": 89.1,
+          "score": 88.6,
           "free": false
         },
         {
@@ -9173,48 +8987,13 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 87.5,
-          "free": false
-        },
-        {
-          "model": "claude-opus-5",
-          "score": 87.1,
-          "free": false
-        },
-        {
           "model": "claude-sonnet-5-5",
           "score": 86.0,
           "free": false
         },
         {
-          "model": "gemini-4-argon",
-          "score": 85.7,
-          "free": false
-        },
-        {
-          "model": "amazon-ergo-1-0",
-          "score": 84.4,
-          "free": false
-        },
-        {
-          "model": "muse-spark-1-3",
-          "score": 84.4,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
-          "score": 84.2,
-          "free": false
-        },
-        {
-          "model": "gpt-6-2-sol",
-          "score": 83.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 82.1,
+          "model": "gemini-4-carbon",
+          "score": 83.3,
           "free": false
         },
         {
@@ -9223,24 +9002,24 @@
           "free": false
         },
         {
-          "model": "deepseek-v4-1-flash",
-          "score": 80.4,
-          "free": true
-        },
-        {
-          "model": "inkling-2-small",
-          "score": 78.9,
+          "model": "claude-opus-5",
+          "score": 79.3,
           "free": false
         },
         {
-          "model": "gemini-4-hydrogen",
-          "score": 78.5,
+          "model": "gemini-4-neon",
+          "score": 79.0,
           "free": false
         },
         {
-          "model": "muse-ember-1-1",
-          "score": 78.2,
-          "free": true
+          "model": "gpt-6-2-sol",
+          "score": 77.8,
+          "free": false
+        },
+        {
+          "model": "gpt-6-1-terra",
+          "score": 77.7,
+          "free": false
         },
         {
           "model": "deepseek-v4-1-flash-fast",
@@ -9253,11 +9032,6 @@
           "free": false
         },
         {
-          "model": "grok-4-6",
-          "score": 76.7,
-          "free": false
-        },
-        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -9266,21 +9040,6 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
-        },
-        {
-          "model": "muse-wonder-1-0",
-          "score": 74.9,
-          "free": false
-        },
-        {
-          "model": "gemini-3-8-flash",
-          "score": 73.3,
-          "free": false
-        },
-        {
-          "model": "grok-4-7",
-          "score": 73.1,
-          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -9298,18 +9057,13 @@
           "free": true
         },
         {
-          "model": "glm-5-3-flash",
-          "score": 70.9,
-          "free": true
-        },
-        {
-          "model": "gpt-6-luna",
-          "score": 70.8,
+          "model": "claude-opus-4-7",
+          "score": 70.3,
           "free": false
         },
         {
-          "model": "claude-opus-4-7",
-          "score": 70.3,
+          "model": "inkling-2-small",
+          "score": 69.8,
           "free": false
         },
         {
@@ -9318,8 +9072,8 @@
           "free": false
         },
         {
-          "model": "kimi-k3-1-pro",
-          "score": 67.8,
+          "model": "gemini-4-hydrogen",
+          "score": 68.6,
           "free": false
         },
         {
@@ -9338,6 +9092,11 @@
           "free": false
         },
         {
+          "model": "amazon-ergo-1-0",
+          "score": 65.6,
+          "free": false
+        },
+        {
           "model": "nemotron-3-5-super-vl",
           "score": 65.5,
           "free": true
@@ -9346,6 +9105,21 @@
           "model": "gemini-3-7-flash",
           "score": 65.0,
           "free": false
+        },
+        {
+          "model": "deepseek-v4-1-flash",
+          "score": 64.1,
+          "free": true
+        },
+        {
+          "model": "muse-spark-1-3",
+          "score": 64.0,
+          "free": false
+        },
+        {
+          "model": "glm-5-3-flash",
+          "score": 63.4,
+          "free": true
         },
         {
           "model": "gpt-5-4",
@@ -9365,7 +9139,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-5-1",
@@ -9380,11 +9154,6 @@
         {
           "model": "claude-fable-5",
           "score": 61.6,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 60.9,
           "free": false
         },
         {
@@ -9443,6 +9212,11 @@
           "free": false
         },
         {
+          "model": "gpt-5-6-terra",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "minimax-m2-5",
           "score": 59.3,
           "free": false
@@ -9455,6 +9229,11 @@
         {
           "model": "qwen3-8-flash",
           "score": 59.0,
+          "free": false
+        },
+        {
+          "model": "gpt-6-luna",
+          "score": 58.1,
           "free": false
         },
         {
@@ -9473,9 +9252,19 @@
           "free": false
         },
         {
+          "model": "muse-wonder-1-0",
+          "score": 56.9,
+          "free": false
+        },
+        {
           "model": "gpt-5-codex",
           "score": 56.8,
           "free": false
+        },
+        {
+          "model": "muse-ember-1-1",
+          "score": 56.8,
+          "free": true
         },
         {
           "model": "nemotron-3-ultra-550b-a55b",
@@ -9498,6 +9287,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 56.0,
+          "free": false
+        },
+        {
           "model": "hy3",
           "score": 55.0,
           "free": true
@@ -9510,11 +9304,6 @@
         {
           "model": "grok-build-0-1",
           "score": 53.6,
-          "free": false
-        },
-        {
-          "model": "kimi-k3",
-          "score": 53.1,
           "free": false
         },
         {
@@ -9543,9 +9332,24 @@
           "free": false
         },
         {
+          "model": "kimi-k3",
+          "score": 51.0,
+          "free": false
+        },
+        {
+          "model": "kimi-k3-1-pro",
+          "score": 51.0,
+          "free": false
+        },
+        {
           "model": "deepseek-v4-flash",
           "score": 50.3,
           "free": true
+        },
+        {
+          "model": "grok-4-7",
+          "score": 50.3,
+          "free": false
         },
         {
           "model": "claude-haiku-4-5",
@@ -9563,11 +9367,6 @@
           "free": false
         },
         {
-          "model": "mistral-large-4",
-          "score": 44.4,
-          "free": false
-        },
-        {
           "model": "gpt-5-4-nano",
           "score": 41.0,
           "free": false
@@ -9575,6 +9374,11 @@
         {
           "model": "gpt-5-4-mini",
           "score": 40.1,
+          "free": false
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 40.0,
           "free": false
         },
         {
@@ -9588,8 +9392,23 @@
           "free": false
         },
         {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 33.1,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 31.9,
+          "free": true
+        },
+        {
           "model": "iceman",
           "score": 30.0,
+          "free": true
+        },
+        {
+          "model": "lfm-3-1-7b",
+          "score": 25.4,
           "free": true
         }
       ]
@@ -9607,10 +9426,6 @@
           "score": 96.1
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 95.1
-        },
-        {
           "model": "opencode/claude-fable-5-2",
           "score": 93.7
         },
@@ -9620,6 +9435,10 @@
         },
         {
           "model": "opencode/gpt-5",
+          "score": 93.0
+        },
+        {
+          "model": "opencode/gpt-5.6-terra",
           "score": 93.0
         },
         {
@@ -9635,32 +9454,8 @@
           "score": 93.0
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
           "model": "opencode/claude-opus-5",
           "score": 92.2
-        },
-        {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.6
-        },
-        {
-          "model": "opencode/grok-4.6",
-          "score": 91.2
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
@@ -9668,7 +9463,7 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7
+          "score": 91.1
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -9676,10 +9471,6 @@
         },
         {
           "model": "opencode/gpt-6.2-sol",
-          "score": 90.6
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
           "score": 90.6
         },
         {
@@ -9703,10 +9494,6 @@
           "score": 90.1
         },
         {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7
-        },
-        {
           "model": "opencode/muse-spark-1.3",
           "score": 89.7
         },
@@ -9717,10 +9504,6 @@
         {
           "model": "opencode/gemini-4-neon",
           "score": 89.6
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 89.3
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
@@ -9737,10 +9520,6 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 88.3
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 88.2
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -9775,6 +9554,10 @@
           "score": 85.6
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 85.2
+        },
+        {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
         },
@@ -9783,16 +9566,8 @@
           "score": 83.9
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 83.9
-        },
-        {
           "model": "opencode/claude-opus-4-7",
           "score": 83.6
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -9919,6 +9694,10 @@
           "score": 60.9
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 60.0
+        },
+        {
           "model": "opencode/grok-4.5",
           "score": 59.9
         },
@@ -9946,6 +9725,10 @@
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
+          "score": 90.6
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
           "score": 90.6
         },
         {
@@ -9987,6 +9770,10 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 76.0
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
         },
         {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
@@ -10041,8 +9828,24 @@
           "score": 42.9
         },
         {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 40.0
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 40.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 38.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 35.8
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 35.8
         },
         {
           "model": "opencode-go/iceman-contributor-free",
@@ -10057,11 +9860,6 @@
         {
           "model": "gpt-5-codex",
           "score": 96.1,
-          "free": false
-        },
-        {
-          "model": "gemini-4-argon",
-          "score": 95.1,
           "free": false
         },
         {
@@ -10095,13 +9893,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 92.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 92.6,
+          "model": "gpt-5-6-terra",
+          "score": 93.0,
           "free": false
         },
         {
@@ -10110,13 +9903,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.6,
-          "free": false
-        },
-        {
-          "model": "grok-4-6",
-          "score": 91.2,
+          "model": "kimi-k3",
+          "score": 91.1,
           "free": false
         },
         {
@@ -10125,17 +9913,7 @@
           "free": false
         },
         {
-          "model": "kimi-k3",
-          "score": 90.7,
-          "free": false
-        },
-        {
           "model": "gemini-4-carbon",
-          "score": 90.6,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
           "score": 90.6,
           "free": false
         },
@@ -10175,11 +9953,6 @@
           "free": false
         },
         {
-          "model": "gemini-3-8-flash",
-          "score": 89.3,
-          "free": false
-        },
-        {
           "model": "deepseek-v4-1-flash",
           "score": 89.1,
           "free": true
@@ -10197,11 +9970,6 @@
         {
           "model": "claude-opus-4-8",
           "score": 88.3,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 88.2,
           "free": false
         },
         {
@@ -10250,6 +10018,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 85.2,
+          "free": false
+        },
+        {
           "model": "subq-savant-1-4",
           "score": 85.0,
           "free": true
@@ -10266,11 +10039,6 @@
         },
         {
           "model": "deepseek-v4-pro",
-          "score": 83.9,
-          "free": false
-        },
-        {
-          "model": "mistral-large-4",
           "score": 83.9,
           "free": false
         },
@@ -10392,7 +10160,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-6-sol",
@@ -10460,6 +10228,11 @@
           "free": true
         },
         {
+          "model": "muse-ember-1-0",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "grok-4-5",
           "score": 59.9,
           "free": false
@@ -10495,9 +10268,24 @@
           "free": false
         },
         {
+          "model": "lfm-3-1-7b",
+          "score": 40.0,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 40.0,
+          "free": true
+        },
+        {
           "model": "north-mini-code",
           "score": 38.0,
           "free": false
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 35.8,
+          "free": true
         },
         {
           "model": "gpt-5-4-mini",
@@ -10530,10 +10318,6 @@
           "score": 96.1
         },
         {
-          "model": "opencode-go/gemini-4-argon",
-          "score": 95.1
-        },
-        {
           "model": "opencode/claude-fable-5-2",
           "score": 93.7
         },
@@ -10543,6 +10327,10 @@
         },
         {
           "model": "opencode/gpt-5",
+          "score": 93.0
+        },
+        {
+          "model": "opencode/gpt-5.6-terra",
           "score": 93.0
         },
         {
@@ -10558,32 +10346,8 @@
           "score": 93.0
         },
         {
-          "model": "opencode/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "freemodel/gpt-6-astra",
-          "score": 92.7
-        },
-        {
-          "model": "opencode/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
-          "model": "freemodel/gpt-6.1-sol",
-          "score": 92.6
-        },
-        {
           "model": "opencode/claude-opus-5",
           "score": 92.2
-        },
-        {
-          "model": "opencode/gpt-6.2-astra",
-          "score": 91.6
-        },
-        {
-          "model": "opencode/grok-4.6",
-          "score": 91.2
         },
         {
           "model": "opencode-go/kimi-k3.1-pro",
@@ -10591,7 +10355,7 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 90.7
+          "score": 91.1
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -10599,10 +10363,6 @@
         },
         {
           "model": "opencode/gpt-6.2-sol",
-          "score": 90.6
-        },
-        {
-          "model": "opencode/gpt-5.6-terra",
           "score": 90.6
         },
         {
@@ -10626,10 +10386,6 @@
           "score": 90.1
         },
         {
-          "model": "opencode-go/muse-spark-1.3-contributor",
-          "score": 89.7
-        },
-        {
           "model": "opencode/muse-spark-1.3",
           "score": 89.7
         },
@@ -10640,10 +10396,6 @@
         {
           "model": "opencode/gemini-4-neon",
           "score": 89.6
-        },
-        {
-          "model": "opencode/gemini-3.8-flash",
-          "score": 89.3
         },
         {
           "model": "opencode-go/deepseek-v4.1-flash",
@@ -10660,10 +10412,6 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 88.3
-        },
-        {
-          "model": "opencode-go/qwen3.8-max",
-          "score": 88.2
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -10698,6 +10446,10 @@
           "score": 85.6
         },
         {
+          "model": "opencode/mistral-large-4",
+          "score": 85.2
+        },
+        {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
         },
@@ -10706,16 +10458,8 @@
           "score": 83.9
         },
         {
-          "model": "opencode/mistral-large-4",
-          "score": 83.9
-        },
-        {
           "model": "opencode/claude-opus-4-7",
           "score": 83.6
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 83.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -10842,6 +10586,10 @@
           "score": 60.9
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 60.0
+        },
+        {
           "model": "opencode/grok-4.5",
           "score": 59.9
         },
@@ -10869,6 +10617,10 @@
       "free_ranked": [
         {
           "model": "opencode/muse-ember-1.1-free",
+          "score": 90.6
+        },
+        {
+          "model": "openrouter/meta/muse-ember-1.1:free",
           "score": 90.6
         },
         {
@@ -10910,6 +10662,10 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 76.0
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
         },
         {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
@@ -10964,8 +10720,24 @@
           "score": 42.9
         },
         {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 40.0
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 40.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 38.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 35.8
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 35.8
         },
         {
           "model": "opencode-go/iceman-contributor-free",
@@ -10980,11 +10752,6 @@
         {
           "model": "gpt-5-codex",
           "score": 96.1,
-          "free": false
-        },
-        {
-          "model": "gemini-4-argon",
-          "score": 95.1,
           "free": false
         },
         {
@@ -11018,13 +10785,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-astra",
-          "score": 92.7,
-          "free": false
-        },
-        {
-          "model": "gpt-6-1-sol",
-          "score": 92.6,
+          "model": "gpt-5-6-terra",
+          "score": 93.0,
           "free": false
         },
         {
@@ -11033,13 +10795,8 @@
           "free": false
         },
         {
-          "model": "gpt-6-2-astra",
-          "score": 91.6,
-          "free": false
-        },
-        {
-          "model": "grok-4-6",
-          "score": 91.2,
+          "model": "kimi-k3",
+          "score": 91.1,
           "free": false
         },
         {
@@ -11048,17 +10805,7 @@
           "free": false
         },
         {
-          "model": "kimi-k3",
-          "score": 90.7,
-          "free": false
-        },
-        {
           "model": "gemini-4-carbon",
-          "score": 90.6,
-          "free": false
-        },
-        {
-          "model": "gpt-5-6-terra",
           "score": 90.6,
           "free": false
         },
@@ -11098,11 +10845,6 @@
           "free": false
         },
         {
-          "model": "gemini-3-8-flash",
-          "score": 89.3,
-          "free": false
-        },
-        {
           "model": "deepseek-v4-1-flash",
           "score": 89.1,
           "free": true
@@ -11120,11 +10862,6 @@
         {
           "model": "claude-opus-4-8",
           "score": 88.3,
-          "free": false
-        },
-        {
-          "model": "qwen3-8",
-          "score": 88.2,
           "free": false
         },
         {
@@ -11173,6 +10910,11 @@
           "free": false
         },
         {
+          "model": "mistral-large-4",
+          "score": 85.2,
+          "free": false
+        },
+        {
           "model": "subq-savant-1-4",
           "score": 85.0,
           "free": true
@@ -11189,11 +10931,6 @@
         },
         {
           "model": "deepseek-v4-pro",
-          "score": 83.9,
-          "free": false
-        },
-        {
-          "model": "mistral-large-4",
           "score": 83.9,
           "free": false
         },
@@ -11315,7 +11052,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "gpt-6-sol",
@@ -11383,6 +11120,11 @@
           "free": true
         },
         {
+          "model": "muse-ember-1-0",
+          "score": 60.0,
+          "free": false
+        },
+        {
           "model": "grok-4-5",
           "score": 59.9,
           "free": false
@@ -11418,9 +11160,24 @@
           "free": false
         },
         {
+          "model": "lfm-3-1-7b",
+          "score": 40.0,
+          "free": true
+        },
+        {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 40.0,
+          "free": true
+        },
+        {
           "model": "north-mini-code",
           "score": 38.0,
           "free": false
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 35.8,
+          "free": true
         },
         {
           "model": "gpt-5-4-mini",
@@ -11460,6 +11217,10 @@
           "score": 81.6
         },
         {
+          "model": "opencode/gpt-5.6-terra",
+          "score": 81.6
+        },
+        {
           "model": "opencode/gpt-5.3-codex-spark",
           "score": 81.6
         },
@@ -11502,10 +11263,6 @@
         {
           "model": "opencode/gpt-5.4",
           "score": 74.1
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 74.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -11628,6 +11385,10 @@
           "score": 60.0
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 59.6
+        },
+        {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.5
         },
@@ -11726,6 +11487,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -11746,12 +11511,28 @@
           "score": 40.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 35.7
+        },
+        {
           "model": "opencode-go/iceman-contributor-free",
           "score": 35.0
         },
         {
           "model": "opencode/iceman-free",
           "score": 35.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 34.6
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 34.6
+        },
+        {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 34.1
         }
       ],
       "ranked": [
@@ -11782,6 +11563,11 @@
         },
         {
           "model": "gpt-5-6-sol",
+          "score": 81.6,
+          "free": false
+        },
+        {
+          "model": "gpt-5-6-terra",
           "score": 81.6,
           "free": false
         },
@@ -11978,7 +11764,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "subq-savant-1-4",
@@ -12018,6 +11804,11 @@
         {
           "model": "qwen3-5-plus",
           "score": 60.0,
+          "free": false
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 59.6,
           "free": false
         },
         {
@@ -12071,6 +11862,11 @@
           "free": false
         },
         {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 35.7,
+          "free": true
+        },
+        {
           "model": "gpt-5-4-nano",
           "score": 35.2,
           "free": false
@@ -12078,6 +11874,16 @@
         {
           "model": "iceman",
           "score": 35.0,
+          "free": true
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 34.6,
+          "free": true
+        },
+        {
+          "model": "lfm-3-1-7b",
+          "score": 34.1,
           "free": true
         }
       ]
@@ -12103,6 +11909,10 @@
           "score": 81.6
         },
         {
+          "model": "opencode/gpt-5.6-terra",
+          "score": 81.6
+        },
+        {
           "model": "opencode/gpt-5.3-codex-spark",
           "score": 81.6
         },
@@ -12145,10 +11955,6 @@
         {
           "model": "opencode/gpt-5.4",
           "score": 74.1
-        },
-        {
-          "model": "opencode-go/muse-spark-1.2-contributor",
-          "score": 74.0
         },
         {
           "model": "opencode/muse-spark-1.2",
@@ -12271,6 +12077,10 @@
           "score": 60.0
         },
         {
+          "model": "opencode/muse-ember-1.0",
+          "score": 59.6
+        },
+        {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.5
         },
@@ -12369,6 +12179,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -12389,12 +12203,28 @@
           "score": 40.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "score": 35.7
+        },
+        {
           "model": "opencode-go/iceman-contributor-free",
           "score": 35.0
         },
         {
           "model": "opencode/iceman-free",
           "score": 35.0
+        },
+        {
+          "model": "google/gemma-4-26b-a4b-it",
+          "score": 34.6
+        },
+        {
+          "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+          "score": 34.6
+        },
+        {
+          "model": "openrouter/liquid/lfm-3-1.7b:free",
+          "score": 34.1
         }
       ],
       "ranked": [
@@ -12425,6 +12255,11 @@
         },
         {
           "model": "gpt-5-6-sol",
+          "score": 81.6,
+          "free": false
+        },
+        {
+          "model": "gpt-5-6-terra",
           "score": 81.6,
           "free": false
         },
@@ -12621,7 +12456,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "subq-savant-1-4",
@@ -12661,6 +12496,11 @@
         {
           "model": "qwen3-5-plus",
           "score": 60.0,
+          "free": false
+        },
+        {
+          "model": "muse-ember-1-0",
+          "score": 59.6,
           "free": false
         },
         {
@@ -12714,6 +12554,11 @@
           "free": false
         },
         {
+          "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
+          "score": 35.7,
+          "free": true
+        },
+        {
           "model": "gpt-5-4-nano",
           "score": 35.2,
           "free": false
@@ -12721,6 +12566,16 @@
         {
           "model": "iceman",
           "score": 35.0,
+          "free": true
+        },
+        {
+          "model": "gemma-4-26b-a4b-it",
+          "score": 34.6,
+          "free": true
+        },
+        {
+          "model": "lfm-3-1-7b",
+          "score": 34.1,
           "free": true
         }
       ]
@@ -12747,8 +12602,10 @@
     "openrouter/cohere/north-mini-code:free": "custom",
     "openrouter/google/gemma-4-26b-a4b-it:free": "custom",
     "openrouter/google/gemma-4-31b-it:free": "custom",
+    "openrouter/google/lyria-4": "custom",
     "openrouter/inclusionai/ling-3.2-flash:free": "custom",
     "openrouter/liquid/lfm-3-1.7b:free": "custom",
+    "openrouter/meta/muse-ember-1.1:free": "custom",
     "openrouter/nvidia/nemotron-3-embed-1b:free": "custom",
     "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "custom",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "custom",
@@ -12758,9 +12615,12 @@
     "openrouter/particle-ai/particle-1:free": "custom",
     "openrouter/recursive/flint-v1.0:free": "custom",
     "openrouter/recursive/flint-v1.1:free": "custom",
+    "openrouter/scaledown/toolcall-fast:free": "custom",
     "openrouter/scaledown/toolcall:free": "custom",
     "openrouter/thinkingmachines/inkling-2-small:free": "custom",
+    "openrouter/z-ai/glm-5.3:free": "custom",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "custom",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "custom",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "custom",
     "openrouter/nvidia/nemotron-3.5-embed-8b:free": "custom",
     "openrouter/parallel/decisions-fast": "custom",
@@ -12782,8 +12642,6 @@
     "deepseek-v4-pro": "chat",
     "glm-5.3": "chat",
     "grok-4.7": "responses",
-    "muse-spark-1.2-contributor": "responses",
-    "muse-spark-1.3-contributor": "responses",
     "glm-5.3-flash": "chat",
     "gpt-5.6-luna": "responses",
     "gpt-6-luna": "responses",
@@ -12891,8 +12749,10 @@
     "openrouter/cohere/north-mini-code:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/google/gemma-4-26b-a4b-it:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/google/gemma-4-31b-it:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/google/lyria-4": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/inclusionai/ling-3.2-flash:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/liquid/lfm-3-1.7b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/meta/muse-ember-1.1:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3-embed-1b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
@@ -12902,9 +12762,12 @@
     "openrouter/particle-ai/particle-1:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/recursive/flint-v1.0:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/recursive/flint-v1.1:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/scaledown/toolcall-fast:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/scaledown/toolcall:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/thinkingmachines/inkling-2-small:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/z-ai/glm-5.3:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-embed-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/parallel/decisions-fast": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
@@ -12926,8 +12789,6 @@
     "opencode-go/deepseek-v4-pro": "/inference/openai/v1",
     "opencode-go/glm-5.3": "/inference/openai/v1",
     "opencode-go/grok-4.7": "/inference/openai/v1",
-    "opencode-go/muse-spark-1.2-contributor": "/inference/openai/v1",
-    "opencode-go/muse-spark-1.3-contributor": "/inference/openai/v1",
     "opencode-go/glm-5.3-flash": "/inference/openai/v1",
     "opencode-go/gpt-5.6-luna": "/inference/openai/v1",
     "opencode-go/gpt-6-luna": "/inference/openai/v1",
