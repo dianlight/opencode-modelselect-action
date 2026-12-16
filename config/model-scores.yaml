@@ -287,6 +287,30 @@ model_scores:
     overall: 59.0             # unverified single source: BenchLM overall 59 (no AA page)
     reasoning: 82.0           # unverified single source: GPQA-D 91 / HLE 36.5 (Qwen launch) discounted vs qwen3.8-flash 86; BenchLM has no Reasoning category for this row
     vision: 64.9              # unverified single source: BenchLM multimodal category 64.9; text+image+audio+video per benchlm note (no AA page/HF repo)
+  gemma-4-26b-a4b-it:
+    coding: 33.1              # unverified single source: BenchLM coding category 33.1 (gemma-4-26b-a4b; AA Coding Index 39.3 is a different scale, not copied)
+    instruction_following: 34.6  # unverified single source: BenchLM inst.-following category 34.6 (AA-IFBench 72.4 is raw, not copied 1:1)
+    overall: 37.6             # unverified single source: BenchLM overall 37.6 (#178/1201); also covers openrouter/google/gemma-4-26b-a4b-it:free
+    reasoning: 35.8           # unverified single source: BenchLM reasoning category 35.8 (AA-GPQA-D 79.2 / AA-LCR 65.7 are different scales)
+    vision: 40.0              # multimodal: HF google/gemma-4-26B-A4B-it image-text-to-text + AA "supports text, image"; bimodal baseline, no LiveBench data
+  nemotron-3-nano-omni-30b-a3b-reasoning:
+    coding: 31.9              # unverified single source: BenchLM coding category 31.9 (nemotron-3-nano-omni-30b-a3b; AA Coding Index 13.8 is a different scale)
+    instruction_following: 35.7  # unverified single source: BenchLM inst.-following category 35.7 (vendor IFBench 74.2 / AA-IFBench 63.2 raw, not copied 1:1)
+    overall: 32.9             # unverified single source: BenchLM overall 32.9 (#207/1201) for the 30B A3B omni base
+    reasoning: 40.0           # unverified single source: no BenchLM Reasoning category; AA-LCR 39.7 / AA-GPQA-D 46.9 discounted (cf. nemotron-3-super-120b-a12b v1 reasoning 31.0)
+    vision: 40.0              # multimodal: AA "supports text, image" + BenchLM VoiceBench "vision audio llm"; bimodal baseline, no v2 data
+  muse-ember-1.0:
+    coding: 40.0              # unverified single source: no BenchLM Coding category; FrontierCode 2.0 (AA) 27.2% discounted vs muse-ember-1.1 v2 coding 78.2
+    instruction_following: 59.6  # unverified single source: BenchLM inst.-following category 59.6 (muse-ember, variant "base (1.0)")
+    overall: 59.9             # unverified single source: BenchLM overall 59.9 (#62/1201), variant "base (1.0)"
+    reasoning: 60.0           # unverified single source: no BenchLM Reasoning category; AA Intelligence Index 36.0 + agentic 64.5 discounted vs muse-ember-1.1 v2 reasoning 90.6
+    vision: 40.0              # multimodal: AA "text and image" + BenchLM multimodal (Design Arena, ParseBench-2); bimodal baseline, not v2 design 70.8 of muse-ember-1.1
+  lfm-3-1.7b:
+    coding: 25.4              # unverified single source: BenchLM coding category 25.4 (lfm3-1-7b; SWE-bench Verified 43.4 raw, not copied 1:1)
+    instruction_following: 34.1  # unverified single source: BenchLM inst.-following category 34.1 (vendor IFEval 96.7 raw, not copied 1:1)
+    overall: 33.1             # unverified single source: BenchLM overall 33.1 (#205/1201); covers openrouter/liquid/lfm-3-1.7b:free
+    reasoning: 40.0           # unverified single source: no BenchLM Reasoning category; AA-LCR 52.8 / GPQA-D 63.4 (vendor) discounted to v1 scale (HLE 7.2 weak)
+    vision: 5.0               # text-only: HF LiquidAI/LFM3-1.7B pipeline_tag text-generation + AA page "does not support image"
 # Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08, 2026-12-09 + 2026-12-12):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
@@ -307,24 +331,33 @@ model_scores:
 # Added: claude-fable-5-1, claude-fable-5-2, claude-opus-5-5, claude-sonnet-5-5,
 # gpt-6-sol (also covers freemodel/gpt-6-sol), gemini-3.5-flash-lite,
 # gemini-3.6-flash, gemini-3.7-flash, grok-4.5, qwen3.8-omni-flash.
+# Audit 2026-12-16 — added 4 entries above from BenchLM's LiveBench-scale category
+# aggregates (each marked unverified single source; AA/HF corroborate modality only):
+# gemma-4-26b-a4b-it (covers google/gemma-4-26b-a4b-it and openrouter/google/...:free),
+# nemotron-3-nano-omni-30b-a3b-reasoning, muse-ember-1.0, lfm-3-1.7b. The first three
+# are multimodal on both HF and AA; LFM3-1.7B is text-only on HF + AA, so it gets 5.0.
 # SKIPPED — no LiveBench-scale score from any protocol source (no value may be inserted):
 #  * Speech/TTS/embedding models (BenchLM pages are display-only with no overall score,
-#    or 404; AA 404): gemini-transcribe-1, gpt-transcribe, grok-voice-transcribe-2.0,
+#    or absent from the model sitemap; AA 404 for these): gemini-transcribe-1,
+#    gpt-transcribe, grok-voice-transcribe-2.0 (BenchLM grok-voice-transcribe-2),
 #    grok-voice-tts-1.0, kokoro-82m, voxtral-mini-transcribe-3,
 #    voxtral-small-transcribe-3, voxtral-tts-3, whisper-large-v3,
-#    whisper-large-v3-turbo, openrouter/nvidia/nemotron-3-embed-1b:free.
-#  * Decision/router/tool-call models (BenchLM display-only/404, AA 404; no published
-#    decision-index score): openrouter/antdigital/lingdt-decision-fast-1.0:free,
+#    whisper-large-v3-turbo, sonic-3 (BenchLM cartesia-sonic-3*),
+#    openrouter/nvidia/nemotron-3-embed-1b:free.
+#  * Decision/router/tool-call models (BenchLM display-only/absent, no overall score):
+#    openrouter/antdigital/lingdt-decision-fast-1.0:free,
 #    openrouter/parallel/decisions-fast, openrouter/perplexity/pplx-decider-flash-v1.3:free,
 #    openrouter/perplexity/pplx-decider-v1.3:free, openrouter/openrouter/free,
 #    orcarouter/orcarouter/free, openrouter/scaledown/toolcall:free,
-#    vercel-ai-gateway/scaledown/toolcall, openrouter/~unbiased/pareto-latest.
-#  * Models absent from BenchLM and AA (HF repos carry modality tags but no eval scores):
-#    muse-ember-1.0, google/gemini-2.5-computer-use-preview-10-2025,
-#    google/gemma-4-26b-a4b-it (HF google/gemma-4-26B-A4B-it), openrouter/google/gemma-4-26b-a4b-it:free,
-#    openrouter/inclusionai/ling-3.2-flash:free, openrouter/liquid/lfm-3-1.7b:free (HF LiquidAI/LFM3-1.7B),
-#    openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free (HF NVIDIA omni repo),
-#    openrouter/particle-ai/particle-1:free, openrouter/recursive/flint-v1.0:free,
+#    vercel-ai-gateway/scaledown/toolcall, openrouter/~unbiased/pareto-latest,
+#    google/gemini-2.5-computer-use-preview-10-2025.
+#  * Models with a BenchLM page but only single-benchmark evidence, no overall category
+#    (no value may be synthesised from raw vendor numbers):
+#    openrouter/baidu/ernie-5.5-flash-preview:free (ernie-5-5-flash-preview, 24/881
+#    benchmarks, unranked — AA-LCR 79.0 / HLE 46.4 / Intelligence Index 31.3 are raw or
+#    a different scale), openrouter/nace-ai/drex-v1.5, openrouter/nace-ai/drex-v2.0,
+#    openrouter/particle-ai/particle-1:free.
+#  * Models absent from BenchLM and without AA/HF eval scores:
+#    openrouter/inclusionai/ling-3.2-flash:free, openrouter/recursive/flint-v1.0:free,
 #    openrouter/respan/span-01-lite, openrouter/respan/span-01-lite:free,
-#    openrouter/baidu/ernie-5.5-flash-preview:free (HF baidu/ERNIE-5.5-Flash-Preview),
-#    sonic-3, vercel-ai-gateway/stealth/glyph-cluster (HF stealth-model/glyph-cluster).
+#    vercel-ai-gateway/stealth/glyph-cluster (HF stealth-model/glyph-cluster).
