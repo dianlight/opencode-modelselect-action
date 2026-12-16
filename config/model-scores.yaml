@@ -311,6 +311,54 @@ model_scores:
     overall: 33.1             # unverified single source: BenchLM overall 33.1 (#205/1201); covers openrouter/liquid/lfm-3-1.7b:free
     reasoning: 40.0           # unverified single source: no BenchLM Reasoning category; AA-LCR 52.8 / GPQA-D 63.4 (vendor) discounted to v1 scale (HLE 7.2 weak)
     vision: 5.0               # text-only: HF LiquidAI/LFM3-1.7B pipeline_tag text-generation + AA page "does not support image"
+  gpt-6-astra:
+    coding: 78.0              # BenchLM AA Coding Index 76.9 + DeepSWE 74.1 (raw, discounted) vs LiveBench gpt-6.2-sol 77.8 / gpt-6.3-astra 88.6; covers freemodel/gpt-6-astra
+    instruction_following: 76.0  # estimate: no IFEval/IFBench row; LiveBench v1 family precedent gpt-5.5-xhigh 76.8, gpt-5.4-xhigh 74.1
+    overall: 83.5             # BenchLM overall 83.7 (#7/1203) + LiveBench family gpt-6.2-sol 82.2 / gpt-6.3-astra 86.3 bracket it; AA index 57 not copied
+    reasoning: 89.0           # GPQA-D 96.0 (OpenAI) / 96.1 (Artificial Analysis) agree, discounted vs LiveBench gpt-6.3-astra 90.1, gpt-6.2-sol 90.6
+    vision: 84.0              # multimodal: AA "text and image input" + BenchLM AA-MMMU-Pro 86.9; bimodal baseline, not copied from v2 design 84.8 of gpt-6.3-astra
+  gpt-6.1-sol:
+    coding: 76.0              # BenchLM DeepSWE 71.9 / AA-SciCode 54.2 raw, discounted vs LiveBench gpt-6.1-terra 77.7, gpt-6.2-sol 77.8; covers freemodel/gpt-6.1-sol
+    instruction_following: 76.0  # estimate: no IF row; LiveBench v1 family precedent gpt-5.5-xhigh 76.8
+    overall: 81.0             # BenchLM overall 81.1 (#9/1203) + LiveBench gpt-6.1-terra 79.6; AA Intelligence Index 55 different scale, not copied
+    reasoning: 88.0           # LiveBench gpt-6.1-terra 88.7 / gpt-6.2-sol 90.6; AA Intelligence Index 55 corroborates the tier, no GPQA published
+    vision: 84.0              # multimodal: AA "text and image input" + BenchLM AA-MMMU-Pro 86.0; not copied from v2 design 81.0/83.8 of gpt-6.1-terra/gpt-6.2-sol
+  gpt-6.2-astra:
+    coding: 85.0              # BenchLM FrontierCode 2.0 44.2 / CursorBench 4.1 65.2 raw, discounted vs LiveBench gpt-6.3-astra 88.6, gpt-6.2-sol 77.8
+    instruction_following: 78.0  # estimate: no IF row; LiveBench v1 family precedent claude-fable-5-xhigh 78.3, gpt-5.5-xhigh 76.8
+    overall: 85.0             # BenchLM overall 91.4 (#4/1203) discounted to the LiveBench family ceiling gpt-6.3-astra 86.3; AA Intelligence Index 62 (highest GPT-6) not copied
+    reasoning: 90.0           # GPQA 97.0 (OpenAI launch row + BenchLM agree), discounted vs LiveBench gpt-6.3-astra 90.1, gpt-6.2-sol 90.6
+    vision: 88.0              # multimodal: AA "text and image input" + BenchLM AA-MMMU-Pro 89.5 / LVBench 89.5; not copied from v2 design 84.8 of gpt-6.3-astra
+  gemini-4-argon:
+    coding: 82.0              # BenchLM DeepSWE 77.9 / ScarfBench 75.2 / AA-SciCode 61.8 raw, discounted vs LiveBench gemini-4-carbon 83.3, gemini-4-hydrogen 68.6
+    instruction_following: 78.0  # estimate: no IF row; LiveBench gemini-3.1-pro 79.6 / gemini-3.5-flash-high 77.6
+    overall: 79.5             # BenchLM overall 79.4 (#11/1203) + LiveBench family gemini-4-hydrogen 77.7 / gemini-4-carbon 83.6; AA Intelligence Index 51 not copied
+    reasoning: 89.0           # LiveBench gemini-4-carbon 90.6 / hydrogen 88.6; BenchLM ARC-AGI-1 98.5 / AA-LCR 79.7 corroborate the tier
+    vision: 82.0              # multimodal: AA "text and image input" + BenchLM ParseBench-2 85.98 / Chartography 71.6; not copied from v2 design 77.8-80.8
+  gemini-3.8-flash:
+    coding: 62.0              # BenchLM AA Coding Index 76.3 / DeepSWE 73.8 raw, discounted vs LiveBench gemini-3.5-flash-high 60.7 and the gemini-3.7-flash fallback 65.0
+    instruction_following: 76.0  # estimate: no IF row; LiveBench gemini-3.5-flash-high 77.6 / gemini-3-flash-high 77.8
+    overall: 68.0             # BenchLM overall 67.9 (#34/1203) + LiveBench gemini-3.1-flash-lite 62.1 / gemini-3.5-flash-high 75.4 bracket it; AA index 31 not copied
+    reasoning: 82.0           # GPQA-D 95.3 (Artificial Analysis) raw, discounted vs LiveBench gemini-3.5-flash-high 81.6
+    vision: 66.0              # multimodal: BenchLM AA-MMMU-Pro 85.6 + AA MMMU-Pro 86 / text+image; LiveBench gemini-3.5-flash-high vision 67.8
+  grok-4.6:
+    coding: 48.0              # BenchLM AA Coding Index 76.8 / DeepSWE 65.9 raw, discounted vs LiveBench grok-4.3 39.1, grok-4.20-beta reasoning 52.4
+    instruction_following: 68.0  # estimate: no IF row; LiveBench grok-4.3 68.4 / grok-4.20-beta reasoning 68.8
+    overall: 65.5             # BenchLM overall 65.4 (#40/1203) + LiveBench grok-4.3 63.3; AA Intelligence Index 44.3 different scale, not copied
+    reasoning: 76.0           # GPQA-D 94.9 (Artificial Analysis) / 94.7 (Vals) agree, discounted vs LiveBench grok-4.3 72.8 / grok-4.20-beta 78.3
+    vision: 50.0              # multimodal: AA "text and image input"; LiveBench grok-4.3 vision 48.7 / grok-4.20-beta reasoning 51.2
+  qwen3.8-max:
+    coding: 58.0              # BenchLM DeepSWE 56.6 / SWE-bench Pro 67.7 raw, discounted vs LiveBench qwen3.7-max 55.8, qwen3.6-plus 56.1
+    instruction_following: 76.0  # estimate: no IF row; LiveBench qwen3.7-max 76.6
+    overall: 66.0             # BenchLM overall 65.3 (#41/1203) discounted vs LiveBench qwen3.7-max 74.1; AA Intelligence Index 34 not copied
+    reasoning: 82.0           # GPQA-D 92.8 (Artificial Analysis) raw, discounted vs LiveBench qwen3.7-max 82.4
+    vision: 60.0              # multimodal: AA "text and image input" + BenchLM MMMU-Pro 82.3; LiveBench qwen3.7-max 58.7
+  step-5:
+    coding: 56.0              # BenchLM DeepSWE 74.8 / Terminal-Bench 4.1 44.4 raw, discounted vs LiveBench step-2 57.6
+    instruction_following: 65.0  # estimate: no IF row; step-2 LiveBench IF 68.9, discounted for weak AA index 40.4
+    overall: 68.0             # BenchLM overall 72.4 (#21/1203) discounted for AA Intelligence Index 40.4; no LiveBench row newer than step-2 (55.3)
+    reasoning: 68.0           # estimate: BenchLM AA-Omniscience 32.1 / AA index 40.4 weak, no GPQA row; step-2 LiveBench reasoning 46.0
+    vision: 60.0              # multimodal: AA "text and image input" + BenchLM AA-MMMU-Pro 76.0; bimodal baseline 40+
 # Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08, 2026-12-09 + 2026-12-12):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
@@ -336,6 +384,14 @@ model_scores:
 # gemma-4-26b-a4b-it (covers google/gemma-4-26b-a4b-it and openrouter/google/...:free),
 # nemotron-3-nano-omni-30b-a3b-reasoning, muse-ember-1.0, lfm-3-1.7b. The first three
 # are multimodal on both HF and AA; LFM3-1.7B is text-only on HF + AA, so it gets 5.0.
+# Audit 2026-12-16 (coverage-fix PR) — added 8 entries above from BenchLM's LiveBench-scale
+# overall plus AA model pages, discounting raw benchmarks against the closest LiveBench
+# family rows (BenchLM and AA agree on the underlying evals; AA's Intelligence Index is a
+# different scale and was never copied). Added: gpt-6-astra (also covers freemodel/gpt-6-astra),
+# gpt-6.1-sol (also covers freemodel/gpt-6.1-sol), gpt-6.2-astra, gemini-4-argon,
+# gemini-3.8-flash, grok-4.6, qwen3.8-max, step-5. Vision is bimodal-only: each is confirmed
+# multimodal by both the AA page ("text and image input") and BenchLM multimodal rows; no
+# v2 `design` value was copied into `vision`, and no v2 keys were written.
 # SKIPPED — no LiveBench-scale score from any protocol source (no value may be inserted):
 #  * Speech/TTS/embedding models (BenchLM pages are display-only with no overall score,
 #    or absent from the model sitemap; AA 404 for these): gemini-transcribe-1,
@@ -350,7 +406,13 @@ model_scores:
 #    openrouter/perplexity/pplx-decider-v1.3:free, openrouter/openrouter/free,
 #    orcarouter/orcarouter/free, openrouter/scaledown/toolcall:free,
 #    vercel-ai-gateway/scaledown/toolcall, openrouter/~unbiased/pareto-latest,
-#    google/gemini-2.5-computer-use-preview-10-2025.
+#    google/gemini-2.5-computer-use-preview-10-2025, gemini-decision-2 (BenchLM page is
+#    display-only, "Reasoning Type: Unspecified", no overall score).
+#  * TTS/speech variants of an otherwise scored family: gemini-3.8-flash-tts and
+#    gemini-3.8-flash-lite-tts (no benchlm.ai or AA page of their own; the gemini-3.8-flash
+#    text scores do not transfer to a speech-only variant).
+#  * Generation models outside the LLM benchmark catalog: openrouter/google/lyria-4
+#    (music generation; no benchlm.ai/AA page, no LiveBench-scale score).
 #  * Models with a BenchLM page but only single-benchmark evidence, no overall category
 #    (no value may be synthesised from raw vendor numbers):
 #    openrouter/baidu/ernie-5.5-flash-preview:free (ernie-5-5-flash-preview, 24/881
