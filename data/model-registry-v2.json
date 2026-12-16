@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-15T16:16:53.540811+00:00",
+  "timestamp": "2026-12-16T10:38:02.849212+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -199,7 +199,8 @@
           ],
           "output": 128000
         }
-      ]
+      ],
+      "score": 78.6
     },
     "claude-fable-5-2": {
       "id": "claude-fable-5-2",
@@ -220,7 +221,8 @@
           ],
           "output": 128000
         }
-      ]
+      ],
+      "score": 93.3
     },
     "claude-haiku-4-5": {
       "id": "claude-haiku-4-5",
@@ -419,7 +421,8 @@
           ],
           "output": 128000
         }
-      ]
+      ],
+      "score": 82.4
     },
     "claude-sonnet-4-6": {
       "id": "claude-sonnet-4-6",
@@ -484,7 +487,8 @@
           ],
           "output": 128000
         }
-      ]
+      ],
+      "score": 77.4
     },
     "codestral-embed": {
       "id": "codestral-embed",
@@ -627,15 +631,39 @@
           "provider": "opencode",
           "model": "deepseek-v4.1-flash-fast",
           "free": false,
-          "cost": 1.05,
-          "input_cost": 0.6,
-          "output_cost": 2.4,
+          "cost": 0.525,
+          "input_cost": 0.3,
+          "output_cost": 1.2,
           "context": 1000000,
           "media_in": [
             "text",
             "image"
           ],
-          "output": 384000
+          "output": 384000,
+          "monthly_usage": {
+            "go": 20,
+            "go-plus": 80,
+            "go-teams": 25
+          }
+        },
+        {
+          "provider": "opencode-go",
+          "model": "deepseek-v4.1-flash-fast",
+          "free": false,
+          "cost": 0.525,
+          "input_cost": 0.3,
+          "output_cost": 1.2,
+          "context": 1000000,
+          "media_in": [
+            "text",
+            "image"
+          ],
+          "output": 384000,
+          "monthly_usage": {
+            "go": 20,
+            "go-plus": 80,
+            "go-teams": 25
+          }
         }
       ]
     },
@@ -720,6 +748,42 @@
         }
       ],
       "score": 72.6
+    },
+    "drex-v1-5": {
+      "id": "drex-v1-5",
+      "name": "nace-ai/drex-v1.5",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "nace-ai/drex-v1.5",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "drex-v2-0": {
+      "id": "drex-v2-0",
+      "name": "nace-ai/drex-v2.0",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "nace-ai/drex-v2.0",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
     },
     "ernie-5-5-flash-preview": {
       "id": "ernie-5-5-flash-preview",
@@ -2257,7 +2321,8 @@
             "text"
           ]
         }
-      ]
+      ],
+      "score": 73.8
     },
     "gpt-image-2-5-sunburst": {
       "id": "gpt-image-2-5-sunburst",
@@ -3224,42 +3289,31 @@
         },
         {
           "provider": "opencode-go",
-          "model": "muse-ember-1.1-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 1048576,
-          "media_in": [
-            "image",
-            "pdf",
-            "text"
-          ],
-          "output": 270000
-        },
-        {
-          "provider": "openrouter",
-          "model": "meta/muse-ember-1.1:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
+          "model": "muse-ember-1.1",
+          "free": false,
+          "cost": 0.14,
+          "input_cost": 0.07,
+          "output_cost": 0.35,
           "context": 1048576,
           "media_in": [
             "text",
             "image",
-            "video",
-            "pdf",
-            "audio"
-          ]
+            "pdf"
+          ],
+          "output": 270000,
+          "monthly_usage": {
+            "go": 60,
+            "go-plus": 240,
+            "go-teams": 65
+          }
         },
         {
           "provider": "vercel-ai-gateway",
           "model": "meta/muse-ember-1.1",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
+          "free": false,
+          "cost": 0.14,
+          "input_cost": 0.07,
+          "output_cost": 0.35,
           "context": 1048576,
           "media_in": [
             "text",

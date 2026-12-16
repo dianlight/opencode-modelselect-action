@@ -10,8 +10,8 @@
 | `google` | external | 3 | 2 | — |
 | `hugging-face` | external | 0 | 0 | — |
 | `opencode` | zen | 130 | 12 | $0.0075 |
-| `opencode-go` | go | 37 | 4 | $0.0075 |
-| `openrouter` | external | 27 | 17 | — |
+| `opencode-go` | go | 38 | 3 | $0.0075 |
+| `openrouter` | external | 28 | 16 | — |
 | `orcarouter` | external | 5 | 5 | — |
 | `venice-ai` | external | 0 | 0 | — |
-| `vercel-ai-gateway` | external | 6 | 6 | — |
+| `vercel-ai-gateway` | external | 6 | 5 | $0.14 |

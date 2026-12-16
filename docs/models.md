@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-15 16:16 UTC**.
+> Last updated: **2026-12-16 10:37 UTC**.
 > LiveBench data: **363 models scored** (48 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-11-06**.
 > v2 Source: https://livebench.ai/data/20261106/table.csv
@@ -49,8 +49,8 @@
 | `bge-m3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | — |
 | `big-pickle` | Free | 📋 Fallback | UITest, APITest | 61.5 | 67.0 | 61.5 | 8.0 | 60.0 | Free | Free | Free | — |
 | `claude-fable-5` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.7 | 61.6 | 86.7 | 73.5 | 67.8 | $10 | $50 | $20 | 3.8 |
-| `claude-fable-5-1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $10 | $50 | $20 | — |
-| `claude-fable-5-2` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $8 | $40 | $16 | — |
+| `claude-fable-5-1` | Go (Paid) | 📋 Fallback | UITest, APITest | 78.6 | 81.0 | 74.9 | 76.1 | 73.3 | $10 | $50 | $20 | 3.9 |
+| `claude-fable-5-2` | Go (Paid) | 📋 Fallback | Plan, Review | 93.3 | 92.4 | 93.7 | 87.6 | 87.7 | $8 | $40 | $16 | 5.8 |
 | `claude-haiku-4-5` | Go (Paid) | ✅ LiveBench | UITest, APITest | 43.0 | 48.9 | 41.9 | 37.8 | 41.1 | $1 | $5 | $2 | 21.5 |
 | `claude-haiku-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 75.6 | 91.4 | 82.4 | 60.0 | 75.0 | $0.1 | $0.5 | $0.2 | 378.0 |
 | `claude-opus-4-5` | Go (Paid) | ✅ LiveBench | UITest, APITest | 57.0 | 69.4 | 54.9 | 62.3 | 50.6 | $5 | $25 | $10 | 5.7 |
@@ -58,30 +58,30 @@
 | `claude-opus-4-7` | Go (Paid) | ✅ LiveBench | Plan, Review | 74.7 | 70.3 | 83.6 | 60.3 | 64.7 | $5 | $25 | $10 | 7.5 |
 | `claude-opus-4-8` | Go (Paid) | ✅ LiveBench | Plan, Review | 77.7 | 66.6 | 88.3 | 64.9 | 69.9 | $5 | $25 | $10 | 7.8 |
 | `claude-opus-5` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 84.7 | 87.1 | 92.2 | 83.3 | — | $5 | $25 | $10 | 8.5 |
-| `claude-opus-5-5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $4 | $20 | $8 | — |
+| `claude-opus-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 82.4 | 87.5 | 80.6 | 80.8 | 76.0 | $4 | $20 | $8 | 10.3 |
 | `claude-sonnet-4-6` | Go (Paid) | ✅ LiveBench | Plan, Review | 73.4 | 57.3 | 85.6 | 57.0 | 67.2 | $3 | $15 | $6 | 12.2 |
 | `claude-sonnet-5` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.5 | 62.9 | 87.0 | 53.4 | 68.5 | $2 | $10 | $4 | 18.9 |
-| `claude-sonnet-5-5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $2 | $10 | $4 | — |
+| `claude-sonnet-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 77.4 | 86.0 | 75.0 | 72.6 | 69.6 | $2 | $10 | $4 | 19.4 |
 | `codestral-embed` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | — |
 | `cohere-embed-v5-fast` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.08 | $0 | $0.06 | — |
 | `cohere-embed-v5-pro` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.12 | $0 | $0.09 | — |
 | `deepseek-v4-pro` | Go (Paid) | ✅ LiveBench | Plan, Review | 72.6 | 53.6 | 83.9 | 56.4 | 70.3 | $0.66 | $1.98 | $0.99 | 73.3 |
 | `deepseek-v4.1-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 73.3 | 80.4 | 89.1 | 79.8 | — | $0.15 | $0.6 | $0.2625 | 279.2 |
-| `deepseek-v4.1-flash-fast` | Go (Paid) | 📋 Fallback | Plan, Review | 65.9 | 77.0 | 87.0 | 55.0 | 80.0 | $0.6 | $2.4 | $1.05 | 62.8 |
+| `deepseek-v4.1-flash-fast` | Go (Paid) | 📋 Fallback | Plan, Review | 65.9 | 77.0 | 87.0 | 55.0 | 80.0 | $0.3 | $1.2 | $0.525 | 125.5 |
 | `deepseek-v4.1-flash-free` | Free | ✅ LiveBench v2 | Plan, Review | 73.3 | 80.4 | 89.1 | 79.8 | — | Free | Free | Free | — |
 | `deepseek-v4.1-flash-ultra-fast` | Go (Paid) | 📋 Fallback | Plan, Review | 65.9 | 77.0 | 87.0 | 55.0 | 80.0 | $1.2 | $4.8 | $2.1 | 31.4 |
 | `flint-v1.1-free` | Free | 📋 Fallback | UITest, APITest | 66.0 | 75.0 | 72.0 | 5.0 | 68.0 | Free | Free | Free | — |
 | `freemodel/gpt-6-astra` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 85.7 | 87.5 | 92.7 | 80.0 | — | — | — | — | — |
 | `freemodel/gpt-6-luna` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.7 | 70.8 | 81.8 | 76.1 | — | — | — | — | — |
-| `freemodel/gpt-6-sol` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
+| `freemodel/gpt-6-sol` | Go (Paid) | 📋 Fallback | UITest, APITest | 73.8 | 75.2 | 73.3 | 73.1 | 68.3 | — | — | — | — |
 | `freemodel/gpt-6.1-sol` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 83.6 | 82.1 | 92.6 | 79.6 | — | — | — | — | — |
 | `freemodel/gpt-6.1-terra` | Go (Paid) | ✅ LiveBench v2 | UITest, APITest | 81.1 | 89.2 | 88.7 | 79.7 | — | — | — | — | — |
 | `freemodel/gpt-6.2-sol` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 82.5 | 83.7 | 90.6 | 80.0 | — | — | — | — | — |
 | `freemodel/gpt-6.3-astra` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 86.3 | 89.1 | 90.1 | 84.3 | — | — | — | — | — |
 | `gemini-3.5-flash` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.4 | 60.7 | 81.6 | 67.8 | 77.6 | $1.5 | $9 | $3.375 | 22.3 |
-| `gemini-3.5-flash-lite` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.3 | $2.5 | $0.85 | — |
-| `gemini-3.6-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.75 | $3.75 | $1.5 | — |
-| `gemini-3.7-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.75 | $3.75 | $1.5 | — |
+| `gemini-3.5-flash-lite` | Go (Paid) | 📋 Fallback | Plan, Review | 48.1 | 46.0 | 48.3 | 46.2 | 47.5 | $0.3 | $2.5 | $0.85 | 56.6 |
+| `gemini-3.6-flash` | Go (Paid) | 📋 Fallback | Design, Plan | 61.8 | 58.0 | 60.9 | 64.0 | 58.5 | $0.75 | $3.75 | $1.5 | 41.2 |
+| `gemini-3.7-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 66.7 | 65.0 | 67.1 | 65.6 | 62.5 | $0.75 | $3.75 | $1.5 | 44.5 |
 | `gemini-3.8-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 61.0 | 73.3 | 89.3 | 69.7 | — | $0.75 | $3.75 | $1.5 | 40.7 |
 | `gemini-3.8-flash-lite-tts` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 61.0 | 73.3 | 89.3 | 69.7 | — | $0.5 | — | — | — |
 | `gemini-3.8-flash-tts` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 61.0 | 73.3 | 89.3 | 69.7 | — | $0.5 | — | — | — |
@@ -124,7 +124,7 @@
 | `gpt-6-astra` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 85.7 | 87.5 | 92.7 | 80.0 | — | $10 | $50 | $20 | 4.3 |
 | `gpt-6-luna` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.7 | 70.8 | 81.8 | 76.1 | — | $0.1 | $0.5 | $0.2 | 318.5 |
 | `gpt-6-luna-decision` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.7 | 70.8 | 81.8 | 76.1 | — | $0.1 | $0 | $0.075 | 849.3 |
-| `gpt-6-sol` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $2 | $10 | $4 | — |
+| `gpt-6-sol` | Go (Paid) | 📋 Fallback | UITest, APITest | 73.8 | 75.2 | 73.3 | 73.1 | 68.3 | $2 | $10 | $4 | 18.4 |
 | `gpt-6.1-sol` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 83.6 | 82.1 | 92.6 | 79.6 | — | $2 | $10 | $4 | 20.9 |
 | `gpt-6.2-astra` | Go (Paid) | ✅ LiveBench v2 | UITest, APITest | 86.5 | 91.9 | 91.6 | 82.8 | — | $8 | $40 | $16 | 5.4 |
 | `gpt-6.2-sol` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 82.5 | 83.7 | 90.6 | 80.0 | — | $2 | $10 | $4 | 20.6 |
@@ -133,7 +133,7 @@
 | `gpt-live-1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `gpt-live-1.1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `gpt-transcribe` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `grok-4.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $2 | $6 | $3 | — |
+| `grok-4.5` | Go (Paid) | 📋 Fallback | Design, UITest | 60.5 | 60.7 | 59.9 | 62.7 | 57.8 | $2 | $6 | $3 | 20.2 |
 | `grok-4.6` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 68.1 | 76.7 | 91.2 | 76.3 | — | $2 | $6 | $3 | 22.7 |
 | `grok-4.7` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.3 | 73.1 | 82.7 | 75.0 | — | $2 | $6 | $3 | 23.4 |
 | `grok-build-0.1` | Go (Paid) | ✅ LiveBench | Plan, Review | 68.6 | 53.6 | 76.0 | 53.4 | 70.2 | $1 | $2 | $1.25 | 54.9 |
@@ -165,6 +165,7 @@
 | `mistral-embed` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.1 | $0 | $0.075 | — |
 | `mistral-large-4` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 43.7 | 44.4 | 83.9 | 60.7 | — | $0.68 | $2.09 | $1.0325 | 42.3 |
 | `muse-ember-1.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.1 | $0.5 | $0.2 | — |
+| `muse-ember-1.1` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 73.5 | 78.2 | 90.6 | 70.8 | — | $0.07 | $0.35 | $0.14 | 525.0 |
 | `muse-ember-1.1-free` | Free | ✅ LiveBench v2 | Plan, Review | 73.5 | 78.2 | 90.6 | 70.8 | — | Free | Free | Free | — |
 | `muse-spark-1.2` | Go (Paid) | 📋 Fallback | Plan, Review | 66.0 | 59.3 | 83.0 | 55.0 | 74.0 | $1.25 | $4.25 | $2 | 33.0 |
 | `muse-spark-1.2-contributor` | Go (Paid) | 📋 Fallback | Plan, Review | 66.0 | 59.3 | 83.0 | 55.0 | 74.0 | $0.1 | $0.2 | $0.125 | 528.0 |
@@ -180,7 +181,8 @@
 | `openrouter/google/gemma-4-31b-it:free` | Free | ✅ LiveBench | Triage, Docs | 62.4 | 48.1 | 65.2 | 47.5 | 71.6 | Free | Free | Free | — |
 | `openrouter/inclusionai/ling-3.2-flash:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/liquid/lfm-3-1.7b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/meta/muse-ember-1.1:free` | Free | ✅ LiveBench v2 | Plan, Review | 73.5 | 78.2 | 90.6 | 70.8 | — | Free | Free | Free | — |
+| `openrouter/nace-ai/drex-v1.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
+| `openrouter/nace-ai/drex-v2.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `openrouter/nvidia/nemotron-3-embed-1b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` | Free | ✅ LiveBench | Triage, Docs | 50.7 | 56.5 | 42.9 | 36.5 | 62.5 | Free | Free | Free | — |
@@ -211,7 +213,7 @@
 | `qwen3.7-plus` | Go (Paid) | 📋 Fallback | Plan, Triage | 66.0 | 62.0 | 72.0 | 62.0 | 72.0 | $0.4 | $1.6 | $0.7 | 94.3 |
 | `qwen3.8-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 62.9 | 59.0 | 86.0 | 60.0 | 81.3 | $0.15 | $0.47 | $0.23 | 273.5 |
 | `qwen3.8-max` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 64.7 | 60.9 | 88.2 | 76.6 | — | $2 | $6 | $3 | 21.6 |
-| `qwen3.8-omni-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.113 | $0.382 | $0.1803 | — |
+| `qwen3.8-omni-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 59.0 | 60.8 | 82.0 | 64.9 | 55.5 | $0.113 | $0.382 | $0.1803 | 327.2 |
 | `qwen4-max` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 76.6 | 69.8 | 92.2 | 79.1 | — | $1.5 | $4.5 | $2.25 | 34.0 |
 | `seedance-2.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `seedance-2.5-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
@@ -224,7 +226,7 @@
 | `tidepool-alpha-free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `veo-3.1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `veo-3.1-fast` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `vercel-ai-gateway/meta/muse-ember-1.1` | Free | ✅ LiveBench v2 | Plan, Review | 73.5 | 78.2 | 90.6 | 70.8 | — | Free | Free | Free | — |
+| `vercel-ai-gateway/meta/muse-ember-1.1` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 73.5 | 78.2 | 90.6 | 70.8 | — | $0.07 | $0.35 | $0.14 | 525.0 |
 | `vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
 | `vercel-ai-gateway/recursive/flint-v1.1` | Free | 📋 Fallback | UITest, APITest | 66.0 | 75.0 | 72.0 | 5.0 | 68.0 | Free | Free | Free | — |
 | `vercel-ai-gateway/reflection/beam-contributor` | Free | 📋 Fallback | Triage, Docs | 56.5 | 58.0 | 76.0 | 5.0 | 79.6 | Free | Free | Free | — |
