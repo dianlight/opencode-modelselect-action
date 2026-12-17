@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-16 22:50 UTC**.
+> Last updated: **2026-12-17 03:56 UTC**.
 > LiveBench data: **346 models scored** (31 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
