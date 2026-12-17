@@ -311,6 +311,54 @@ model_scores:
     overall: 33.1             # unverified single source: BenchLM overall 33.1 (#205/1201); covers openrouter/liquid/lfm-3-1.7b:free
     reasoning: 40.0           # unverified single source: no BenchLM Reasoning category; AA-LCR 52.8 / GPQA-D 63.4 (vendor) discounted to v1 scale (HLE 7.2 weak)
     vision: 5.0               # text-only: HF LiquidAI/LFM3-1.7B pipeline_tag text-generation + AA page "does not support image"
+  gpt-6-astra:
+    coding: 82.5              # unverified single source: BenchLM coding category 82.5 (rank #10); covers gpt-6-astra and freemodel/gpt-6-astra
+    instruction_following: 78.7  # unverified single source: BenchLM inst.-following category 78.7
+    overall: 83.7             # unverified single source: BenchLM overall 83.7 (#7/1203); AA Intelligence Index 57, different scale — not copied
+    reasoning: 87.7           # unverified single source: BenchLM reasoning category 87.7 (rank #7); GPQA-D 96 raw, not copied 1:1
+    vision: 79.5              # unverified single source: BenchLM multimodal category 79.5; text+image input per AA page; not a v2 design value
+  gpt-6.1-sol:
+    coding: 80.9              # unverified single source: BenchLM coding category 80.9 (rank #13); covers gpt-6.1-sol and freemodel/gpt-6.1-sol
+    instruction_following: 74.1  # unverified single source: BenchLM inst.-following category 74.1
+    overall: 81.1             # unverified single source: BenchLM overall 81.1 (#9/1203); AA Intelligence Index 55, different scale — not copied
+    reasoning: 82.7           # unverified single source: BenchLM reasoning category 82.7 (rank #8)
+    vision: 77.0              # unverified single source: BenchLM multimodal category 77.0; text+image input per AA page; not a v2 design value
+  gpt-6.2-astra:
+    coding: 90.3              # unverified single source: BenchLM coding category 90.3 (rank #5)
+    instruction_following: 83.0  # unverified single source: BenchLM inst.-following category 83.0 (rank #5)
+    overall: 91.4             # unverified single source: BenchLM overall 91.4 (#4/1203); AA Intelligence Index 62, different scale — not copied
+    reasoning: 92.7           # unverified single source: BenchLM reasoning category 92.7 (rank #4)
+    vision: 91.0              # unverified single source: BenchLM multimodal category 91.0; text+image input per AA page; not a v2 design value
+  gemini-4-argon:
+    coding: 79.4              # unverified single source: BenchLM coding category 79.4 (rank #15)
+    instruction_following: 74.3  # unverified single source: BenchLM inst.-following category 74.3 (rank #9)
+    overall: 79.4             # unverified single source: BenchLM overall 79.4 (#11/1203); AA Intelligence Index 51, different scale — not copied
+    reasoning: 77.6           # unverified single source: BenchLM reasoning category 77.6 (rank #11)
+    vision: 74.0              # unverified single source: BenchLM multimodal category 74.0; text+image input per AA page; not a v2 design value
+  gemini-3.8-flash:
+    coding: 65.2              # unverified single source: BenchLM coding category 65.2 (rank #42)
+    instruction_following: 65.7  # unverified single source: BenchLM inst.-following category 65.7 (rank #21)
+    overall: 67.9             # unverified single source: BenchLM overall 67.9 (#34/1203); AA Intelligence Index 31, different scale — not copied
+    reasoning: 69.4           # unverified single source: BenchLM reasoning category 69.4 (rank #24)
+    vision: 65.9              # unverified single source: BenchLM multimodal category 65.9; AA "Supports: text, image, speech, and video"; not a v2 design value
+  grok-4.6:
+    coding: 67.6              # unverified single source: BenchLM coding category 67.6 (rank #34)
+    instruction_following: 61.8  # unverified single source: BenchLM inst.-following category 61.8 (rank #30)
+    overall: 65.4             # unverified single source: BenchLM overall 65.4 (#40/1203); AA Intelligence Index 31, different scale — not copied
+    reasoning: 62.9           # unverified single source: BenchLM reasoning category 62.9 (rank #38)
+    vision: 67.3              # unverified single source: BenchLM multimodal category 67.3; text+image input per AA page; not a v2 design value
+  qwen3.8-max:
+    coding: 67.4              # unverified single source: BenchLM coding category 67.4 (rank #35)
+    instruction_following: 60.8  # unverified single source: BenchLM inst.-following category 60.8 (rank #33)
+    overall: 65.3             # unverified single source: BenchLM overall 65.3 (#41/1203); AA Intelligence Index 34, different scale — not copied
+    reasoning: 64.1           # unverified single source: BenchLM reasoning category 64.1 (rank #36)
+    vision: 65.7              # unverified single source: BenchLM multimodal category 65.7; AA text+image + HF Qwen3.8 image-text-to-text tags; not a v2 design value
+  step-5:
+    coding: 76.3              # unverified single source: BenchLM coding category 76.3 (rank #26)
+    instruction_following: 65.0  # unverified single source: no BenchLM IF category (6 rows, Estimated); conservative estimate below coding/reasoning
+    overall: 72.4             # unverified single source: BenchLM overall 72.4 (#21/1203); AA Intelligence Index 40, different scale — not copied
+    reasoning: 68.6           # unverified single source: BenchLM reasoning category 68.6 (rank #27)
+    vision: 40.0              # multimodal per AA page + HF stepfun-ai/Step-5-Preview derivatives (image-text-to-text); no BenchLM multimodal category, bimodal baseline
 # Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08, 2026-12-09 + 2026-12-12):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
@@ -336,6 +384,14 @@ model_scores:
 # gemma-4-26b-a4b-it (covers google/gemma-4-26b-a4b-it and openrouter/google/...:free),
 # nemotron-3-nano-omni-30b-a3b-reasoning, muse-ember-1.0, lfm-3-1.7b. The first three
 # are multimodal on both HF and AA; LFM3-1.7B is text-only on HF + AA, so it gets 5.0.
+# Audit 2026-12-17 — added 8 entries above from BenchLM's LiveBench-scale category
+# aggregates (each marked unverified single source; AA corroborates modality, its
+# Intelligence Index is a different scale and was not copied). Added: gpt-6-astra
+# (also covers freemodel/gpt-6-astra), gpt-6.1-sol (also covers freemodel/gpt-6.1-sol),
+# gpt-6.2-astra, gemini-4-argon, gemini-3.8-flash, grok-4.6, qwen3.8-max, step-5.
+# step-5 has no BenchLM IF/multimodal category, so those two fields are conservative
+# bimodal estimates. No stale fallback entries and no fallback vision mismatches
+# were reported by this audit, so none were removed or adjusted.
 # SKIPPED — no LiveBench-scale score from any protocol source (no value may be inserted):
 #  * Speech/TTS/embedding models (BenchLM pages are display-only with no overall score,
 #    or absent from the model sitemap; AA 404 for these): gemini-transcribe-1,
