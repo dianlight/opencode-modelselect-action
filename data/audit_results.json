@@ -1,12 +1,12 @@
 {
-  "timestamp": "2026-12-17T03:57:12.890648+00:00",
+  "timestamp": "2026-12-17T14:46:32.157986+00:00",
   "livebench_snapshot": "2026-12-16",
   "livebench_source": "https://livebench.ai/data/20261216/table.csv",
   "livebench_v1_snapshot": "2026_06_25",
   "livebench_v1_source": "https://livebench.ai/table_2026_06_25.csv",
   "livebench_models": 346,
   "free_models": 56,
-  "go_models": 143,
+  "go_models": 145,
   "partner_models": 54,
   "cost_blend": {
     "input_weight": 0.75,
@@ -14,12 +14,12 @@
   },
   "pricing_source": "https://opencode.ai/docs/it/zen#pricing",
   "model_config": {
-    "updated": false,
-    "timestamp": "2026-12-17T03:57:12.890657+00:00",
+    "updated": true,
+    "timestamp": "2026-12-17T14:46:32.157998+00:00",
     "livebench_snapshot": "2026-12-16"
   },
   "provider_catalog": {
-    "rows": 222,
+    "rows": 224,
     "providers": [
       "freemodel",
       "google",
@@ -34,8 +34,8 @@
     "console": true
   },
   "model_registry": {
-    "updated": false,
+    "updated": true,
     "schema_version": 2,
-    "models": 171
+    "models": 173
   }
 }

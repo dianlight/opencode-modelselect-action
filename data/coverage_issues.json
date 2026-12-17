@@ -2,30 +2,6 @@
   "stale_fallback": [],
   "missing_scores": [
     {
-      "model": "freemodel/gpt-6-astra",
-      "tier": "Partner"
-    },
-    {
-      "model": "freemodel/gpt-6.1-sol",
-      "tier": "Partner"
-    },
-    {
-      "model": "gemini-3.8-flash",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "gemini-3.8-flash-lite-tts",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "gemini-3.8-flash-tts",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "gemini-4-argon",
-      "tier": "Go (Paid)"
-    },
-    {
       "model": "gemini-decision-2",
       "tier": "Go (Paid)"
     },
@@ -38,23 +14,7 @@
       "tier": "Partner"
     },
     {
-      "model": "gpt-6-astra",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "gpt-6.1-sol",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "gpt-6.2-astra",
-      "tier": "Go (Paid)"
-    },
-    {
       "model": "gpt-transcribe",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "grok-4.6",
       "tier": "Go (Paid)"
     },
     {
@@ -150,15 +110,7 @@
       "tier": "Partner"
     },
     {
-      "model": "qwen3.8-max",
-      "tier": "Go (Paid)"
-    },
-    {
       "model": "sonic-3",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "step-5",
       "tier": "Go (Paid)"
     },
     {
@@ -265,6 +217,14 @@
     },
     {
       "model": "kokoro-82m",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "muse-image-2.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "muse-video-2.0",
       "tier": "Go (Paid)"
     },
     {
@@ -399,6 +359,14 @@
     },
     {
       "model": "kokoro-82m",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "muse-image-2.0",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "muse-video-2.0",
       "tier": "Go (Paid)"
     },
     {

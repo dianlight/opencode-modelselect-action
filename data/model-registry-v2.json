@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-16T22:50:50.867788+00:00",
+  "timestamp": "2026-12-17T14:46:20.857695+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1114,7 +1114,8 @@
             "go-teams": 20
           }
         }
-      ]
+      ],
+      "score": 79.4
     },
     "gemini-4-carbon": {
       "id": "gemini-4-carbon",
@@ -2237,7 +2238,8 @@
             "text"
           ]
         }
-      ]
+      ],
+      "score": 83.7
     },
     "gpt-6-luna": {
       "id": "gpt-6-luna",
@@ -3405,6 +3407,24 @@
         }
       ]
     },
+    "muse-image-2-0": {
+      "id": "muse-image-2-0",
+      "name": "Muse Image 2",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "muse-image-2.0",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
+        }
+      ]
+    },
     "muse-spark-1-2": {
       "id": "muse-spark-1-2",
       "name": "Muse Spark 1.2",
@@ -3447,6 +3467,24 @@
             "audio"
           ],
           "output": 131072
+        }
+      ]
+    },
+    "muse-video-2-0": {
+      "id": "muse-video-2-0",
+      "name": "Muse Video 2",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "muse-video-2.0",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ]
         }
       ]
     },
@@ -4130,7 +4168,8 @@
             "go-teams": 65
           }
         }
-      ]
+      ],
+      "score": 72.4
     },
     "subq-savant-1-4": {
       "id": "subq-savant-1-4",
