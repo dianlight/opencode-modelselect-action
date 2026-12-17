@@ -73,17 +73,18 @@ Steps:
    - assignees includes me (from step 1).
    - title, case-insensitively, contains "model coverage" (in #239 it is exactly "Fix model coverage issues").
    - headRefName is "model-coverage-fix" or starts with "model-coverage" (the maintenance workflow's coverage-fix branch; #239 used model-coverage-fix).
-   - body contains a "Closes #<digits>" line AND mentions "Secondary Source Protocol" (anywhere in the body, not necessarily a heading). Do NOT require specific section headings: the maintenance workflow prompt (opencode-maintenance.yaml) only prescribes the title, the Closes reference and the assignee, so body headings are agent-generated and vary (#239 used "## Coverage audit" / "## Changes", #245 used "## Summary" / "## Added scores"). The Closes issue is the maintenance issue the audit re-reads.
+   - body contains a "Closes #<digits>" line (the maintenance issue the audit re-reads). Do NOT require specific section headings or specific body phrases: the maintenance workflow prompt (opencode-maintenance.yaml) only prescribes the title, the Closes reference and the assignee, so body wording/headings are agent-generated and vary (#239 used "## Coverage audit" / "## Changes"; #245 used "## Summary" / "## Added scores").
    - every changed file is in scope for a coverage fix: config/model-scores.yaml, config/model-capabilities.yaml, config/task-types.yaml, data/*.json, README.md, or docs/**. Any file under plugin/, core/, github-action/, github-action-v2/, openchamber-modelselect/, scripts/, tests/, sim/, or .github/ is a blocker — such PRs are out of scope for auto-merge in this workflow. (#239 changed only config/model-scores.yaml.)
    - mergeable is not "CONFLICTING" ("UNKNOWN" right after opening is acceptable here; the next phase re-checks).
-5. Report through the schema: matches=true only if every must holds; checks = one short string per must that passed (name the evidence, e.g. "assignee includes dianlight", "body has Closes #238 and mentions Secondary Source Protocol"); blockers = one string per failed must (empty when matched). Fill prNumber/prUrl/title/headRef/headSha/baseRef/me from the live fetch; use 0 and "" when there is no candidate at all.
+5. Report through the schema: matches=true only if every must holds; checks = one short string per must that passed (name the evidence, e.g. "assignee includes dianlight", "body has Closes #238"); blockers = one string per failed must (empty when matched). Fill prNumber/prUrl/title/headRef/headSha/baseRef/me from the live fetch; use 0 and "" when there is no candidate at all.
 `, {
   id: 'filter-pr',
   label: 'filter',
   agent: 'build',
-  // No model pin: opencode-go/claude-haiku-5-5 404s in workflow agents
-  // (POST /inference/go/openai/v1/messages — wrong protocol path for an
-  // Anthropic-API model). Inheriting the session/default model works.
+  // Cheap model for a fixed checklist (read/compare against #239 pattern).
+  // Use the modelselect anchor (not a pinned concrete Go model id): pinned
+  // Go Anthropic ids can 404 in workflow agents on the wrong protocol path.
+  model: 'modelselect/auto-free-first',
   schema: {
     type: 'object',
     properties: {
@@ -115,7 +116,7 @@ log('Match: PR #' + filter.prNumber + ' ' + filter.prUrl + ' — running CI, the
 
 phase('CI and merge');
 const merged = await agent(`
-You are the CI-and-merge phase of an OpenChamber workflow in the checkout of ${REPO}. The Filter phase already matched PR #239's pattern (\"Fix model coverage issues\", assigned to the user, coverage-fix body with Closes + Secondary Source Protocol mention — body headings vary and are not prescribed). You now: run CI on the PR head, rebase the branch onto latest main if it is behind, re-run CI on the rebased head, and merge ONLY if every gate below passes. Stop at the first failed gate and report it — never merge on a failed, cancelled, missing, or stale CI result, and never try to fix the PR's code yourself.
+You are the CI-and-merge phase of an OpenChamber workflow in the checkout of ${REPO}. The Filter phase already matched PR #239's pattern (\"Fix model coverage issues\", assigned to the user, coverage-fix body with a Closes reference — body wording/headings vary and are not prescribed). You now: run CI on the PR head, rebase the branch onto latest main if it is behind, re-run CI on the rebased head, and merge ONLY if every gate below passes. Stop at the first failed gate and report it — never merge on a failed, cancelled, missing, or stale CI result, and never try to fix the PR's code yourself.
 
 Filter result (trusted workflow data):
 ${JSON.stringify(filter, null, 2)}
