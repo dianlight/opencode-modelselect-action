@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-17T14:46:32.143042+00:00",
+  "timestamp": "2026-12-17T20:11:26.263815+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -816,7 +816,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 73.1,
-          "free": true
+          "free": false
         },
         {
           "model": "minimax-m2-7",
@@ -886,7 +886,7 @@
         {
           "model": "hy3",
           "score": 60.0,
-          "free": true
+          "free": false
         },
         {
           "model": "muse-ember-1-0",
@@ -1544,7 +1544,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 69.4,
-          "free": true
+          "free": false
         },
         {
           "model": "claude-sonnet-5",
@@ -1659,7 +1659,7 @@
         {
           "model": "hy3",
           "score": 58.0,
-          "free": true
+          "free": false
         },
         {
           "model": "hy4-flash",
@@ -2542,7 +2542,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 73.1,
-          "free": true
+          "free": false
         },
         {
           "model": "minimax-m2-7",
@@ -2612,7 +2612,7 @@
         {
           "model": "hy3",
           "score": 60.0,
-          "free": true
+          "free": false
         },
         {
           "model": "muse-ember-1-0",
@@ -3540,7 +3540,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 46.9,
-          "free": true
+          "free": false
         },
         {
           "model": "gemini-3-5-flash-lite",
@@ -3620,7 +3620,7 @@
         {
           "model": "hy3",
           "score": 8.0,
-          "free": true
+          "free": false
         },
         {
           "model": "beam",
@@ -4498,7 +4498,7 @@
         {
           "model": "hy3",
           "score": 55.0,
-          "free": true
+          "free": false
         },
         {
           "model": "deepseek-v4-pro",
@@ -4548,7 +4548,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 50.3,
-          "free": true
+          "free": false
         },
         {
           "model": "grok-4-7",
@@ -5461,7 +5461,7 @@
         {
           "model": "hy3",
           "score": 55.0,
-          "free": true
+          "free": false
         },
         {
           "model": "deepseek-v4-pro",
@@ -5511,7 +5511,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 50.3,
-          "free": true
+          "free": false
         },
         {
           "model": "grok-4-7",
@@ -6159,7 +6159,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 69.4,
-          "free": true
+          "free": false
         },
         {
           "model": "claude-sonnet-5",
@@ -6274,7 +6274,7 @@
         {
           "model": "hy3",
           "score": 58.0,
-          "free": true
+          "free": false
         },
         {
           "model": "hy4-flash",
@@ -7157,7 +7157,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 73.1,
-          "free": true
+          "free": false
         },
         {
           "model": "minimax-m2-7",
@@ -7227,7 +7227,7 @@
         {
           "model": "hy3",
           "score": 60.0,
-          "free": true
+          "free": false
         },
         {
           "model": "muse-ember-1-0",
@@ -8150,7 +8150,7 @@
         {
           "model": "hy3",
           "score": 55.0,
-          "free": true
+          "free": false
         },
         {
           "model": "deepseek-v4-pro",
@@ -8200,7 +8200,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 50.3,
-          "free": true
+          "free": false
         },
         {
           "model": "grok-4-7",
@@ -9082,7 +9082,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 73.1,
-          "free": true
+          "free": false
         },
         {
           "model": "minimax-m2-7",
@@ -9152,7 +9152,7 @@
         {
           "model": "hy3",
           "score": 60.0,
-          "free": true
+          "free": false
         },
         {
           "model": "muse-ember-1-0",
@@ -10075,7 +10075,7 @@
         {
           "model": "hy3",
           "score": 55.0,
-          "free": true
+          "free": false
         },
         {
           "model": "deepseek-v4-pro",
@@ -10125,7 +10125,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 50.3,
-          "free": true
+          "free": false
         },
         {
           "model": "grok-4-7",
@@ -11007,7 +11007,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 73.1,
-          "free": true
+          "free": false
         },
         {
           "model": "minimax-m2-7",
@@ -11077,7 +11077,7 @@
         {
           "model": "hy3",
           "score": 60.0,
-          "free": true
+          "free": false
         },
         {
           "model": "muse-ember-1-0",
@@ -11970,7 +11970,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 73.1,
-          "free": true
+          "free": false
         },
         {
           "model": "minimax-m2-7",
@@ -12040,7 +12040,7 @@
         {
           "model": "hy3",
           "score": 60.0,
-          "free": true
+          "free": false
         },
         {
           "model": "muse-ember-1-0",
@@ -12698,7 +12698,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 69.4,
-          "free": true
+          "free": false
         },
         {
           "model": "claude-sonnet-5",
@@ -12813,7 +12813,7 @@
         {
           "model": "hy3",
           "score": 58.0,
-          "free": true
+          "free": false
         },
         {
           "model": "hy4-flash",
@@ -13461,7 +13461,7 @@
         {
           "model": "deepseek-v4-flash",
           "score": 69.4,
-          "free": true
+          "free": false
         },
         {
           "model": "claude-sonnet-5",
@@ -13576,7 +13576,7 @@
         {
           "model": "hy3",
           "score": 58.0,
-          "free": true
+          "free": false
         },
         {
           "model": "hy4-flash",

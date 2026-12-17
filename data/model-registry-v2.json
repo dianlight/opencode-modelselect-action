@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-17T14:46:20.857695+00:00",
+  "timestamp": "2026-12-17T20:11:14.841106+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -216,8 +216,7 @@
           "context": 1000000,
           "media_in": [
             "text",
-            "image",
-            "pdf"
+            "image"
           ],
           "output": 128000
         }
@@ -689,16 +688,16 @@
     },
     "deepseek-v4-flash": {
       "id": "deepseek-v4-flash",
-      "name": "DeepSeek V4 Flash (free)",
+      "name": "deepseek/deepseek-v4-flash-free",
       "variants": [
         {
           "provider": "orcarouter",
           "model": "deepseek/deepseek-v4-flash-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 1000000,
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
           "media_in": [
             "text"
           ]
@@ -1133,8 +1132,7 @@
             "text",
             "image",
             "video",
-            "audio",
-            "pdf"
+            "audio"
           ],
           "output": 65536
         }
@@ -1156,7 +1154,8 @@
           "media_in": [
             "text",
             "image",
-            "pdf"
+            "video",
+            "audio"
           ],
           "output": 65536
         }
@@ -1178,7 +1177,8 @@
           "media_in": [
             "text",
             "image",
-            "pdf"
+            "video",
+            "audio"
           ],
           "output": 65536
         }
@@ -2131,11 +2131,10 @@
           "cost": 16.0,
           "input_cost": 8.0,
           "output_cost": 40.0,
-          "context": 1050000,
+          "context": 1000000,
           "media_in": [
             "text",
-            "image",
-            "pdf"
+            "image"
           ],
           "output": 128000
         }
@@ -2152,11 +2151,10 @@
           "cost": 4.0,
           "input_cost": 2.0,
           "output_cost": 10.0,
-          "context": 1050000,
+          "context": 1000000,
           "media_in": [
             "text",
-            "image",
-            "pdf"
+            "image"
           ],
           "output": 128000
         },
@@ -2185,11 +2183,10 @@
           "cost": 16.0,
           "input_cost": 8.0,
           "output_cost": 40.0,
-          "context": 1050000,
+          "context": 1000000,
           "media_in": [
             "text",
-            "image",
-            "pdf"
+            "image"
           ],
           "output": 128000
         },
@@ -2652,16 +2649,16 @@
     },
     "hy3": {
       "id": "hy3",
-      "name": "Hy3 (free)",
+      "name": "tencent/hy3-free",
       "variants": [
         {
           "provider": "orcarouter",
           "model": "tencent/hy3-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 256000,
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
           "media_in": [
             "text"
           ]
@@ -3124,9 +3121,7 @@
           "context": 1048576,
           "media_in": [
             "text",
-            "image",
-            "audio",
-            "video"
+            "image"
           ],
           "output": 131072,
           "monthly_usage": {
@@ -3331,9 +3326,8 @@
           "output_cost": 0.5,
           "context": 1048576,
           "media_in": [
-            "image",
-            "pdf",
-            "text"
+            "text",
+            "image"
           ],
           "output": 270000
         }
@@ -3463,7 +3457,6 @@
             "text",
             "image",
             "video",
-            "pdf",
             "audio"
           ],
           "output": 131072
@@ -3503,7 +3496,8 @@
           "media_in": [
             "text",
             "image",
-            "pdf"
+            "video",
+            "audio"
           ],
           "output": 131072
         }
@@ -4029,8 +4023,7 @@
           "media_in": [
             "text",
             "image",
-            "video",
-            "pdf"
+            "video"
           ],
           "output": 262144,
           "monthly_usage": {

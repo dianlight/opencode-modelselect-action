@@ -450,6 +450,14 @@
       "tier": "Partner"
     },
     {
+      "model": "orcarouter/deepseek/deepseek-v4-flash-free",
+      "tier": "Partner"
+    },
+    {
+      "model": "orcarouter/tencent/hy3-free",
+      "tier": "Partner"
+    },
+    {
       "model": "seedance-2.5",
       "tier": "Go (Paid)"
     },
