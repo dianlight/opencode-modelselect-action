@@ -352,7 +352,21 @@ session. Detection only feeds that status line — per-turn routing always
 keys off the session's actual model, and the virtual model below
 registers in every host.
 
-## Virtual provider `modelselect` (`auto-free-first` + `auto-go-first` + `auto-small` + `auto-rosetta`)
+## Virtual provider `modelselect` (`auto-free-first` + `auto-go-first` + `auto-small` + `auto-rosetta` + specialized model-type anchors)
+
+Ten additional anchors route specialized non-chat model types:
+`modelselect/auto-tts`, `modelselect/auto-speech`,
+`modelselect/auto-embedding`, `modelselect/auto-music`,
+`modelselect/auto-decision`, `modelselect/auto-router`,
+`modelselect/auto-tool-call`, `modelselect/auto-image`,
+`modelselect/auto-video`, `modelselect/auto-transcription`. Each maps to a task
+type of the same name and is gated by the model-type compatibility rule, so a
+chat model never answers a TTS/image/etc. request. Chat-typed anchors
+(`auto-router`, `auto-tool-call`) dispatch through the proxy like the legacy
+anchors; the others use proxy pass-through for their native endpoints
+(embeddings, audio/speech, audio/transcriptions, images, videos), and
+`auto-decision` dispatches natively to the systemone base. None of these
+introduce voice input, speech recognition or microphone capabilities.
 
 The plugin auto-registers a single `modelselect` provider in every host
 (idempotent remove + add on each catalog replay) with one model per
@@ -422,7 +436,8 @@ anchor makes that session route on every turn — the picker *is* the switch:
   (`@ai-sdk/openai`, endpoint `responses`). The proxy translates Responses
   requests to the selected upstream protocol and translates responses/stream
   events back to Responses. Translation is gated to auto-rosetta only; legacy
-  anchors keep existing transport/fail-soft behavior. Canonical flow:
+  anchors and the specialized model-type anchors keep their own dispatch
+  (proxy pass-through or native SDK). Canonical flow:
   `docs/routing-flow.md`.
 
   Dependency/runtime: `@zenmux/rosetta-ai` is pinned in `plugin/package.json`
