@@ -1,4 +1,4 @@
-# run: model-type-followups   status: active
+# run: model-type-followups   status: done
 request: Implementare i follow-up non bloccanti della run precedente — acceptance: OpenSpec tasks formato standard, icone model type nel panel, test status-view parametrizzato, naming _TYPE_MAP chiarito
 base: main @ c80eb023d982896bd28cba1a187ef2e9bf47a1ef
 
