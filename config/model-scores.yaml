@@ -35,6 +35,36 @@ model_scores:
     overall: 66.0             # AA Decision Index v2.1 65.98 (AA page 66; VentureBeat 65.98 + FrontierDot 66 agree); Google launch rows (JevBench 92.2 etc.) shown-only per BenchLM
     reasoning: 66.0           # same index; AA knowledge/reasoning components ranked #1 of 18 (Omniscience 66.3, HLE-MultiChoice 48.7); When2Call 80.5 (AA) ≈ Google-reported 79.9
     vision: 40.0              # multimodal: text+image per AA page; audio/video/PDF per Google docs (OpenCode zen catalog); no vision benchmark, multimodal baseline
+  gemini-decision-2:
+    coding: 30.0              # decision-only model (no text/code generation); BenchLM 0/881 benchmarks covered, no coding rows
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 79.0             # unverified single source: AA Decision Index 79 (#3/35) on AA decision-models page; BenchLM 0/881, no score
+    reasoning: 79.0           # same index (AA ranks #3/35); no GPQA/HLE raw numbers copied into LiveBench-scale slot
+    vision: 40.0              # multimodal text+image+audio+video per AA page; no vision benchmark, bimodal baseline (not a v2 design score)
+  nemotron-3.5-decision-8b:
+    coding: 30.0              # decision-only model (no text/code generation); NVIDIA HF card tags decision-model/classification/structured-output
+    instruction_following: 50.0  # structured typed decision output only; no IFEval/IFBench rows
+    overall: 66.0             # unverified single source: AA Decision Index 66 (#23/35) on AA decision-models page; covers OpenRouter nvidia -8b:free id
+    reasoning: 66.0           # same index; no GPQA/HLE raw numbers copied into LiveBench-scale slot
+    vision: 5.0               # text-only: AA page "Supports: text" + HF nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 (no image input, no eval_results)
+  drex-v2.0:
+    coding: 30.0              # decision-only model (no text/code generation); no coding benchmarks published
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 62.0             # unverified single source: AA Decision Index 62 (#30/35) on AA decision-models page; covers openrouter/nace-ai/drex-v2.0
+    reasoning: 62.0           # same index; no GPQA/HLE raw numbers copied into LiveBench-scale slot
+    vision: 5.0               # text-only per AA page ("Supports: text"); no vision encoder
+  pplx-decider-flash-v1.3:
+    coding: 30.0              # decision-only model (no text/code generation); no coding benchmarks published
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 64.0             # unverified single source: AA Decision Index 64 (#26/35); covers openrouter/perplexity/pplx-decider-flash-v1.3:free
+    reasoning: 64.0           # same index; no GPQA/HLE raw numbers copied into LiveBench-scale slot
+    vision: 40.0              # multimodal text+image per AA page; no vision benchmark, bimodal baseline (not a v2 design score)
+  pplx-decider-v1.3:
+    coding: 30.0              # decision-only model (no text/code generation); no coding benchmarks published
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 70.0             # unverified single source: AA Decision Index 70 (#16/35); covers openrouter/perplexity/pplx-decider-v1.3:free
+    reasoning: 70.0           # same index; no GPQA/HLE raw numbers copied into LiveBench-scale slot
+    vision: 40.0              # multimodal text+image per AA page; no vision benchmark, bimodal baseline (not a v2 design score)
   hy3-preview:
     coding: 55.0
     instruction_following: 58.0
@@ -402,18 +432,38 @@ model_scores:
 #    openrouter/nvidia/nemotron-3-embed-1b:free.
 #  * Decision/router/tool-call models (BenchLM display-only/absent, no overall score):
 #    openrouter/antdigital/lingdt-decision-fast-1.0:free,
-#    openrouter/parallel/decisions-fast, openrouter/perplexity/pplx-decider-flash-v1.3:free,
-#    openrouter/perplexity/pplx-decider-v1.3:free, openrouter/openrouter/free,
+#    openrouter/parallel/decisions-fast, openrouter/openrouter/free,
 #    orcarouter/orcarouter/free, openrouter/scaledown/toolcall:free,
+#    openrouter/scaledown/toolcall-fast:free,
 #    vercel-ai-gateway/scaledown/toolcall, openrouter/~unbiased/pareto-latest,
 #    google/gemini-2.5-computer-use-preview-10-2025.
 #  * Models with a BenchLM page but only single-benchmark evidence, no overall category
 #    (no value may be synthesised from raw vendor numbers):
 #    openrouter/baidu/ernie-5.5-flash-preview:free (ernie-5-5-flash-preview, 24/881
 #    benchmarks, unranked — AA-LCR 79.0 / HLE 46.4 / Intelligence Index 31.3 are raw or
-#    a different scale), openrouter/nace-ai/drex-v1.5, openrouter/nace-ai/drex-v2.0,
+#    a different scale), openrouter/nace-ai/drex-v1.5,
 #    openrouter/particle-ai/particle-1:free.
 #  * Models absent from BenchLM and without AA/HF eval scores:
 #    openrouter/inclusionai/ling-3.2-flash:free, openrouter/recursive/flint-v1.0:free,
 #    openrouter/respan/span-01-lite, openrouter/respan/span-01-lite:free,
 #    vercel-ai-gateway/stealth/glyph-cluster (HF stealth-model/glyph-cluster).
+#  * Media-generation model (no text/code benchmark; absent from BenchLM, AA and HF):
+#    openrouter/google/lyria-4 (Lyria is a music-generation model, not an LLM).
+#
+# Audit 2026-12-18 (issue #259) — decision-model scores re-researched and applied from
+# Artificial Analysis's /decision-models/ directory (the AA Decision Index is a curated
+# 0–100 aggregate, not a raw vendor benchmark; every value is marked unverified single
+# source because no second independent source publishes the same number). An earlier
+# coverage-fix PR carried these same entries but was closed without merging, so the ids
+# were flagged again. Added above: gemini-decision-2 (AA 79), nemotron-3.5-decision-8b
+# (AA 66, resolves the OpenRouter nvidia -8b:free id), drex-v2.0 (AA 62),
+# pplx-decider-flash-v1.3 (AA 64) and pplx-decider-v1.3 (AA 70). Coding/IF follow the
+# existing decision-entry convention (30/50); vision is 5.0 for the text-only NVIDIA and
+# Nace models and the 40.0 multimodal baseline for Gemini/Perplexity (AA input-modality
+# pages, corroborated by the NVIDIA HF card in the text-only case), never a v2 design
+# value. The three previously skipped pplx/drex ids were removed from the skip list.
+# Still skipped (no LiveBench-scale source from any protocol source): the
+# speech/TTS/embedding, router/tool-call and single-benchmark-only ids listed above,
+# openrouter/scaledown/toolcall-fast:free, and openrouter/google/lyria-4. No stale
+# fallback entries and no fallback vision mismatches were reported by this audit, so
+# none were removed or adjusted.
