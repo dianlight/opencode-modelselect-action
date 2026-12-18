@@ -33,7 +33,7 @@
  *     `abs` walks by score across both.
  */
 
-const { indexCatalog, rowsForModel, classOf } = require('./catalog');
+const { indexCatalog, rowsForModel, classOf, normalizeModelTypes } = require('./catalog');
 
 const TIER_CLASSES = {
   free: ['free'],
@@ -193,7 +193,7 @@ function withinSpend(row, state) {
  * fallback-explanation summary so the printed reason is exactly the gate
  * that excluded the model.
  */
-function exclusionReason(row, { availability, providers, maxCost, media, contextNeed } = {}) {
+function exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes, model_types } = {}) {
   if (!isAllowedProvider(row, providers)) return 'provider not allowed';
   const state = providerState(availability, row);
   if (state.unavailable === true || state.available === false) return 'provider unavailable';
@@ -203,6 +203,12 @@ function exclusionReason(row, { availability, providers, maxCost, media, context
   if (latched(availability, row)) return 'free quota latched';
   if (!supportsMedia(row, media)) return 'media unsupported';
   if (!withinContext(row, contextNeed)) return 'context too small';
+  const wantedTypes = modelTypes !== undefined ? modelTypes : model_types;
+  if (wantedTypes !== undefined && wantedTypes !== null) {
+    const want = normalizeModelTypes(wantedTypes);
+    const have = normalizeModelTypes(row.model_types ?? row.modelTypes);
+    if (!want.some((t) => have.includes(t))) return 'model type mismatch';
+  }
   if (!withinBudget(row, maxCost)) {
     return row.blended_cost === null || row.blended_cost === undefined
       ? 'no cost data (maxCost set)'
@@ -291,6 +297,8 @@ function buildChain({
   contextNeed = 0,
   maxCost = null,
   providers = null,
+  modelTypes = undefined,
+  model_types = undefined,
 } = {}) {
   const index = indexCatalog(catalog);
   const tier = mode === 'free' ? 'free' : mode === 'go' ? 'go' : 'abs';
@@ -301,7 +309,8 @@ function buildChain({
     for (const row of rows) {
       if (!row.key || seen.has(row.key)) continue;
       seen.add(row.key);
-      if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed })) continue;
+      const mt = modelTypes !== undefined ? modelTypes : model_types;
+      if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes: mt })) continue;
       candidates.push({
         provider: row.provider,
         model: row.id,

@@ -157,7 +157,7 @@ function isModelselectEntry(name) {
 // virtual anchor must still be walked to a concrete ref before autoset
 // persists it in Small/Walkthrough settings.
 const VIRTUAL_SMALL_REF = 'modelselect/auto-small';
-const VIRTUAL_ID_RE = /^auto-(?:free|go)-first$|^auto-small$/i;
+const VIRTUAL_ID_RE = /^auto-(?:free|go)-first$|^auto-small$|^auto-rosetta$|^auto-(?:tts|speech|embedding|music|decision|router|tool-call|image|video|transcription)$/i;
 
 function isVirtualModelRef(value) {
   const s = String(value == null ? '' : value).trim();
@@ -699,6 +699,7 @@ module.exports = {
   autoPreferenceOf,
   normalizeModelselectConfig,
   isVirtualModelRef,
+  VIRTUAL_ID_RE,
   isSmallModelVirtualRef,
   VIRTUAL_SMALL_REF,
   concreteModelRef,
