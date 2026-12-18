@@ -36,7 +36,7 @@
  * runs the v1 path unchanged.
  */
 
-const { classOf, canonicalModel, providerSlug } = require('./catalog');
+const { classOf, canonicalModel, providerSlug, normalizeModelTypes } = require('./catalog');
 const { exclusionReason } = require('./chain');
 
 const V2_SCHEMA_VERSION = 2;
@@ -82,6 +82,8 @@ function taskTableV2(config) {
       model: models[0],
       score: first && typeof first === 'object' && typeof first.score === 'number' ? first.score : null,
       think: entry.think ?? null,
+      model_types: entry.model_types ?? entry.modelTypes ?? entry.model_type ?? entry.modelType,
+      modelTypes: entry.model_types ?? entry.modelTypes ?? entry.model_type ?? entry.modelType,
     };
   }
   return Object.keys(derived).length ? derived : null;
@@ -108,7 +110,11 @@ function taskEntryV2(config, taskType) {
   const model = str(entry.model) || (models.length ? models[0] : '');
   if (!model && models.length === 0) return null;
   if (models.length === 0 && model) models.push(model);
-  return { key, entry, model, models };
+  const rawTypes = entry.model_types ?? entry.modelTypes ?? entry.model_type ?? entry.modelType;
+  const declaredTypes = rawTypes === undefined || rawTypes === null
+    ? undefined
+    : normalizeModelTypes(rawTypes);
+  return { key, entry, model, models, model_types: declaredTypes, modelTypes: declaredTypes };
 }
 
 /**
@@ -153,6 +159,8 @@ function registryModels(registry) {
         output: model.output,
         monthly_usage: model.monthly_usage,
         score: model.score,
+        model_types: model.model_types ?? model.modelTypes,
+        modelTypes: model.model_types ?? model.modelTypes,
       });
     }
     return out;
@@ -225,6 +233,8 @@ function variantRows(entry) {
       score,
       key,
       ref: key,
+      model_types: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? entry.model_types ?? entry.modelTypes),
+      modelTypes: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? entry.model_types ?? entry.modelTypes),
     };
     normalized.class = classOf(normalized);
     normalized.free = normalized.class === 'free';
@@ -275,11 +285,17 @@ function rankVariants(rows, { preference = 'free-first', tier = null } = {}) {
  * Shared by the chain builder and the fallback explanation so both look
  * at exactly the same pool of candidates.
  */
-function poolVariants(taskEntry, registry) {
+function poolVariants(taskEntry, registry, modelTypes) {
   if (!isObject(taskEntry)) return [];
   const models = Array.isArray(taskEntry.models) && taskEntry.models.length
     ? taskEntry.models.map((m) => str(m && (typeof m === 'string' ? m : m.model))).filter(Boolean)
     : [str(taskEntry.model ?? taskEntry.id)].filter(Boolean);
+  const rawWanted = modelTypes !== undefined && modelTypes !== null
+    ? modelTypes
+    : (taskEntry.model_types ?? taskEntry.modelTypes ?? taskEntry.entry?.model_types ?? taskEntry.entry?.modelTypes);
+  const wanted = (rawWanted === undefined || rawWanted === null)
+    ? null
+    : normalizeModelTypes(rawWanted);
   const seenKeys = new Set();
   const pooled = [];
   for (const model of models) {
@@ -287,6 +303,10 @@ function poolVariants(taskEntry, registry) {
     if (!entry) continue;
     for (const row of variantRows(entry)) {
       if (seenKeys.has(row.key)) continue;
+      if (wanted) {
+        const have = normalizeModelTypes(row.model_types ?? row.modelTypes);
+        if (!wanted.some((t) => have.map((x) => x.toLowerCase()).includes(t.toLowerCase()))) continue;
+      }
       seenKeys.add(row.key);
       pooled.push(row);
     }
@@ -333,8 +353,10 @@ function buildV2Chain({
   contextNeed = 0,
   maxCost = null,
   providers = null,
+  modelTypes = undefined,
+  model_types = undefined,
 } = {}) {
-  const pooled = poolVariants(taskEntry, registry);
+  const pooled = poolVariants(taskEntry, registry, modelTypes !== undefined ? modelTypes : model_types);
   if (pooled.length === 0) return [];
   const candidates = [];
   for (const row of pooled) {
@@ -359,8 +381,10 @@ function excludedVariants({
   contextNeed = 0,
   maxCost = null,
   providers = null,
+  modelTypes = undefined,
+  model_types = undefined,
 } = {}) {
-  const pooled = poolVariants(taskEntry, registry);
+  const pooled = poolVariants(taskEntry, registry, modelTypes !== undefined ? modelTypes : model_types);
   if (pooled.length === 0) return [];
   const ranked = rankVariants(pooled.map(candidateFrom), { preference, tier });
   const byRef = new Map(pooled.map((row) => [row.ref, row]));
@@ -380,6 +404,7 @@ module.exports = {
   registryModels,
   modelEntry,
   variantRows,
+  poolVariants,
   compareVariants,
   rankVariants,
   buildV2Chain,
