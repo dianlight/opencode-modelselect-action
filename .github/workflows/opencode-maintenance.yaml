@@ -81,6 +81,75 @@ jobs:
       - name: Run Python unit tests
         run: python -m unittest discover -s tests
 
+      # ── Enable free disabled Console models (fail-soft) ───────────────────
+      # Best-effort: lists Console models via REST (works with the OIDC token)
+      # and attempts to enable free+available+disabled rows via Console MCP.
+      # MCP write may be rejected for the exchanged OIDC token; the script
+      # exits 0 on auth/MCP failure so maintenance still runs. When MCP write
+      # is unavailable but free disabled models exist, dispatch the
+      # OpenChamber workflow (repository_dispatch) as a fallback enabler.
+      - name: Enable free disabled Console models
+        id: enable_free
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: python scripts/enable_free_models.py --apply
+
+      - name: Dispatch OpenChamber fallback enable workflow
+        if: github.event_name != 'push' && steps.enable_free.outputs.fallback_needed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FALLBACK_REASON: ${{ steps.enable_free.outputs.fallback_reason }}
+          CANDIDATE_COUNT: ${{ steps.enable_free.outputs.candidate_count }}
+        run: |
+          set -euo pipefail
+          echo "MCP enable fallback needed (${FALLBACK_REASON:-unknown}); signaling OpenChamber via tracking issue label"
+          label="modelselect-enable-free-models"
+          title="[modelselect] Enable free Console models"
+          repo="${GITHUB_REPOSITORY}"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          gh label create "$label" --repo "$repo" --color "0E8A16" \
+            --description "Trigger OpenChamber workflow to enable free Console models" \
+            --force >/dev/null 2>&1 || true
+
+          issue_number=$(gh issue list --repo "$repo" --state open \
+            --search "$title in:title" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -z "$issue_number" ]; then
+            body_file=$(mktemp)
+            cat > "$body_file" <<'BODY'
+          Tracking issue for enabling free OpenCode Console models that are available but disabled.
+
+          When maintenance cannot enable them via Console MCP (OIDC token lacks write access),
+          it labels this issue with `modelselect-enable-free-models` so the OpenChamber workflow
+          can pick it up and run the enable.
+          BODY
+            gh issue create --repo "$repo" --title "$title" --label "$label" --body-file "$body_file" >/dev/null
+            issue_number=$(gh issue list --repo "$repo" --state open \
+            --search "$title in:title" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          fi
+
+          if [ -z "$issue_number" ]; then
+            echo "::warning::Could not create/find tracking issue for OpenChamber fallback"
+            exit 0
+          fi
+
+          comment_file=$(mktemp)
+          cat > "$comment_file" <<BODY
+          Maintenance fallback requested.
+          - reason: ${FALLBACK_REASON:-console-mcp-write-unavailable}
+          - candidate_count: ${CANDIDATE_COUNT:-unknown}
+          - run: ${run_url}
+
+          Labeling this issue to trigger the OpenChamber enable-free-models workflow.
+          BODY
+          gh issue comment "$issue_number" --repo "$repo" --body-file "$comment_file" >/dev/null || true
+          # Remove+add to guarantee an `issues.labeled` webhook even if the label was already present.
+          gh issue edit "$issue_number" --repo "$repo" --remove-label "$label" >/dev/null 2>&1 || true
+          gh issue edit "$issue_number" --repo "$repo" --add-label "$label" >/dev/null
+
       # ── Run maintenance script ───────────────────────────────────────────
       # The script:
       #   1. Fetches OpenCode Zen (free) and Go (paid) model catalogs
