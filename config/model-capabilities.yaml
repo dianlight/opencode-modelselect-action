@@ -8,9 +8,16 @@
 #   context: context window in tokens (int)
 #   modalities: input modalities, subset of
 #     [text, image, pdf, audio, video, file]
+#   model_types: curated override for the model-type taxonomy. Curated
+#     overrides are ONLY used for `router`, `music` and speech/tts
+#     disambiguation, where no source carries a native field. The 13-type
+#     vocabulary is: text, embedding, decision, tts, speech, image, video,
+#     transcription, vision, reasoning, tool-call, router, music.
 #
 # Example:
 # "opencode/omen-alpha":
 #   context: 200000
 #   modalities: [text, image]
+#   model_types: [router]
+#
 capabilities: {}

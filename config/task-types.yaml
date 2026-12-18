@@ -28,6 +28,7 @@ task_types:
     priority: "reasoning"
     priority_v2: "reasoning"
     think: "xhigh"
+    model_types: ["text", "reasoning"]
 
   - name: "issue-triage"
     label: "Issue Triage"
@@ -38,6 +39,7 @@ task_types:
     priority: "instruction_following"
     priority_v2: "instruction_following"
     think: "low"
+    model_types: ["text", "reasoning"]
 
   - name: "review"
     label: "Review"
@@ -49,6 +51,7 @@ task_types:
     priority: "reasoning"
     priority_v2: "reasoning"
     think: "high"
+    model_types: ["text", "reasoning"]
 
   - name: "ui-design"
     label: "UI Design"
@@ -61,6 +64,7 @@ task_types:
     priority_v2: "design"
     requires_vision: true
     think: "medium"
+    model_types: ["text", "vision"]
 
   - name: "ui-testing"
     label: "UI Testing"
@@ -72,6 +76,7 @@ task_types:
     priority: "coding"
     priority_v2: "coding"
     think: "medium"
+    model_types: ["text", "tool-call", "reasoning"]
 
   - name: "api-testing"
     label: "API Testing"
@@ -83,6 +88,7 @@ task_types:
     priority: "coding"
     priority_v2: "coding"
     think: "medium"
+    model_types: ["text", "tool-call", "reasoning"]
 
   - name: "docs"
     label: "Docs"
@@ -93,6 +99,7 @@ task_types:
     priority: "instruction_following"
     priority_v2: "instruction_following"
     think: "low"
+    model_types: ["text"]
 
   - name: "debug"
     label: "Debug"
@@ -104,6 +111,7 @@ task_types:
     priority: "reasoning"
     priority_v2: "reasoning"
     think: "high"
+    model_types: ["text", "reasoning", "tool-call"]
 
   - name: "refactor"
     label: "Refactor"
@@ -115,6 +123,7 @@ task_types:
     priority: "coding"
     priority_v2: "coding"
     think: "medium"
+    model_types: ["text", "tool-call", "reasoning"]
 
   - name: "security"
     label: "Security"
@@ -125,6 +134,7 @@ task_types:
     priority: "reasoning"
     priority_v2: "reasoning"
     think: "high"
+    model_types: ["text", "reasoning"]
 
   - name: "code"
     label: "Code"
@@ -136,6 +146,7 @@ task_types:
     priority: "coding"
     priority_v2: "coding"
     think: "medium"
+    model_types: ["text", "reasoning", "tool-call"]
 
   - name: "mechanical-engineer"
     label: "Mechanical Engineer"
@@ -146,6 +157,7 @@ task_types:
     priority: "reasoning"
     priority_v2: "reasoning"
     think: "xhigh"
+    model_types: ["text", "reasoning"]
 
   - name: "web-search"
     label: "Web Search"
@@ -157,6 +169,7 @@ task_types:
     priority: "reasoning"
     priority_v2: "reasoning"
     think: "medium"
+    model_types: ["text", "reasoning"]
 
   - name: "generic"
     label: "Generic"
@@ -167,6 +180,7 @@ task_types:
     priority: "instruction_following"
     priority_v2: "instruction_following"
     think: "default"
+    model_types: ["text", "reasoning"]
 
   - name: "small-model"
     label: "Small Model"
@@ -177,6 +191,118 @@ task_types:
     priority: "instruction_following"
     priority_v2: "instruction_following"
     think: "minimal"
+    model_types: ["text"]
+
+
+  - name: "tts"
+    label: "Text to Speech"
+    description: "Text-to-speech synthesis, voice generation"
+    jev_criteria: "TTS work: synthesize speech from text, choose voices and prosody."
+    relevant_subscores: ["instruction_following"]
+    relevant_subscores_v2: ["instruction_following"]
+    priority: "instruction_following"
+    priority_v2: "instruction_following"
+    think: "low"
+    model_types: ["tts"]
+
+  - name: "speech"
+    label: "Speech"
+    description: "Realtime speech, voice chat, audio conversation"
+    jev_criteria: "Speech work: realtime voice interaction and audio conversation."
+    relevant_subscores: ["instruction_following"]
+    relevant_subscores_v2: ["instruction_following"]
+    priority: "instruction_following"
+    priority_v2: "instruction_following"
+    think: "low"
+    model_types: ["speech"]
+
+  - name: "embedding"
+    label: "Embedding"
+    description: "Text and multimodal embeddings, vectorization"
+    jev_criteria: "Embedding work: produce vector representations for retrieval and similarity."
+    relevant_subscores: ["instruction_following"]
+    relevant_subscores_v2: ["instruction_following"]
+    priority: "instruction_following"
+    priority_v2: "instruction_following"
+    think: "minimal"
+    model_types: ["embedding"]
+
+  - name: "music"
+    label: "Music"
+    description: "Music generation, audio composition"
+    jev_criteria: "Music work: generate and compose audio/music."
+    relevant_subscores: ["instruction_following"]
+    relevant_subscores_v2: ["instruction_following"]
+    priority: "instruction_following"
+    priority_v2: "instruction_following"
+    think: "low"
+    model_types: ["music"]
+
+  - name: "decision"
+    label: "Decision"
+    description: "Decision and classification routing"
+    jev_criteria: "Decision work: classify, route and decide among options."
+    relevant_subscores: ["reasoning", "instruction_following"]
+    relevant_subscores_v2: ["reasoning", "instruction_following"]
+    priority: "reasoning"
+    priority_v2: "reasoning"
+    think: "low"
+    model_types: ["decision"]
+
+  - name: "router"
+    label: "Router"
+    description: "Model routing, dispatch, orchestration"
+    jev_criteria: "Router work: route requests to the right model or handler."
+    relevant_subscores: ["reasoning", "instruction_following"]
+    relevant_subscores_v2: ["reasoning", "instruction_following"]
+    priority: "reasoning"
+    priority_v2: "reasoning"
+    think: "low"
+    model_types: ["router"]
+
+  - name: "tool-call"
+    label: "Tool Call"
+    description: "Tool calling, function calling, agent tool use"
+    jev_criteria: "Tool-call work: invoke tools and functions reliably."
+    relevant_subscores: ["coding", "reasoning"]
+    relevant_subscores_v2: ["coding", "reasoning"]
+    priority: "coding"
+    priority_v2: "coding"
+    think: "medium"
+    model_types: ["tool-call"]
+
+  - name: "image"
+    label: "Image"
+    description: "Image generation and editing"
+    jev_criteria: "Image work: generate and edit images."
+    relevant_subscores: ["vision"]
+    relevant_subscores_v2: ["design"]
+    priority: "vision"
+    priority_v2: "design"
+    think: "medium"
+    model_types: ["image"]
+
+  - name: "video"
+    label: "Video"
+    description: "Video generation and editing"
+    jev_criteria: "Video work: generate and edit video."
+    relevant_subscores: ["vision"]
+    relevant_subscores_v2: ["design"]
+    priority: "vision"
+    priority_v2: "design"
+    think: "medium"
+    model_types: ["video"]
+
+  - name: "transcription"
+    label: "Transcription"
+    description: "Audio transcription, speech-to-text"
+    jev_criteria: "Transcription work: convert audio to text."
+    relevant_subscores: ["instruction_following"]
+    relevant_subscores_v2: ["instruction_following"]
+    priority: "instruction_following"
+    priority_v2: "instruction_following"
+    think: "low"
+    model_types: ["transcription"]
 
 # Free-first policy: if free model scores within this % of best paid, prefer free
 free_first_threshold_pct: 5

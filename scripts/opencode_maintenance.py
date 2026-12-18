@@ -693,20 +693,134 @@ def load_curated_capabilities() -> dict[str, dict[str, Any]]:
     raw = load_yaml(MODEL_CAPABILITIES_PATH)
     caps = raw.get("capabilities") if isinstance(raw, dict) else None
     if not isinstance(caps, dict):
-        return {}
+        caps = {}
     out: dict[str, dict[str, Any]] = {}
     for key, val in caps.items():
         if not isinstance(key, str) or not isinstance(val, dict):
             continue
         context = val.get("context")
         modalities = val.get("modalities")
+        model_types = val.get("model_types")
         out[key] = {
             "context": context if isinstance(context, int) and context > 0 else None,
             "modalities": [str(m).lower() for m in modalities]
             if isinstance(modalities, list)
             else None,
+            "model_types": [str(m) for m in model_types]
+            if isinstance(model_types, list)
+            else None,
         }
+    # Optional top-level override map (same shape) for convenience.
+    top = raw.get("model_types") if isinstance(raw, dict) else None
+    if isinstance(top, dict):
+        for key, val in top.items():
+            if not isinstance(key, str):
+                continue
+            types = val if isinstance(val, list) else (val.get("model_types") if isinstance(val, dict) else None)
+            if not isinstance(types, list):
+                continue
+            entry = out.setdefault(key, {"context": None, "modalities": None, "model_types": None})
+            entry["model_types"] = [str(m) for m in types]
     return out
+
+
+_MODEL_TYPE_VOCAB = {
+    "text", "embedding", "decision", "tts", "speech", "image", "video",
+    "transcription", "vision", "reasoning", "tool-call", "router", "music",
+}
+
+_TYPE_MAP = {
+    "chat": "text",
+    "embedding": "embedding",
+    "decision": "decision",
+    "speech": "tts",
+    "realtime": "speech",
+    "image": "image",
+    "video": "video",
+    "transcription": "transcription",
+}
+
+
+def derive_model_types(
+    model: dict[str, Any] | None = None,
+    models_dev_entry: dict[str, Any] | None = None,
+    curated_entry: dict[str, Any] | None = None,
+) -> list[str]:
+    """Derive the model-type taxonomy list for one model.
+
+    Curated overrides win (only router/music/speech-tts disambiguation).
+    """
+    if isinstance(curated_entry, dict) and isinstance(curated_entry.get("model_types"), list):
+        return [str(x) for x in curated_entry["model_types"] if str(x) in _MODEL_TYPE_VOCAB]
+
+    types: set[str] = set()
+    src_type = None
+    if isinstance(model, dict):
+        src_type = model.get("type")
+    if not src_type and isinstance(models_dev_entry, dict):
+        src_type = models_dev_entry.get("type")
+    if isinstance(src_type, str):
+        mapped = _TYPE_MAP.get(src_type.strip().lower())
+        if mapped:
+            types.add(mapped)
+
+    # modalities
+    modalities_input = None
+    if isinstance(model, dict):
+        mods = model.get("modalities")
+        if isinstance(mods, dict):
+            modalities_input = mods.get("input")
+        elif isinstance(mods, list):
+            modalities_input = mods
+    if modalities_input is None and isinstance(models_dev_entry, dict):
+        mods = models_dev_entry.get("modalities")
+        if isinstance(mods, dict):
+            modalities_input = mods.get("input")
+        elif isinstance(mods, list):
+            modalities_input = mods
+    if isinstance(modalities_input, list):
+        for m in modalities_input:
+            ml = str(m).lower()
+            if ml.startswith("image"):
+                types.add("vision")
+
+    # capabilities / models.dev flags
+    caps = None
+    if isinstance(model, dict):
+        caps = model.get("capabilities")
+    reasoning_supported = False
+    tools_supported = False
+    if isinstance(caps, dict):
+        r = caps.get("reasoning")
+        if isinstance(r, dict) and r.get("supported") is True:
+            reasoning_supported = True
+        elif r is True:
+            reasoning_supported = True
+        t = caps.get("tools")
+        if isinstance(t, dict) and t.get("supported") is True:
+            tools_supported = True
+        elif t is True:
+            tools_supported = True
+    if isinstance(models_dev_entry, dict):
+        if models_dev_entry.get("reasoning") is True:
+            reasoning_supported = True
+        if models_dev_entry.get("tool_call") is True:
+            tools_supported = True
+    if reasoning_supported:
+        types.add("reasoning")
+    if tools_supported:
+        types.add("tool-call")
+
+    # audio output -> tts disambiguation hint already handled by type=speech;
+    # also if output modalities contain audio, keep tts? Keep conservative.
+
+    if not types:
+        types.add("text")
+    # Only keep known vocab
+    types = {t for t in types if t in _MODEL_TYPE_VOCAB}
+    if not types:
+        types.add("text")
+    return sorted(types)
 
 
 def build_capability_map(
@@ -724,6 +838,7 @@ def build_capability_map(
     """
     # Normalized api-name index across every models.dev provider.
     index: dict[str, list[tuple[str, str, Any, Any]]] = {}
+    md_entry_index: dict[str, dict[str, Any]] = {}
     if models_dev:
         for provider, pdata in models_dev.items():
             if not isinstance(pdata, dict):
@@ -745,10 +860,16 @@ def build_capability_map(
                         else None,
                     )
                 )
+                md_entry_index.setdefault(_norm_model_key(api), entry)
     resolved: dict[str, dict[str, Any]] = {}
     curated_bare = {k.split("/")[-1]: v for k, v in curated.items()}
     local = {
         str(m.get("id", "")).strip().lower(): _model_limit_fields(m)
+        for m in (local_models or ())
+        if m.get("id")
+    }
+    local_row_index = {
+        str(m.get("id", "")).strip().lower(): m
         for m in (local_models or ())
         if m.get("id")
     }
@@ -757,6 +878,7 @@ def build_capability_map(
         prefixed = mid if "/" in mid else None
         hit = None
         source = "unknown"
+        md_entry = md_entry_index.get(_norm_model_key(bare))
         if prefixed and prefixed in curated:
             hit = curated[prefixed]
             source = "curated"
@@ -775,13 +897,25 @@ def build_capability_map(
                 provider, _api, context, modalities = pool[0]
                 hit = {"context": context, "modalities": modalities}
                 source = f"models.dev:{provider}/{_api}"
+                if md_entry is None:
+                    md_entry = md_entry_index.get(_norm_model_key(bare))
         local_hit = local.get(mid.strip().lower()) or local.get(bare.strip().lower()) or {}
+        local_row = local_row_index.get(mid.strip().lower()) or local_row_index.get(bare.strip().lower())
+        curated_hit = None
+        if prefixed and prefixed in curated:
+            curated_hit = curated[prefixed]
+        elif bare in curated:
+            curated_hit = curated[bare]
+        elif bare in curated_bare:
+            curated_hit = curated_bare[bare]
+        model_types = derive_model_types(local_row, md_entry, curated_hit)
         resolved[mid] = {
             "context": (hit or {}).get("context"),
             "modalities": (hit or {}).get("modalities"),
             "output": (hit or {}).get("output") or local_hit.get("output"),
             "monthly_usage": local_hit.get("monthly_usage"),
             "source": source if hit else "unknown",
+            "model_types": model_types,
         }
     return resolved
 
@@ -1183,6 +1317,7 @@ def _row(
     name: str | None = None,
     output: int | None = None,
     monthly_usage: dict[str, float] | None = None,
+    model_types: list[str] | None = None,
 ) -> dict[str, Any]:
     blended = cost.get("blended")
     free = blended is not None and blended == 0
@@ -1204,6 +1339,8 @@ def _row(
         row["output"] = output
     if monthly_usage:
         row["monthly_usage"] = monthly_usage
+    if model_types:
+        row["model_types"] = list(model_types)
     return row
 
 
@@ -1265,6 +1402,7 @@ def build_provider_catalog(
                     name=model.get("name"),
                     output=caps.get("output"),
                     monthly_usage=caps.get("monthly_usage"),
+                    model_types=caps.get("model_types"),
                 )
             )
 
@@ -1312,6 +1450,14 @@ def build_provider_catalog(
                 if not isinstance(context, int):
                     context = console_limit.get("context")
                 modalities = (entry or {}).get("modalities") or {}
+                caps = capability_map.get(mid) or {}
+                model_types = caps.get("model_types")
+                if not model_types:
+                    model_types = derive_model_types(
+                        {"type": model.get("type"), "modalities": modalities},
+                        entry,
+                        None,
+                    )
                 rows.append(
                     _row(
                         slug,
@@ -1322,6 +1468,7 @@ def build_provider_catalog(
                         modalities.get("input") if isinstance(modalities.get("input"), list) else None,
                         modalities.get("output") if isinstance(modalities.get("output"), list) else None,
                         name=model.get("name"),
+                        model_types=model_types,
                     )
                 )
     elif previous:
@@ -1499,6 +1646,8 @@ def build_model_registry(
             variant["output"] = row["output"]
         if row.get("monthly_usage"):
             variant["monthly_usage"] = row["monthly_usage"]
+        if row.get("model_types"):
+            variant["model_types"] = row["model_types"]
         entry["variants"].append(variant)
 
     for entry in models.values():
@@ -1551,6 +1700,7 @@ def _catalog_from_registry(registry: Any) -> dict[str, Any] | None:
                 "media_out": variant.get("media_out"),
                 "output": variant.get("output"),
                 "monthly_usage": variant.get("monthly_usage"),
+                "model_types": variant.get("model_types"),
             })
     return {"providers": providers, "models": rows}
 
@@ -1589,21 +1739,23 @@ def _task_ranked(
     from the catalog (`core/chain.js`), so the config never repeats a model
     once per provider.
     """
-    best: dict[str, float] = {}
+    best: dict[str, Any] = {}
     for row in [*go_ranked, *free_ranked]:
         if not isinstance(row, dict):
             continue
         model = str(row.get("model") or "")
         score = row.get("score")
-        if not model or not isinstance(score, (int, float)):
+        if not model:
+            continue
+        if score is not None and not isinstance(score, (int, float)):
             continue
         canonical = index["by_ref"].get(model) or _canonical_catalog_key(model)
-        if canonical not in best or score > best[canonical]:
-            best[canonical] = float(score)
-    ranked = [
-        {"model": model, "score": round(score, 2)}
-        for model, score in sorted(best.items(), key=lambda kv: (-kv[1], kv[0]))
-    ]
+        if canonical not in best or (score is not None and (best[canonical] is None or score > best[canonical])):
+            best[canonical] = (float(score) if score is not None else None)
+    ranked = []
+    for model, score in sorted(best.items(), key=lambda kv: (kv[1] is None, -(kv[1] or 0), kv[0])):
+        entry = {"model": model, "score": (round(score, 2) if score is not None else None)}
+        ranked.append(entry)
     for row in ranked:
         rows = index["by_canonical"].get(row["model"]) or []
         row["free"] = any(r.get("class") == "free" for r in rows)
@@ -2141,6 +2293,8 @@ def _rank_models_for_config(
     tt: dict[str, Any] | None = None,
     capabilities: dict[str, dict[str, Any]] | None = None,
     routable: set[str] | None = None,
+    allow_null_scores: bool = False,
+    task_model_types: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Rank models best-to-worst for a config tier entry.
 
@@ -2167,9 +2321,15 @@ def _rank_models_for_config(
     for mid in model_ids:
         if routable is not None and mid not in routable:
             continue
+        # compatibility filter
+        if task_model_types:
+            caps = (capabilities or {}).get(mid, {}) if capabilities is not None else {}
+            mts = caps.get("model_types")
+            if mts and not (set(mts) & set(task_model_types)):
+                continue
         prio = _model_priority(tt, mid, livebench) if tt else priority
         score = get_model_score(mid, livebench, prio)
-        if score is None:
+        if score is None and not allow_null_scores:
             continue
         cost = (
             get_model_cost(mid, price_lookup, w_in, w_out)
@@ -2191,10 +2351,13 @@ def _rank_models_for_config(
             row["modalities"] = caps.get("modalities")
             row["output"] = caps.get("output")
             row["monthly_usage"] = caps.get("monthly_usage")
+            if caps.get("model_types"):
+                row["model_types"] = caps.get("model_types")
         ranked.append(row)
     ranked.sort(
         key=lambda e: (
-            -e["score"],
+            e["score"] is None,
+            -(e["score"] or 0),
             e["blended_cost"] is None,
             e["blended_cost"] or 0,
             e["model"],
@@ -2288,9 +2451,12 @@ def generate_model_config(
         think = str(tt.get("think") or "").strip().lower()
         # Never publish hard-coded hint ids: they are unscored in this run and
         # are a common source of "not in runtime inventory" cascades.
+        task_model_types = tt.get("model_types") or []
+        allow_unscored = name in TYPED_TASK_NAMES
         best_free, best_go = get_best_models_for_task(
             name, free_models, go_models, livebench, task_types,
             price_lookup, blend, threshold_pct, allow_defaults=False,
+            allow_unscored=allow_unscored, task_model_types=task_model_types,
         )
         best_free, best_go = apply_free_first_rule(
             best_free, best_go, livebench, priority, threshold_pct,
@@ -2299,13 +2465,28 @@ def generate_model_config(
         go_ranked = _rank_models_for_config(
             tier_go_ids, livebench, priority, price_lookup, blend,
             engine=engine_for, tt=tt, capabilities=capabilities,
-            routable=routable_ids,
+            routable=routable_ids, allow_null_scores=allow_unscored,
+            task_model_types=task_model_types,
         )
         free_ranked = _rank_models_for_config(
             free_ids, livebench, priority, price_lookup, blend,
             engine=engine_for, tt=tt, capabilities=capabilities,
-            routable=routable_ids,
+            routable=routable_ids, allow_null_scores=allow_unscored,
+            task_model_types=task_model_types,
         )
+        if allow_unscored and not go_ranked and not free_ranked:
+            go_ranked = _rank_models_for_config(
+                tier_go_ids, livebench, priority, price_lookup, blend,
+                engine=engine_for, tt=tt, capabilities=capabilities,
+                routable=routable_ids, allow_null_scores=True,
+                task_model_types=None,
+            )
+            free_ranked = _rank_models_for_config(
+                free_ids, livebench, priority, price_lookup, blend,
+                engine=engine_for, tt=tt, capabilities=capabilities,
+                routable=routable_ids, allow_null_scores=True,
+                task_model_types=None,
+            )
         # Only publish ids this run's catalog index / v2 registry can resolve;
         # chain.js and registry.js skip unknown ids silently at runtime.
         go_ranked = [
@@ -2345,6 +2526,7 @@ def generate_model_config(
             meta["agent"] = agent
         task_map[name] = {
             **meta,
+            "model_types": [str(x) for x in (tt.get("model_types") or [])],
             "go": go_ref,
             "free": free_ref,
             # Reasoning-effort hint (default|minimal|low|medium|high|xhigh)
@@ -2972,13 +3154,19 @@ def _pick_cheapest_within_threshold(
     """
     if not scored:
         return None
-    top = max(s for _, s, _ in scored)
+    scores = [s for _, s, _ in scored]
+    if all(s is None for s in scores):
+        # Unscored (typed) models: pick cheapest by blended cost, then name.
+        candidates = list(scored)
+        candidates.sort(key=lambda x: (x[2] is None, x[2] if x[2] is not None else 0, x[0]))
+        return candidates[0][0]
+    top = max((s or 0) for s in scores)
     if top <= 0:
-        return min(scored, key=lambda x: (-x[1], x[0]))[0]
+        return min(scored, key=lambda x: (-(x[1] or 0), x[0]))[0]
     candidates = [
-        (m, s, b) for m, s, b in scored if ((top - s) / top) * 100 <= threshold_pct
-    ] or sorted(scored, key=lambda x: (-x[1], x[0]))[:1]
-    candidates.sort(key=lambda x: (x[2] is None, x[2] if x[2] is not None else 0, -x[1], x[0]))
+        (m, s, b) for m, s, b in scored if ((top - (s or 0)) / top) * 100 <= threshold_pct
+    ] or sorted(scored, key=lambda x: (-(x[1] or 0), x[0]))[:1]
+    candidates.sort(key=lambda x: (x[2] is None, x[2] if x[2] is not None else 0, -(x[1] or 0), x[0]))
     return candidates[0][0]
 
 
@@ -2992,6 +3180,8 @@ def get_best_models_for_task(
     cost_blend: tuple[float, float] | None = None,
     threshold_pct: float | None = None,
     allow_defaults: bool = True,
+    allow_unscored: bool | None = None,
+    task_model_types: list[str] | None = None,
 ) -> tuple[Any, Any]:
     """Find best free and best paid model for a task type.
 
@@ -3012,14 +3202,29 @@ def get_best_models_for_task(
     free_ids = [m["id"] for m in free_models]
     go_ids = [m["id"] for m in go_models]
 
+    # Compatibility filter by model_types when provided
+    if task_model_types:
+        def _compatible(mid, pool):
+            row = next((m for m in pool if m.get("id") == mid), {})
+            mts = row.get("model_types")
+            if not mts:
+                return True
+            return bool(set(mts) & set(task_model_types))
+        free_ids = [m for m in free_ids if _compatible(m, free_models)]
+        go_ids = [m for m in go_ids if _compatible(m, go_models)]
+
+    if allow_unscored is None:
+        allow_unscored = task_type in TYPED_TASK_NAMES
+
     # Score all models (per-model priority: v2 models use priority_v2)
     scored = []
     for model_id in free_ids + go_ids:
         priority = _model_priority(tt, model_id, livebench)
         score = get_model_score(model_id, livebench, priority)
-        if score is not None:
-            tier = "free" if model_id in free_ids else "go"
-            scored.append((model_id, tier, score))
+        if score is None and not allow_unscored:
+            continue
+        tier = "free" if model_id in free_ids else "go"
+        scored.append((model_id, tier, score))
 
     # Fallback to config defaults if no scores
     defaults = {
@@ -3043,8 +3248,8 @@ def get_best_models_for_task(
     if not scored:
         return defaults.get(task_type, (None, None)) if allow_defaults else (None, None)
 
-    # Sort by score descending
-    scored.sort(key=lambda x: x[2], reverse=True)
+    # Sort by score descending (None last)
+    scored.sort(key=lambda x: (x[2] is None, -(x[2] or 0)))
 
     if price_lookup is not None and threshold_pct is not None and cost_blend is not None:
         w_in, w_out = cost_blend
@@ -3205,7 +3410,15 @@ def apply_free_first_rule(
 # so a missing score is expected rather than an audit finding. Decision models
 # are deliberately excluded: they get v1 fallback scores from their own
 # decision index (see config/model-scores.yaml).
-NON_AGENTIC_TYPES = frozenset({"embedding", "image", "video", "realtime"})
+NON_AGENTIC_TYPES = frozenset({
+    "embedding", "image", "video", "realtime", "tts", "speech", "music",
+    "transcription", "router",
+})
+
+TYPED_TASK_NAMES = frozenset({
+    "tts", "speech", "embedding", "music", "decision", "router", "tool-call",
+    "image", "video", "transcription",
+})
 
 # Stealth/limited-time models with no vendor scores and no pair of independent
 # secondary sources. The maintenance prompt skips models without >=2 agreeing

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-18T03:17:32.125966+00:00",
+  "timestamp": "2026-12-18T16:15:42.376345+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -60,11 +60,16 @@
           "cost": 1.65,
           "input_cost": 1.1,
           "output_cost": 3.3,
-          "context": 1048568,
+          "context": 1048576,
           "media_in": [
             "text"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         }
       ]
     },
@@ -83,10 +88,15 @@
           "media_in": [
             "text",
             "image"
+          ],
+          "model_types": [
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ],
-      "score": 76.8
+      "score": 75.1
     },
     "beam": {
       "id": "beam",
@@ -103,7 +113,12 @@
           "media_in": [
             "text"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         },
         {
           "provider": "vercel-ai-gateway",
@@ -115,6 +130,11 @@
           "context": 1048576,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         }
       ],
@@ -134,6 +154,9 @@
           "context": 8192,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "embedding"
           ]
         }
       ]
@@ -153,7 +176,12 @@
           "media_in": [
             "text"
           ],
-          "output": 32000
+          "output": 32000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         }
       ],
       "score": 61.5
@@ -175,7 +203,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 75.7
@@ -197,7 +231,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.6
@@ -218,7 +258,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 93.3
@@ -240,7 +286,13 @@
             "image",
             "pdf"
           ],
-          "output": 64000
+          "output": 64000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 43.0
@@ -267,7 +319,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -287,7 +345,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 75.6
@@ -309,7 +373,13 @@
             "image",
             "pdf"
           ],
-          "output": 64000
+          "output": 64000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 57.0
@@ -330,10 +400,16 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
-      "score": 76.8
+      "score": 75.1
     },
     "claude-opus-4-7": {
       "id": "claude-opus-4-7",
@@ -352,7 +428,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 74.7
@@ -374,7 +456,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 77.7
@@ -396,7 +484,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 83.8
@@ -418,7 +512,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 82.4
@@ -440,10 +540,16 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
-      "score": 75.6
+      "score": 73.4
     },
     "claude-sonnet-5": {
       "id": "claude-sonnet-5",
@@ -462,10 +568,16 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
-      "score": 76.1
+      "score": 75.5
     },
     "claude-sonnet-5-5": {
       "id": "claude-sonnet-5-5",
@@ -484,7 +596,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 77.4
@@ -504,7 +622,10 @@
           "media_in": [
             "text"
           ],
-          "output": 3072
+          "output": 3072,
+          "model_types": [
+            "embedding"
+          ]
         }
       ]
     },
@@ -523,7 +644,10 @@
           "media_in": [
             "text"
           ],
-          "output": 2048
+          "output": 2048,
+          "model_types": [
+            "embedding"
+          ]
         }
       ]
     },
@@ -542,7 +666,10 @@
           "media_in": [
             "text"
           ],
-          "output": 2048
+          "output": 2048,
+          "model_types": [
+            "embedding"
+          ]
         }
       ]
     },
@@ -560,6 +687,9 @@
           "context": 32000,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision"
           ]
         }
       ]
@@ -580,7 +710,13 @@
             "text",
             "image"
           ],
-          "output": 32000
+          "output": 32000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode",
@@ -599,7 +735,13 @@
             "go": 100,
             "go-plus": 200,
             "go-teams": 105
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -618,7 +760,13 @@
             "go": 100,
             "go-plus": 200,
             "go-teams": 105
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -643,7 +791,13 @@
             "go": 20,
             "go-plus": 80,
             "go-teams": 25
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -662,7 +816,13 @@
             "go": 20,
             "go-plus": 80,
             "go-teams": 25
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -682,7 +842,13 @@
             "text",
             "image"
           ],
-          "output": 384000
+          "output": 384000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -700,10 +866,13 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "text"
           ]
         }
       ],
-      "score": 67.7
+      "score": 66.1
     },
     "deepseek-v4-pro": {
       "id": "deepseek-v4-pro",
@@ -725,7 +894,12 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -743,10 +917,15 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         }
       ],
-      "score": 74.4
+      "score": 72.6
     },
     "drex-v1-5": {
       "id": "drex-v1-5",
@@ -761,6 +940,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -780,6 +962,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "text"
           ]
         }
       ]
@@ -798,6 +983,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "text"
           ]
         }
       ]
@@ -815,6 +1003,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -835,7 +1026,12 @@
           "media_in": [
             "text"
           ],
-          "output": 262144
+          "output": 262144,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         },
         {
           "provider": "openrouter",
@@ -847,6 +1043,11 @@
           "context": 262144,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         },
         {
@@ -859,6 +1060,11 @@
           "context": 262144,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         }
       ]
@@ -878,6 +1084,12 @@
           "media_in": [
             "text",
             "image"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         },
         {
@@ -890,6 +1102,11 @@
           "context": 65536,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         }
       ]
@@ -907,6 +1124,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -931,7 +1151,13 @@
             "audio",
             "pdf"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -954,7 +1180,13 @@
             "audio",
             "pdf"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -977,7 +1209,13 @@
             "audio",
             "pdf"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -1000,7 +1238,13 @@
             "audio",
             "pdf"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -1023,7 +1267,13 @@
             "audio",
             "pdf"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -1042,7 +1292,10 @@
           "media_in": [
             "text"
           ],
-          "output": 16384
+          "output": 16384,
+          "model_types": [
+            "tts"
+          ]
         }
       ]
     },
@@ -1061,7 +1314,10 @@
           "media_in": [
             "text"
           ],
-          "output": 16384
+          "output": 16384,
+          "model_types": [
+            "tts"
+          ]
         }
       ]
     },
@@ -1089,7 +1345,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -1111,7 +1373,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 79.4
@@ -1134,7 +1402,13 @@
             "video",
             "audio"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 83.6
@@ -1157,7 +1431,13 @@
             "video",
             "audio"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 77.7
@@ -1180,7 +1460,13 @@
             "video",
             "audio"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 86.9
@@ -1204,7 +1490,11 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -1221,7 +1511,11 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
         }
       ],
       "score": 66.0
@@ -1245,7 +1539,11 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -1262,7 +1560,11 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
         }
       ]
     },
@@ -1281,7 +1583,10 @@
           "media_in": [
             "text"
           ],
-          "output": 1
+          "output": 1,
+          "model_types": [
+            "embedding"
+          ]
         }
       ]
     },
@@ -1309,7 +1614,10 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "embedding"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -1331,7 +1639,10 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "embedding"
+          ]
         }
       ]
     },
@@ -1351,7 +1662,12 @@
             "text",
             "image"
           ],
-          "output": 32768
+          "output": 32768,
+          "model_types": [
+            "image",
+            "reasoning",
+            "vision"
+          ]
         }
       ]
     },
@@ -1370,7 +1686,12 @@
           "media_in": [
             "text"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "image",
+            "reasoning",
+            "vision"
+          ]
         }
       ]
     },
@@ -1389,7 +1710,12 @@
           "media_in": [
             "text"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "video",
+            "vision"
+          ]
         }
       ]
     },
@@ -1408,7 +1734,10 @@
           "media_in": [
             "text"
           ],
-          "output": 262144
+          "output": 262144,
+          "model_types": [
+            "transcription"
+          ]
         }
       ]
     },
@@ -1427,6 +1756,12 @@
           "media_in": [
             "text",
             "image"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         },
         {
@@ -1441,6 +1776,12 @@
             "image",
             "text",
             "video"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ],
@@ -1461,6 +1802,12 @@
           "media_in": [
             "text",
             "image"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         },
         {
@@ -1475,6 +1822,12 @@
             "image",
             "text",
             "video"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ],
@@ -1494,6 +1847,11 @@
           "context": 1048576,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         },
         {
@@ -1512,7 +1870,12 @@
             "go": 200,
             "go-plus": 400,
             "go-teams": 205
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -1530,7 +1893,12 @@
             "go": 200,
             "go-plus": 400,
             "go-teams": 205
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         }
       ],
       "score": 68.7
@@ -1552,6 +1920,12 @@
             "image",
             "video",
             "pdf"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         },
         {
@@ -1573,7 +1947,13 @@
             "go": 60,
             "go-plus": 180,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -1594,7 +1974,13 @@
             "go": 60,
             "go-plus": 180,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 68.7
@@ -1620,7 +2006,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 68.7
@@ -1639,6 +2031,11 @@
           "context": 256000,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         }
       ]
@@ -1659,7 +2056,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1680,7 +2083,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1701,7 +2110,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode",
@@ -1716,7 +2131,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1737,7 +2158,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1758,7 +2185,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1780,7 +2213,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1801,7 +2240,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1821,7 +2266,12 @@
           "media_in": [
             "text"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         }
       ],
       "score": 78.8
@@ -1843,7 +2293,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1864,7 +2320,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1885,7 +2347,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1907,7 +2375,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1929,7 +2403,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1951,7 +2431,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -1978,7 +2464,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -1998,7 +2490,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -2020,7 +2518,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -2042,7 +2546,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.8
@@ -2064,7 +2574,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 78.5
@@ -2086,7 +2602,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "freemodel",
@@ -2098,6 +2620,12 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ]
@@ -2115,6 +2643,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -2136,7 +2667,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -2156,7 +2693,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "freemodel",
@@ -2168,6 +2711,12 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ]
@@ -2188,7 +2737,13 @@
             "text",
             "image"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "freemodel",
@@ -2200,6 +2755,12 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ]
@@ -2221,7 +2782,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "freemodel",
@@ -2233,6 +2800,12 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ],
@@ -2260,7 +2833,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -2280,7 +2859,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "freemodel",
@@ -2292,6 +2877,12 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ],
@@ -2317,7 +2908,11 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -2335,7 +2930,11 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
         }
       ],
       "score": 61.8
@@ -2357,7 +2956,13 @@
             "image",
             "pdf"
           ],
-          "output": 128000
+          "output": 128000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "freemodel",
@@ -2369,6 +2974,12 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ],
@@ -2389,6 +3000,10 @@
           "media_in": [
             "text",
             "image"
+          ],
+          "model_types": [
+            "image",
+            "vision"
           ]
         }
       ]
@@ -2407,6 +3022,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "speech",
+            "tool-call"
           ]
         }
       ]
@@ -2425,6 +3044,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "speech",
+            "tool-call"
           ]
         }
       ]
@@ -2444,6 +3067,9 @@
           "media_in": [
             "text",
             "audio"
+          ],
+          "model_types": [
+            "transcription"
           ]
         }
       ]
@@ -2464,7 +3090,13 @@
             "text",
             "image"
           ],
-          "output": 500000
+          "output": 500000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -2484,7 +3116,13 @@
             "text",
             "image"
           ],
-          "output": 500000
+          "output": 500000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -2509,7 +3147,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -2528,7 +3172,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -2548,7 +3198,13 @@
             "text",
             "image"
           ],
-          "output": 256000
+          "output": 256000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -2567,6 +3223,10 @@
           "media_in": [
             "text",
             "image"
+          ],
+          "model_types": [
+            "image",
+            "vision"
           ]
         }
       ]
@@ -2587,6 +3247,10 @@
             "text",
             "image",
             "audio"
+          ],
+          "model_types": [
+            "video",
+            "vision"
           ]
         }
       ]
@@ -2606,6 +3270,10 @@
           "media_in": [
             "text",
             "image"
+          ],
+          "model_types": [
+            "video",
+            "vision"
           ]
         }
       ]
@@ -2624,6 +3292,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "transcription"
           ]
         }
       ]
@@ -2643,7 +3314,10 @@
           "media_in": [
             "text"
           ],
-          "output": 15000
+          "output": 15000,
+          "model_types": [
+            "tts"
+          ]
         }
       ]
     },
@@ -2660,6 +3334,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -2687,7 +3364,13 @@
             "go": 60,
             "go-plus": 240,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 79.2
@@ -2708,7 +3391,13 @@
             "text",
             "image"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -2727,7 +3416,13 @@
             "go": 100,
             "go-plus": 200,
             "go-teams": 105
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 52.0
@@ -2747,7 +3442,12 @@
           "media_in": [
             "text"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -2760,7 +3460,12 @@
           "media_in": [
             "text"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         }
       ],
       "score": 19.0
@@ -2778,6 +3483,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -2798,6 +3506,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision",
+            "vision"
           ]
         },
         {
@@ -2810,6 +3522,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision",
+            "vision"
           ]
         }
       ]
@@ -2833,7 +3549,11 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -2850,7 +3570,11 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
         }
       ]
     },
@@ -2876,7 +3600,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -2896,7 +3626,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 70.6
@@ -2923,7 +3659,13 @@
             "go": 60,
             "go-plus": 120,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -2943,7 +3685,13 @@
             "go": 60,
             "go-plus": 120,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -2961,6 +3709,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "tts"
           ]
         }
       ]
@@ -2979,6 +3730,11 @@
           "context": 262144,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         }
       ]
@@ -2996,6 +3752,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -3015,6 +3774,9 @@
           "context": 32768,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision"
           ]
         }
       ]
@@ -3041,7 +3803,13 @@
             "go": 60,
             "go-plus": 240,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3060,6 +3828,9 @@
           "media_in": [
             "text",
             "audio"
+          ],
+          "model_types": [
+            "text"
           ]
         }
       ]
@@ -3082,7 +3853,13 @@
             "audio",
             "video"
           ],
-          "output": 32000
+          "output": 32000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -3103,7 +3880,13 @@
             "go": 60,
             "go-plus": 120,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3128,7 +3911,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3147,7 +3936,12 @@
           "media_in": [
             "text"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         }
       ],
       "score": 64.2
@@ -3167,7 +3961,12 @@
           "media_in": [
             "text"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         }
       ],
       "score": 64.2
@@ -3194,7 +3993,13 @@
             "go": 60,
             "go-plus": 180,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -3214,10 +4019,16 @@
             "go": 60,
             "go-plus": 180,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
-      "score": 70.1
+      "score": 67.5
     },
     "minimax-m3-1-flash": {
       "id": "minimax-m3-1-flash",
@@ -3241,10 +4052,16 @@
             "go": 20,
             "go-plus": 80,
             "go-teams": 25
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
-      "score": 70.1
+      "score": 67.5
     },
     "minimax-m4": {
       "id": "minimax-m4",
@@ -3268,7 +4085,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 72.7
@@ -3288,7 +4111,10 @@
           "media_in": [
             "text"
           ],
-          "output": 3072
+          "output": 3072,
+          "model_types": [
+            "embedding"
+          ]
         }
       ]
     },
@@ -3308,7 +4134,13 @@
             "text",
             "image"
           ],
-          "output": 262144
+          "output": 262144,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 60.0
@@ -3329,7 +4161,13 @@
             "text",
             "image"
           ],
-          "output": 270000
+          "output": 270000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3351,7 +4189,13 @@
             "video",
             "pdf"
           ],
-          "output": 270000
+          "output": 270000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -3371,7 +4215,13 @@
             "go": 60,
             "go-plus": 240,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "vercel-ai-gateway",
@@ -3385,6 +4235,12 @@
             "text",
             "image",
             "pdf"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         },
         {
@@ -3396,6 +4252,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -3415,6 +4274,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "image",
+            "vision"
           ]
         }
       ]
@@ -3437,7 +4300,13 @@
             "audio",
             "video"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3459,7 +4328,13 @@
             "video",
             "audio"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3477,6 +4352,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "video",
+            "vision"
           ]
         }
       ]
@@ -3499,7 +4378,13 @@
             "video",
             "audio"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3517,6 +4402,9 @@
           "context": 131072,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision"
           ]
         }
       ]
@@ -3535,6 +4423,9 @@
           "context": 32768,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "embedding"
           ]
         }
       ]
@@ -3553,6 +4444,9 @@
           "context": 32768,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "embedding"
           ]
         }
       ]
@@ -3572,7 +4466,12 @@
           "media_in": [
             "text"
           ],
-          "output": 262144
+          "output": 262144,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
         },
         {
           "provider": "openrouter",
@@ -3584,6 +4483,11 @@
           "context": 1000000,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         },
         {
@@ -3596,6 +4500,11 @@
           "context": 1000000,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         }
       ]
@@ -3616,7 +4525,13 @@
             "text",
             "image"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "openrouter",
@@ -3630,6 +4545,12 @@
             "text",
             "image",
             "video"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ]
@@ -3647,6 +4568,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -3669,6 +4593,12 @@
             "image",
             "video",
             "audio"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ],
@@ -3688,6 +4618,11 @@
           "context": 1000000,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
           ]
         }
       ],
@@ -3706,6 +4641,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -3726,6 +4664,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "text"
           ]
         }
       ]
@@ -3743,6 +4684,9 @@
           "output_cost": null,
           "context": null,
           "media_in": [
+            "text"
+          ],
+          "model_types": [
             "text"
           ]
         }
@@ -3762,6 +4706,9 @@
           "context": 262144,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision"
           ]
         }
       ]
@@ -3780,6 +4727,9 @@
           "context": 262144,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision"
           ]
         }
       ]
@@ -3801,7 +4751,13 @@
             "image",
             "video"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3822,7 +4778,13 @@
             "image",
             "video"
           ],
-          "output": 65536
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3848,7 +4810,13 @@
             "go": 60,
             "go-plus": 180,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3875,7 +4843,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -3896,7 +4870,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3922,7 +4902,13 @@
             "go": 30,
             "go-plus": 90,
             "go-teams": 35
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -3942,7 +4928,13 @@
             "go": 30,
             "go-plus": 90,
             "go-teams": 35
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3964,7 +4956,13 @@
             "audio",
             "video"
           ],
-          "output": 131072
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -3987,7 +4985,10 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "embedding"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -4004,7 +5005,10 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "embedding"
+          ]
         }
       ]
     },
@@ -4030,7 +5034,13 @@
             "go": 15,
             "go-plus": 60,
             "go-teams": 20
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 73.4
@@ -4049,6 +5059,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "video",
+            "vision"
           ]
         }
       ]
@@ -4067,6 +5081,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "video",
+            "vision"
           ]
         }
       ]
@@ -4085,6 +5103,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "image",
+            "vision"
           ]
         }
       ]
@@ -4103,6 +5125,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "tts"
           ]
         }
       ]
@@ -4121,6 +5146,9 @@
           "context": 0,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision"
           ]
         },
         {
@@ -4133,6 +5161,9 @@
           "context": 0,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "decision"
           ]
         }
       ]
@@ -4159,7 +5190,13 @@
             "go": 60,
             "go-plus": 180,
             "go-teams": 65
-          }
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ],
       "score": 72.4
@@ -4181,7 +5218,13 @@
             "image",
             "pdf"
           ],
-          "output": 4194304
+          "output": 4194304,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -4196,7 +5239,13 @@
             "image",
             "pdf"
           ],
-          "output": 4194304
+          "output": 4194304,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
         }
       ]
     },
@@ -4214,6 +5263,9 @@
           "context": 8192,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "embedding"
           ]
         }
       ]
@@ -4237,7 +5289,10 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "embedding"
+          ]
         },
         {
           "provider": "opencode-go",
@@ -4254,7 +5309,10 @@
             "go": 10,
             "go-plus": 40,
             "go-teams": 15
-          }
+          },
+          "model_types": [
+            "embedding"
+          ]
         }
       ]
     },
@@ -4272,6 +5330,10 @@
           "context": 1000000,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "text",
+            "tool-call"
           ]
         },
         {
@@ -4284,6 +5346,10 @@
           "context": 1000000,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "text",
+            "tool-call"
           ]
         }
       ]
@@ -4302,6 +5368,10 @@
           "context": 100000,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "text",
+            "tool-call"
           ]
         }
       ]
@@ -4321,7 +5391,11 @@
           "media_in": [
             "text"
           ],
-          "output": 1
+          "output": 1,
+          "model_types": [
+            "video",
+            "vision"
+          ]
         }
       ]
     },
@@ -4339,6 +5413,10 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "video",
+            "vision"
           ]
         }
       ]
@@ -4357,6 +5435,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "transcription"
           ]
         }
       ]
@@ -4375,6 +5456,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "transcription"
           ]
         }
       ]
@@ -4393,6 +5477,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "tts"
           ]
         }
       ]
@@ -4411,6 +5498,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "embedding"
           ]
         }
       ]
@@ -4429,6 +5519,9 @@
           "context": null,
           "media_in": [
             "text"
+          ],
+          "model_types": [
+            "embedding"
           ]
         }
       ]
@@ -4448,7 +5541,10 @@
           "media_in": [
             "audio"
           ],
-          "output": 448
+          "output": 448,
+          "model_types": [
+            "transcription"
+          ]
         }
       ]
     },
@@ -4467,7 +5563,10 @@
           "media_in": [
             "audio"
           ],
-          "output": 448
+          "output": 448,
+          "model_types": [
+            "transcription"
+          ]
         }
       ]
     }
