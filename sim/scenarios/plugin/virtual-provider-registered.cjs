@@ -9,7 +9,7 @@ module.exports = {
     plugin: {
       addedIncludes: 'modelselect',
       catalogHas: 'modelselect',
-      virtualCount: 4,
+      virtualCount: 14,
       virtualModelsInclude: 'auto-rosetta',
     },
   },

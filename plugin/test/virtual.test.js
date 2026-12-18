@@ -225,7 +225,7 @@ describe('virtual provider registration', () => {
       assert.equal(rec.provider.package, '@opencode/ai/providers/openai-compatible');
       assert.equal(rec.provider.headers['x-opencode-org-id'], 'org-1', 'live org headers carried over');
       const models = [...rec.models.values()];
-      assert.equal(models.length, 4, 'two session anchors, small anchor, and auto-rosetta');
+      assert.equal(models.length, 14, 'fourteen virtual anchors');
       const free = rec.models.get('auto-free-first');
       const go = rec.models.get('auto-go-first');
       const small = rec.models.get('auto-small');
@@ -263,11 +263,11 @@ describe('virtual provider registration', () => {
       seedCache(iso.dir, { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
       const seen = await setupV2(iso.dir);
       const rec = () => seen.catalog.get('modelselect');
-      assert.equal(rec().models.size, 4);
+      assert.equal(rec().models.size, 14);
       // The per-turn api sync replays a transform over the catalog.
       const e1 = { sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' };
       await seen.context(e1);
-      assert.equal(rec().models.size, 4, 'still the four virtual models');
+      assert.equal(rec().models.size, 14, 'still the fourteen virtual models');
       assert.equal(seen.added.filter((id) => id === 'modelselect').length, 1, 'registered once');
     } finally {
       iso.restore();

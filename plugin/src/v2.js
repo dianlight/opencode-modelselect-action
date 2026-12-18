@@ -163,7 +163,19 @@ const VIRTUAL_FREE = 'auto-free-first';
 const VIRTUAL_GO = 'auto-go-first';
 const VIRTUAL_SMALL = 'auto-small';
 const VIRTUAL_ROSETTA = 'auto-rosetta';
-const VIRTUAL_MODELS = [VIRTUAL_FREE, VIRTUAL_GO, VIRTUAL_SMALL, VIRTUAL_ROSETTA];
+const VIRTUAL_TTS = 'auto-tts';
+const VIRTUAL_SPEECH = 'auto-speech';
+const VIRTUAL_EMBEDDING = 'auto-embedding';
+const VIRTUAL_MUSIC = 'auto-music';
+const VIRTUAL_DECISION = 'auto-decision';
+const VIRTUAL_ROUTER = 'auto-router';
+const VIRTUAL_TOOL_CALL = 'auto-tool-call';
+const VIRTUAL_IMAGE = 'auto-image';
+const VIRTUAL_VIDEO = 'auto-video';
+const VIRTUAL_TRANSCRIPTION = 'auto-transcription';
+const VIRTUAL_MODELS = [VIRTUAL_FREE, VIRTUAL_GO, VIRTUAL_SMALL, VIRTUAL_ROSETTA,
+  VIRTUAL_TTS, VIRTUAL_SPEECH, VIRTUAL_EMBEDDING, VIRTUAL_MUSIC, VIRTUAL_DECISION,
+  VIRTUAL_ROUTER, VIRTUAL_TOOL_CALL, VIRTUAL_IMAGE, VIRTUAL_VIDEO, VIRTUAL_TRANSCRIPTION];
 const VIRTUAL_REF = `${VIRTUAL_PROVIDER}/${VIRTUAL_FREE}`;
 // The six reasoning-effort levels from config/task-types.yaml, offered as
 // picker variants on both virtual models. `default` carries no overlay (the
@@ -439,7 +451,19 @@ function preferenceForVirtualId(id, fallback = 'free-first') {
 
 /** `auto-small` always resolves the small-model task, in sessions too. */
 function taskTypeForVirtualId(id, taskType) {
-  return String(id ?? '') === VIRTUAL_SMALL ? 'small-model' : taskType;
+  const str = String(id ?? '');
+  if (str === VIRTUAL_SMALL) return 'small-model';
+  if (str === VIRTUAL_TTS) return 'tts';
+  if (str === VIRTUAL_SPEECH) return 'speech';
+  if (str === VIRTUAL_EMBEDDING) return 'embedding';
+  if (str === VIRTUAL_MUSIC) return 'music';
+  if (str === VIRTUAL_DECISION) return 'decision';
+  if (str === VIRTUAL_ROUTER) return 'router';
+  if (str === VIRTUAL_TOOL_CALL) return 'tool-call';
+  if (str === VIRTUAL_IMAGE) return 'image';
+  if (str === VIRTUAL_VIDEO) return 'video';
+  if (str === VIRTUAL_TRANSCRIPTION) return 'transcription';
+  return taskType;
 }
 
 /**
@@ -1326,12 +1350,14 @@ async function setup(ctx) {
   // provider transform API the rest of the plugin still resolves and
   // announces, but nothing can dispatch through the virtual models:
   // failures only log.
-  function virtualModelEntry(id, name) {
-    return {
+  const SYSTEMONE_BASE = 'https://opencode.ai/inference/systemone/v1';
+  function virtualModelEntry(id, name, type = 'chat') {
+    const entry = {
       id,
       modelID: id,
       providerID: VIRTUAL_PROVIDER,
       name,
+      type,
       // Broad static input: the host capability-gates attachments off this
       // list at prompt time (before the per-turn pick is known), while the
       // per-turn `applyVirtualApi` sync narrows it to the live pick's real
@@ -1348,6 +1374,10 @@ async function setup(ctx) {
       enabled: true,
       limit: { ...FALLBACK_VIRTUAL_LIMIT },
     };
+    if (type === 'decision') {
+      entry.settings = { baseURL: SYSTEMONE_BASE };
+    }
+    return entry;
   }
 
   function registerVirtual(editor) {
@@ -1386,6 +1416,16 @@ async function setup(ctx) {
         virtualModelEntry(VIRTUAL_GO, 'Auto go-first (modelselect routes every turn)'),
         virtualModelEntry(VIRTUAL_SMALL, 'Auto small model (lightweight utility tasks: commit messages, session titles/renames, summaries)'),
         rosettaEntry,
+        virtualModelEntry(VIRTUAL_TTS, 'Auto TTS (text-to-speech)', 'speech'),
+        virtualModelEntry(VIRTUAL_SPEECH, 'Auto speech (realtime voice)', 'speech'),
+        virtualModelEntry(VIRTUAL_EMBEDDING, 'Auto embedding (vectorization)', 'embedding'),
+        virtualModelEntry(VIRTUAL_MUSIC, 'Auto music (audio composition)', 'music'),
+        virtualModelEntry(VIRTUAL_DECISION, 'Auto decision (classification/routing)', 'decision'),
+        virtualModelEntry(VIRTUAL_ROUTER, 'Auto router (model routing)', 'chat'),
+        virtualModelEntry(VIRTUAL_TOOL_CALL, 'Auto tool-call (function calling)', 'chat'),
+        virtualModelEntry(VIRTUAL_IMAGE, 'Auto image (image generation)', 'image'),
+        virtualModelEntry(VIRTUAL_VIDEO, 'Auto video (video generation)', 'video'),
+        virtualModelEntry(VIRTUAL_TRANSCRIPTION, 'Auto transcription (speech-to-text)', 'transcription'),
       ],
     });
     virtualRegistered = true;
@@ -1559,7 +1599,7 @@ async function setup(ctx) {
     const expected = protocolFromRequestPath(pathname);
     const tried = Array.isArray(triedRefsIn) ? triedRefsIn : [];
     const picked = await resolveModel({
-      taskType: 'small-model',
+      taskType: taskTypeForVirtualId(virtualId, 'small-model'),
       opts: { ...opts, autoPreference: preference },
       cacheDir,
       media: [],
@@ -1701,6 +1741,8 @@ async function setup(ctx) {
         const pick0 = wanted || null;
         const real0 = pick0 ? catalogModel(editor, pick0.providerID, pick0.id) : null;
         const isRosetta = m.id === VIRTUAL_ROSETTA;
+        const isNonChat = Boolean(m.type) && m.type !== 'chat';
+        const isDecision = m.type === 'decision';
         // Live catalog first: a model on a non-default endpoint may
         // carry its own AI SDK package — but only when it is one: some
         // catalog entries carry the host provider id instead
@@ -1709,12 +1751,13 @@ async function setup(ctx) {
         // pick back on the default route (HTTP 404 live-verified).
         // Anything but an `@ai-sdk/` package falls back to the map.
         const livePkg = real0 && typeof real0.package === 'string' && real0.package ? real0.package : null;
-        const pkg =
-          isRosetta
-            ? '@ai-sdk/openai' // auto-rosetta always presents as Responses to OpenCode
-            : (livePkg && livePkg.startsWith('@ai-sdk/'))
-              ? livePkg
-              : (wanted && wanted.endpoint ? ENDPOINT_PACKAGES[wanted.endpoint] : undefined);
+        const pkg = isNonChat
+          ? null
+          : (isRosetta
+              ? '@ai-sdk/openai' // auto-rosetta always presents as Responses to OpenCode
+              : (livePkg && livePkg.startsWith('@ai-sdk/'))
+                ? livePkg
+                : (wanted && wanted.endpoint ? ENDPOINT_PACKAGES[wanted.endpoint] : undefined));
         const patched = { ...m };
         if (pkg) {
           // No url: inherits the provider base — the proxy. All
@@ -1751,9 +1794,11 @@ async function setup(ctx) {
         // auto-rosetta NEVER uses native google dispatch - it stays on the
         // proxy so the proxy can translate Responses <-> Google.
         const providerBase = pick0 ? (upstreamFor(pick0.providerID) || {}).baseURL : null;
-        const wantBase = !isRosetta && wanted && wanted.endpoint === 'google' && pick0
-          ? googleRootFor(providerBase, wanted.endpointPath)
-          : null;
+        const wantBase = isDecision
+          ? SYSTEMONE_BASE
+          : (!isRosetta && wanted && wanted.endpoint === 'google' && pick0
+              ? googleRootFor(providerBase, wanted.endpointPath)
+              : null);
         const curBase =
           patched.settings && typeof patched.settings.baseURL === 'string'
             ? patched.settings.baseURL
@@ -1763,7 +1808,7 @@ async function setup(ctx) {
             patched.settings = { ...(patched.settings || {}), baseURL: wantBase };
             changed = true;
           }
-        } else if (curBase && /\/google(\/v1beta)?$/.test(curBase)) {
+        } else if (curBase && (/\/google(\/v1beta)?$/.test(curBase) || curBase === SYSTEMONE_BASE || /\/systemone\/v1$/.test(curBase))) {
           const s = { ...patched.settings };
           delete s.baseURL;
           if (Object.keys(s).length > 0) patched.settings = s;
@@ -4050,6 +4095,16 @@ module.exports = {
   VIRTUAL_GO,
   VIRTUAL_SMALL,
   VIRTUAL_ROSETTA,
+  VIRTUAL_TTS,
+  VIRTUAL_SPEECH,
+  VIRTUAL_EMBEDDING,
+  VIRTUAL_MUSIC,
+  VIRTUAL_DECISION,
+  VIRTUAL_ROUTER,
+  VIRTUAL_TOOL_CALL,
+  VIRTUAL_IMAGE,
+  VIRTUAL_VIDEO,
+  VIRTUAL_TRANSCRIPTION,
   VIRTUAL_MODELS,
   VIRTUAL_REF,
   isVirtualRef,
