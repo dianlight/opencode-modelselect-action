@@ -362,9 +362,13 @@ function refKey(ref) {
   return i < 0 ? s.toLowerCase() : s.slice(0, i).toLowerCase() + '/' + s.slice(i + 1);
 }
 
+const NEW_TASK_TYPES = ['tts', 'speech', 'embedding', 'music', 'decision', 'router',
+  'tool-call', 'image', 'video', 'transcription'];
+
 function taskRow(snap, rows) {
   const status = snap.status;
-  const known = Array.isArray(snap.knownTypes) ? snap.knownTypes : [];
+  const known = Array.isArray(snap.knownTypes) ? snap.knownTypes.slice() : [];
+  NEW_TASK_TYPES.forEach((t) => { if (known.indexOf(t) === -1) known.push(t); });
   const unlisted = Boolean(known.length && status.taskType && known.indexOf(status.taskType) === -1);
   rows.push(line({ id: 'task', label: 'Task', icon: ICON.task, value: status.taskType || '—',
     ...(unlisted ? { badge: { label: 'unlisted task', tone: 'warning' } } : {}),
@@ -524,6 +528,15 @@ function chainDetail(entry, rank, state) {
   }
   if (typeof entry.output === 'number' && entry.output > 0) {
     bits.push(compactTokens(entry.output) + ' out');
+  }
+  const modelTypes = Array.isArray(entry.modelTypes) ? entry.modelTypes
+    : (Array.isArray(entry.model_types) ? entry.model_types : null);
+  if (modelTypes && modelTypes.length) {
+    bits.push('types ' + modelTypes.join(','));
+  }
+  const modalities = Array.isArray(entry.modalities) ? entry.modalities : null;
+  if (modalities && modalities.length) {
+    bits.push('mods ' + modalities.join(','));
   }
   if (entry.bar && entry.bar.label) {
     bits.push(entry.bar.label.replace(/^PICK · /, ''));
