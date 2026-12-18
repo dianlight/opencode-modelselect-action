@@ -6,28 +6,8 @@
       "tier": "Go (Paid)"
     },
     {
-      "model": "gemini-transcribe-1",
-      "tier": "Go (Paid)"
-    },
-    {
       "model": "google/gemini-2.5-computer-use-preview-10-2025",
       "tier": "Partner"
-    },
-    {
-      "model": "gpt-transcribe",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "grok-voice-transcribe-2.0",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "grok-voice-tts-1.0",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "kokoro-82m",
-      "tier": "Go (Paid)"
     },
     {
       "model": "openrouter/antdigital/lingdt-decision-fast-1.0:free",
@@ -110,36 +90,12 @@
       "tier": "Partner"
     },
     {
-      "model": "sonic-3",
-      "tier": "Go (Paid)"
-    },
-    {
       "model": "vercel-ai-gateway/scaledown/toolcall",
       "tier": "Partner"
     },
     {
       "model": "vercel-ai-gateway/stealth/glyph-cluster",
       "tier": "Partner"
-    },
-    {
-      "model": "voxtral-mini-transcribe-3",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "voxtral-small-transcribe-3",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "voxtral-tts-3",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "whisper-large-v3",
-      "tier": "Go (Paid)"
-    },
-    {
-      "model": "whisper-large-v3-turbo",
-      "tier": "Go (Paid)"
     }
   ],
   "missing_prices": [
