@@ -14,4 +14,14 @@
 - 2026-12-13: subagent sessions on free-tier models die often with "stream ended without finish_reason"; resume the SAME sessionID with the user's chosen model and instruct step-by-step `git status` checkpoints so partial work survives. Never trust a "tests pass" claim: re-run node --test yourself (learnings 2026-09-24 still holds).
 - 2026-12-13: openspec backlog here is huge (130 active changes, 1 completed); archiving requires syncing delta specs into openspec/specs/ or the archive is incomplete. TRIAGE-2026-12-13.md records the audit.
 - 2026-12-13: `git worktree add` with `set -- $spec` loop failed silently; call git worktree add explicitly per worktree. Worktrees under /private/var/.../T/opencode/<name> work well.
+- 2026-12-18: Model-type taxonomy derives from Zen/Go `type` + models.dev `type`/capabilities/modalities; `config/model-capabilities.yaml` now only carries curated overrides (router, music, speech/tts). Default unclassified models to `text`.
+- 2026-12-18: `NON_AGENTIC_TYPES` allowlist must be extended for every new non-chat type or the coverage audit flags unfixable missing scores; `decision` and `tool-call` are deliberately excluded (fallback scores).
+- 2026-12-18: Tasks with no LiveBench score must still be published by ranking typed models with null scores, else YAML/config task-set equality fails.
+- 2026-12-18: OpenCode session picker is chat-only; non-chat virtual anchors are reachable only via `provider.<kind>()`/generate tools, never as a session model.
+- 2026-12-18: Proxy pass-through for non-chat needs header-derived virtual id (multipart has no `body.model`), regex rewrite of the `model` form field, no terminal injection, and preserved response `content-encoding`.
+- 2026-12-18: `core/routing.js` `VIRTUAL_ID_RE` was already missing `auto-rosetta`; every new anchor must be added there or autoset refuses it.
+- 2026-12-18: `plugin/test/virtual.test.js` asserts `models.length === 4` and `sim/scenarios/plugin/virtual-provider-registered.cjs` asserts `virtualCount: 4`; both must move to 14 when adding anchors.
+- 2026-12-18: `detect.js` `TASK_TYPES` and `jev.js` `FALLBACK_JEV_CRITERIA` lag YAML (`web-search` was missing); keep them in sync on every task-type change.
+- 2026-12-18: Local yamllint shim at `~/.local/bin/yamllint` is broken (bad uv interpreter); use `PATH="$HOME/.local/share/mise/shims:$PATH" mise run lint-yaml`.
+
 - 2026-12-13: reviewers often lack shell; they verify by reading files. Orchestrator must run build-core --check, npm test and npm run sim itself for every gate.
