@@ -46,6 +46,28 @@ function isObject(v) {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 }
 
+// Canonical model types. A model with no/unknown metadata defaults to text.
+const MODEL_TYPES = ['text', 'vision', 'reasoning', 'tts', 'speech', 'embedding', 'music', 'decision', 'router', 'tool-call', 'image', 'video', 'transcription'];
+const MODEL_TYPE_SET = new Set(MODEL_TYPES);
+
+/**
+ * Normalize a model_types value into a deduped, lower-cased array of known
+ * types. Missing, empty or entirely-unknown input collapses to ['text'] so
+ * legacy catalogs (which carry no type metadata) keep behaving as text models.
+ */
+function normalizeModelTypes(value) {
+  const raw = Array.isArray(value) ? value : (value == null ? [] : [value]);
+  const out = [];
+  const seen = new Set();
+  for (const item of raw) {
+    const t = String(item == null ? '' : item).trim().toLowerCase();
+    if (!t || !MODEL_TYPE_SET.has(t) || seen.has(t)) continue;
+    seen.add(t);
+    out.push(t);
+  }
+  return out.length ? out : ['text'];
+}
+
 /** Lowercase, drop the provider prefix, turn version dots into dashes. */
 function bareModelName(value) {
   let name = String(value == null ? '' : value).trim().toLowerCase();
@@ -169,6 +191,8 @@ function flattenInventoryRows(rows) {
         output: variant.output,
         monthly_usage: variant.monthly_usage,
         score: variant.score ?? row.score,
+        model_types: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? row.model_types ?? row.modelTypes),
+        modelTypes: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? row.model_types ?? row.modelTypes),
       });
     }
   }
@@ -217,6 +241,8 @@ function indexCatalog(catalog) {
       media_out: Array.isArray(row.media_out) ? row.media_out.slice() : null,
       monthly_usage: isObject(row.monthly_usage) ? { ...row.monthly_usage } : null,
       score: knownCost(row.score),
+      model_types: normalizeModelTypes(row.model_types ?? row.modelTypes),
+      modelTypes: normalizeModelTypes(row.model_types ?? row.modelTypes),
     };
     normalized.class = classOf(normalized);
     normalized.free = normalized.class === 'free';
@@ -323,7 +349,15 @@ module.exports = {
   rowKey,
   classOf,
   catalogRows,
+  flattenInventoryRows,
   indexCatalog,
   rowsForModel,
   effectiveLimit,
+  normalizeModelTypes,
+  // Aliases for callers/tests that use alternate spellings.
+  normalizeModelType: normalizeModelTypes,
+  normalizeTypes: normalizeModelTypes,
+  normalizeModelTypeList: normalizeModelTypes,
+  normalizeModelTypesList: normalizeModelTypes,
+  MODEL_TYPES,
 };
