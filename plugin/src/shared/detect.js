@@ -24,6 +24,16 @@ const TASK_TYPES = [
   'mechanical-engineer',
   'generic',
   'small-model',
+  'tts',
+  'speech',
+  'embedding',
+  'music',
+  'decision',
+  'router',
+  'tool-call',
+  'image',
+  'video',
+  'transcription',
 ];
 
 // [regex, task-type, points (of the 50 prompt points, scaled later)]
@@ -42,6 +52,16 @@ const PROMPT_RULES = [
   [/\bcve\b|vuln|exploit|xss|sqli|hardening|threat model/i, 'security', 40],
   [/implement|feature|function|class|endpoint.*(add|create)/i, 'code', 30],
   [/\bcad\b|openscad|thermo|finite element|tolerance|material.*(select|propert)/i, 'mechanical-engineer', 40],
+  [/\btts\b|text.to.speech|synthesize (speech|voice)|voice (generation|synthesis)/i, 'tts', 40],
+  [/\bspeech\b.*(realtime|real.time|voice chat|audio conversation)|voice chat|realtime (audio|speech)/i, 'speech', 40],
+  [/\bembedding(s)?\b|vectoriz|vector (search|store|db)|embed (text|document)/i, 'embedding', 40],
+  [/\bmusic\b.*(generat|compos)|audio (generat|compos)|compose (music|audio)/i, 'music', 40],
+  [/\bclassify\b|classify (text|input)|decision (tree|rule)|route (request|query)/i, 'decision', 35],
+  [/\brouter\b|model rout|dispatch (request|model)|orchestrat/i, 'router', 35],
+  [/tool (call|use|invocation)|function call|agent tool/i, 'tool-call', 35],
+  [/image (generat|edit|create)|generate (an )?image|text.to.image/i, 'image', 40],
+  [/video (generat|edit|create)|generate (a )?video|text.to.video/i, 'video', 40],
+  [/transcrib|speech.to.text|audio to text|whisper/i, 'transcription', 40],
 ];
 
 const FILE_RULES = [
@@ -52,6 +72,9 @@ const FILE_RULES = [
   [/\.md$|changelog|docs?\//i, 'docs', 15],
   [/Dockerfile|docker-compose|ci\.ya?ml|\.github\//i, 'generic', 5],
   [/\.(ts|js|py|go|rs|java)$/i, 'code', 12],
+  [/\.(mp3|wav|ogg|flac|m4a|aac|opus)$/i, 'transcription', 12],
+  [/\.(png|jpg|jpeg|gif|webp|svg)$/i, 'image', 8],
+  [/\.(mp4|mov|webm|mkv|avi)$/i, 'video', 8],
 ];
 
 const AGENT_BOOST = {
@@ -63,6 +86,15 @@ const AGENT_BOOST = {
   tester: 'ui-testing',
   security: 'security',
   planner: 'plan',
+  tts: 'tts',
+  speech: 'speech',
+  embedder: 'embedding',
+  composer: 'music',
+  router: 'router',
+  'tool-user': 'tool-call',
+  imager: 'image',
+  videographer: 'video',
+  transcriber: 'transcription',
 };
 
 function zeroScores() {
