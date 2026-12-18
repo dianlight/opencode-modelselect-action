@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-18T03:17:32.125966+00:00",
+  "timestamp": "2026-12-18T11:48:37.821931+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -60,7 +60,7 @@
           "cost": 1.65,
           "input_cost": 1.1,
           "output_cost": 3.3,
-          "context": 1048568,
+          "context": 1048576,
           "media_in": [
             "text"
           ],
@@ -86,7 +86,7 @@
           ]
         }
       ],
-      "score": 76.8
+      "score": 75.1
     },
     "beam": {
       "id": "beam",
@@ -333,7 +333,7 @@
           "output": 128000
         }
       ],
-      "score": 76.8
+      "score": 75.1
     },
     "claude-opus-4-7": {
       "id": "claude-opus-4-7",
@@ -443,7 +443,7 @@
           "output": 128000
         }
       ],
-      "score": 75.6
+      "score": 73.4
     },
     "claude-sonnet-5": {
       "id": "claude-sonnet-5",
@@ -465,7 +465,7 @@
           "output": 128000
         }
       ],
-      "score": 76.1
+      "score": 75.5
     },
     "claude-sonnet-5-5": {
       "id": "claude-sonnet-5-5",
@@ -703,7 +703,7 @@
           ]
         }
       ],
-      "score": 67.7
+      "score": 66.1
     },
     "deepseek-v4-pro": {
       "id": "deepseek-v4-pro",
@@ -746,7 +746,7 @@
           }
         }
       ],
-      "score": 74.4
+      "score": 72.6
     },
     "drex-v1-5": {
       "id": "drex-v1-5",
@@ -3217,7 +3217,7 @@
           }
         }
       ],
-      "score": 70.1
+      "score": 67.5
     },
     "minimax-m3-1-flash": {
       "id": "minimax-m3-1-flash",
@@ -3244,7 +3244,7 @@
           }
         }
       ],
-      "score": 70.1
+      "score": 67.5
     },
     "minimax-m4": {
       "id": "minimax-m4",
