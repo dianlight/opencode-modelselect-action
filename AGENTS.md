@@ -142,6 +142,15 @@ voice input, speech recognition or microphone capabilities for the modelselect
 plugin or extension; model selection stays on the panel, command palette and
 session action surfaces.
 
+Exception: model-type metadata and virtual-anchor selection for specialized
+non-chat model types (speech, tts, transcription, image, video, music,
+embedding, decision, router, tool-call) are in scope and are delivered through
+the `modelselect/auto-*` anchors (`auto-tts`, `auto-speech`, `auto-embedding`,
+`auto-music`, `auto-decision`, `auto-router`, `auto-tool-call`, `auto-image`,
+`auto-video`, `auto-transcription`). These anchors route via the model-type
+compatibility gate and proxy pass-through/native-SDK dispatch; they do not
+introduce voice input, speech recognition or microphone capabilities.
+
 ## Sim harness
 
 The component simulator (`sim/`, `npm run sim` → `node sim/run.js --all`) boots action, plugin, service, panel and pipeline components against sandboxed scenarios (fixtures under `sim/fixtures/`, net replay, subprocess/vm boundaries), plus a seeded generative fuzz pack over the shared routing/budget core.

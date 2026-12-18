@@ -29,7 +29,7 @@ OpenChamber view.
 7. Document ownership, flow and boundaries so every session knows which
    component owns what.
 
-**Not in scope:** voice input or speech features; a general-purpose agent that
+**Not in scope:** voice input, speech recognition or microphone capabilities; a general-purpose agent that
 runs outside OpenCode; managing OpenCode itself; the removed `/oc` 6-process
 pipeline; syncing workflow files downstream (`.github/sync.yml` has an empty
 file list); storing credentials in the repository.
@@ -101,7 +101,10 @@ documented ones.
 
 **Not in scope:** OpenCode v1 (the `server()` entry was removed); drawing any
 UI; owning the OpenChamber settings panel; persisting a session anchor as an
-override; voice features.
+override; voice input, speech recognition or microphone capabilities. Model-type
+metadata and virtual-anchor selection for specialized non-chat model types
+(speech, tts, transcription, image, video, music, embedding, decision, router,
+tool-call) via the `modelselect/auto-*` anchors are in scope.
 
 ## OpenChamber Extension
 
@@ -123,8 +126,10 @@ and their committed bundles.
 
 **Not in scope:** routing or dispatch (the plugin owns it, per
 `docs/routing-flow.md`); choosing the session anchor (done in the OpenCode model
-picker); editing bundles by hand; an always-on polling process; voice
-features.
+picker); editing bundles by hand; an always-on polling process; voice input,
+speech recognition or microphone capabilities. Model-type metadata and
+virtual-anchor selection for specialized non-chat model types via the
+`modelselect/auto-*` anchors are in scope.
 
 ## Shared core, config and maintenance
 

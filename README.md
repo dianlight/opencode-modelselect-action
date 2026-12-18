@@ -30,7 +30,9 @@ propagate with no sync and no edits.
 - **Modelselect Plugin** routes the model live inside OpenCode sessions,
   inferring the task-type from project signals, prompt text and agent tag.
   OpenCode v2 only. See the component README for install (v2/OpenChamber),
-  options, host detection, the `modelselect/auto-*` virtual models, the
+  options, host detection, the `modelselect/auto-*` virtual models (including
+  the specialized model-type anchors for tts, speech, embedding, music,
+  decision, router, tool-call, image, video and transcription), the
   `/modelselect` command, token resolution and trial runs.
 - **OpenChamber Status View** is a host-rendered Work Status section
   (`contributes.statusSection.source`, OpenChamber >= 2.6.1): the host draws
