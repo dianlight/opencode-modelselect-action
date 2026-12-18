@@ -68,6 +68,17 @@ function modalityIcons(row, right, ctx) {
     ico.addEventListener('click', () => { toast(ctx, tip); });
     right.append(ico);
   });
+  const modelTypes = row.modelTypes || row.model_types || [];
+  (Array.isArray(modelTypes) ? modelTypes : []).forEach((mod) => {
+    const ico = el('span', 'mp-mo-ico mp-mo-type');
+    const tip = MEDIA_TIPS[mod] || ('Model type: ' + mod);
+    if (MEDIA_ICON_FOR[mod]) ico.appendChild(svgIcon(MEDIA_ICON_FOR[mod], ''));
+    else ico.textContent = mod;
+    try { ico.setAttribute('title', tip); } catch (e) { /* title is best-effort */ }
+    try { ico.style.cursor = 'pointer'; } catch (e) { /* cursor is best-effort */ }
+    ico.addEventListener('click', () => { toast(ctx, tip); });
+    right.append(ico);
+  });
 }
 
 function isoTime(ms) {

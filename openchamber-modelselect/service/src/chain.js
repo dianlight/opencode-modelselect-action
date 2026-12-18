@@ -414,6 +414,12 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
           modalities: Array.isArray(variant.media_in)
             ? variant.media_in.filter(function (m) { return typeof m === 'string' && m; })
             : null,
+          modelTypes: Array.isArray(variant.model_types)
+            ? variant.model_types.filter(function (m) { return typeof m === 'string' && m; })
+            : (Array.isArray(variant.modelTypes) ? variant.modelTypes.filter(function (m) { return typeof m === 'string' && m; }) : null),
+          model_types: Array.isArray(variant.model_types)
+            ? variant.model_types.filter(function (m) { return typeof m === 'string' && m; })
+            : (Array.isArray(variant.modelTypes) ? variant.modelTypes.filter(function (m) { return typeof m === 'string' && m; }) : null),
           inputCost: typeof variant.input_cost === 'number' ? variant.input_cost : null,
           outputCost: typeof variant.output_cost === 'number' ? variant.output_cost : null,
           side: rowSide, status: 'ok', reason: '', latchText: '',
@@ -536,6 +542,12 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       modalities: Array.isArray(row.modalities)
         ? row.modalities.filter(function (m) { return typeof m === 'string' && m; })
         : null,
+      modelTypes: Array.isArray(row.model_types)
+        ? row.model_types.filter(function (m) { return typeof m === 'string' && m; })
+        : (Array.isArray(row.modelTypes) ? row.modelTypes.filter(function (m) { return typeof m === 'string' && m; }) : null),
+      model_types: Array.isArray(row.model_types)
+        ? row.model_types.filter(function (m) { return typeof m === 'string' && m; })
+        : (Array.isArray(row.modelTypes) ? row.modelTypes.filter(function (m) { return typeof m === 'string' && m; }) : null),
       inputCost: typeof row.input_cost === 'number' ? row.input_cost : null,
       outputCost: typeof row.output_cost === 'number' ? row.output_cost : null,
       side: s, status: 'ok', reason: '', latchText: '' };

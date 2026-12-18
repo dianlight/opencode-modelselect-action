@@ -110,7 +110,17 @@ export var MEDIA_TIPS = {
   pdf: 'PDF input supported',
   audio: 'Audio input supported',
   video: 'Video input supported',
-  file: 'File input supported'
+  file: 'File input supported',
+  vision: 'Vision model',
+  reasoning: 'Reasoning model',
+  tts: 'Text-to-speech model',
+  speech: 'Speech model',
+  embedding: 'Embedding model',
+  music: 'Music model',
+  decision: 'Decision model',
+  router: 'Router model',
+  'tool-call': 'Tool-calling model',
+  transcription: 'Transcription model'
 };
 export var MEDIA_ICON_FOR = {
   text: 'file-text',

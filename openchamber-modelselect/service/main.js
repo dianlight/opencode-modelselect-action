@@ -535,7 +535,7 @@ var require_routing = __commonJS(function(exports, module) {
     return /modelselect/i.test(String(name == null ? "" : name));
   }
   var VIRTUAL_SMALL_REF = "modelselect/auto-small";
-  var VIRTUAL_ID_RE = /^auto-(?:free|go)-first$|^auto-small$/i;
+  var VIRTUAL_ID_RE = /^auto-(?:free|go)-first$|^auto-small$|^auto-rosetta$|^auto-(?:tts|speech|embedding|music|decision|router|tool-call|image|video|transcription)$/i;
   function isVirtualModelRef(value) {
     const s = String(value == null ? "" : value).trim();
     if (VIRTUAL_ID_RE.test(s))
@@ -983,6 +983,7 @@ var require_routing = __commonJS(function(exports, module) {
     autoPreferenceOf,
     normalizeModelselectConfig,
     isVirtualModelRef,
+    VIRTUAL_ID_RE,
     isSmallModelVirtualRef,
     VIRTUAL_SMALL_REF,
     concreteModelRef,
@@ -1050,6 +1051,21 @@ var require_catalog = __commonJS(function(exports, module) {
   var DATE_SUFFIX_RES = [/-(\d{4}-\d{2}-\d{2})$/, /-(\d{8})$/];
   function isObject(v) {
     return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+  }
+  var MODEL_TYPES = ["text", "vision", "reasoning", "tts", "speech", "embedding", "music", "decision", "router", "tool-call", "image", "video", "transcription"];
+  var MODEL_TYPE_SET = new Set(MODEL_TYPES);
+  function normalizeModelTypes(value) {
+    const raw = Array.isArray(value) ? value : value == null ? [] : [value];
+    const out = [];
+    const seen = new Set;
+    for (const item of raw) {
+      const t = String(item == null ? "" : item).trim().toLowerCase();
+      if (!t || !MODEL_TYPE_SET.has(t) || seen.has(t))
+        continue;
+      seen.add(t);
+      out.push(t);
+    }
+    return out.length ? out : ["text"];
   }
   function bareModelName(value) {
     let name = String(value == null ? "" : value).trim().toLowerCase();
@@ -1156,7 +1172,9 @@ var require_catalog = __commonJS(function(exports, module) {
           media_out: variant.media_out ?? null,
           output: variant.output,
           monthly_usage: variant.monthly_usage,
-          score: variant.score ?? row.score
+          score: variant.score ?? row.score,
+          model_types: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? row.model_types ?? row.modelTypes),
+          modelTypes: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? row.model_types ?? row.modelTypes)
         });
       }
     }
@@ -1201,7 +1219,9 @@ var require_catalog = __commonJS(function(exports, module) {
         media_in: Array.isArray(row.media_in) ? row.media_in.slice() : null,
         media_out: Array.isArray(row.media_out) ? row.media_out.slice() : null,
         monthly_usage: isObject(row.monthly_usage) ? { ...row.monthly_usage } : null,
-        score: knownCost(row.score)
+        score: knownCost(row.score),
+        model_types: normalizeModelTypes(row.model_types ?? row.modelTypes),
+        modelTypes: normalizeModelTypes(row.model_types ?? row.modelTypes)
       };
       normalized.class = classOf(normalized);
       normalized.free = normalized.class === "free";
@@ -1289,9 +1309,16 @@ var require_catalog = __commonJS(function(exports, module) {
     rowKey,
     classOf,
     catalogRows,
+    flattenInventoryRows,
     indexCatalog,
     rowsForModel,
-    effectiveLimit
+    effectiveLimit,
+    normalizeModelTypes,
+    normalizeModelType: normalizeModelTypes,
+    normalizeTypes: normalizeModelTypes,
+    normalizeModelTypeList: normalizeModelTypes,
+    normalizeModelTypesList: normalizeModelTypes,
+    MODEL_TYPES
   };
 });
 
@@ -1370,7 +1397,7 @@ var require_budget = __commonJS(function(exports, module) {
 
 // ../core/chain.js
 var require_chain = __commonJS(function(exports, module) {
-  var { indexCatalog, rowsForModel, classOf } = require_catalog();
+  var { indexCatalog, rowsForModel, classOf, normalizeModelTypes } = require_catalog();
   var TIER_CLASSES = {
     free: ["free"],
     paid: ["go-plan", "zen-paid", "external"]
@@ -1517,7 +1544,7 @@ var require_chain = __commonJS(function(exports, module) {
       return true;
     return remaining > 0;
   }
-  function exclusionReason(row, { availability, providers, maxCost, media, contextNeed } = {}) {
+  function exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes, model_types } = {}) {
     if (!isAllowedProvider(row, providers))
       return "provider not allowed";
     const state = providerState(availability, row);
@@ -1535,6 +1562,13 @@ var require_chain = __commonJS(function(exports, module) {
       return "media unsupported";
     if (!withinContext(row, contextNeed))
       return "context too small";
+    const wantedTypes = modelTypes !== undefined ? modelTypes : model_types;
+    if (wantedTypes !== undefined && wantedTypes !== null) {
+      const want = normalizeModelTypes(wantedTypes);
+      const have = normalizeModelTypes(row.model_types ?? row.modelTypes);
+      if (!want.some((t) => have.includes(t)))
+        return "model type mismatch";
+    }
     if (!withinBudget(row, maxCost)) {
       return row.blended_cost === null || row.blended_cost === undefined ? "no cost data (maxCost set)" : `over maxCost $${maxCost}`;
     }
@@ -1607,7 +1641,9 @@ var require_chain = __commonJS(function(exports, module) {
     media,
     contextNeed = 0,
     maxCost = null,
-    providers = null
+    providers = null,
+    modelTypes = undefined,
+    model_types = undefined
   } = {}) {
     const index = indexCatalog(catalog);
     const tier = mode === "free" ? "free" : mode === "go" ? "go" : "abs";
@@ -1619,7 +1655,8 @@ var require_chain = __commonJS(function(exports, module) {
         if (!row.key || seen.has(row.key))
           continue;
         seen.add(row.key);
-        if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed }))
+        const mt = modelTypes !== undefined ? modelTypes : model_types;
+        if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes: mt }))
           continue;
         candidates.push({
           provider: row.provider,
@@ -1695,7 +1732,7 @@ var require_chain = __commonJS(function(exports, module) {
 
 // ../core/registry.js
 var require_registry = __commonJS(function(exports, module) {
-  var { classOf, canonicalModel, providerSlug } = require_catalog();
+  var { classOf, canonicalModel, providerSlug, normalizeModelTypes } = require_catalog();
   var { exclusionReason } = require_chain();
   var V2_SCHEMA_VERSION = 2;
   var ENGINE_PROVIDERS = new Set(["opencode", "opencode-go"]);
@@ -1730,7 +1767,9 @@ var require_registry = __commonJS(function(exports, module) {
         models,
         model: models[0],
         score: first && typeof first === "object" && typeof first.score === "number" ? first.score : null,
-        think: entry.think ?? null
+        think: entry.think ?? null,
+        model_types: entry.model_types ?? entry.modelTypes ?? entry.model_type ?? entry.modelType,
+        modelTypes: entry.model_types ?? entry.modelTypes ?? entry.model_type ?? entry.modelType
       };
     }
     return Object.keys(derived).length ? derived : null;
@@ -1753,7 +1792,9 @@ var require_registry = __commonJS(function(exports, module) {
       return null;
     if (models.length === 0 && model)
       models.push(model);
-    return { key, entry, model, models };
+    const rawTypes = entry.model_types ?? entry.modelTypes ?? entry.model_type ?? entry.modelType;
+    const declaredTypes = rawTypes === undefined || rawTypes === null ? undefined : normalizeModelTypes(rawTypes);
+    return { key, entry, model, models, model_types: declaredTypes, modelTypes: declaredTypes };
   }
   function registryModels(registry) {
     if (!isObject(registry))
@@ -1795,7 +1836,9 @@ var require_registry = __commonJS(function(exports, module) {
           media_in: model.media_in,
           output: model.output,
           monthly_usage: model.monthly_usage,
-          score: model.score
+          score: model.score,
+          model_types: model.model_types ?? model.modelTypes,
+          modelTypes: model.model_types ?? model.modelTypes
         });
       }
       return out;
@@ -1864,7 +1907,9 @@ var require_registry = __commonJS(function(exports, module) {
         media_in: Array.isArray(variant.media_in) ? variant.media_in.slice() : null,
         score,
         key,
-        ref: key
+        ref: key,
+        model_types: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? entry.model_types ?? entry.modelTypes),
+        modelTypes: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? entry.model_types ?? entry.modelTypes)
       };
       normalized.class = classOf(normalized);
       normalized.free = normalized.class === "free";
@@ -1900,10 +1945,12 @@ var require_registry = __commonJS(function(exports, module) {
     const paid = list.filter((r) => !(r.free === true || r.class === "free")).sort(compareVariants);
     return freeFirst ? free.concat(paid) : paid.concat(free);
   }
-  function poolVariants(taskEntry, registry) {
+  function poolVariants(taskEntry, registry, modelTypes) {
     if (!isObject(taskEntry))
       return [];
     const models = Array.isArray(taskEntry.models) && taskEntry.models.length ? taskEntry.models.map((m) => str(m && (typeof m === "string" ? m : m.model))).filter(Boolean) : [str(taskEntry.model ?? taskEntry.id)].filter(Boolean);
+    const rawWanted = modelTypes !== undefined && modelTypes !== null ? modelTypes : taskEntry.model_types ?? taskEntry.modelTypes ?? taskEntry.entry?.model_types ?? taskEntry.entry?.modelTypes;
+    const wanted = rawWanted === undefined || rawWanted === null ? null : normalizeModelTypes(rawWanted);
     const seenKeys = new Set;
     const pooled = [];
     for (const model of models) {
@@ -1913,6 +1960,11 @@ var require_registry = __commonJS(function(exports, module) {
       for (const row of variantRows(entry)) {
         if (seenKeys.has(row.key))
           continue;
+        if (wanted) {
+          const have = normalizeModelTypes(row.model_types ?? row.modelTypes);
+          if (!wanted.some((t) => have.map((x) => x.toLowerCase()).includes(t.toLowerCase())))
+            continue;
+        }
         seenKeys.add(row.key);
         pooled.push(row);
       }
@@ -1941,9 +1993,11 @@ var require_registry = __commonJS(function(exports, module) {
     media,
     contextNeed = 0,
     maxCost = null,
-    providers = null
+    providers = null,
+    modelTypes = undefined,
+    model_types = undefined
   } = {}) {
-    const pooled = poolVariants(taskEntry, registry);
+    const pooled = poolVariants(taskEntry, registry, modelTypes !== undefined ? modelTypes : model_types);
     if (pooled.length === 0)
       return [];
     const candidates = [];
@@ -1963,9 +2017,11 @@ var require_registry = __commonJS(function(exports, module) {
     media,
     contextNeed = 0,
     maxCost = null,
-    providers = null
+    providers = null,
+    modelTypes = undefined,
+    model_types = undefined
   } = {}) {
-    const pooled = poolVariants(taskEntry, registry);
+    const pooled = poolVariants(taskEntry, registry, modelTypes !== undefined ? modelTypes : model_types);
     if (pooled.length === 0)
       return [];
     const ranked = rankVariants(pooled.map(candidateFrom), { preference, tier });
@@ -1986,6 +2042,7 @@ var require_registry = __commonJS(function(exports, module) {
     registryModels,
     modelEntry,
     variantRows,
+    poolVariants,
     compareVariants,
     rankVariants,
     buildV2Chain,
@@ -2375,7 +2432,7 @@ var import_routing3 = __toESM(require_routing(), 1);
 var import_free_quota3 = __toESM(require_free_quota(), 1);
 import path2 from "node:path";
 import crypto from "node:crypto";
-// node_modules/@openchamber/sdk/dist/scrollbar-style.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/scrollbar-style.js
 var GUEST_SCROLLING_ATTRIBUTE = "data-oc-scrolling";
 var GUEST_SCROLLBAR_CSS = `
 :root {
@@ -2434,11 +2491,11 @@ function installGuestScrollbarActivity(doc) {
   }, { capture: true, passive: true });
 }
 var GUEST_SCROLLBAR_SCRIPT = `(${installGuestScrollbarActivity.toString()})(document);`;
-// node_modules/@openchamber/sdk/dist/manifest.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/manifest.js
 var GUEST_PROVIDER_LOGO_BYTES_MAX = 1024 * 1024;
 var TRACKER_URL_TOKENS = ["{id}", "{segment}", "{segments+}"];
 var TRACKER_URL_TOKEN_SET = new Set(TRACKER_URL_TOKENS);
-// node_modules/@openchamber/sdk/dist/session-events.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/session-events.js
 var GUEST_SESSION_EVENT_TYPES = [
   "turn-finished",
   "turn-failed",
@@ -2523,7 +2580,7 @@ var readSessionEventRequest = (body) => {
   }
   return request;
 };
-// node_modules/@openchamber/sdk/dist/service-host.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-host.js
 var SERVICE_HOST_PATH = "/service/call";
 var OPENCHAMBER_HOST_CALLBACK_URL_ENV = "OPENCHAMBER_HOST_CALLBACK_URL";
 var SERVICE_HOST_TIMEOUT_MS = 30000;
@@ -2618,7 +2675,7 @@ var createServiceHost = ({ env }) => {
     }
   };
 };
-// node_modules/@openchamber/sdk/dist/waits.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/waits.js
 var WAITS_START_PATH = "/waits/start";
 var WAITS_CHECK_PATH = "/waits/check";
 var WAITS_WIRE_VERSION = 1;
@@ -2688,11 +2745,11 @@ var readWaitCheckRequest = (body) => {
   }
   return { v: WAITS_WIRE_VERSION, requestId, waits };
 };
-// node_modules/@openchamber/sdk/dist/file-editor.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/file-editor.js
 var patternExpressions = new Map;
-// node_modules/@openchamber/sdk/dist/opencode-plugin.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/opencode-plugin.js
 var RESERVED_OPTION_KEYS = new Set(["prototype", "constructor"]);
-// node_modules/@openchamber/sdk/dist/contract.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/contract.js
 var GUEST_FILE_STAT_KINDS = ["file", "directory", "other", "missing"];
 var GUEST_GENERATE_LATE_KEEP_MS = 60 * 60000;
 var HOST_REQUEST_ERROR_CODES = [
@@ -2748,7 +2805,7 @@ var HOST_PUSH_TYPES = new Set([
   "microphone-audio",
   "microphone-ended"
 ]);
-// node_modules/@openchamber/sdk/dist/service-providers.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-providers.js
 var BROWSER_CONTROL_ACTIONS = [
   "browser.open",
   "browser.snapshot",
@@ -2800,7 +2857,7 @@ var readQuotaProviderRequest = (body) => {
     return null;
   return { v: QUOTA_PROVIDER_WIRE_VERSION, requestId, method, provider, input: { credentials } };
 };
-// node_modules/@openchamber/sdk/dist/service-surface.js
+// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-surface.js
 var SURFACE_CONTROLLERS = ["none", "agent", "user"];
 var CONTROLLERS = new Set(SURFACE_CONTROLLERS);
 // service/src/view.js
@@ -3064,9 +3121,25 @@ function refKey(ref) {
   const i = s.indexOf("/");
   return i < 0 ? s.toLowerCase() : s.slice(0, i).toLowerCase() + "/" + s.slice(i + 1);
 }
+var NEW_TASK_TYPES = [
+  "tts",
+  "speech",
+  "embedding",
+  "music",
+  "decision",
+  "router",
+  "tool-call",
+  "image",
+  "video",
+  "transcription"
+];
 function taskRow(snap, rows) {
   const status = snap.status;
-  const known = Array.isArray(snap.knownTypes) ? snap.knownTypes : [];
+  const known = Array.isArray(snap.knownTypes) ? snap.knownTypes.slice() : [];
+  NEW_TASK_TYPES.forEach((t) => {
+    if (known.indexOf(t) === -1)
+      known.push(t);
+  });
   const unlisted = Boolean(known.length && status.taskType && known.indexOf(status.taskType) === -1);
   rows.push(line({
     id: "task",
@@ -3220,6 +3293,14 @@ function chainDetail(entry, rank, state) {
   }
   if (typeof entry.output === "number" && entry.output > 0) {
     bits.push(compactTokens(entry.output) + " out");
+  }
+  const modelTypes = Array.isArray(entry.modelTypes) ? entry.modelTypes : Array.isArray(entry.model_types) ? entry.model_types : null;
+  if (modelTypes && modelTypes.length) {
+    bits.push("types " + modelTypes.join(","));
+  }
+  const modalities = Array.isArray(entry.modalities) ? entry.modalities : null;
+  if (modalities && modalities.length) {
+    bits.push("mods " + modalities.join(","));
   }
   if (entry.bar && entry.bar.label) {
     bits.push(entry.bar.label.replace(/^PICK · /, ""));
@@ -3807,6 +3888,16 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
         modalities: Array.isArray(variant.media_in) ? variant.media_in.filter(function(m) {
           return typeof m === "string" && m;
         }) : null,
+        modelTypes: Array.isArray(variant.model_types) ? variant.model_types.filter(function(m) {
+          return typeof m === "string" && m;
+        }) : Array.isArray(variant.modelTypes) ? variant.modelTypes.filter(function(m) {
+          return typeof m === "string" && m;
+        }) : null,
+        model_types: Array.isArray(variant.model_types) ? variant.model_types.filter(function(m) {
+          return typeof m === "string" && m;
+        }) : Array.isArray(variant.modelTypes) ? variant.modelTypes.filter(function(m) {
+          return typeof m === "string" && m;
+        }) : null,
         inputCost: typeof variant.input_cost === "number" ? variant.input_cost : null,
         outputCost: typeof variant.output_cost === "number" ? variant.output_cost : null,
         side: rowSide,
@@ -3940,6 +4031,16 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       output: typeof row.output === "number" && row.output > 0 ? row.output : null,
       monthlyUsage: row.monthly_usage && typeof row.monthly_usage === "object" ? row.monthly_usage : null,
       modalities: Array.isArray(row.modalities) ? row.modalities.filter(function(m) {
+        return typeof m === "string" && m;
+      }) : null,
+      modelTypes: Array.isArray(row.model_types) ? row.model_types.filter(function(m) {
+        return typeof m === "string" && m;
+      }) : Array.isArray(row.modelTypes) ? row.modelTypes.filter(function(m) {
+        return typeof m === "string" && m;
+      }) : null,
+      model_types: Array.isArray(row.model_types) ? row.model_types.filter(function(m) {
+        return typeof m === "string" && m;
+      }) : Array.isArray(row.modelTypes) ? row.modelTypes.filter(function(m) {
         return typeof m === "string" && m;
       }) : null,
       inputCost: typeof row.input_cost === "number" ? row.input_cost : null,
