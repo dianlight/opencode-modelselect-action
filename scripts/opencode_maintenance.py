@@ -729,6 +729,10 @@ _MODEL_TYPE_VOCAB = {
     "transcription", "vision", "reasoning", "tool-call", "router", "music",
 }
 
+# Console/model provider `type` values are coarse-grained and do not line up
+# 1:1 with our model-type taxonomy. Map the few aliases we care about:
+#   * "speech" (a text-to-speech style model in upstream metadata) -> "tts"
+#   * "realtime" (a realtime/voice model) -> "speech"
 _TYPE_MAP = {
     "chat": "text",
     "embedding": "embedding",

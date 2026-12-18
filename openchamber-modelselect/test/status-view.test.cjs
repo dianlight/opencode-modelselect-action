@@ -151,10 +151,12 @@ describe('status view', () => {
     assert.equal(rows.task.badge.label, 'unlisted task');
   });
 
-  it('does not flag the new specialized task types as unlisted', () => {
-    const view = validate(buildView(snapshot({ status: status({ taskType: 'tts' }), knownTypes: [] })));
-    assert.equal(rowsById(view).task.badge, undefined);
-  });
+  for (const taskType of ['tts', 'speech', 'embedding', 'music', 'decision', 'router', 'tool-call', 'image', 'video', 'transcription']) {
+    it('does not flag the new specialized task type ' + taskType + ' as unlisted', () => {
+      const view = validate(buildView(snapshot({ status: status({ taskType: taskType }), knownTypes: [] })));
+      assert.equal(rowsById(view).task.badge, undefined);
+    });
+  }
 
   it('marks a suggest-only pick without inventing an Auto badge', () => {
     const rows = rowsById(validate(buildView(snapshot({ status: status({ suggestOnly: true, goOk: null }) }))));

@@ -128,7 +128,15 @@ export var MEDIA_ICON_FOR = {
   pdf: 'file-pdf',
   audio: 'audio',
   video: 'video',
-  file: 'attachment'
+  file: 'attachment',
+  tts: 'audio',
+  speech: 'audio',
+  embedding: 'file-text',
+  music: 'audio',
+  decision: 'file-text',
+  router: 'attachment',
+  'tool-call': 'attachment',
+  transcription: 'audio'
 };
 
 /**
