@@ -10,6 +10,10 @@
       "tier": "Partner"
     },
     {
+      "model": "jev-1.16",
+      "tier": "Go (Paid)"
+    },
+    {
       "model": "openrouter/antdigital/lingdt-decision-fast-1.0:free",
       "tier": "Partner"
     },
@@ -311,6 +315,10 @@
     },
     {
       "model": "jev-1.14",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "jev-1.16",
       "tier": "Go (Paid)"
     },
     {

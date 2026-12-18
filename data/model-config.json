@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-18T16:17:56.510991+00:00",
+  "timestamp": "2026-12-18T21:10:09.204817+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -18934,6 +18934,10 @@
         {
           "model": "opencode/muse-ember-1.0",
           "score": 40.0
+        },
+        {
+          "model": "opencode/gemini-nano-banana-2.1",
+          "score": null
         }
       ],
       "free_ranked": [
@@ -19539,6 +19543,11 @@
           "model": "free",
           "score": null,
           "free": true
+        },
+        {
+          "model": "gemini-nano-banana-2-1",
+          "score": null,
+          "free": false
         },
         {
           "model": "glyph-cluster",

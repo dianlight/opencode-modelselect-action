@@ -6,8 +6,8 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-18 16:17 UTC**.
-> LiveBench data: **348 models scored** (33 v2, 315 v1-only).
+> Last updated: **2026-12-18 21:09 UTC**.
+> LiveBench data: **349 models scored** (34 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
 > LiveBench v1 fallback snapshot: **2026_06_25**.
@@ -161,6 +161,7 @@
 | `jev-1.13` | Go (Paid) | 📋 Fallback | Plan, Review | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | $0.042 | $0 | $0.0315 | 2152.4 |
 | `jev-1.13-free` | Free | 📋 Fallback | Plan, Review | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | Free | Free | Free | — |
 | `jev-1.14` | Go (Paid) | 📋 Fallback | Plan, Review | 66.2 | 30.0 | 66.2 | 40.0 | 50.0 | $0.042 | $0 | $0.0315 | 2101.6 |
+| `jev-1.16` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.021 | $0 | $0.0158 | — |
 | `kimi-k3` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $3 | $15 | $6 | 11.8 |
 | `kimi-k3.1-pro` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $2 | $10 | $4 | 17.6 |
 | `kokoro-82m` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.99 | — | — | — |

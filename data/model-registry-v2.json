@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-18T16:15:42.376345+00:00",
+  "timestamp": "2026-12-18T21:09:57.194960+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -256,7 +256,8 @@
           "context": 1000000,
           "media_in": [
             "text",
-            "image"
+            "image",
+            "pdf"
           ],
           "output": 128000,
           "model_types": [
@@ -1400,7 +1401,8 @@
             "text",
             "image",
             "video",
-            "audio"
+            "audio",
+            "pdf"
           ],
           "output": 65536,
           "model_types": [
@@ -1429,7 +1431,8 @@
             "text",
             "image",
             "video",
-            "audio"
+            "audio",
+            "pdf"
           ],
           "output": 65536,
           "model_types": [
@@ -1666,6 +1669,7 @@
           "model_types": [
             "image",
             "reasoning",
+            "tool-call",
             "vision"
           ]
         }
@@ -2662,10 +2666,11 @@
           "cost": 16.0,
           "input_cost": 8.0,
           "output_cost": 40.0,
-          "context": 1000000,
+          "context": 1050000,
           "media_in": [
             "text",
-            "image"
+            "image",
+            "pdf"
           ],
           "output": 128000,
           "model_types": [
@@ -2688,10 +2693,11 @@
           "cost": 4.0,
           "input_cost": 2.0,
           "output_cost": 10.0,
-          "context": 1000000,
+          "context": 1050000,
           "media_in": [
             "text",
-            "image"
+            "image",
+            "pdf"
           ],
           "output": 128000,
           "model_types": [
@@ -3578,6 +3584,54 @@
         }
       ]
     },
+    "jev-1-16": {
+      "id": "jev-1-16",
+      "name": "Jev 1.16",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "jev-1.16",
+          "free": false,
+          "cost": 0.0158,
+          "input_cost": 0.021,
+          "output_cost": 0.0,
+          "context": null,
+          "media_in": [
+            "text"
+          ],
+          "monthly_usage": {
+            "go": 10,
+            "go-plus": 40,
+            "go-teams": 15
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
+        },
+        {
+          "provider": "opencode-go",
+          "model": "jev-1.16",
+          "free": false,
+          "cost": 0.0158,
+          "input_cost": 0.021,
+          "output_cost": 0.0,
+          "context": null,
+          "media_in": [
+            "text"
+          ],
+          "monthly_usage": {
+            "go": 10,
+            "go-plus": 40,
+            "go-teams": 15
+          },
+          "model_types": [
+            "decision",
+            "vision"
+          ]
+        }
+      ]
+    },
     "kimi-k3": {
       "id": "kimi-k3",
       "name": "Kimi K3",
@@ -4324,9 +4378,7 @@
           "context": 1048576,
           "media_in": [
             "text",
-            "image",
-            "video",
-            "audio"
+            "image"
           ],
           "output": 131072,
           "model_types": [
@@ -4374,9 +4426,7 @@
           "context": 1048576,
           "media_in": [
             "text",
-            "image",
-            "video",
-            "audio"
+            "image"
           ],
           "output": 131072,
           "model_types": [
@@ -5027,7 +5077,8 @@
           "media_in": [
             "text",
             "image",
-            "video"
+            "video",
+            "pdf"
           ],
           "output": 262144,
           "monthly_usage": {
