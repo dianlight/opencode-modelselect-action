@@ -26,6 +26,10 @@
       "tier": "Go (Paid)"
     },
     {
+      "model": "jev-1.16",
+      "tier": "Go (Paid)"
+    },
+    {
       "model": "kokoro-82m",
       "tier": "Go (Paid)"
     },
@@ -355,6 +359,10 @@
     },
     {
       "model": "jev-1.14",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "jev-1.16",
       "tier": "Go (Paid)"
     },
     {
