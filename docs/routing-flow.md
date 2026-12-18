@@ -233,6 +233,69 @@ Legacy anchors `auto-free-first`, `auto-go-first`, and `auto-small` keep their e
 
 Auto-rosetta hardening (session model is always `modelselect/auto-rosetta`): unlike protocol fail-soft for the other anchors, **failover for `auto-rosetta` never calls `ctx.session.switchModel`.** `forceFailoverRetry` treats a rosetta session as always virtual (`isRosettaVirtualId` → `isVirtual`, robust on turn 1 even if `event.model` is momentarily concrete or the virtual session set isn't populated yet), never falls into the explicit-model concrete switch branch, restores/keeps `modelselect/auto-rosetta`, and never deletes the `auto-origin` provenance. The virtual model's `api.id` is **not** rewritten to the concrete pick (always `auto-rosetta`; baseURL stays the proxy; `body.model` is rewritten per attempt to the upstream), so a host cannot re-resolve + persist the session on a concrete model. The chat failover report never prints `; using X` when `X` is itself in the excluded set (`formatFailoverSummary` → `no usable candidate left`), and a concrete model that the runtime inventory rejects isn't reported as the live pick. A host-side "OpenAI Chat stream ended without finish_reason" on a rosetta session is a wire mismatch, not a truncated upstream: the host must decode the proxy's Responses stream, so its Chat wording means the virtual `api` was not synced. The retry hook re-syncs it once (`+protocol-rosetta-resync`) instead of treating it as `invalid-output` and cascading through the chain on the same wrong wire. Sticky provenance is tag-accurate: `+rosetta-sticky` is appended only when a later turn reuses an ordinary rosetta resolve. A pick landed by failover (its `source` contains `+failover`, including `+fallback+failover`) keeps that provenance and is never tagged `+rosetta-sticky` on the following reuse turn.
 
+## Specialized model-type virtual anchors (`auto-tts`, `auto-speech`, `auto-embedding`, `auto-music`, `auto-decision`, `auto-router`, `auto-tool-call`, `auto-image`, `auto-video`, `auto-transcription`)
+
+Ten additional `modelselect/auto-*` anchors for non-chat model types, registered
+alongside the legacy anchors (`plugin/src/v2.js` `VIRTUAL_MODELS`). Each maps to
+a task type of the same name (kebab-case virtual id → task type: `auto-tool-call`
+→ `tool-call`), which in turn declares a `model_types` gate in
+`config/task-types.yaml`. The candidate universe is filtered by the model-type
+compatibility gate so a chat model never answers a TTS/image/etc. request and
+vice-versa.
+
+Anchor → task type → model type gate:
+- `auto-tts` → `tts` → `[tts]`
+- `auto-speech` → `speech` → `[speech]`
+- `auto-embedding` → `embedding` → `[embedding]`
+- `auto-music` → `music` → `[music]`
+- `auto-decision` → `decision` → `[decision]`
+- `auto-router` → `router` → `[router]`
+- `auto-tool-call` → `tool-call` → `[tool-call]`
+- `auto-image` → `image` → `[image]`
+- `auto-video` → `video` → `[video]`
+- `auto-transcription` → `transcription` → `[transcription]`
+
+### Model-type compatibility gate
+
+`core/chain.js` `exclusionReason` compares the task entry's `model_types`
+against the catalog row's `model_types` (normalized via
+`core/catalog.js` `normalizeModelTypes`, which defaults unknown metadata to
+`['text']`). A row whose normalized types share no element with the wanted
+types is excluded as `model type mismatch`. The same gate runs in both the v2
+registry chain and the v1 fallback chain, and the reason surfaces in the
+failover/exclusion report and the Models tab.
+
+### Dispatch mechanism
+
+The virtual catalog entry's `type` (chat vs non-chat) decides the dispatch
+path in `applyVirtualApi`:
+
+- **Chat-typed anchors** (`auto-router`, `auto-tool-call`, plus the legacy
+  `auto-free-first`/`auto-go-first`/`auto-small`/`auto-rosetta`) get an
+  `@ai-sdk/*` package and dispatch through the localhost proxy on the
+  OpenAI-style wire path, re-pointing `api.package` per turn to the live
+  pick's protocol (chat/responses/messages/google). They follow the normal
+  virtual dispatch serialization and failover rules.
+- **Non-chat anchors** (`auto-tts`, `auto-speech`, `auto-embedding`,
+  `auto-music`, `auto-image`, `auto-video`, `auto-transcription`) delete the
+  `api` entry so the provider default protocol is restored, and rely on
+  proxy pass-through paths for their native endpoints:
+  `/embeddings`, `/audio/speech`, `/audio/transcriptions`, `/images/`,
+  `/videos/`. The proxy forwards these without Responses/chat translation.
+- **`auto-decision`** is non-chat too, but its entry's `settings.baseURL` is
+  pinned to the systemone base (`https://opencode.ai/inference/systemone/v1`)
+  and it dispatches natively there instead of through the proxy. Leaving a
+  decision pick drops the override and returns to the proxy base.
+
+`isPassthroughPath` (`plugin/src/proxy.js`) is the gate that keeps the proxy
+from applying Responses/chat translation to these native endpoints; streaming
+terminal injection is skipped on passthrough paths.
+
+Legacy anchors keep their existing transport/fail-soft behavior; only
+`auto-rosetta` translates. None of these anchors introduce voice input,
+speech recognition or microphone capabilities — they are model-type metadata
+and routing only.
+
 ## Virtual dispatch serialization
 
 The virtual catalog entry is process-global: one `modelselect/<anchor>` model per

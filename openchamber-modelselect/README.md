@@ -128,7 +128,10 @@ rows stay icon-free. Rows, in order:
   tooltip) while the plugin runs in trial mode;
 - `Think` (non-auto) — effective effort (`High`, `Low (manual, task High)`);
 - `Jev`, `Source` (non-auto);
-- chain rows (`auto-free-first`, `auto-go-first`, `auto-rosetta` sessions) —
+- chain rows (`auto-free-first`, `auto-go-first`, `auto-rosetta`, and the
+  specialized `auto-tts`, `auto-speech`, `auto-embedding`, `auto-music`,
+  `auto-decision`, `auto-router`, `auto-tool-call`, `auto-image`,
+  `auto-video`, `auto-transcription` sessions) —
   the used model titles a closed list, each row prefixed with its chain
   position (`#2 opencode/model`). The header is an accordion: a down/up
   chevron icon flips with the state, and the toggle is an icon-only `▾` /
@@ -187,7 +190,9 @@ stored-deviations shape) are kept fresh from two places, both best-effort:
   Stateless callers (OpenChamber Small Model, OpenCode one-shot title /
   generate) have no session hooks; `autoSmallModel` pins the Small Model
   row to `modelselect/auto-small`, and the local proxy resolves the
-  `small-model` chain for that request without session headers. It
+  `small-model` chain for that request without session headers. The
+  specialized `modelselect/auto-*` anchors route through the same chain and
+  model-type compatibility gate for their task type. It
   latches a failed candidate and retries the next one in the same call,
   so any responsive model in the chain can answer.
 - This service, on host-scheduled wakes: at most once every 30 s per project,
