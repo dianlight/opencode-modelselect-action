@@ -90,7 +90,7 @@ function isCredentialHeader(name) {
   return CREDENTIAL_REQUEST_HEADERS.has(lk) || CREDENTIAL_HEADER_RE.test(lk);
 }
 
-const SKIP_RESPONSE_HEADERS = new Set(['content-length', 'transfer-encoding', 'connection', 'content-encoding']);
+const SKIP_RESPONSE_HEADERS = new Set(['content-length', 'transfer-encoding', 'connection']);
 
 const MAX_BODY_BYTES = 50 * 1024 * 1024;
 const MAX_UPSTREAM_BODY_BYTES = 50 * 1024 * 1024;
@@ -298,6 +298,17 @@ function upstreamPath(incomingPathname) {
   if (incomingPathname === '/v1') return '/';
   if (incomingPathname.startsWith('/v1/')) return incomingPathname.slice(3);
   return incomingPathname;
+}
+
+function isPassthroughPath(pathname) {
+  const p = String(pathname ?? '');
+  if (p.includes('/embeddings')) return true;
+  if (p.includes('/audio/speech')) return true;
+  if (p.includes('/audio/transcriptions')) return true;
+  if (p.includes('/images/')) return true;
+  if (p.includes('/videos/')) return true;
+  if (p.includes('/systemone')) return true;
+  return false;
 }
 
 function safeEndpointBasePath(value) {
@@ -751,7 +762,7 @@ function stripDoneBlocks(text) {
   return out;
 }
 
-async function relayStreaming(res, upstreamRes, protocol) {
+async function relayStreaming(res, upstreamRes, protocol, injectTerminal = true) {
   const headers = {};
   upstreamRes.headers.forEach((v, k) => {
     if (SKIP_RESPONSE_HEADERS.has(String(k).toLowerCase())) return;
@@ -819,12 +830,16 @@ async function relayStreaming(res, upstreamRes, protocol) {
           // The upstream said [DONE]: relay it only when it also produced a
           // terminal payload; otherwise it is a truncated answer and the
           // explicit protocol-shaped error is the only honest ending.
-          await writeChunk(res, sawTerminalPayload ? 'data: [DONE]\n\n' : truncatedStreamErrorEvent(protocol));
+          if (injectTerminal) {
+            await writeChunk(res, sawTerminalPayload ? 'data: [DONE]\n\n' : truncatedStreamErrorEvent(protocol));
+          } else if (sawTerminalPayload) {
+            await writeChunk(res, 'data: [DONE]\n\n');
+          }
           deferredDone = false;
           terminal = true;
         }
       }
-      if (!terminal) await writeChunk(res, truncatedStreamErrorEvent(protocol));
+      if (!terminal && injectTerminal) await writeChunk(res, truncatedStreamErrorEvent(protocol));
       res.end();
     }
   } catch {
@@ -1175,8 +1190,17 @@ async function startProxy({
       // "Small Model could not complete this action" error.
       const stateless = !stampedProvider || !stampedModel;
       let virtualId = null;
+      const passthrough = isPassthroughPath(inUrl.pathname);
       if (stateless) {
         virtualId = parsedBody && typeof parsedBody.model === 'string' ? parsedBody.model : '';
+        if (!virtualId) {
+          const hdr = String(req.headers[HEADER_VIRTUAL] ?? '').trim();
+          if (hdr) virtualId = hdr;
+        }
+        if (!virtualId) {
+          const m = String(inUrl.pathname).match(/\/(auto-[a-z-]+)(?:\/|$)/i);
+          if (m) virtualId = m[1];
+        }
         if (!resolveFallback || !isVirtualModel || !isVirtualModel(virtualId)) {
           sendJson(res, 400, {
             error: { message: 'modelselect proxy: missing routing headers (not a virtual request?)' },
@@ -1337,7 +1361,7 @@ async function startProxy({
         // wire still converts to Responses.
         const sourceIsChat = Boolean(originalParsedBody) && rosetta.sourceShape(originalParsedBody) === 'chat';
         const identityChat = hostProtocol === 'chat' && targetProtocol === 'chat' && sourceIsChat;
-        const translate = isRosettaRequest && targetProtocol !== 'responses' && !identityChat;
+        const translate = isRosettaRequest && targetProtocol !== 'responses' && !identityChat && !passthrough;
         // JSON bodies travel as text (they are rewritten); anything else is
         // forwarded as bytes so a decoded binary body is never mangled by a
         // utf8 round-trip.
@@ -1402,6 +1426,17 @@ async function startProxy({
           if (out && parsedBody && typeof parsedBody === 'object' && parsedBody.model !== undefined) {
             parsedBody.model = model;
             out = JSON.stringify(parsedBody);
+          } else if (out && !parsedBody) {
+            const ct = String(req.headers['content-type'] ?? '').toLowerCase();
+            if (ct.includes('multipart/form-data')) {
+              const wasBuffer = Buffer.isBuffer(out);
+              const str = wasBuffer ? out.toString('latin1') : String(out);
+              const rewritten = str.replace(
+                /(name=["']?model["']?[\s\S]*?\r?\n\r?\n)([^\r\n]+)/i,
+                (_m, prefix) => prefix + String(model),
+              );
+              out = wasBuffer ? Buffer.from(rewritten, 'latin1') : rewritten;
+            }
           }
         }
         // Response direction: the HOST's protocol decides the shape it can
@@ -1783,7 +1818,8 @@ async function startProxy({
           relayBuffered(res, collected);
           return;
         }
-        await relayStreaming(res, upstreamRes, wireProtocolFromPath(inUrl.pathname));
+        const chatPath = /\/(chat\/completions|responses|messages)\/?$/.test(inUrl.pathname);
+        await relayStreaming(res, upstreamRes, wireProtocolFromPath(inUrl.pathname), chatPath && !passthrough);
         return;
       }
       if (stateless && lastFailure) {

@@ -49,6 +49,16 @@ const FALLBACK_JEV_CRITERIA = {
   'mechanical-engineer': 'CAD, OpenSCAD, mechanical design',
   generic: 'General work that fits no other class',
   'small-model': 'Trivial: commit message, title, summary',
+  tts: 'TTS work: synthesize speech from text, choose voices and prosody.',
+  speech: 'Speech work: realtime voice interaction and audio conversation.',
+  embedding: 'Embedding work: produce vector representations for retrieval and similarity.',
+  music: 'Music work: generate and compose audio/music.',
+  decision: 'Decision work: classify, route and decide among options.',
+  router: 'Router work: route requests to the right model or handler.',
+  'tool-call': 'Tool-call work: invoke tools and functions reliably.',
+  image: 'Image work: generate and edit images.',
+  video: 'Video work: generate and edit video.',
+  transcription: 'Transcription work: convert audio to text.',
 };
 
 function normalizeJevOptions(raw = {}) {
