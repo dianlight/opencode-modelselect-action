@@ -1314,10 +1314,6 @@ var require_catalog = __commonJS(function(exports, module) {
     rowsForModel,
     effectiveLimit,
     normalizeModelTypes,
-    normalizeModelType: normalizeModelTypes,
-    normalizeTypes: normalizeModelTypes,
-    normalizeModelTypeList: normalizeModelTypes,
-    normalizeModelTypesList: normalizeModelTypes,
     MODEL_TYPES
   };
 });
@@ -2432,7 +2428,7 @@ var import_routing3 = __toESM(require_routing(), 1);
 var import_free_quota3 = __toESM(require_free_quota(), 1);
 import path2 from "node:path";
 import crypto from "node:crypto";
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/scrollbar-style.js
+// node_modules/@openchamber/sdk/dist/scrollbar-style.js
 var GUEST_SCROLLING_ATTRIBUTE = "data-oc-scrolling";
 var GUEST_SCROLLBAR_CSS = `
 :root {
@@ -2491,11 +2487,11 @@ function installGuestScrollbarActivity(doc) {
   }, { capture: true, passive: true });
 }
 var GUEST_SCROLLBAR_SCRIPT = `(${installGuestScrollbarActivity.toString()})(document);`;
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/manifest.js
+// node_modules/@openchamber/sdk/dist/manifest.js
 var GUEST_PROVIDER_LOGO_BYTES_MAX = 1024 * 1024;
 var TRACKER_URL_TOKENS = ["{id}", "{segment}", "{segments+}"];
 var TRACKER_URL_TOKEN_SET = new Set(TRACKER_URL_TOKENS);
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/session-events.js
+// node_modules/@openchamber/sdk/dist/session-events.js
 var GUEST_SESSION_EVENT_TYPES = [
   "turn-finished",
   "turn-failed",
@@ -2580,7 +2576,7 @@ var readSessionEventRequest = (body) => {
   }
   return request;
 };
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-host.js
+// node_modules/@openchamber/sdk/dist/service-host.js
 var SERVICE_HOST_PATH = "/service/call";
 var OPENCHAMBER_HOST_CALLBACK_URL_ENV = "OPENCHAMBER_HOST_CALLBACK_URL";
 var SERVICE_HOST_TIMEOUT_MS = 30000;
@@ -2675,7 +2671,7 @@ var createServiceHost = ({ env }) => {
     }
   };
 };
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/waits.js
+// node_modules/@openchamber/sdk/dist/waits.js
 var WAITS_START_PATH = "/waits/start";
 var WAITS_CHECK_PATH = "/waits/check";
 var WAITS_WIRE_VERSION = 1;
@@ -2745,11 +2741,11 @@ var readWaitCheckRequest = (body) => {
   }
   return { v: WAITS_WIRE_VERSION, requestId, waits };
 };
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/file-editor.js
+// node_modules/@openchamber/sdk/dist/file-editor.js
 var patternExpressions = new Map;
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/opencode-plugin.js
+// node_modules/@openchamber/sdk/dist/opencode-plugin.js
 var RESERVED_OPTION_KEYS = new Set(["prototype", "constructor"]);
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/contract.js
+// node_modules/@openchamber/sdk/dist/contract.js
 var GUEST_FILE_STAT_KINDS = ["file", "directory", "other", "missing"];
 var GUEST_GENERATE_LATE_KEEP_MS = 60 * 60000;
 var HOST_REQUEST_ERROR_CODES = [
@@ -2805,7 +2801,7 @@ var HOST_PUSH_TYPES = new Set([
   "microphone-audio",
   "microphone-ended"
 ]);
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-providers.js
+// node_modules/@openchamber/sdk/dist/service-providers.js
 var BROWSER_CONTROL_ACTIONS = [
   "browser.open",
   "browser.snapshot",
@@ -2857,7 +2853,7 @@ var readQuotaProviderRequest = (body) => {
     return null;
   return { v: QUOTA_PROVIDER_WIRE_VERSION, requestId, method, provider, input: { credentials } };
 };
-// ../../../../../../../../../Users/ltarantino/Documents/Sources/opencode-modelselect-action/openchamber-modelselect/node_modules/@openchamber/sdk/dist/service-surface.js
+// node_modules/@openchamber/sdk/dist/service-surface.js
 var SURFACE_CONTROLLERS = ["none", "agent", "user"];
 var CONTROLLERS = new Set(SURFACE_CONTROLLERS);
 // service/src/view.js

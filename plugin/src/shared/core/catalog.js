@@ -354,10 +354,5 @@ module.exports = {
   rowsForModel,
   effectiveLimit,
   normalizeModelTypes,
-  // Aliases for callers/tests that use alternate spellings.
-  normalizeModelType: normalizeModelTypes,
-  normalizeTypes: normalizeModelTypes,
-  normalizeModelTypeList: normalizeModelTypes,
-  normalizeModelTypesList: normalizeModelTypes,
   MODEL_TYPES,
 };
