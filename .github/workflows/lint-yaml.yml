@@ -17,6 +17,9 @@ on:
       - "openchamber-modelselect/**"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   lint:
     name: Lint YAML files
@@ -66,13 +69,17 @@ jobs:
       - name: Run tests
         run: bun run test
 
-      - name: Fail on a stale committed bundle
+      - name: Commit rebuilt bundles if stale
         working-directory: .
         run: |
           set -euo pipefail
           bundles="openchamber-modelselect/panel/main.js openchamber-modelselect/service/main.js openchamber-modelselect/background/main.js"
-          if ! git diff --quiet -- $bundles; then
-            echo "::error::Committed bundles are stale. Run 'bun run build' in openchamber-modelselect/ and commit the result."
-            git --no-pager diff --stat -- $bundles
-            exit 1
+          if git diff --quiet -- $bundles; then
+            echo "Committed bundles are up to date."
+            exit 0
           fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add $bundles
+          git commit -m "chore: rebuild stale committed extension bundles [skip ci]"
+          git push
