@@ -1102,14 +1102,38 @@ async function startProxy({
     refs.set(ref, now + SLOW_STATELESS_REF_TTL_MS);
   };
   // Never log a body snippet: only the status, verdict and body length.
+  // Structural details (verdict fields + parsed error type/code) may be
+  // appended, but never body text or tokens.
   const logCandidate = (virtualId, providerID, model, status, text, verdict) => {
     if (!verbose) return;
     const length = Buffer.byteLength(String(text ?? ''), 'utf8');
     const outcome = verdict && verdict.retry
       ? `retry${verdict.kind ? ' ' + verdict.kind : ''}`
       : 'terminal';
+    const details = [];
+    if (verdict && typeof verdict === 'object') {
+      if (verdict.kind) details.push(`kind=${verdict.kind}`);
+      details.push(`latch=${verdict.latch ? 'yes' : 'no'}`);
+      if (verdict.latch) {
+        if (verdict.ttlMs != null) details.push(`ttlMs=${verdict.ttlMs}`);
+        if (verdict.perModel != null) details.push(`perModel=${verdict.perModel ? 'yes' : 'no'}`);
+      }
+      if (verdict.refusalSource) details.push(`refusalSource=${verdict.refusalSource}`);
+    }
+    // Structural error type/code only — never the message text.
+    try {
+      const json = JSON.parse(String(text ?? ''));
+      const err = json && typeof json === 'object' ? json.error : null;
+      if (err && typeof err === 'object') {
+        if (err.type != null) details.push(`errType=${err.type}`);
+        if (err.code != null) details.push(`errCode=${err.code}`);
+      }
+    } catch {
+      // non-JSON body: nothing structural to report
+    }
+    const suffix = details.length ? ` | ${details.join(' ')}` : '';
     console.log(
-      `[modelselect] stateless ${virtualId}: ${providerID}/${model} -> ${status} ${outcome} · ${length}b`,
+      `[modelselect] stateless ${virtualId}: ${providerID}/${model} -> ${status} ${outcome} · ${length}b${suffix}`,
     );
   };
   const server = http.createServer(async (req, res) => {
@@ -1821,6 +1845,9 @@ async function startProxy({
         const chatPath = /\/(chat\/completions|responses|messages)\/?$/.test(inUrl.pathname);
         await relayStreaming(res, upstreamRes, wireProtocolFromPath(inUrl.pathname), chatPath && !passthrough);
         return;
+      }
+      if (stateless && verbose) {
+        console.log(`[modelselect] stateless ${virtualId}: no candidate left (tried ${tried.length})`);
       }
       if (stateless && lastFailure) {
         if (isRosettaRequest && lastFailureProtocol && lastFailureProtocol !== 'responses' && lastFailureConverter) {

@@ -2944,7 +2944,7 @@ async function setup(ctx) {
       await emitFailoverReport(event, sessionID, tried, `${ref.providerID}/${ref.id}`, reportMeta());
       event.decision = { retry: true, delay: 0 };
       if (opts.verbose) {
-        console.log(`[modelselect] chain failover ${armed.ref} → ${ref.providerID}/${ref.id} (${attempts + 1}) session=${sessionID}`);
+        console.log(`[modelselect] chain failover ${armed.ref} → ${ref.providerID}/${ref.id} (${attempts + 1}) session=${sessionID} tried=${tried.length}`);
       }
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] chain failover retry skipped: ${err?.message ?? err}`);
