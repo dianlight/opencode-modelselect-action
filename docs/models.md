@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-19 03:11 UTC**.
+> Last updated: **2026-12-19 13:44 UTC**.
 > LiveBench data: **349 models scored** (34 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -109,6 +109,7 @@
 | `gemini-omni-1.2-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.5 | $9 | $3.375 | — |
 | `gemini-transcribe-1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.25 | $7.5 | $2.8125 | — |
 | `glm-5.3` | Go (Paid) | ✅ LiveBench | Plan, Review | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | $1.4 | $4.4 | $2.15 | 32.0 |
+| `glm-5.3-fast` | Go (Paid) | ✅ LiveBench | Plan, Review | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | $2.8 | $8.8 | $4.3 | 16.0 |
 | `glm-5.3-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.6 | 63.4 | 77.6 | 73.7 | — | $0.15 | $0.5 | $0.2375 | 267.8 |
 | `glm-5.4` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 69.3 | 60.4 | 85.2 | 75.8 | — | $1.4 | $4.4 | $2.15 | 32.2 |
 | `google/gemini-2.5-computer-use-preview-10-2025` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
@@ -165,6 +166,7 @@
 | `jev-1.16` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.021 | $0 | $0.0158 | — |
 | `kimi-k3` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $3 | $15 | $6 | 11.8 |
 | `kimi-k3.1-pro` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $2 | $10 | $4 | 17.6 |
+| `kimi-k3.1-pro-fast` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $4 | $20 | $8 | 8.8 |
 | `kokoro-82m` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.99 | — | — | — |
 | `longcat-2.5` | Go (Paid) | 📋 Fallback | Triage, Docs | 55.0 | 66.0 | 84.0 | 40.0 | 86.0 | $0.3 | $1.2 | $0.525 | 104.8 |
 | `mimo-v2.6-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 64.0 | 75.0 | 84.0 | 40.0 | 76.0 | $0.14 | $0.28 | $0.175 | 365.7 |

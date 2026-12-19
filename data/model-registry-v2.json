@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-19T03:11:20.713227+00:00",
+  "timestamp": "2026-12-19T13:44:31.566855+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1665,8 +1665,7 @@
             "text",
             "image",
             "video",
-            "audio",
-            "pdf"
+            "audio"
           ],
           "output": 65536,
           "model_types": [
@@ -1927,6 +1926,31 @@
             "go-plus": 400,
             "go-teams": 205
           },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
+        }
+      ],
+      "score": 68.7
+    },
+    "glm-5-3-fast": {
+      "id": "glm-5-3-fast",
+      "name": "GLM-5.3 Fast",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "glm-5.3-fast",
+          "free": false,
+          "cost": 4.3,
+          "input_cost": 2.8,
+          "output_cost": 8.8,
+          "context": 1048576,
+          "media_in": [
+            "text"
+          ],
+          "output": 131072,
           "model_types": [
             "reasoning",
             "text",
@@ -3769,6 +3793,33 @@
             "go-plus": 120,
             "go-teams": 65
           },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
+        }
+      ]
+    },
+    "kimi-k3-1-pro-fast": {
+      "id": "kimi-k3-1-pro-fast",
+      "name": "Kimi K3.1 Pro Fast",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "kimi-k3.1-pro-fast",
+          "free": false,
+          "cost": 8.0,
+          "input_cost": 4.0,
+          "output_cost": 20.0,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": 1048576,
           "model_types": [
             "reasoning",
             "text",
