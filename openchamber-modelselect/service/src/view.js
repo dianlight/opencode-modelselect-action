@@ -60,7 +60,7 @@ const ICON = {
   tier: 'stack-line',
   model: 'cpu-line',
   think: 'brain-line',
-  jev: 'lightbulb-line',
+  decision: 'lightbulb-line',
   source: 'git-branch-line',
   updated: 'time-line',
   delivery: 'pulse-line',
@@ -411,8 +411,8 @@ function thinkRow(snap, rows) {
     tooltip: 'Effective effort' + (status.variant ? ' (manual override)' : ' (task default)') }));
 }
 
-function jevRow(snap, rows) {
-  rows.push(line({ id: 'jev', label: 'Jev', icon: ICON.jev, value: snap.status.jev || '—' }));
+function decisionRow(snap, rows) {
+  rows.push(line({ id: 'decision', label: 'Decision', icon: ICON.decision, value: snap.status.decision || '—' }));
 }
 
 function sourceRow(snap, rows) {
@@ -477,7 +477,7 @@ function usedDetail(snap, rank, len) {
   const bits = [];
   bits.push(str(status.model) || '—');
   if (rank >= 0 && len > 0) bits.push('#' + (rank + 1) + '/' + len);
-  bits.push('Jev ' + (status.jev || '—'));
+  bits.push('Decision ' + (status.decision || '—'));
   return bits.join(' · ') + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps);
 }
 
@@ -633,7 +633,7 @@ function statusRows(snap, rows) {
   } else {
     modelRow(snap, rows);
     thinkRow(snap, rows);
-    jevRow(snap, rows);
+    decisionRow(snap, rows);
     sourceRow(snap, rows);
   }
   updatedRow(snap, rows);
@@ -761,7 +761,7 @@ export function pickSummary(status, now, delivery) {
     tier: str(status.tier),
     model: str(status.model),
     think: thinkLabel(status),
-    jev: str(status.jev),
+    decision: str(status.decision),
     source: str(status.source),
     suggestOnly: Boolean(status.suggestOnly),
     updatedAt: typeof status.updatedAt === 'number' ? status.updatedAt : null,

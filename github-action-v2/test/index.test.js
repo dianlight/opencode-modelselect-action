@@ -284,12 +284,12 @@ describe('opencode + modelselect v2 action', () => {
     assert.equal(r.outputs.model, 'opencode/free-model');
   });
 
-  it('forwards jev-token into the plugin options', () => {
-    const r = run({ 'INPUT_TIER': 'free', 'INPUT_JEV-TOKEN': 'jev-secret' });
+  it('forwards decision-model into the plugin options', () => {
+    const r = run({ 'INPUT_TIER': 'free', 'INPUT_DECISION-MODEL': 'jev-1.13-free' });
     assert.equal(r.exit, 0, r.stderr);
     const cfg = readConfig(r.dir, '.config/opencode/opencode.json');
     const entry = cfg.plugins.find((p) => p.package === r.outputs['plugin-source']);
-    assert.equal(entry.options.jevToken, 'jev-secret');
+    assert.equal(entry.options.decisionModel, 'jev-1.13-free');
   });
 
   it('rejects an output value with a newline instead of corrupting GITHUB_OUTPUT', () => {

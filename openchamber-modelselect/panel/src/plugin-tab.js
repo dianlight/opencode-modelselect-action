@@ -22,16 +22,16 @@ const DEFAULT_CONFIG_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
 const DEFAULT_TASK_TYPES_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
-const DEFAULT_JEV_ENDPOINT = 'https://opencode.ai/zen/v1/systemone';
+const DEFAULT_DECISION_ENDPOINT = 'https://opencode.ai/zen/v1/systemone';
 const DEFAULT_HISTORY_CHARS = 2000;
 const DEFAULT_REFRESH_MINUTES = 1440;
-const DEFAULT_JEV_THRESHOLD = 0.6;
-const DEFAULT_JEV_TIMEOUT_MS = 10000;
+const DEFAULT_DECISION_THRESHOLD = 0.6;
+const DEFAULT_DECISION_TIMEOUT_MS = 10000;
 
 const SELECT_KEYS = ['tier', 'autoPreference', 'taskType', 'defaultTaskType', 'announce', 'openchamber'];
-const SWITCH_KEYS = ['verbose', 'suggestOnly', 'continuation'];
-const TEXT_KEYS = ['configUrl', 'taskTypesUrl', 'jevEndpoint', 'jevModel', 'fallbackModel',
-  'agentTaskMap', 'historyChars', 'configRefreshMinutes', 'jevThreshold', 'jevTimeoutMs'];
+const SWITCH_KEYS = ['verbose', 'suggestOnly', 'continuation', 'decisionRefine'];
+const TEXT_KEYS = ['configUrl', 'taskTypesUrl', 'decisionEndpoint', 'decisionModel', 'fallbackModel',
+  'agentTaskMap', 'historyChars', 'configRefreshMinutes', 'decisionThreshold', 'decisionTimeoutMs'];
 
 /** Option read helper: accept the plugin's camelCase and kebab-case aliases. */
 function optOf(raw, camel, kebab, dflt) {
@@ -82,7 +82,7 @@ function isDirty(fields, snap) {
     if (fields[TEXT_KEYS[i]].value !== snap[TEXT_KEYS[i]]) return true;
   }
   if (String(fields.cost.get()) !== snap.maxCost) return true;
-  if (trim(fields.token.value) !== '' || trim(fields.jevToken.value) !== '') return true;
+  if (trim(fields.token.value) !== '') return true;
   return false;
 }
 
@@ -101,12 +101,12 @@ function collect(fields) {
     continuation: fields.continuation.checked,
     configUrl: trim(fields.configUrl.value),
     taskTypesUrl: trim(fields.taskTypesUrl.value),
-    jevEndpoint: trim(fields.jevEndpoint.value),
-    jevModel: trim(fields.jevModel.value),
+    decisionRefine: fields.decisionRefine.checked,
+    decisionEndpoint: trim(fields.decisionEndpoint.value),
+    decisionModel: trim(fields.decisionModel.value),
     fallbackModel: trim(fields.fallbackModel.value),
     agentTaskMapText: fields.agentTaskMap.value,
     tokenDraft: trim(fields.token.value),
-    jevTokenDraft: trim(fields.jevToken.value),
     maxCost: fields.cost.get()
   };
   const grab = (key, name, opts) => {
@@ -118,10 +118,10 @@ function collect(fields) {
     { min: 0, integer: true, required: true, emptyValue: DEFAULT_HISTORY_CHARS });
   grab('configRefreshMinutes', 'configRefreshMinutes',
     { min: 0, integer: true, required: true, emptyValue: DEFAULT_REFRESH_MINUTES });
-  grab('jevThreshold', 'jevThreshold',
-    { min: 0, max: 1, required: true, emptyValue: DEFAULT_JEV_THRESHOLD });
-  grab('jevTimeoutMs', 'jevTimeoutMs',
-    { min: 1, integer: true, required: true, emptyValue: DEFAULT_JEV_TIMEOUT_MS });
+  grab('decisionThreshold', 'decisionThreshold',
+    { min: 0, max: 1, required: true, emptyValue: DEFAULT_DECISION_THRESHOLD });
+  grab('decisionTimeoutMs', 'decisionTimeoutMs',
+    { min: 1, integer: true, required: true, emptyValue: DEFAULT_DECISION_TIMEOUT_MS });
   let map = null;
   try {
     const parsedMap = JSON.parse(trim(out.agentTaskMapText) || '{}');
@@ -189,7 +189,6 @@ export function mountPluginTab(pane, snapshot, ctx) {
     ctx.api.save('plugin', values).then(() => {
       // Secrets are write-only: clear the drafts, re-snapshot, re-gate.
       state.fields.token.update({ value: '' });
-      state.fields.jevToken.update({ value: '' });
       state.snap = snapshotFields(state.fields);
       refreshSave();
       setBanner(state.banner, 'success', 'Plugin options saved',
@@ -342,27 +341,32 @@ export function mountPluginTab(pane, snapshot, ctx) {
       mono: true
     }));
 
-    sectionTitle(container, 'Jev (refinement)');
-    fields.jevEndpoint = mkText(container, withEdit({
-      label: 'jevEndpoint',
-      value: str(optOf(raw, 'jevEndpoint', 'jev-endpoint', DEFAULT_JEV_ENDPOINT)),
+    sectionTitle(container, 'Decision (refinement)');
+    fields.decisionRefine = mkSwitch(container, withEdit({
+      label: 'decisionRefine',
+      checked: Boolean(optOf(raw, 'decisionRefine', 'decision-refine', true)),
+      description: 'Refine the task type using a decision model from the pool.'
+    }));
+    fields.decisionEndpoint = mkText(container, withEdit({
+      label: 'decisionEndpoint',
+      value: str(optOf(raw, 'decisionEndpoint', 'decision-endpoint', DEFAULT_DECISION_ENDPOINT)),
       mono: true
     }));
-    fields.jevModel = mkText(container, withEdit({
-      label: 'jevModel',
-      value: str(optOf(raw, 'jevModel', 'jev-model', '')),
-      placeholder: 'provider/id (empty = tier default)',
+    fields.decisionModel = mkText(container, withEdit({
+      label: 'decisionModel',
+      value: str(optOf(raw, 'decisionModel', 'decision-model', '')),
+      placeholder: 'provider/id (empty = pool)',
       mono: true
     }));
-    fields.jevThreshold = mkText(container, withEdit({
-      label: 'jevThreshold',
-      value: optOf(raw, 'jevThreshold', 'jev-threshold', DEFAULT_JEV_THRESHOLD),
-      helper: '0..1 — minimum improvement to accept a refinement.',
+    fields.decisionThreshold = mkText(container, withEdit({
+      label: 'decisionThreshold',
+      value: optOf(raw, 'decisionThreshold', 'decision-threshold', DEFAULT_DECISION_THRESHOLD),
+      helper: '0..1 — minimum confidence to accept a refinement.',
       mono: true
     }));
-    fields.jevTimeoutMs = mkText(container, withEdit({
-      label: 'jevTimeoutMs',
-      value: optOf(raw, 'jevTimeoutMs', 'jev-timeout-ms', DEFAULT_JEV_TIMEOUT_MS),
+    fields.decisionTimeoutMs = mkText(container, withEdit({
+      label: 'decisionTimeoutMs',
+      value: optOf(raw, 'decisionTimeoutMs', 'decision-timeout-ms', DEFAULT_DECISION_TIMEOUT_MS),
       helper: 'Refinement request timeout in ms (> 0).',
       mono: true
     }));
@@ -400,13 +404,6 @@ export function mountPluginTab(pane, snapshot, ctx) {
       password: true,
       helper: 'Leave blank to keep the stored token — it is never shown here.'
     }));
-    fields.jevToken = mkText(container, withEdit({
-      label: 'jevToken',
-      value: '',
-      password: true,
-      helper: 'Leave blank to keep the stored token — it is never shown here.'
-    }));
-
     const foot = el('div', 'mp-foot');
     state.saveHandle = mountButton(foot, {
       label: 'Save plugin settings',

@@ -26,7 +26,7 @@ module.exports = {
       tier: 'go',
       model: 'p/m',
       anchor: 'modelselect/auto-go-first',
-      jev: 'kept:error',
+      decision: 'kept:error',
       think: 'minimal',
       variant: 'Default',
       source: 'cache+v2+failover+rosetta-sticky+rosetta-sticky+rosetta-sticky',
@@ -41,7 +41,7 @@ module.exports = {
         status: 200,
         jsonContains: {
           rows: [
-            { id: 'chain-0', label: '#1 p/m', value: 'used', tooltip: 'p/m · #1/1 · Jev kept:error' },
+            { id: 'chain-0', label: '#1 p/m', value: 'used', tooltip: 'p/m · #1/1 · Decision kept:error' },
           ],
         },
       },

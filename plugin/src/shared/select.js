@@ -111,6 +111,7 @@ function normalizeOptions(raw = {}, env = process.env) {
       raw.taskTypesUrl ?? raw['task-types-url'] ?? raw.tasktypesUrl ?? DEFAULT_TASK_TYPES_URL,
     ),
     fallbackModel: String(raw.fallbackModel ?? raw['fallback-model'] ?? '').trim(),
+    decisionModel: String(raw.decisionModel ?? raw['decision-model'] ?? raw.decisionModelOverride ?? '').trim(),
     maxCost,
     openchamber,
     catalogUrl: String(raw.catalogUrl ?? raw['catalog-url'] ?? DEFAULT_CATALOG_URL),
@@ -127,7 +128,8 @@ function normalizeOptions(raw = {}, env = process.env) {
     verbose: Boolean(raw.verbose ?? false),
     suggestOnly: Boolean(raw.suggestOnly ?? raw['suggest-only'] ?? raw.suggest_only ?? false),
     announce,
-    ...require('./jev').normalizeJevOptions(raw),
+    ...require('./decision-refine').normalizeDecisionRefineOptions(raw),
+    ...require('./decision-hint').normalizeDecisionHintOptions(raw),
     ...require('./continuation').normalizeHistoryOptions(raw),
   };
 }
@@ -162,9 +164,9 @@ function usageNote(usage) {
   }
 }
 
-function formatAnnounce({ taskType, tier, model, suggestOnly, jev, usage, cost, chainPos, chainLen }) {
+function formatAnnounce({ taskType, tier, model, suggestOnly, decision, usage, cost, chainPos, chainLen }) {
   const verb = suggestOnly ? 'would use' : '→';
-  const tail = jev ? ` jev=${jev}` : '';
+  const tail = decision ? ` decision=${decision}` : '';
   const note = usageNote(usage);
   let extra = '';
   try {

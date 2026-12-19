@@ -44,7 +44,7 @@ export const DEFAULT_CONFIG_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
 export const DEFAULT_TASK_TYPES_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
-export const DEFAULT_JEV_ENDPOINT = 'https://opencode.ai/zen/v1/systemone';
+export const DEFAULT_DECISION_ENDPOINT = 'https://opencode.ai/zen/v1/systemone';
 export const FALLBACK_COST_MIN = 0;
 export const FALLBACK_COST_MAX = 8;
 
@@ -417,17 +417,18 @@ export function buildPluginOptions(base, v) {
   next.configRefreshMinutes = v.configRefreshMinutes;
   next.configUrl = v.configUrl || DEFAULT_CONFIG_URL;
   next.taskTypesUrl = v.taskTypesUrl || DEFAULT_TASK_TYPES_URL;
-  next.jevEndpoint = v.jevEndpoint || DEFAULT_JEV_ENDPOINT;
-  next.jevThreshold = v.jevThreshold;
-  next.jevTimeoutMs = v.jevTimeoutMs;
+  next.decisionRefine = Boolean(v.decisionRefine);
+  next.decisionThreshold = v.decisionThreshold;
+  next.decisionTimeoutMs = v.decisionTimeoutMs;
+  next.decisionEndpoint = v.decisionEndpoint || DEFAULT_DECISION_ENDPOINT;
+  next.decisionModel = v.decisionModel || undefined;
+  if (next.decisionModel === undefined) delete next.decisionModel;
   next.agentTaskMap = v.agentTaskMap;
   if (v.maxCost == null) delete next.maxCost; // No limit
   else next.maxCost = v.maxCost;
-  if (v.jevModel) next.jevModel = v.jevModel; else delete next.jevModel;
   if (v.fallbackModel) next.fallbackModel = v.fallbackModel; else delete next.fallbackModel;
   // Write-only secrets: blank draft = keep whatever is stored.
   if (v.tokenDraft) next.token = v.tokenDraft;
-  if (v.jevTokenDraft) next.jevToken = v.jevTokenDraft;
   return next;
 }
 
@@ -548,6 +549,12 @@ async function scanStatuses(cacheDir) {
     try {
       const data = parseJsonLenient(await fsp.readFile(file, 'utf8'));
       if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
+      // Drop stale status files written by older plugins that used `jev`
+      // instead of `decision`; they cannot be interpreted correctly.
+      if (Object.prototype.hasOwnProperty.call(data, 'jev') && !Object.prototype.hasOwnProperty.call(data, 'decision')) {
+        try { await fsp.unlink(file); } catch (e) {}
+        continue;
+      }
       const stat = await fsp.stat(file);
       out.push({
         sessionID: String(data.sessionID || name.slice('status-'.length, -'.json'.length)),

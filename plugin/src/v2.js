@@ -100,7 +100,7 @@ const fs = require('node:fs');
 const { detectRepoSignals } = require('./shared/detect');
 const { normalizeThink, toWireEffort } = require('./shared/core/lookup');
 const { indexCatalog, effectiveLimit } = require('./shared/core/catalog');
-const { refineTaskTypeWithJev, jevLabel } = require('./shared/jev');
+const { refineTaskTypeWithDecision, decisionLabel } = require('./shared/decision-refine');
 const {
   resolveWithHistory,
   shouldRemember,
@@ -1598,6 +1598,7 @@ async function setup(ctx) {
     const preference = preferenceForVirtualId(virtualId, opts.autoPreference);
     const expected = protocolFromRequestPath(pathname);
     const tried = Array.isArray(triedRefsIn) ? triedRefsIn : [];
+    const isRosetta = String(virtualId ?? '') === VIRTUAL_ROSETTA;
     const picked = await resolveModel({
       taskType: taskTypeForVirtualId(virtualId, 'small-model'),
       opts: { ...opts, autoPreference: preference },
@@ -1623,7 +1624,6 @@ async function setup(ctx) {
       ? picked.chainAll
       : [picked.model];
     const done = new Set(tried.map((t) => String(t ?? '').trim()).filter(Boolean));
-    const isRosetta = String(virtualId ?? '') === VIRTUAL_ROSETTA;
     const chain = [];
     for (const ref of candidates) {
       const parsed = splitModelRef(ref);
@@ -2101,10 +2101,16 @@ async function setup(ctx) {
     }
   }
 
+  // Cache the resolved decision model across turns; re-resolve only on
+  // failure (or first use) so we don't pay the pool probe every turn.
+  let cachedDecisionModel = null;
+  let cachedDecisionModels = null;
+  let decisionCacheReady = false;
+
   // Resolve task-type with continuation: zero-signal turns (acks like
   // "do it" / "sì, procedi", answers after a question, any language)
   // inherit the previous substantive turn instead of falling to generic.
-  // Returns { taskType, jev, continued } and refreshes history when the
+  // Returns { taskType, decision, continued } and refreshes history when the
   // turn carries its own signal. Jev sees previous prompt (+ assistant
   // snippet when available) as context on continued turns.
   async function resolveTask({ sessionID, text, files, agent, assistantSnippet }) {
@@ -2126,9 +2132,9 @@ async function setup(ctx) {
           return { ...first, heuristic: first.taskType, continued: false, ack: false, signal: 1 };
         })();
     let taskType = r.taskType;
-    let jev = r.override ? 'pinned' : 'off';
+    let decision = r.override ? 'pinned' : 'off';
     if ((!opts.taskType || opts.taskType === 'auto') && !r.override) {
-      const jevPrompt = r.continued
+      const decisionPrompt = r.continued
         ? continuationState({
             current: text,
             historyPrompt: prev?.prompt ?? '',
@@ -2136,19 +2142,46 @@ async function setup(ctx) {
             historyChars: opts.historyChars,
           })
         : text;
-      const refined = await refineTaskTypeWithJev({
+      // Resolve a decision model from the pool (fail-open: null if none).
+      let decisionModel = opts.decisionModel ? String(opts.decisionModel).trim() : null;
+      let decisionModels = null;
+      if (!decisionModel && opts.decisionRefine) {
+        if (!decisionCacheReady) {
+          try {
+            const picked = await resolveModel({
+              taskType: 'decision',
+              opts,
+              cacheDir,
+              catalog,
+              registry,
+            });
+            cachedDecisionModel = (picked && picked.model) ? String(picked.model).trim() : null;
+            cachedDecisionModels = (Array.isArray(picked && picked.chainAll) && picked.chainAll.length) ? picked.chainAll : null;
+            decisionCacheReady = true;
+          } catch (err) {
+            if (opts.verbose) console.log(`[modelselect] decision resolve failed: ${err?.message ?? err}`);
+            cachedDecisionModel = null;
+            cachedDecisionModels = null;
+          }
+        }
+        decisionModel = cachedDecisionModel;
+        decisionModels = cachedDecisionModels;
+      }
+      const refined = await refineTaskTypeWithDecision({
         heuristic: taskType,
-        prompt: jevPrompt,
+        prompt: decisionPrompt,
         files,
         agent,
         opts,
         cacheDir,
+        decisionModel,
+        decisionModels,
       });
-      // On continued turns a low-confidence / unknown Jev answer keeps the
-      // inherited task (already the heuristic); a confident Jev override wins.
+      // On continued turns a low-confidence / unknown decision answer keeps the
+      // inherited task (already the heuristic); a confident override wins.
       taskType = refined.taskType;
-      jev = jevLabel(refined);
-      if (r.continued && refined.status !== 'ok') jev = `${jev}+cont`;
+      decision = decisionLabel(refined);
+      if (r.continued && refined.status !== 'ok') decision = `${decision}+cont`;
     }
     if (!r.override && !r.fastPath) {
       if (r.continued) {
@@ -2159,7 +2192,7 @@ async function setup(ctx) {
     } else if (r.override && sessionID) {
       history.set(sessionID, { task: taskType, prompt: truncate(text, opts.historyChars) });
     }
-    return { taskType, jev, continued: r.continued };
+    return { taskType, decision, continued: r.continued };
   }
 
   // Fallback delivery for a terse [modelselect] line: append it to the
@@ -2243,7 +2276,7 @@ async function setup(ctx) {
     if (!text.trim() || !event.sessionID) return null;
     try {
       const mediaReq = Array.isArray(media) ? media : collectMedia({ files });
-      const { taskType, jev } = await resolveTask({ sessionID: event.sessionID, text, files, agent });
+      const { taskType, decision } = await resolveTask({ sessionID: event.sessionID, text, files, agent });
       // A virtual session announces its pinned preference (first turn can
       // still miss this: the prompt hook runs before the context hook
       // records the virtual id).
@@ -2275,7 +2308,7 @@ async function setup(ctx) {
           const resolved = { picked, virtualId };
           if (opts.announce === 'off') return resolved;
           // Rosetta shows the used upstream every turn (sticky: same key).
-          const line = formatAnnounce({ taskType, tier: picked.tier, model: key, suggestOnly: opts.suggestOnly, jev, usage: null, cost: picked.cost, chainPos: picked.chainPos, chainLen: picked.chainLen });
+          const line = formatAnnounce({ taskType, tier: picked.tier, model: key, suggestOnly: opts.suggestOnly, decision, usage: null, cost: picked.cost, chainPos: picked.chainPos, chainLen: picked.chainLen });
           if (!(await emitChatLine(event.sessionID, line, event))) {
             console.error(`[modelselect] announce skipped: could not deliver for session ${event.sessionID}`);
             return resolved;
@@ -2317,7 +2350,7 @@ async function setup(ctx) {
         tier: picked.tier,
         model: picked.model,
         suggestOnly: opts.suggestOnly,
-        jev,
+        decision,
         usage: picked.usage ?? null,
         cost: typeof picked.cost === 'number' ? picked.cost : null,
         chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null,
@@ -2511,7 +2544,7 @@ async function setup(ctx) {
       model: picked.model,
       anchor: typeof previous.anchor === 'string' ? previous.anchor : null,
       limits: effectiveLimitFor(picked.model),
-      jev: typeof previous.jev === 'string' ? previous.jev : null,
+      decision: typeof previous.decision === 'string' ? previous.decision : null,
       goOk: typeof previous.goOk === 'boolean' ? previous.goOk : (picked.goOk ?? null),
       think: picked.think ?? null,
       variant: null,
@@ -2893,7 +2926,7 @@ async function setup(ctx) {
           model: picked.model,
           anchor: typeof prev.anchor === 'string' ? prev.anchor : null,
           limits: effectiveLimitFor(picked.model),
-          jev: typeof prev.jev === 'string' ? prev.jev : null,
+          decision: typeof prev.decision === 'string' ? prev.decision : null,
           goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
           think: picked.think ?? null,
           variant: null,
@@ -3156,7 +3189,7 @@ async function setup(ctx) {
         parts: event.messages,
       });
       if (sessionID) lastMedia.set(sessionID, mediaReq);
-      const { taskType, jev } = await resolveTask({
+      const { taskType, decision } = await resolveTask({
         sessionID,
         text: prompt,
         files: promptFiles.get(sessionID) ?? [],
@@ -3216,7 +3249,7 @@ async function setup(ctx) {
         model: picked.model,
         anchor: virtualId ? VIRTUAL_PROVIDER + '/' + virtualId : null,
         limits: effectiveLimitFor(picked.model),
-        jev,
+        decision,
         goOk: picked.goOk ?? null,
         think: picked.think ?? null,
         variant: normalizeThink(event.model && event.model.variant),
@@ -3235,7 +3268,7 @@ async function setup(ctx) {
             ? `${event.model.providerID}/${event.model.id}`
             : '?';
         console.log(
-          `[modelselect] (suggest-only) task=${picked.taskType} tier=${picked.tier} would-select=${key} current=${current} jev=${jev}${useNote ? ` (${useNote})` : ''}`,
+          `[modelselect] (suggest-only) task=${picked.taskType} tier=${picked.tier} would-select=${key} current=${current} decision=${decision}${useNote ? ` (${useNote})` : ''}`,
         );
         // Still record the pick: aux requests (title/…) on a virtual
         // session need a dispatchable ref even in trial mode.
@@ -3254,7 +3287,7 @@ async function setup(ctx) {
       await syncVirtualApiFor({ providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null }, virtualId, sessionID);
       if (opts.verbose) {
         console.log(
-          `[modelselect] task=${picked.taskType} tier=${picked.tier} model=${key} jev=${jev} (virtual ${VIRTUAL_PROVIDER}/${virtualId})`,
+          `[modelselect] task=${picked.taskType} tier=${picked.tier} model=${key} decision=${decision} (virtual ${VIRTUAL_PROVIDER}/${virtualId})`,
         );
       }
     } catch (err) {
@@ -3888,7 +3921,7 @@ async function setup(ctx) {
               model: picked.model,
               anchor: typeof prev.anchor === 'string' ? prev.anchor : null,
               limits: effectiveLimitFor(picked.model),
-              jev: typeof prev.jev === 'string' ? prev.jev : null,
+              decision: typeof prev.decision === 'string' ? prev.decision : null,
               goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
               think: picked.think ?? null,
               variant: null,
@@ -3932,7 +3965,7 @@ async function setup(ctx) {
               model: picked.model,
               anchor: null,
               limits: effectiveLimitFor(picked.model),
-              jev: typeof prev.jev === 'string' ? prev.jev : null,
+              decision: typeof prev.decision === 'string' ? prev.decision : null,
               goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
               think: picked.think ?? null,
               variant: null,

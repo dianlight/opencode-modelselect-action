@@ -115,17 +115,19 @@ function pluginOptions() {
   setIf(getInput('task-types-url'), options, 'taskTypesUrl');
   setIf(getInput('usage-url'), options, 'usageUrl');
   setIf(getInput('announce'), options, 'announce');
-  setIf(getInput('jev-model'), options, 'jevModel');
-  setIf(getInput('jev-endpoint'), options, 'jevEndpoint');
-  setIf(getInput('jev-token'), options, 'jevToken');
+  setIf(getInput('decision-model'), options, 'decisionModel');
+  setIf(getInput('decision-endpoint'), options, 'decisionEndpoint');
+  setIf(getInput('decision-refine'), options, 'decisionRefine');
   setIf(getInput('openchamber'), options, 'openchamber');
   setIf(getInput('small-model-task'), options, 'smallModelTask');
   if (getInput('history-chars') !== '') options.historyChars = numberInput('history-chars', 2000);
 
   const refresh = getInput('config-refresh-minutes');
   if (refresh !== '') options.configRefreshMinutes = numberInput('config-refresh-minutes', 1440);
-  const threshold = getInput('jev-threshold');
-  if (threshold !== '') options.jevThreshold = numberInput('jev-threshold', 0.6);
+  const threshold = getInput('decision-threshold');
+  if (threshold !== '') options.decisionThreshold = numberInput('decision-threshold', 0.6);
+  const timeout = getInput('decision-timeout-ms');
+  if (timeout !== '') options.decisionTimeoutMs = numberInput('decision-timeout-ms', 10000);
 
   const mapRaw = getInput('agent-task-map');
   if (mapRaw) {

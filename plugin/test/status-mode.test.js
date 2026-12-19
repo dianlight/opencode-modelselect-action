@@ -33,7 +33,7 @@ describe('status file helpers', () => {
         taskType: 'review',
         tier: 'free',
         model: 'f/b',
-        jev: 'pinned',
+        decision: 'pinned',
         goOk: null,
         think: 'high',
         variant: 'low',
@@ -47,11 +47,11 @@ describe('status file helpers', () => {
         'anchor',
         'budgetLimited',
         'configured',
+        'decision',
         'freeExhausted',
         'goLimited',
         'goOk',
         'goPercent',
-        'jev',
         'limits',
         'media',
         'model',
@@ -69,7 +69,7 @@ describe('status file helpers', () => {
       assert.equal(raw.taskType, 'review');
       assert.equal(raw.tier, 'free');
       assert.equal(raw.model, 'f/b');
-      assert.equal(raw.jev, 'pinned');
+      assert.equal(raw.decision, 'pinned');
       assert.equal(raw.goOk, null);
       assert.equal(raw.think, 'high');
       assert.equal(raw.variant, 'low');
@@ -319,7 +319,7 @@ describe('v2 routing + sync', () => {
       assert.equal(raw.tier, 'free');
       assert.equal(raw.model, 'f/b');
       assert.equal(raw.anchor, 'modelselect/auto-free-first');
-      assert.equal(raw.jev, 'pinned');
+      assert.equal(raw.decision, 'pinned');
       assert.equal(raw.goOk, null);
       assert.equal(raw.think, 'high');
       assert.equal(raw.source, 'cache');

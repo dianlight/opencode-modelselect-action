@@ -5101,6 +5101,12 @@ async function scanStatuses(cacheDir) {
       const data = parseJsonLenient(await fsp.readFile(file, "utf8"));
       if (!data || typeof data !== "object" || Array.isArray(data))
         continue;
+      if (Object.prototype.hasOwnProperty.call(data, "jev") && !Object.prototype.hasOwnProperty.call(data, "decision")) {
+        try {
+          await fsp.unlink(file);
+        } catch (e) {}
+        continue;
+      }
       const stat = await fsp.stat(file);
       out.push({
         sessionID: String(data.sessionID || name.slice("status-".length, -".json".length)),

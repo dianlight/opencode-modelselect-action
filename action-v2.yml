@@ -129,20 +129,24 @@ inputs:
     description: switch, always or off (chat-visible pick line).
     required: false
     default: switch
-  jev-model:
-    description: Optional Jev model for task refinement.
+  decision-model:
+    description: Pin a specific decision model (empty = pool).
     required: false
     default: ""
-  jev-threshold:
-    description: Minimum Jev confidence to override the heuristic.
+  decision-refine:
+    description: Refine the task type using a decision model from the pool.
+    required: false
+    default: "true"
+  decision-threshold:
+    description: Minimum confidence to accept a refinement.
     required: false
     default: "0.6"
-  jev-endpoint:
-    description: Jev systemone endpoint.
+  decision-timeout-ms:
+    description: Refinement request timeout in ms.
     required: false
-    default: ""
-  jev-token:
-    description: Jev auth token; falls back to OPENCODE_API_KEY.
+    default: "10000"
+  decision-endpoint:
+    description: SystemOne endpoint for the refinement call.
     required: false
     default: ""
   continuation:

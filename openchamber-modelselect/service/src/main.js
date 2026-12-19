@@ -418,7 +418,6 @@ async function readView(directory, sessionID) {
 function publicOptions(options) {
   const out = Object.assign({}, options || {});
   delete out.token;
-  delete out.jevToken;
   return out;
 }
 

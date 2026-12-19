@@ -15,7 +15,7 @@ const {
   PROVIDER_IDS,
 } = require('../src/shared/auth');
 const { normalizeOptions } = require('../src/shared/select');
-const { refineTaskTypeWithJev } = require('../src/shared/jev');
+const { refineTaskTypeWithDecision } = require('../src/shared/decision-refine');
 
 let dir;
 let saved;
@@ -163,8 +163,8 @@ describe('jev token fallback', () => {
       return { ok: true, status: 200, json: async () => ({ answers: { task: { choice: 'review', confidence: 0.9 } } }) };
     };
     try {
-      const opts = normalizeOptions({ jevModel: 'jev-1.13-free' });
-      const r = await refineTaskTypeWithJev({ heuristic: 'generic', prompt: 'review this', opts });
+      const opts = normalizeOptions({ decisionModel: 'jev-1.13-free' });
+      const r = await refineTaskTypeWithDecision({ heuristic: 'generic', prompt: 'review this', opts });
       assert.equal(auth, 'Bearer sk-file');
       assert.equal(r.taskType, 'review');
       assert.equal(r.status, 'ok');
@@ -178,10 +178,10 @@ describe('jev token fallback', () => {
     let calls = 0;
     globalThis.fetch = async () => { calls += 1; throw new Error('must not be called'); };
     try {
-      const r = await refineTaskTypeWithJev({
+      const r = await refineTaskTypeWithDecision({
         heuristic: 'generic',
         prompt: 'hi',
-        opts: { jevModel: 'jev-1.13-free', token: '', jevToken: '', jevThreshold: 0.6, verbose: false },
+        opts: { decisionModel: 'jev-1.13-free', decisionRefine: true, token: '', decisionThreshold: 0.6, verbose: false },
       });
       assert.equal(r.status, 'no-token');
       assert.equal(calls, 0);

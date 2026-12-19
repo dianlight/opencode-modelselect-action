@@ -173,7 +173,7 @@ describe('status service', () => {
       tier: 'go',
       model: 'opencode-go/gpt-5.6-luna',
       anchor: 'modelselect/auto-go-first',
-      jev: 'off',
+      decision: 'off',
       think: 'medium',
       source: 'cache+v2',
       updatedAt: Date.now()
@@ -196,7 +196,7 @@ describe('status service', () => {
       assert.equal(rows['chain-0'].value, 'used');
       assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
       assert.equal(rows['chain-0'].badge.label, 'auto-go-first');
-      assert.match(rows['chain-0'].tooltip, /^opencode-go\/gpt-5\.6-luna · #2\/3 · Jev off/);
+      assert.match(rows['chain-0'].tooltip, /^opencode-go\/gpt-5\.6-luna · #2\/3 · Decision off/);
       assert.doesNotMatch(rows['chain-0'].tooltip, /Think|Source|<del>|auto-go-first/);
       assert.equal(rows['chain-1'], undefined, 'the model list starts closed');
       assert.equal(rows['chain-0'].actions[0].label, '▾');
@@ -350,17 +350,16 @@ describe('status service', () => {
           continuation: true,
           configUrl: '',
           taskTypesUrl: '',
-          jevEndpoint: '',
-          jevModel: '',
+          decisionEndpoint: '',
+          decisionModel: '',
           fallbackModel: '',
           agentTaskMap: { build: 'code' },
           tokenDraft: '',
-          jevTokenDraft: '',
-          maxCost: null,
+           maxCost: null,
           historyChars: 3000,
           configRefreshMinutes: 1440,
-          jevThreshold: 0.6,
-          jevTimeoutMs: 10000,
+          decisionThreshold: 0.6,
+          decisionTimeoutMs: 10000,
         },
       });
       assert.equal(res.status, 200);
@@ -383,7 +382,6 @@ describe('status service', () => {
       const snapshot = await service.get('/config', q());
       const values = Object.assign({}, snapshot.body.pluginConfig.entry.options, {
         tokenDraft: 'NEWSECRET',
-        jevTokenDraft: '',
       });
       const res = await service.post('/config', q(), { kind: 'plugin', values });
       assert.equal(res.status, 200);
@@ -393,24 +391,22 @@ describe('status service', () => {
       assert.equal(after.body.pluginConfig.entry.options.token, undefined);
     });
 
-    it('never returns token or jevToken from a POST /config response', async () => {
+    it('never returns token from a POST /config response', async () => {
       // Self-contained: store a secret first, then make a no-op save with
       // blank drafts — the stored secrets must not travel back to the panel.
       const snapshot = await service.get('/config', q());
       const base = Object.assign({}, snapshot.body.pluginConfig.entry.options, {
         tokenDraft: 'POSTSECRET',
-        jevTokenDraft: 'POSTJEVSECRET',
       });
       const stored = await service.post('/config', q(), { kind: 'plugin', values: base });
       assert.equal(stored.status, 200);
 
-      const values = Object.assign({}, base, { tokenDraft: '', jevTokenDraft: '' });
+      const values = Object.assign({}, base, { tokenDraft: '' });
       const res = await service.post('/config', q(), { kind: 'plugin', values });
       assert.equal(res.status, 200);
       assert.equal(res.body.ok, true);
       const options = res.body.entry.options;
       assert.equal('token' in options, false, 'the stored token never leaves the service');
-      assert.equal('jevToken' in options, false, 'the stored jevToken never leaves the service');
       assert.equal(JSON.stringify(res.body).includes('POSTSECRET'), false,
         'no secret material anywhere in the save response');
       assert.equal(JSON.stringify(res.body).includes('POSTJEVSECRET'), false,
@@ -418,7 +414,6 @@ describe('status service', () => {
 
       const config = readConfigFile(globalConfigPath(fixture));
       assert.equal(config.plugins[1].options.token, 'POSTSECRET', 'the stored secret survived the save');
-      assert.equal(config.plugins[1].options.jevToken, 'POSTJEVSECRET', 'the stored secret survived the save');
     });
 
     it('converts a string plugin entry in place', async () => {

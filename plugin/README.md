@@ -90,7 +90,7 @@ e.g. `1.2.0-canary.20261202.1`) and is published with the `canary` dist-tag.
   "agentTaskMap": {},       // per-agent pins, e.g. { "reviewer": "review" }
   "tier": "auto",           // go | free | auto
   "autoPreference": "free-first", // or go-first (tier auto only)
-  "token": "",              // tier auto + jev; falls back to OPENCODE_API_KEY, then auth.json
+  "token": "",              // tier auto + decision refinement; falls back to OPENCODE_API_KEY, then auth.json
   "configUrl": "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json",
   "configRefreshMinutes": 1440, // 0 = refetch every request, default 24h (also governs the task-types cache below)
   "taskTypesUrl": "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json",
@@ -98,10 +98,11 @@ e.g. `1.2.0-canary.20261202.1`) and is published with the `canary` dist-tag.
   "maxCost": "",            // blended $/1M budget cap; over-budget picks swap to the best ranked fit ("" = off)
   "verbose": false,
   "suggestOnly": false,      // trial mode: log the pick, never switch models
-  "jevModel": "",            // e.g. "jev-1.13-free": when set, Jev refines the task-type
-  "jevThreshold": 0.6,       // min Jev confidence to override heuristics
-  "jevEndpoint": "https://opencode.ai/zen/v1/systemone",
-  "jevToken": "",             // falls back to token / OPENCODE_API_KEY / auth.json
+  "decisionRefine": true,    // refine task type using a decision model from the pool
+  "decisionModel": "",       // pin a specific decision model (empty = pool)
+  "decisionThreshold": 0.6,  // min confidence to accept a refinement
+  "decisionTimeoutMs": 10000,// refinement request timeout
+  "decisionEndpoint": "https://opencode.ai/zen/v1/systemone",
   "continuation": true,       // zero-signal turns inherit the previous task
   "historyChars": 2000,       // max chars of previous prompt kept for continuation
   "openchamber": "auto"       // host detection: auto (detect) | on | off
@@ -118,16 +119,19 @@ e.g. `1.2.0-canary.20261202.1`) and is published with the `canary` dist-tag.
 | `token` | `""` | Token for `tier: auto` probing and the Jev call; falls back to `OPENCODE_API_KEY`, then to the `opencode` / `opencode-go` key in OpenCode's `auth.json` (GUI hosts never inherit the shell env). Never logged. See [Token resolution](#token-resolution). |
 | `configUrl` | (see above) | Remote central model config, cached locally. |
 | `configRefreshMinutes` | `1440` | Cache validity in minutes for both the model config and the task-type list; `0` refetches every request. Stale cache survives fetch failures. |
-| `taskTypesUrl` | (see above) | Remote task-type definitions: the task meta inside each `data/model-config.json` entry (published from `config/task-types.yaml` by the maintenance run; derived from the model-config cache when present), cached locally as `task-types-cache.json`. Only fetched when Jev refinement is enabled (`jevModel` set): it supplies the Jev `choice` criteria and the accepted answer list. Accepts `task-types-url` as alias. |
+| `taskTypesUrl` | (see above) | Remote task-type definitions: the task meta inside each `data/model-config.json` entry (published from `config/task-types.yaml` by the maintenance run; derived from the model-config cache when present), cached locally as `task-types-cache.json`. Only fetched when decision refinement is enabled (`decisionRefine`): it supplies the `choice` criteria and the accepted answer list. Accepts `task-types-url` as alias. |
 | `fallbackModel` | `""` | Used when no model resolves; empty keeps the current session model with a logged error. |
 | `maxCost` | `""` | Blended $/1M budget cap (same semantics as the action's `max-cost`, needs `<tier>_ranked` in the config): an over-budget pick is replaced by the best-scoring ranked model within budget; when nothing fits, `fallbackModel` is used or the turn keeps the current model (logged error). Empty disables. Accepts `max-cost` alias. |
 | `verbose` | `false` | Log each selection (`task/tier/model`). |
 | `suggestOnly` | `false` | Trial mode: resolve task-type/tier/model as usual but never switch models — the pick is only logged to the console as `[modelselect] (suggest-only) task=… tier=… would-select=… current=…`, even with `verbose: false`. Accepts `suggest-only` / `suggest_only` as aliases. |
-| `announce` | `switch` | Chat-visible pick line (`[modelselect: task=… tier=… → provider/model $…/1M #pos/len jev=…]`; `→` becomes `would use` in `suggestOnly`): `switch` emits only on model change, `always` every user turn, `off` keeps console logs only. `$…/1M` is the blended price when known, `#pos/len` the chain position when known. `auto-rosetta` always announces every turn (sticky upstream) unless `off`. The trailing `jev=` segment tells why the task is what it is: `off` (Jev disabled), `pinned` (fixed `taskType`), `<choice>@<conf>` (Jev decided, e.g. `review@0.95`), or `kept:<reason>` (`no-token`, `error`, `lowconf`, `unknown`, `empty` — heuristic kept). Delivered as a synthetic chat message (no model turn, no prompt tokens); the prompt line is only the fallback when the host rejects synthetic messages. |
-| `jevModel` | `""` | Optional Jev refinement (`jev-1.13` / `jev-1.13-free`, aliases `jev-model` / `typesafe-model`): when set, a `choice` question is POSTed to `jevEndpoint` with the prompt as state; a confident answer overrides the heuristic task-type. The choice criteria (and accepted answers) come from the remote task-type list (`taskTypesUrl`), never a hardcoded map — the static list is only an offline fallback. Empty (default) disables Jev entirely — no network call. |
-| `jevThreshold` | `0.6` | Minimum Jev `confidence` (0..1) to accept the answer; below it the heuristic wins. |
-| `jevEndpoint` | `https://opencode.ai/zen/v1/systemone` | SystemOne endpoint for the Jev call. |
-| `jevToken` | `""` | Auth for the Jev call; falls back to `token` / `OPENCODE_API_KEY` / `auth.json`. Never logged. |
+| `announce` | `switch` | Chat-visible pick line (`[modelselect: task=… tier=… → provider/model $…/1M #pos/len decision=…]`; `→` becomes `would use` in `suggestOnly`): `switch` emits only on model change, `always` every user turn, `off` keeps console logs only. `$…/1M` is the blended price when known, `#pos/len` the chain position when known. `auto-rosetta` always announces every turn (sticky upstream) unless `off`. The trailing `decision=` segment tells why the task is what it is: `off` (refinement disabled), `pinned` (fixed `taskType`), `<choice>@<conf>` (decision model decided, e.g. `review@0.95`), or `kept:<reason>` (`no-token`, `error`, `lowconf`, `unknown`, `empty` — heuristic kept). Delivered as a synthetic chat message (no model turn, no prompt tokens); the prompt line is only the fallback when the host rejects synthetic messages. |
+| `decisionRefine` | `true` | Refine the heuristic task-type with a decision model from the pool (default on; fails open when no decision model resolves). |
+| `decisionModel` | `""` | Pin a specific decision model (empty = resolve from the pool). |
+| `decisionThreshold` | `0.6` | Minimum confidence to accept a refinement. |
+| `decisionTimeoutMs` | `10000` | Refinement request timeout in ms. |
+| `decisionEndpoint` | `https://opencode.ai/zen/v1/systemone` | SystemOne endpoint for the refinement call. |
+| `decisionHint` | `false` | Experimental capability-gated routing hint (default off; requires OpenCode >= 2.4.6 or `capabilityDecisionClassify`). |
+| `decisionHintTimeoutMs` | `800` | Timeout for the decision hint in ms. |
 | `continuation` | `true` | Zero-signal turns (acks like `do it` / `sì, procedi`, answers after a question, any language or length) inherit the previous substantive turn's task instead of falling to `generic`. The ack match (IT+EN) is only a second opinion — the score decides. Set `false` to disable. |
 | `historyChars` | `2000` | Max chars of the previous substantive prompt kept per session for continuation (also fed to Jev as `Previous: … / Current: …` context, plus the last assistant snippet). Accepts `history-chars` alias. |
 | `openchamber` | `auto` | Host detection force for the `/modelselect` host line: `auto` detects via `MODELSELECT_OPENCHAMBER` env (`1|true|on|yes` / `0|false|off|no`), then the OpenChamber session map (below); `on` / `off` force a host. Accepts the `open-chamber` alias. See [Host detection](#host-detection-opencode-vs-standalone). |
@@ -255,7 +259,7 @@ best-effort per-session status file next to the caches — it never throws:
   "tier": "free",
   "model": "opencode/muse-spark-free", // "provider/id"
   "anchor": "modelselect/auto-free-first", // virtual auto-* ref routed through this turn | null
-  "jev": "pinned",        // off | pinned | <choice>@<conf> | kept:<reason>
+  "decision": "pinned",    // off | pinned | <choice>@<conf> | kept:<reason>
   "goOk": null,           // quota probe: true | false | null (no probe ran)
   "think": "high",        // task-type reasoning effort: default | minimal | low | medium | high | xhigh | null
   "variant": null,        // manual picker override (same levels | null); effective effort = variant ?? think

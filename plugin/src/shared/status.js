@@ -13,13 +13,13 @@
  * - Status file: `<cacheDir>/status-<sessionID>.json` (sessionID sanitized
  *   to `[A-Za-z0-9-_]`, best-effort, never throws — including suggestOnly
  *   runs). Schema:
- *   `{ sessionID, taskType, tier, model, anchor, jev, goOk, think, variant,
+ *   `{ sessionID, taskType, tier, model, anchor, decision, goOk, think, variant,
  *      freeExhausted, goPercent, goLimited, budgetLimited, source,
  *      suggestOnly, media, updatedAt }`
  *   where `model` is `"provider/id"`, `anchor` is the virtual
  *   `modelselect/auto-*` ref the session routed through on that turn (null
  *   when it was not on a virtual anchor) and lets the extension know whether
- *   the open session is in auto mode, `jev` is `off|pinned|<choice>@<conf>`
+ *   the open session is in auto mode, `decision` is `off|pinned|<choice>@<conf>`
  *   or `kept:<reason>`, `goOk` is the last quota-probe result
  *   (`true|false|null` when unknown / no probe ran), `think` is the task
  *   type's reasoning-effort hint
@@ -209,7 +209,7 @@ function writeStatus(cacheDir, sessionID, fields = {}) {
       tier: fields.tier ?? null,
       model: fields.model ?? null,
       anchor: typeof fields.anchor === 'string' && fields.anchor ? fields.anchor : null,
-      jev: fields.jev ?? null,
+      decision: fields.decision ?? null,
       goOk: typeof fields.goOk === 'boolean' ? fields.goOk : null,
       think: thinkLevel(fields.think),
       variant: thinkLevel(fields.variant),

@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const { inferTaskType } = require('../src/shared/detect');
 const { normalizeOptions, formatAnnounce, loadConfig, resolveModel, splitModelRef, clearQuotaCache } = require('../src/shared/select');
-const { parseJevAnswer, refineTaskTypeWithJev, buildJevQuestions, jevLabel, DEFAULT_JEV_ENDPOINT } = require('../src/shared/jev');
+const { parseDecisionAnswer, refineTaskTypeWithDecision, buildDecisionQuestions, decisionLabel, DEFAULT_DECISION_ENDPOINT } = require('../src/shared/decision-refine');
 const { loadTaskTypes, normalizeTaskTypes, taskTypesCacheFile, TASK_TYPES_CACHE_VERSION, DEFAULT_TASK_TYPES_URL } = require('../src/shared/tasktypes');
 const { seedCache, seedTaskTypes, isolateAuth, writeAuthFile } = require('./helpers');
 
@@ -308,12 +308,12 @@ describe('announce option', () => {
 
   it('appends the jev segment when given', () => {
     assert.equal(
-      formatAnnounce({ taskType: 'review', tier: 'free', model: 'f/b', suggestOnly: false, jev: 'review@0.95' }),
-      '[modelselect: task=review tier=free → f/b jev=review@0.95]',
+      formatAnnounce({ taskType: 'review', tier: 'free', model: 'f/b', suggestOnly: false, decision: 'review@0.95' }),
+      '[modelselect: task=review tier=free → f/b decision=review@0.95]',
     );
     assert.equal(
-      formatAnnounce({ taskType: 'generic', tier: 'free', model: 'f/b', suggestOnly: true, jev: 'kept:no-token' }),
-      '[modelselect: task=generic tier=free would use f/b jev=kept:no-token]',
+      formatAnnounce({ taskType: 'generic', tier: 'free', model: 'f/b', suggestOnly: true, decision: 'kept:no-token' }),
+      '[modelselect: task=generic tier=free would use f/b decision=kept:no-token]',
     );
   });
 });
@@ -352,7 +352,7 @@ describe('v2 announce', () => {
       await seen.context({ sessionID: 's1', agent: 'review', model: { ...VIRTUAL }, messages: [] });
       const e1 = { sessionID: 's1', prompt: 'review this diff' };
       await seen.prompt(e1);
-      assert.equal(e1.prompt, 'review this diff\n[modelselect: task=review tier=free → f/b jev=pinned]');
+      assert.equal(e1.prompt, 'review this diff\n[modelselect: task=review tier=free → f/b decision=pinned]');
       const e2 = { sessionID: 's1', prompt: 'review this diff' };
       await seen.prompt(e2);
       assert.equal(e2.prompt, 'review this diff', 'identical second turn emits nothing');
@@ -371,8 +371,8 @@ describe('v2 announce', () => {
       await seen.prompt(e1);
       const e2 = { sessionID: 's1', prompt: 'review this diff' };
       await seen.prompt(e2);
-      assert.match(e1.prompt, /\[modelselect: task=review tier=free → f\/b jev=pinned\]/);
-      assert.match(e2.prompt, /\[modelselect: task=review tier=free → f\/b jev=pinned\]/);
+      assert.match(e1.prompt, /\[modelselect: task=review tier=free → f\/b decision=pinned\]/);
+      assert.match(e2.prompt, /\[modelselect: task=review tier=free → f\/b decision=pinned\]/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -402,7 +402,7 @@ describe('v2 announce', () => {
       await seen.context({ sessionID: 's1', agent: 'review', model: { ...VIRTUAL }, messages: [] });
       const e1 = { sessionID: 's1', prompt: 'review this diff' };
       await seen.prompt(e1);
-      assert.equal(e1.prompt, 'review this diff\n[modelselect: task=review tier=free would use f/b jev=pinned]');
+      assert.equal(e1.prompt, 'review this diff\n[modelselect: task=review tier=free would use f/b decision=pinned]');
       const event = { sessionID: 's1', agent: 'review', model: { ...VIRTUAL }, messages: [] };
       await seen.context(event);
       assert.deepEqual(event.model, VIRTUAL, 'suggestOnly never mutates the model');
@@ -491,7 +491,7 @@ describe('v2 prompt shape (PromptInput.Prompt)', () => {
       await seen.context({ sessionID: 's1', agent: 'review', model: { ...VIRTUAL }, messages: [] });
       const e1 = { sessionID: 's1', messageID: 'm1', prompt: { text: 'review this diff' } };
       await seen.prompt(e1);
-      assert.equal(e1.prompt.text, 'review this diff\n[modelselect: task=review tier=free → f/b jev=pinned]');
+      assert.equal(e1.prompt.text, 'review this diff\n[modelselect: task=review tier=free → f/b decision=pinned]');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -640,28 +640,29 @@ describe('v2 routing hooks', () => {
 });
 
 describe('jev optional refinement', () => {
-  it('defaults to disabled with threshold 0.6', () => {
+  it('defaults to enabled with threshold 0.6', () => {
     const opts = normalizeOptions({});
-    assert.equal(opts.jevModel, '');
-    assert.equal(opts.jevThreshold, 0.6);
-    assert.equal(opts.jevEndpoint, DEFAULT_JEV_ENDPOINT);
+    assert.equal(opts.decisionModel, '');
+    assert.equal(opts.decisionRefine, true);
+    assert.equal(opts.decisionThreshold, 0.6);
+    assert.equal(opts.decisionEndpoint, DEFAULT_DECISION_ENDPOINT);
   });
 
   it('accepts aliases and rejects bad thresholds', () => {
-    assert.equal(normalizeOptions({ 'jev-model': 'jev-1.13-free' }).jevModel, 'jev-1.13-free');
-    assert.equal(normalizeOptions({ typesafeModel: 'jev-1.13' }).jevModel, 'jev-1.13');
-    assert.equal(normalizeOptions({ jevThreshold: 0.8 }).jevThreshold, 0.8);
-    assert.throws(() => normalizeOptions({ jevThreshold: 2 }));
-    assert.throws(() => normalizeOptions({ jevThreshold: -0.1 }));
+    assert.equal(normalizeOptions({ 'decision-model': 'jev-1.13-free' }).decisionModel, 'jev-1.13-free');
+    assert.equal(normalizeOptions({ decisionModel: 'jev-1.13' }).decisionModel, 'jev-1.13');
+    assert.equal(normalizeOptions({ decisionThreshold: 0.8 }).decisionThreshold, 0.8);
+    assert.throws(() => normalizeOptions({ decisionThreshold: 2 }));
+    assert.throws(() => normalizeOptions({ decisionThreshold: -0.1 }));
   });
 
   it('parses the Choice answer shape', () => {
     assert.deepEqual(
-      parseJevAnswer({ answers: { task: { type: 'choice', choice: 'review', confidence: 0.95 } } }),
+      parseDecisionAnswer({ answers: { task: { type: 'choice', choice: 'review', confidence: 0.95 } } }),
       { choice: 'review', confidence: 0.95 },
     );
-    assert.equal(parseJevAnswer({ answers: {} }), null);
-    assert.equal(parseJevAnswer({}), null);
+    assert.equal(parseDecisionAnswer({ answers: {} }), null);
+    assert.equal(parseDecisionAnswer({}), null);
   });
 
   it('disabled jev never calls fetch', async () => {
@@ -669,8 +670,8 @@ describe('jev optional refinement', () => {
     let calls = 0;
     globalThis.fetch = async () => { calls += 1; throw new Error('must not be called'); };
     try {
-      const opts = normalizeOptions({});
-      const { taskType, jev } = await refineTaskTypeWithJev({ heuristic: 'generic', prompt: 'hello', opts });
+      const opts = normalizeOptions({ decisionRefine: false });
+      const { taskType, decision: jev } = await refineTaskTypeWithDecision({ heuristic: 'generic', prompt: 'hello', opts });
       assert.equal(taskType, 'generic');
       assert.equal(jev, null);
       assert.equal(calls, 0);
@@ -687,8 +688,8 @@ describe('jev optional refinement', () => {
       json: async () => ({ answers: { task: { type: 'choice', choice: 'review', confidence: 0.95 } } }),
     });
     try {
-      const opts = normalizeOptions({ jevModel: 'jev-1.13-free', token: 'tok' });
-      const { taskType, jev } = await refineTaskTypeWithJev({ heuristic: 'generic', prompt: 'review this diff', opts });
+      const opts = normalizeOptions({ decisionModel: 'jev-1.13-free', token: 'tok' });
+      const { taskType, decision: jev } = await refineTaskTypeWithDecision({ heuristic: 'generic', prompt: 'review this diff', opts });
       assert.equal(taskType, 'review');
       assert.equal(jev.choice, 'review');
     } finally {
@@ -704,8 +705,8 @@ describe('jev optional refinement', () => {
       json: async () => ({ answers: { task: { type: 'choice', choice: 'review', confidence: 0.2 } } }),
     });
     try {
-      const opts = normalizeOptions({ jevModel: 'jev-1.13-free', token: 'tok' });
-      const { taskType, jev } = await refineTaskTypeWithJev({ heuristic: 'generic', prompt: 'review this diff', opts });
+      const opts = normalizeOptions({ decisionModel: 'jev-1.13-free', token: 'tok' });
+      const { taskType, decision: jev } = await refineTaskTypeWithDecision({ heuristic: 'generic', prompt: 'review this diff', opts });
       assert.equal(taskType, 'generic');
       assert.equal(jev, null);
     } finally {
@@ -721,8 +722,8 @@ describe('jev optional refinement', () => {
       json: async () => ({ answers: { task: { type: 'choice', choice: 'review' } } }),
     });
     try {
-      const opts = normalizeOptions({ jevModel: 'jev-1.13-free', token: 'tok' });
-      const { taskType, status } = await refineTaskTypeWithJev({
+      const opts = normalizeOptions({ decisionModel: 'jev-1.13-free', token: 'tok' });
+      const { taskType, status } = await refineTaskTypeWithDecision({
         heuristic: 'generic',
         prompt: 'review this diff',
         opts,
@@ -739,21 +740,21 @@ describe('jev optional refinement', () => {
     const authDir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-jev-failopen-'));
     const restoreAuth = isolateAuth(authDir);
     try {
-      const opts = normalizeOptions({ jevModel: 'jev-1.13-free', token: 'tok' });
+      const opts = normalizeOptions({ decisionModel: 'jev-1.13-free', token: 'tok' });
       globalThis.fetch = async () => { throw new Error('down'); };
-      assert.equal((await refineTaskTypeWithJev({ heuristic: 'generic', prompt: 'hi', opts })).taskType, 'generic');
+      assert.equal((await refineTaskTypeWithDecision({ heuristic: 'generic', prompt: 'hi', opts })).taskType, 'generic');
       globalThis.fetch = async () => ({
         ok: true, status: 200,
         json: async () => ({ answers: { task: { type: 'choice', choice: 'nope', confidence: 0.99 } } }),
       });
-      assert.equal((await refineTaskTypeWithJev({ heuristic: 'generic', prompt: 'hi', opts })).taskType, 'generic');
-      const noToken = normalizeOptions({ jevModel: 'jev-1.13-free' });
+      assert.equal((await refineTaskTypeWithDecision({ heuristic: 'generic', prompt: 'hi', opts })).taskType, 'generic');
+      const noToken = normalizeOptions({ decisionModel: 'jev-1.13-free' });
       delete process.env.OPENCODE_API_KEY;
       noToken.token = '';
       noToken.jevToken = '';
       let calls = 0;
       globalThis.fetch = async () => { calls += 1; throw new Error('must not be called'); };
-      assert.equal((await refineTaskTypeWithJev({ heuristic: 'generic', prompt: 'hi', opts: noToken })).taskType, 'generic');
+      assert.equal((await refineTaskTypeWithDecision({ heuristic: 'generic', prompt: 'hi', opts: noToken })).taskType, 'generic');
       assert.equal(calls, 0);
     } finally {
       globalThis.fetch = realFetch;
@@ -762,8 +763,28 @@ describe('jev optional refinement', () => {
     }
   });
 
+  it('tries decisionModels in order and falls back to a working one', async () => {
+    const realFetch = globalThis.fetch;
+    const calls = [];
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      calls.push(body.model);
+      if (body.model === 'bad-model') return { ok: false, status: 400, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ answers: { task: { type: 'choice', choice: 'review', confidence: 0.9 } } }) };
+    };
+    try {
+      const opts = normalizeOptions({ decisionModel: '', token: 'tok', decisionRefine: true });
+      const r = await refineTaskTypeWithDecision({ heuristic: 'generic', prompt: 'review this', opts, decisionModels: ['bad-model', 'good-model'] });
+      assert.equal(r.taskType, 'review');
+      assert.equal(r.status, 'ok');
+      assert.deepEqual(calls, ['bad-model', 'good-model']);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   it('a dev-machine auth.json key still does not leak into no-token paths', async () => {
-    // refineTaskTypeWithJev falls back to the auth store, so a test that
+    // refineTaskTypeWithDecision falls back to the auth store, so a test that
     // wants "no token" must isolate the store, not just the env var.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-jev-isolate-'));
     const restoreAuth = isolateAuth(dir);
@@ -771,10 +792,10 @@ describe('jev optional refinement', () => {
     let calls = 0;
     globalThis.fetch = async () => { calls += 1; throw new Error('must not be called'); };
     try {
-      const r = await refineTaskTypeWithJev({
+      const r = await refineTaskTypeWithDecision({
         heuristic: 'generic',
         prompt: 'hi',
-        opts: { jevModel: 'jev-1.13-free', token: '', jevToken: '', jevThreshold: 0.6, verbose: false },
+        opts: { decisionModel: 'jev-1.13-free', decisionRefine: true, token: '', decisionThreshold: 0.6, verbose: false },
       });
       assert.equal(r.status, 'no-token');
       assert.equal(calls, 0);
@@ -819,8 +840,8 @@ describe('remote task-types (option B)', () => {
     assert.equal(normalizeTaskTypes([]), null);
   });
 
-  it('buildJevQuestions uses remote jev_criteria and ignores empty ones', () => {
-    const q = buildJevQuestions({
+  it('buildDecisionQuestions uses remote jev_criteria and ignores empty ones', () => {
+    const q = buildDecisionQuestions({
       'web-search': { label: 'Web Search', description: 'Deep research', jev_criteria: 'Gather and synthesize from the web' },
       review: { label: 'Review', description: 'Review a diff', jev_criteria: '' },
     });
@@ -830,8 +851,8 @@ describe('remote task-types (option B)', () => {
     });
   });
 
-  it('buildJevQuestions falls back to the static list without remote data', () => {
-    const q = buildJevQuestions();
+  it('buildDecisionQuestions falls back to the static list without remote data', () => {
+    const q = buildDecisionQuestions();
     assert.ok(q.task.criteria.plan);
     assert.ok(q.task.criteria.review);
   });
@@ -962,23 +983,23 @@ describe('remote task-types (option B)', () => {
       };
     };
     try {
-      const opts = normalizeOptions({ jevModel: 'jev-1.13-free', token: 'tok' });
+      const opts = normalizeOptions({ decisionModel: 'jev-1.13-free', token: 'tok' });
       const taskTypes = {
         'web-search': { label: 'Web Search', description: 'Deep research', jev_criteria: 'Deep multi-source web research' },
         generic: { label: 'Generic', description: 'Everything else', jev_criteria: 'General work' },
       };
-      const { taskType, jev } = await refineTaskTypeWithJev({
+      const { taskType, decision: jev } = await refineTaskTypeWithDecision({
         heuristic: 'generic', prompt: 'research this topic online', opts, taskTypes,
       });
       assert.equal(taskType, 'web-search');
       assert.equal(jev.choice, 'web-search');
       assert.equal(body.questions.task.criteria['web-search'], 'Deep multi-source web research');
       // without the remote map the same answer fails open (unknown choice)
-      const keep = await refineTaskTypeWithJev({
+      const keep = await refineTaskTypeWithDecision({
         heuristic: 'generic', prompt: 'research this topic online', opts,
       });
       assert.equal(keep.taskType, 'generic');
-      assert.equal(keep.jev, null);
+      assert.equal(keep.decision, null);
     } finally {
       globalThis.fetch = realFetch;
     }
@@ -996,8 +1017,8 @@ describe('remote task-types (option B)', () => {
       json: async () => ({ answers: { task: { type: 'choice', choice: 'web-search', confidence: 0.9 } } }),
     });
     try {
-      const opts = normalizeOptions({ jevModel: 'jev-1.13-free', token: 'tok' });
-      const { taskType } = await refineTaskTypeWithJev({
+      const opts = normalizeOptions({ decisionModel: 'jev-1.13-free', token: 'tok' });
+      const { taskType } = await refineTaskTypeWithDecision({
         heuristic: 'generic',
         prompt: 'research this topic online',
         opts,
@@ -1013,14 +1034,14 @@ describe('remote task-types (option B)', () => {
 
 describe('jev announce label', () => {
   it('labels ok / off / pinned / kept states', () => {
-    assert.equal(jevLabel({ status: 'ok', jev: { choice: 'review', confidence: 0.95 } }), 'review@0.95');
-    assert.equal(jevLabel({ status: 'ok', jev: { choice: 'review', confidence: null } }), 'review@?');
-    assert.equal(jevLabel({ status: 'off', jev: null }), 'off');
-    assert.equal(jevLabel({ status: 'pinned', jev: null }), 'pinned');
-    assert.equal(jevLabel({ status: 'no-token', jev: null }), 'kept:no-token');
-    assert.equal(jevLabel({ status: 'lowconf', jev: null }), 'kept:lowconf');
-    assert.equal(jevLabel({ status: 'error', jev: null }), 'kept:error');
-    assert.equal(jevLabel({}), null);
+    assert.equal(decisionLabel({ status: 'ok', decision: { choice: 'review', confidence: 0.95 } }), 'review@0.95');
+    assert.equal(decisionLabel({ status: 'ok', decision: { choice: 'review', confidence: null } }), 'review@?');
+    assert.equal(decisionLabel({ status: 'off', decision: null }), 'off');
+    assert.equal(decisionLabel({ status: 'pinned', decision: null }), 'pinned');
+    assert.equal(decisionLabel({ status: 'no-token', decision: null }), 'kept:no-token');
+    assert.equal(decisionLabel({ status: 'lowconf', decision: null }), 'kept:lowconf');
+    assert.equal(decisionLabel({ status: 'error', decision: null }), 'kept:error');
+    assert.equal(decisionLabel({}), null);
   });
 
   it('v2 announce shows the jev choice when it overrides', async () => {
@@ -1041,7 +1062,7 @@ describe('jev announce label', () => {
     try {
       const seen = {};
       const fakeCtx = {
-        options: { tier: 'free', taskType: 'auto', jevModel: 'jev-1.13-free', token: 'tok' },
+        options: { tier: 'free', taskType: 'auto', decisionModel: 'jev-1.13-free', token: 'tok' },
         location: { directory: dir },
         session: {
           async hook(name, cb) { seen[name] = cb; },
@@ -1052,7 +1073,7 @@ describe('jev announce label', () => {
       await seen.context({ sessionID: 's1', model: { providerID: 'modelselect', id: 'auto-free-first' }, messages: [] });
       const e1 = { sessionID: 's1', prompt: 'ciao, controlla questo lavoro' };
       await seen.prompt(e1);
-      assert.match(e1.prompt, /task=review.*jev=review@0\.95/);
+      assert.match(e1.prompt, /task=review.*decision=review@0.95/);
     } finally {
       globalThis.fetch = realFetch;
       fs.rmSync(dir, { recursive: true, force: true });
@@ -1067,7 +1088,7 @@ describe('jev announce label', () => {
     try {
       const seen = {};
       const fakeCtx = {
-        options: { tier: 'free', taskType: 'auto', jevModel: 'jev-1.13-free' },
+        options: { tier: 'free', taskType: 'auto', decisionModel: 'jev-1.13-free' },
         location: { directory: dir },
         session: {
           async hook(name, cb) { seen[name] = cb; },
@@ -1078,7 +1099,7 @@ describe('jev announce label', () => {
       await seen.context({ sessionID: 's1', model: { providerID: 'modelselect', id: 'auto-free-first' }, messages: [] });
       const e1 = { sessionID: 's1', prompt: 'ciao' };
       await seen.prompt(e1);
-      assert.match(e1.prompt, /task=generic.*jev=kept:no-token/);
+      assert.match(e1.prompt, /task=generic.*decision=kept:no-token/);
     } finally {
       restoreAuth();
       fs.rmSync(dir, { recursive: true, force: true });
@@ -1107,7 +1128,7 @@ describe('jev announce label', () => {
     try {
       const seen = {};
       const fakeCtx = {
-        options: { tier: 'free', taskType: 'auto', jevModel: 'jev-1.13-free' },
+        options: { tier: 'free', taskType: 'auto', decisionModel: 'jev-1.13-free' },
         location: { directory: dir },
         session: {
           async hook(name, cb) { seen[name] = cb; },
@@ -1119,7 +1140,7 @@ describe('jev announce label', () => {
       const e1 = { sessionID: 's1', prompt: 'review this diff please' };
       await seen.prompt(e1);
       assert.equal(sawAuth, 'Bearer sk-store');
-      assert.match(e1.prompt, /task=review.*jev=review@0\.95/);
+      assert.match(e1.prompt, /task=review.*decision=review@0.95/);
     } finally {
       globalThis.fetch = realFetch;
       restoreAuth();

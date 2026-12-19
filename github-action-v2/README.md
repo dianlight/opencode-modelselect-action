@@ -75,10 +75,11 @@ Modelselect/plugin inputs (all forwarded as plugin options):
 | `verbose` | `false` | Plugin diagnostics. |
 | `suggest-only` | `false` | Resolve/log without switching models. |
 | `announce` | `switch` | `switch`, `always` or `off`. Use `off` in CI. |
-| `jev-model` | `""` | Optional Jev task refinement model. |
-| `jev-threshold` | `0.6` | Minimum Jev confidence. |
-| `jev-endpoint` | `""` | Jev systemone endpoint. |
-| `jev-token` | `""` | Jev token; prefer the exchanged `OPENCODE_API_KEY`. |
+| `decision-model` | `""` | Pin a specific decision model (empty = pool). |
+| `decision-refine` | `"true"` | Refine the task type using a decision model from the pool. |
+| `decision-threshold` | `0.6` | Minimum confidence to accept a refinement. |
+| `decision-timeout-ms` | `10000` | Refinement request timeout in ms. |
+| `decision-endpoint` | `""` | SystemOne endpoint for the refinement call. |
 | `continuation` | `true` | Inherit the previous task on zero-signal turns. |
 | `history-chars` | `2000` | Characters of prior prompt kept for continuation. |
 | `openchamber` | `auto` | Host detection force: `auto`, `on`, `off`. |

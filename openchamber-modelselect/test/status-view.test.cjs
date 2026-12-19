@@ -63,7 +63,7 @@ function status(extra) {
     taskType: 'bugfix',
     tier: 'free',
     model: 'opencode/zen-free',
-    jev: 'pinned@0.8',
+    decision: 'pinned@0.8',
     goOk: false,
     think: 'high',
     variant: null,
@@ -115,14 +115,14 @@ describe('status view', () => {
   it('maps the pick onto lines with stable ids', () => {
     const view = validate(buildView(snapshot()));
     const rows = rowsById(view);
-    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'model', 'think', 'jev', 'source', 'updated']);
+    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'model', 'think', 'decision', 'source', 'updated']);
     assert.equal(rows.task.value, 'bugfix');
     assert.equal(rows.tier.value, 'free');
     assert.equal(rows.tier.dot, undefined, 'the Go tier state lives in the tooltip, not a dot');
     assert.match(rows.tier.tooltip, /exhausted/);
     assert.equal(rows.model.value, 'opencode/zen-free');
     assert.equal(rows.think.value, 'High');
-    assert.equal(rows.jev.value, 'pinned@0.8');
+    assert.equal(rows.decision.value, 'pinned@0.8');
     assert.equal(rows.source.value, 'auto');
     assert.equal(rows.updated.value, '5m ago');
     assert.equal(rows.updated.badge, undefined);
@@ -131,7 +131,7 @@ describe('status view', () => {
   it('gives every fixed row a schema-valid Remixicon name', () => {
     const view = validate(buildView(snapshot()));
     const rows = rowsById(view);
-    const fixed = ['task', 'tier', 'model', 'think', 'jev', 'source', 'updated'];
+    const fixed = ['task', 'tier', 'model', 'think', 'decision', 'source', 'updated'];
     for (const id of fixed) {
       assert.equal(typeof rows[id].icon, 'string', id + ' has an icon');
       assert.match(rows[id].icon, GUEST_STATUS_VIEW_ICON, id + ' icon matches the SDK icon pattern');
@@ -463,11 +463,11 @@ describe('status view', () => {
 
   it('clamps long model refs so the host schema still accepts them', () => {
     const long = 'opencode/' + 'x'.repeat(200);
-    const view = validate(buildView(snapshot({ status: status({ model: long, jev: 'y'.repeat(200) }) })));
+    const view = validate(buildView(snapshot({ status: status({ model: long, decision: 'y'.repeat(200) }) })));
     const rows = rowsById(view);
     assert.ok(rows.model.value.length <= 80);
     assert.ok(rows.model.tooltip.length <= 200);
-    assert.ok(rows.jev.value.length <= 80);
+    assert.ok(rows.decision.value.length <= 80);
   });
 
   it('keeps the model list closed around the used model and opens it from its toggle', () => {
@@ -516,7 +516,7 @@ describe('status view', () => {
     assert.equal(rows['chain-0'].value, 'used');
     assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');
     assert.equal(rows['chain-0'].badge.label, 'auto-free-first');
-    assert.match(rows['chain-0'].tooltip, /^opencode-go\/gemini-4-argon · #2\/3 · Jev pinned@0\.8/);
+    assert.match(rows['chain-0'].tooltip, /^opencode-go\/gemini-4-argon · #2\/3 · Decision pinned@0.8/);
     assert.doesNotMatch(rows['chain-0'].tooltip, /Think|Source|<del>|auto-free-first/);
     assert.equal(rows['chain-1'].label, '#1 opencode-go/gpt-5.6-luna');
     assert.equal(rows['chain-1'].value, 'blocked');
@@ -606,7 +606,7 @@ describe('status view', () => {
     assert.equal(rows.model.label, 'opencode/fallback-x');
     assert.equal(rows.model.value, 'auto-free-first');
     assert.equal(rows.model.badge.label, 'auto');
-    assert.match(rows.model.tooltip, /^opencode\/fallback-x · Jev pinned@0\.8/);
+    assert.match(rows.model.tooltip, /^opencode\/fallback-x · Decision pinned@0.8/);
     assert.doesNotMatch(rows.model.tooltip, /Think|Source|<del>|auto-free-first/);
     assert.equal(rows['chain-0'], undefined);
   });

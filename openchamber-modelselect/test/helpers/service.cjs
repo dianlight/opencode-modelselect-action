@@ -87,7 +87,7 @@ const STATUS = {
   taskType: 'bugfix',
   tier: 'free',
   model: 'opencode/zen-free',
-  jev: 'pinned@0.8',
+  decision: 'pinned@0.8',
   goOk: true,
   think: 'high',
   variant: null,

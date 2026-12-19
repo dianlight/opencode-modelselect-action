@@ -758,3 +758,10 @@ plugin/extension boundary, update this document in the same change. Also keep
 aligned with the updated flow. OpenSpec changes that affect this flow must include
 a task to update this document.
 EOF
+## Decision-classifier routing hint (optional, default off)
+
+- Config switch: `decisionHint` (boolean, default false) plus `decisionHintTimeoutMs` (default 800ms).
+- Capability gate: OpenCode >= 2.4.6 (`opencodeVersion`) or `capabilityDecisionClassify`.
+- Fires only when local routing is ambiguous (generic task type) and no explicit `taskType`/agent-task-map pick exists.
+- Constrains output to known task-type ids; invalid/unknown/timed-out answers are ignored (fail-soft).
+- Records hint source as `decision` in status/debug; no prompt/response bodies are stored.
