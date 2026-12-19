@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-18 21:09 UTC**.
+> Last updated: **2026-12-19 03:11 UTC**.
 > LiveBench data: **349 models scored** (34 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -103,6 +103,7 @@
 | `gemini-decision-2` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.1 | $0 | $0.075 | — |
 | `gemini-embedding-001` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | — |
 | `gemini-embedding-2` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.2 | $0 | $0.15 | — |
+| `gemini-helium` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 83.1 | 73.8 | 90.2 | 76.0 | — | $1.5 | $7.5 | $3 | 27.7 |
 | `gemini-nano-banana-2.1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.5 | $7.5 | $3 | — |
 | `gemini-nano-banana-3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.5 | $7.5 | $3 | — |
 | `gemini-omni-1.2-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.5 | $9 | $3.375 | — |

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-18T21:09:57.194960+00:00",
+  "timestamp": "2026-12-19T03:11:20.713227+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1649,6 +1649,36 @@
         }
       ]
     },
+    "gemini-helium": {
+      "id": "gemini-helium",
+      "name": "Gemini Helium",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "gemini-helium",
+          "free": false,
+          "cost": 3.0,
+          "input_cost": 1.5,
+          "output_cost": 7.5,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video",
+            "audio",
+            "pdf"
+          ],
+          "output": 65536,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
+        }
+      ],
+      "score": 83.1
+    },
     "gemini-nano-banana-2-1": {
       "id": "gemini-nano-banana-2-1",
       "name": "Nano Banana 2.1",
@@ -1669,7 +1699,6 @@
           "model_types": [
             "image",
             "reasoning",
-            "tool-call",
             "vision"
           ]
         }
@@ -4227,7 +4256,7 @@
     },
     "muse-ember-1-1": {
       "id": "muse-ember-1-1",
-      "name": "Muse Ember 1.1 Free",
+      "name": "Muse Ember 1.1",
       "variants": [
         {
           "provider": "opencode",
@@ -4244,6 +4273,32 @@
             "pdf"
           ],
           "output": 270000,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
+        },
+        {
+          "provider": "opencode",
+          "model": "muse-ember-1.1",
+          "free": false,
+          "cost": 0.14,
+          "input_cost": 0.07,
+          "output_cost": 0.35,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": 270000,
+          "monthly_usage": {
+            "go": 60,
+            "go-plus": 240,
+            "go-teams": 65
+          },
           "model_types": [
             "reasoning",
             "text",

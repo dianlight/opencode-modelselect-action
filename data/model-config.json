@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-18T21:10:09.204817+00:00",
+  "timestamp": "2026-12-19T03:11:30.192724+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -64,6 +64,10 @@
           "score": 91.1
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 90.6
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
@@ -82,6 +86,10 @@
         {
           "model": "freemodel/gpt-6.2-sol",
           "score": 90.6
+        },
+        {
+          "model": "opencode/gemini-helium",
+          "score": 90.2
         },
         {
           "model": "opencode/gpt-6.3-astra",
@@ -565,6 +573,11 @@
         {
           "model": "muse-wonder-1-0",
           "score": 90.6,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 90.2,
           "free": false
         },
         {
@@ -1798,6 +1811,10 @@
           "score": 91.1
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 90.6
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
@@ -1816,6 +1833,10 @@
         {
           "model": "freemodel/gpt-6.2-sol",
           "score": 90.6
+        },
+        {
+          "model": "opencode/gemini-helium",
+          "score": 90.2
         },
         {
           "model": "opencode/gpt-6.3-astra",
@@ -2299,6 +2320,11 @@
         {
           "model": "muse-wonder-1-0",
           "score": 90.6,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 90.2,
           "free": false
         },
         {
@@ -2809,6 +2835,10 @@
           "score": 76.1
         },
         {
+          "model": "opencode/gemini-helium",
+          "score": 76.0
+        },
+        {
           "model": "opencode/muse-spark-1.3",
           "score": 75.6
         },
@@ -2847,6 +2877,10 @@
         {
           "model": "opencode/muse-wonder-1.0",
           "score": 71.3
+        },
+        {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 70.7
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -3276,6 +3310,11 @@
         {
           "model": "gpt-6-luna",
           "score": 76.1,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 76.0,
           "free": false
         },
         {
@@ -3777,6 +3816,10 @@
           "score": 75.2
         },
         {
+          "model": "opencode/gemini-helium",
+          "score": 73.8
+        },
+        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
         },
@@ -3939,6 +3982,10 @@
         {
           "model": "opencode/muse-wonder-1.0",
           "score": 56.9
+        },
+        {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 56.8
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -4250,6 +4297,11 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
+        },
+        {
+          "model": "gemini-helium",
+          "score": 73.8,
+          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -4745,6 +4797,10 @@
           "score": 75.2
         },
         {
+          "model": "opencode/gemini-helium",
+          "score": 73.8
+        },
+        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
         },
@@ -4907,6 +4963,10 @@
         {
           "model": "opencode/muse-wonder-1.0",
           "score": 56.9
+        },
+        {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 56.8
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -5218,6 +5278,11 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
+        },
+        {
+          "model": "gemini-helium",
+          "score": 73.8,
+          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -6435,6 +6500,10 @@
           "score": 91.1
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 90.6
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
@@ -6453,6 +6522,10 @@
         {
           "model": "freemodel/gpt-6.2-sol",
           "score": 90.6
+        },
+        {
+          "model": "opencode/gemini-helium",
+          "score": 90.2
         },
         {
           "model": "opencode/gpt-6.3-astra",
@@ -6936,6 +7009,11 @@
         {
           "model": "muse-wonder-1-0",
           "score": 90.6,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 90.2,
           "free": false
         },
         {
@@ -7447,6 +7525,10 @@
           "score": 75.2
         },
         {
+          "model": "opencode/gemini-helium",
+          "score": 73.8
+        },
+        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
         },
@@ -7609,6 +7691,10 @@
         {
           "model": "opencode/muse-wonder-1.0",
           "score": 56.9
+        },
+        {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 56.8
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -7920,6 +8006,11 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
+        },
+        {
+          "model": "gemini-helium",
+          "score": 73.8,
+          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -8369,6 +8460,10 @@
           "score": 91.1
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 90.6
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
@@ -8387,6 +8482,10 @@
         {
           "model": "freemodel/gpt-6.2-sol",
           "score": 90.6
+        },
+        {
+          "model": "opencode/gemini-helium",
+          "score": 90.2
         },
         {
           "model": "opencode/gpt-6.3-astra",
@@ -8870,6 +8969,11 @@
         {
           "model": "muse-wonder-1-0",
           "score": 90.6,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 90.2,
           "free": false
         },
         {
@@ -9381,6 +9485,10 @@
           "score": 75.2
         },
         {
+          "model": "opencode/gemini-helium",
+          "score": 73.8
+        },
+        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
         },
@@ -9543,6 +9651,10 @@
         {
           "model": "opencode/muse-wonder-1.0",
           "score": 56.9
+        },
+        {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 56.8
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -9854,6 +9966,11 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
+        },
+        {
+          "model": "gemini-helium",
+          "score": 73.8,
+          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -10303,6 +10420,10 @@
           "score": 91.1
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 90.6
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
@@ -10321,6 +10442,10 @@
         {
           "model": "freemodel/gpt-6.2-sol",
           "score": 90.6
+        },
+        {
+          "model": "opencode/gemini-helium",
+          "score": 90.2
         },
         {
           "model": "opencode/gpt-6.3-astra",
@@ -10804,6 +10929,11 @@
         {
           "model": "muse-wonder-1-0",
           "score": 90.6,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 90.2,
           "free": false
         },
         {
@@ -11270,6 +11400,10 @@
           "score": 91.1
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 90.6
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
@@ -11288,6 +11422,10 @@
         {
           "model": "freemodel/gpt-6.2-sol",
           "score": 90.6
+        },
+        {
+          "model": "opencode/gemini-helium",
+          "score": 90.2
         },
         {
           "model": "opencode/gpt-6.3-astra",
@@ -11771,6 +11909,11 @@
         {
           "model": "muse-wonder-1-0",
           "score": 90.6,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 90.2,
           "free": false
         },
         {
@@ -13972,6 +14115,10 @@
           "score": 35.2
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": null
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": null
         },
@@ -14005,6 +14152,10 @@
         },
         {
           "model": "opencode/gemini-4-hydrogen",
+          "score": null
+        },
+        {
+          "model": "opencode/gemini-helium",
           "score": null
         },
         {
@@ -14746,6 +14897,11 @@
         },
         {
           "model": "gemini-4-neon",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
           "score": null,
           "free": false
         },
@@ -15165,6 +15321,10 @@
           "score": 35.2
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": null
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": null
         },
@@ -15198,6 +15358,10 @@
         },
         {
           "model": "opencode/gemini-4-hydrogen",
+          "score": null
+        },
+        {
+          "model": "opencode/gemini-helium",
           "score": null
         },
         {
@@ -15939,6 +16103,11 @@
         },
         {
           "model": "gemini-4-neon",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
           "score": null,
           "free": false
         },
@@ -16392,6 +16561,10 @@
           "score": 35.2
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": null
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": null
         },
@@ -16425,6 +16598,10 @@
         },
         {
           "model": "opencode/gemini-4-hydrogen",
+          "score": null
+        },
+        {
+          "model": "opencode/gemini-helium",
           "score": null
         },
         {
@@ -17170,6 +17347,11 @@
           "free": false
         },
         {
+          "model": "gemini-helium",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "gemini-nano-banana-2-1",
           "score": null,
           "free": false
@@ -17455,6 +17637,10 @@
           "score": 91.1
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 90.6
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
@@ -17473,6 +17659,10 @@
         {
           "model": "freemodel/gpt-6.2-sol",
           "score": 90.6
+        },
+        {
+          "model": "opencode/gemini-helium",
+          "score": 90.2
         },
         {
           "model": "opencode/gpt-6.3-astra",
@@ -18064,6 +18254,11 @@
         {
           "model": "muse-wonder-1-0",
           "score": 90.6,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 90.2,
           "free": false
         },
         {
@@ -18692,6 +18887,10 @@
           "score": 75.2
         },
         {
+          "model": "opencode/gemini-helium",
+          "score": 73.8
+        },
+        {
           "model": "opencode/gpt-5.3-codex",
           "score": 71.0
         },
@@ -18856,6 +19055,10 @@
           "score": 56.9
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 56.8
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 56.8
         },
@@ -18934,10 +19137,6 @@
         {
           "model": "opencode/muse-ember-1.0",
           "score": 40.0
-        },
-        {
-          "model": "opencode/gemini-nano-banana-2.1",
-          "score": null
         }
       ],
       "free_ranked": [
@@ -19173,6 +19372,11 @@
           "model": "flint-v1-1",
           "score": 75.0,
           "free": true
+        },
+        {
+          "model": "gemini-helium",
+          "score": 73.8,
+          "free": false
         },
         {
           "model": "subq-savant-1-4",
@@ -19545,11 +19749,6 @@
           "free": true
         },
         {
-          "model": "gemini-nano-banana-2-1",
-          "score": null,
-          "free": false
-        },
-        {
           "model": "glyph-cluster",
           "score": null,
           "free": true
@@ -19704,6 +19903,10 @@
           "score": 76.1
         },
         {
+          "model": "opencode/gemini-helium",
+          "score": 76.0
+        },
+        {
           "model": "opencode/muse-spark-1.3",
           "score": 75.6
         },
@@ -19742,6 +19945,10 @@
         {
           "model": "opencode/muse-wonder-1.0",
           "score": 71.3
+        },
+        {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": 70.7
         },
         {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
@@ -20279,6 +20486,11 @@
         {
           "model": "gpt-6-luna",
           "score": 76.1,
+          "free": false
+        },
+        {
+          "model": "gemini-helium",
+          "score": 76.0,
           "free": false
         },
         {
@@ -21057,6 +21269,10 @@
           "score": 35.2
         },
         {
+          "model": "opencode-go/muse-ember-1.1",
+          "score": null
+        },
+        {
           "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": null
         },
@@ -21090,6 +21306,10 @@
         },
         {
           "model": "opencode/gemini-4-hydrogen",
+          "score": null
+        },
+        {
+          "model": "opencode/gemini-helium",
           "score": null
         },
         {
@@ -21835,6 +22055,11 @@
           "free": false
         },
         {
+          "model": "gemini-helium",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "gemini-nano-banana-2-1",
           "score": null,
           "free": false
@@ -22060,7 +22285,9 @@
     "jev-1.14": "systemone",
     "gemini-decision-1": "systemone",
     "gpt-6-luna-decision": "systemone",
+    "muse-ember-1.1": "responses",
     "deepseek-v4.1-flash-fast": "chat",
+    "jev-1.16": "systemone",
     "claude-fable-5": "messages",
     "jev-1.13": "systemone",
     "claude-fable-5-1": "messages",
@@ -22124,6 +22351,7 @@
     "qwen3.8-omni-flash": "chat",
     "gemini-nano-banana-3": "chat",
     "gpt-6.3-astra": "responses",
+    "gemini-helium": "chat",
     "google/gemini-2.5-computer-use-preview-10-2025": "custom",
     "openrouter/~unbiased/pareto-latest": "custom",
     "openrouter/nace-ai/drex-v1.5": "custom",
@@ -22204,6 +22432,7 @@
     "opencode-go/qwen3.8-flash": "/inference/anthropic/v1",
     "opencode-go/kimi-k3.1-pro": "/inference/openai/v1",
     "opencode-go/gemini-4-argon": "/inference/go/openai/v1",
+    "opencode-go/muse-ember-1.1": "/inference/openai/v1",
     "opencode-go/deepseek-v4.1-flash-fast": "/inference/openai/v1",
     "opencode/claude-fable-5": "/inference/anthropic/v1",
     "opencode/claude-fable-5-1": "/inference/anthropic/v1",
@@ -22267,6 +22496,7 @@
     "opencode/qwen3.8-omni-flash": "/inference/openai/v1",
     "opencode/gemini-nano-banana-3": "/inference/openai/v1",
     "opencode/gpt-6.3-astra": "/inference/openai/v1",
+    "opencode/gemini-helium": "/inference/openai/v1",
     "google/gemini-2.5-computer-use-preview-10-2025": "/inference/custom/conn_01M7CCB3S2V0KJ4Y4RB5RVTJWR",
     "openrouter/~unbiased/pareto-latest": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nace-ai/drex-v1.5": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
