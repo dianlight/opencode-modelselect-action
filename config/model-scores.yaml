@@ -404,6 +404,8 @@ model_scores:
 #  * Decision/router/tool-call models (BenchLM display-only/absent, no overall score):
 #    gemini-decision-2 (BenchLM "coverage coming soon", 0/881; AA 404 — sibling
 #    gemini-decision-1 is also unranked on BenchLM),
+#    jev-1.16 (no BenchLM page — catalog lists only jev-1-14/jev-1-13-0; AA 404;
+#    HF 401; the decision-index leaderboards rank jev-1.14 but not jev-1.16),
 #    openrouter/antdigital/lingdt-decision-fast-1.0:free,
 #    openrouter/parallel/decisions-fast, openrouter/perplexity/pplx-decider-flash-v1.3:free,
 #    openrouter/perplexity/pplx-decider-v1.3:free, openrouter/openrouter/free,
@@ -432,3 +434,15 @@ model_scores:
 # AA-Omniscience Accuracy 31.8) are raw vendor evaluations on a different scale and were
 # not copied into v1 fields. No stale fallback entries and no fallback vision mismatches
 # were reported by this audit, so none were removed or adjusted.
+# Audit 2026-12-19 (issue #268) — re-checked all 25 missing-score models against the
+# BenchLM markdown endpoint, Artificial Analysis and the HF model API (plus the
+# decision-index leaderboard for the Jev decision models). No stale fallback entries
+# and no fallback vision mismatches were reported, so none were removed or adjusted.
+# No fallback scores were inserted: none of the flagged models has a LiveBench-scale
+# aggregate that two independent sources agree on. jev-1.16 is the one id new since the
+# 2026-12-18 note (BenchLM 404, AA 404, HF repo gated 401, decision-index ranks only
+# jev-1.14), so it is added to the documented SKIPPED decision/router list above; the
+# other 24 ids remain in the existing SKIPPED categories above. BenchLM pages that do
+# exist (e.g. ernie-5.5, drex-v1.5/v2.0, particle-1, pplx-decider-*) are "Not ranked"
+# with only raw vendor numbers (Decision Index / DeepSWE / GPQA-D / MMLU), which are
+# a different scale and were not copied 1:1 into the v1 fields.
