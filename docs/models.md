@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-19 13:44 UTC**.
+> Last updated: **2026-12-19 19:26 UTC**.
 > LiveBench data: **349 models scored** (34 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -198,6 +198,8 @@
 | `openrouter/inclusionai/ling-3.2-flash:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/liquid/lfm-3-1.7b:free` | Free | 📋 Fallback | Plan, Review | 33.1 | 25.4 | 40.0 | 5.0 | 34.1 | Free | Free | Free | — |
 | `openrouter/meta/muse-ember-1.1:free` | Free | ✅ LiveBench v2 | Plan, Review | 70.4 | 56.8 | 90.6 | 70.7 | — | Free | Free | Free | — |
+| `openrouter/nace-ai/drex-max` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
+| `openrouter/nace-ai/drex-max-finance` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `openrouter/nace-ai/drex-v1.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `openrouter/nace-ai/drex-v2.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `openrouter/nvidia/nemotron-3-embed-1b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |

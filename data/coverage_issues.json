@@ -30,6 +30,14 @@
       "tier": "Partner"
     },
     {
+      "model": "openrouter/nace-ai/drex-max",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nace-ai/drex-max-finance",
+      "tier": "Partner"
+    },
+    {
       "model": "openrouter/nace-ai/drex-v1.5",
       "tier": "Partner"
     },
@@ -186,6 +194,14 @@
     {
       "model": "muse-video-2.0",
       "tier": "Go (Paid)"
+    },
+    {
+      "model": "openrouter/nace-ai/drex-max",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nace-ai/drex-max-finance",
+      "tier": "Partner"
     },
     {
       "model": "openrouter/nace-ai/drex-v1.5",
@@ -351,6 +367,14 @@
     },
     {
       "model": "openrouter/meta/muse-ember-1.1:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nace-ai/drex-max",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/nace-ai/drex-max-finance",
       "tier": "Partner"
     },
     {

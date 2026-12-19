@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-19T13:44:42.606641+00:00",
+  "timestamp": "2026-12-19T19:26:56.052392+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -14461,6 +14461,14 @@
           "score": null
         },
         {
+          "model": "openrouter/nace-ai/drex-max",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max-finance",
+          "score": null
+        },
+        {
           "model": "openrouter/nace-ai/drex-v1.5",
           "score": null
         },
@@ -15101,6 +15109,16 @@
           "model": "deepseek-v4-1-flash",
           "score": null,
           "free": true
+        },
+        {
+          "model": "drex",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "drex-max-finance",
+          "score": null,
+          "free": false
         },
         {
           "model": "drex-v1-5",
@@ -15685,6 +15703,14 @@
           "score": null
         },
         {
+          "model": "openrouter/nace-ai/drex-max",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max-finance",
+          "score": null
+        },
+        {
           "model": "openrouter/nace-ai/drex-v1.5",
           "score": null
         },
@@ -16325,6 +16351,16 @@
           "model": "deepseek-v4-1-flash",
           "score": null,
           "free": true
+        },
+        {
+          "model": "drex",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "drex-max-finance",
+          "score": null,
+          "free": false
         },
         {
           "model": "drex-v1-5",
@@ -16943,6 +16979,14 @@
           "score": null
         },
         {
+          "model": "openrouter/nace-ai/drex-max",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max-finance",
+          "score": null
+        },
+        {
           "model": "openrouter/nace-ai/drex-v1.5",
           "score": null
         },
@@ -17583,6 +17627,16 @@
           "model": "deepseek-v4-1-flash",
           "score": null,
           "free": true
+        },
+        {
+          "model": "drex",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "drex-max-finance",
+          "score": null,
+          "free": false
         },
         {
           "model": "drex-v1-5",
@@ -18238,6 +18292,14 @@
         },
         {
           "model": "google/gemini-2.5-computer-use-preview-10-2025",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max-finance",
           "score": null
         },
         {
@@ -18973,6 +19035,16 @@
           "free": true
         },
         {
+          "model": "drex",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "drex-max-finance",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "drex-v1-5",
           "score": null,
           "free": false
@@ -19451,6 +19523,10 @@
         {
           "model": "opencode/muse-ember-1.0",
           "score": 40.0
+        },
+        {
+          "model": "opencode/gemini-nano-banana-2.1",
+          "score": null
         }
       ],
       "free_ranked": [
@@ -20073,6 +20149,11 @@
           "free": true
         },
         {
+          "model": "gemini-nano-banana-2-1",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "glyph-cluster",
           "score": null,
           "free": true
@@ -20496,6 +20577,14 @@
         },
         {
           "model": "google/gemini-2.5-computer-use-preview-10-2025",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max-finance",
           "score": null
         },
         {
@@ -21231,6 +21320,16 @@
           "free": true
         },
         {
+          "model": "drex",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "drex-max-finance",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "drex-v1-5",
           "score": null,
           "free": false
@@ -21720,6 +21819,14 @@
         },
         {
           "model": "google/gemini-2.5-computer-use-preview-10-2025",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max",
+          "score": null
+        },
+        {
+          "model": "openrouter/nace-ai/drex-max-finance",
           "score": null
         },
         {
@@ -22365,6 +22472,16 @@
           "free": true
         },
         {
+          "model": "drex",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "drex-max-finance",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "drex-v1-5",
           "score": null,
           "free": false
@@ -22716,6 +22833,8 @@
     "kimi-k3.1-pro-fast": "chat",
     "google/gemini-2.5-computer-use-preview-10-2025": "custom",
     "openrouter/~unbiased/pareto-latest": "custom",
+    "openrouter/nace-ai/drex-max": "custom",
+    "openrouter/nace-ai/drex-max-finance": "custom",
     "openrouter/nace-ai/drex-v1.5": "custom",
     "openrouter/nace-ai/drex-v2.0": "custom",
     "freemodel/gpt-6-astra": "custom",
@@ -22863,6 +22982,8 @@
     "opencode/kimi-k3.1-pro-fast": "/inference/openai/v1",
     "google/gemini-2.5-computer-use-preview-10-2025": "/inference/custom/conn_01M7CCB3S2V0KJ4Y4RB5RVTJWR",
     "openrouter/~unbiased/pareto-latest": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/nace-ai/drex-max": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/nace-ai/drex-max-finance": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nace-ai/drex-v1.5": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nace-ai/drex-v2.0": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "freemodel/gpt-6-astra": "/inference/custom/conn_01M81RMVM5552KHMN1HAJ1WCMC",
