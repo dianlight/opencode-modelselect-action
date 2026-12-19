@@ -359,6 +359,36 @@ model_scores:
     overall: 72.4             # unverified single source: BenchLM overall 72.4 (#21/1203); AA Intelligence Index 40, different scale — not copied
     reasoning: 68.6           # unverified single source: BenchLM reasoning category 68.6 (rank #27)
     vision: 40.0              # multimodal per AA page + HF stepfun-ai/Step-5-Preview derivatives (image-text-to-text); no BenchLM multimodal category, bimodal baseline
+  gemini-decision-2:
+    coding: 30.0              # decision-only model (no text/code generation); Google launch reports no coding benchmarks
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 79.0             # unverified single source: AA Decision Index 79 (AA /decision-models/gemini-decision-2); BenchLM 0 rows, no systemonemodels.org page yet
+    reasoning: 79.0           # same AA Decision Index; decision accuracy, no GPQA/HLE published
+    vision: 40.0              # multimodal: AA page "supports text, image, audio, and video input"; proprietary, no HF repo; bimodal baseline, not a v2 design value
+  openrouter/perplexity/pplx-decider-flash-v1.3:free:
+    coding: 30.0              # decision-only model (no text/code generation)
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 64.0             # unverified single source: AA Decision Index 64 (AA decision-models/pplx-decider-flash-v1-3); BenchLM 6 rows, no public overall
+    reasoning: 64.0           # same AA Decision Index
+    vision: 40.0              # multimodal: AA page "supports text and image"; no HF repo; bimodal baseline, not a v2 design value
+  openrouter/perplexity/pplx-decider-v1.3:free:
+    coding: 30.0              # decision-only model (no text/code generation)
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 70.0             # unverified single source: AA Decision Index 70 (AA decision-models/pplx-decider-v1-3); BenchLM 6 rows, no public overall
+    reasoning: 70.0           # same AA Decision Index
+    vision: 40.0              # multimodal: AA page "supports text and image"; no HF repo; bimodal baseline, not a v2 design value
+  openrouter/nvidia/nemotron-3.5-decision-8b:free:
+    coding: 30.0              # decision-only model (no text/code generation)
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 66.0             # unverified single source: AA Decision Index 66 (AA decision-models/nemotron-3-5-decision); BenchLM 0 rows
+    reasoning: 66.0           # same AA Decision Index
+    vision: 5.0               # text-only: AA page "supports text input"; no image encoder
+  openrouter/nace-ai/drex-v2.0:
+    coding: 30.0              # decision-only model (no text/code generation)
+    instruction_following: 50.0  # typed decision output only; no IFEval/IFBench rows
+    overall: 62.0             # unverified single source: AA Decision Index 62 (AA /decision-models/drex-v2-0); BenchLM 6 rows, no overall (drex-max-v2 77 is a different model)
+    reasoning: 62.0           # same AA Decision Index
+    vision: 5.0               # text-only: AA page "supports text input"; no image encoder
 # Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08, 2026-12-09 + 2026-12-12):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
@@ -432,3 +462,24 @@ model_scores:
 # AA-Omniscience Accuracy 31.8) are raw vendor evaluations on a different scale and were
 # not copied into v1 fields. No stale fallback entries and no fallback vision mismatches
 # were reported by this audit, so none were removed or adjusted.
+# Audit 2026-12-19 — re-checked all 25 reported missing models. Five decision models do
+# publish an Artificial Analysis Decision Index on AA's /decision-models/ pages (the
+# earlier audits only probed /models/, which 404s for decision models). Added above as
+# unverified single sources, using the established decision-model v1 mapping (coding 30,
+# IF 50, overall/reasoning = Decision Index, vision per AA modality): gemini-decision-2
+# (79), pplx-decider-flash-v1.3:free (64), pplx-decider-v1.3:free (70),
+# nemotron-3.5-decision-8b:free (66, text-only), drex-v2.0 (62, text-only). No second
+# independent source agrees on those values, so they stay marked unverified. Still
+# SKIPPED (no LiveBench-scale aggregate from any protocol source): jev-1.16 (no BenchLM
+# page, AA 404, no HF repo); google/gemini-2.5-computer-use-preview-10-2025,
+# openrouter/antdigital/lingdt-decision-fast-1.0:free (BenchLM 0 rows, AA 404);
+# openrouter/baidu/ernie-5.5-flash-preview:free, openrouter/nace-ai/drex-v1.5,
+# openrouter/particle-ai/particle-1:free, openrouter/~unbiased/pareto-latest (BenchLM rows
+# but no public overall; AA 404); openrouter/inclusionai/ling-3.2-flash:free (AA
+# Intelligence Index 29 is a different scale, BenchLM 0 rows); openrouter/google/lyria-4
+# and openrouter/nvidia/nemotron-3-embed-1b:free (non-agentic music/embedding, no source);
+# openrouter/openrouter/free, orcarouter/orcarouter/free, openrouter/parallel/decisions-fast,
+# openrouter/recursive/flint-v1.0:free, openrouter/respan/span-01-lite(:free),
+# openrouter/scaledown/toolcall:free, openrouter/scaledown/toolcall-fast:free,
+# vercel-ai-gateway/scaledown/toolcall, vercel-ai-gateway/stealth/glyph-cluster (no source).
+# No stale fallback entries and no fallback vision mismatches were reported by this audit.
