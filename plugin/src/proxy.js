@@ -1257,7 +1257,7 @@ async function startProxy({
       // only stops a walk whose attempts are each slow.
       const walkDeadline = stateless ? Date.now() + statelessWalkDeadlineMs : 0;
       for (let attempt = 0; attempt < attempts; attempt += 1) {
-        if (stateless && Date.now() >= walkDeadline) break;
+        if (stateless && Date.now() + 25 >= walkDeadline) break;
         if (stateless && reconsultLatch && statelessChain) {
           reconsultLatch = false;
           // A global latch just changed availability for the whole chain:
