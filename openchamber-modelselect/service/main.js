@@ -31,17 +31,12 @@ var __toESM = (mod, isNodeMode, target) => {
   return to;
 };
 var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
-var __returnValue = (v) => v;
-function __exportSetter(name, newValue) {
-  this[name] = __returnValue.bind(null, newValue);
-}
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, {
       get: all[name],
       enumerable: true,
-      configurable: true,
-      set: __exportSetter.bind(all, name)
+      configurable: true
     });
 };
 
@@ -2372,7 +2367,7 @@ var exports_store = {};
 __export(exports_store, {
   CACHE_REL: () => CACHE_REL,
   DEFAULT_CONFIG_URL: () => DEFAULT_CONFIG_URL,
-  DEFAULT_DECISION_ENDPOINT: () => DEFAULT_DECISION_ENDPOINT,
+  DEFAULT_JEV_ENDPOINT: () => DEFAULT_JEV_ENDPOINT,
   DEFAULT_TASK_TYPES_URL: () => DEFAULT_TASK_TYPES_URL,
   FALLBACK_COST_MAX: () => FALLBACK_COST_MAX,
   FALLBACK_COST_MIN: () => FALLBACK_COST_MIN,
@@ -2871,7 +2866,7 @@ var ICON = {
   tier: "stack-line",
   model: "cpu-line",
   think: "brain-line",
-  decision: "lightbulb-line",
+  jev: "lightbulb-line",
   source: "git-branch-line",
   updated: "time-line",
   delivery: "pulse-line",
@@ -3186,8 +3181,8 @@ function thinkRow(snap, rows) {
     tooltip: "Effective effort" + (status.variant ? " (manual override)" : " (task default)")
   }));
 }
-function decisionRow(snap, rows) {
-  rows.push(line({ id: "decision", label: "Decision", icon: ICON.decision, value: snap.status.decision || "—" }));
+function jevRow(snap, rows) {
+  rows.push(line({ id: "jev", label: "Jev", icon: ICON.jev, value: snap.status.jev || "—" }));
 }
 function sourceRow(snap, rows) {
   rows.push(line({ id: "source", label: "Source", icon: ICON.source, value: snap.status.source || "—" }));
@@ -3239,7 +3234,7 @@ function usedDetail(snap, rank, len) {
   bits.push(str(status.model) || "—");
   if (rank >= 0 && len > 0)
     bits.push("#" + (rank + 1) + "/" + len);
-  bits.push("Decision " + (status.decision || "—"));
+  bits.push("Jev " + (status.jev || "—"));
   return bits.join(" · ") + limitsToolTip(status.limits) + capsToolTip(snap.pickedCaps);
 }
 function errorLogDetail(entry) {
@@ -3382,7 +3377,7 @@ function statusRows(snap, rows) {
   } else {
     modelRow(snap, rows);
     thinkRow(snap, rows);
-    decisionRow(snap, rows);
+    jevRow(snap, rows);
     sourceRow(snap, rows);
   }
   updatedRow(snap, rows);
@@ -3481,7 +3476,7 @@ function pickSummary(status, now, delivery) {
     tier: str(status.tier),
     model: str(status.model),
     think: thinkLabel(status),
-    decision: str(status.decision),
+    jev: str(status.jev),
     source: str(status.source),
     suggestOnly: Boolean(status.suggestOnly),
     updatedAt: typeof status.updatedAt === "number" ? status.updatedAt : null,
@@ -4624,7 +4619,7 @@ var ROUTING_SYNC_FILE = "routing-sync.json";
 var PLUGIN_PACKAGE = "@dianlight/opencode-modelselect-plugin";
 var DEFAULT_CONFIG_URL = "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json";
 var DEFAULT_TASK_TYPES_URL = "https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json";
-var DEFAULT_DECISION_ENDPOINT = "https://opencode.ai/zen/v1/systemone";
+var DEFAULT_JEV_ENDPOINT = "https://opencode.ai/zen/v1/systemone";
 var FALLBACK_COST_MIN = 0;
 var FALLBACK_COST_MAX = 8;
 function resolveLogicalPath(directory, logical) {
@@ -4999,24 +4994,26 @@ function buildPluginOptions(base, v) {
   next.configRefreshMinutes = v.configRefreshMinutes;
   next.configUrl = v.configUrl || DEFAULT_CONFIG_URL;
   next.taskTypesUrl = v.taskTypesUrl || DEFAULT_TASK_TYPES_URL;
-  next.decisionRefine = Boolean(v.decisionRefine);
-  next.decisionThreshold = v.decisionThreshold;
-  next.decisionTimeoutMs = v.decisionTimeoutMs;
-  next.decisionEndpoint = v.decisionEndpoint || DEFAULT_DECISION_ENDPOINT;
-  next.decisionModel = v.decisionModel || undefined;
-  if (next.decisionModel === undefined)
-    delete next.decisionModel;
+  next.jevEndpoint = v.jevEndpoint || DEFAULT_JEV_ENDPOINT;
+  next.jevThreshold = v.jevThreshold;
+  next.jevTimeoutMs = v.jevTimeoutMs;
   next.agentTaskMap = v.agentTaskMap;
   if (v.maxCost == null)
     delete next.maxCost;
   else
     next.maxCost = v.maxCost;
+  if (v.jevModel)
+    next.jevModel = v.jevModel;
+  else
+    delete next.jevModel;
   if (v.fallbackModel)
     next.fallbackModel = v.fallbackModel;
   else
     delete next.fallbackModel;
   if (v.tokenDraft)
     next.token = v.tokenDraft;
+  if (v.jevTokenDraft)
+    next.jevToken = v.jevTokenDraft;
   return next;
 }
 function savePluginOptions(directory, values) {
@@ -5545,6 +5542,7 @@ async function readView(directory, sessionID) {
 function publicOptions(options) {
   const out = Object.assign({}, options || {});
   delete out.token;
+  delete out.jevToken;
   return out;
 }
 async function readConfig(directory, sessionID) {
