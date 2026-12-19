@@ -432,3 +432,24 @@ model_scores:
 # AA-Omniscience Accuracy 31.8) are raw vendor evaluations on a different scale and were
 # not copied into v1 fields. No stale fallback entries and no fallback vision mismatches
 # were reported by this audit, so none were removed or adjusted.
+# Audit 2026-12-19 (issue #275) — re-checked all 27 models under "Models Missing Score
+# Data" against the same three protocol sources. The 24 carried over from the 2026-12-18
+# note stay skipped: BenchLM still shows no public overall score (only raw vendor rows
+# on other scales), the AA decision/embedding/music pages are 404, and the HF repos carry
+# no eval-results tables. Three ids are new since that note:
+#  * jev-1.16 (Go/Paid) — TypeSafe System One decision model `jev-1.16.0`, launched
+#    2026-12-16. No BenchLM page (jev-1-16 404), no AA page (jev-1-16 / jev-1-16-0 404),
+#    no HF repo, and absent from the Decision Index 0.4 board (which lists siblings
+#    Jev 1.14 60.2 and Jev 1.13 59.2); docs.typesafe.ai/models publishes no benchmark
+#    scores. No source exists — skipped.
+#  * openrouter/nace-ai/drex-max — BenchLM page has 12 rows but "no public overall
+#    score"; its only numbers are Decision Index 0.4 public-suite 67.52 (Nace.AI
+#    self-report, "shown only", not comparable to the full score) and Decision Index 0.4
+#    full-score 66.6 on the mirrored community board (excluded from BenchLM's weighted
+#    formula, AA 404). Same single-source evidence already skipped for drex-v1.5 and
+#    drex-v2.0, so no LiveBench-scale value from >=2 independent sources — skipped.
+#  * openrouter/nace-ai/drex-max-finance — BenchLM "coverage coming soon", 0 of 885
+#    benchmarks, no overall score; delisted from OpenRouter 2026-12-19. Skipped.
+# No value was inserted for any of the 27 models, and no stale fallback entries or
+# fallback vision mismatches were reported by this audit, so nothing was removed or
+# adjusted.
