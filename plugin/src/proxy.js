@@ -1666,7 +1666,7 @@ async function startProxy({
               }
               await waitForRetryAfter(collected.headers, downstreamAbort.signal, walkDeadline);
               if (verbose) {
-                console.log(`[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate`);
+                console.log(`[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate (targetProtocol=${targetProtocol}, endpoint=${stampedEndpoint || stampedEndpointPath})`);
               }
               continue;
             }
@@ -1831,7 +1831,7 @@ async function startProxy({
             await waitForRetryAfter(collected.headers, downstreamAbort.signal, walkDeadline);
             if (verbose) {
               console.log(
-                `[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate`,
+                `[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate (targetProtocol=${targetProtocol}, endpoint=${stampedEndpoint || stampedEndpointPath})`,
               );
             }
             continue;

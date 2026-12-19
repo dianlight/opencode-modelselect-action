@@ -1318,7 +1318,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
     exclusions = mergeExclusions(rosettaExcluded, exclusions);
   }
   if (opts.verbose && Array.isArray(exclusions) && exclusions.length > 0) {
-    console.log(`[modelselect] unusable models: ${exclusions.map((e) => `${e.ref} (${e.reason || 'unavailable'})`).join(', ')}`);
+    console.log(`[modelselect] unusable models: ${exclusions.map((e) => `${e.ref} (${e.reason || 'unavailable'})`).join(', ')}; using ${model} (endpoint=${endpointFor(config, model) ?? 'unknown'})`);
   }
   return { model, taskType: key, tier, source, stale: stale ?? false, goOk, think: normalizeThink(entry.think), freeExhausted: freeExhausted || modelLatched, usage, endpoint: endpointFor(config, model), endpointPath: endpointPathFor(config, model), media: requestedMedia, chain: chainRefs, chainAll: chainAllRefs, excluded: reportExclusions ? exclusions : [], cost: pickCost, chainPos, chainLen };
 }
