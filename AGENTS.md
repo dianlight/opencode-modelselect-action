@@ -135,6 +135,27 @@ When updating `CHANGELOG.md`:
   `contributes.capabilities` and `contributes.filesystem` absent; the panel
   talks to the service through `panel/src/api.js` only.
 
+## Docker test environment
+
+A reproducible container for running OpenCode with the local plugin checkout lives
+in `docker/test-env/` (see `docker-compose.test.yml`). Use it to test and live-test
+changes instead of relying on the host toolchain:
+
+- Build: `docker build -f docker/test-env/Dockerfile -t modelselect-test-env .`
+- Plugin tests: `docker run --rm modelselect-test-env test`
+- Sim scenarios: `docker run --rm modelselect-test-env sim`
+- Interactive shell: `docker run --rm -it -e OPENCODE_API_KEY=... -v "$PWD:/workspace" modelselect-test-env`
+- Headless server: `docker run --rm -p 4096:4096 -e OPENCODE_API_KEY=... modelselect-test-env serve`
+
+After any change under `plugin/`, `core/`, `sim/`, or `scripts/`, rebuild the
+image and run `test` + `sim` in the container before committing; the container
+is the canonical verification surface for runtime behavior.
+
+When an OrbStack MCP server is available, prefer it over shelling out to the
+`docker` CLI for building, running, inspecting, and managing containers and
+images (image builds, container lifecycle, logs, exec). Fall back to the CLI
+only when the MCP is unavailable or lacks the needed operation.
+
 ## Product scope
 
 Voice is not a thread to follow for this project. Do not propose or implement

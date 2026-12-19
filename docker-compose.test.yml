@@ -1,0 +1,17 @@
+services:
+  modelselect-test:
+    build:
+      context: .
+      dockerfile: docker/test-env/Dockerfile
+    image: modelselect-test-env:latest
+    environment:
+      - OPENCODE_API_KEY
+      - OPENCODE_PORT=4096
+    volumes:
+      - ./:/app
+      - ./workspace:/workspace
+    ports:
+      - "4096:4096"
+    stdin_open: true
+    tty: true
+    command: shell

@@ -1,0 +1,7 @@
+.git
+.ruff_cache
+.opencode/.modelselect-cache
+**/node_modules
+*.pyc
+__pycache__
+.DS_Store
