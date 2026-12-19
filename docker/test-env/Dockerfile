@@ -1,5 +1,5 @@
 ARG OPENCODE_VERSION=2.6.4
-FROM python:3.12-slim
+FROM python:3.15-slim
 ARG OPENCODE_VERSION
 
 ENV DEBIAN_FRONTEND=noninteractive \
