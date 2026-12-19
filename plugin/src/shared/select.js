@@ -32,6 +32,8 @@ const { buildChain, rankedModels, exclusionReason, refKey, normalizeRef, modelPr
 const { indexCatalog, rowsForModel } = require('./core/catalog');
 const { buildV2Chain, taskEntryV2, excludedVariants } = require('./core/registry');
 
+const rosetta = require('./rosetta-translate');
+
 const DEFAULT_CONFIG_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-config.json';
 // No separate v2 task file is published: the v2 view is derived from the
@@ -866,18 +868,20 @@ function modelSupportsMedia(model, media, capabilitiesFor) {
  * candidate keeps the original pick (the retry fail-soft still gets its
  * chance). An explicit `fallbackModel` pick is never refined here.
  */
-function refinePickForRoute(entry, tier, model, { config, cacheDir, media, capabilitiesFor, maxCost, verbose, catalogIndex } = {}) {
+function refinePickForRoute(entry, tier, model, { config, cacheDir, media, capabilitiesFor, maxCost, verbose, catalogIndex, requireRosetta } = {}) {
   if (!entry || !model) return model;
   const ranked = entry[`${tier}_ranked`];
   if (!Array.isArray(ranked) || ranked.length === 0) return model;
-  if (endpointRoutable(config, model) && modelSupportsMedia(model, media, capabilitiesFor)) return model;
+  const rosettaOk = (cand) => !requireRosetta || rosetta.canTranslateTarget(endpointFor(config, cand) ?? 'chat');
+  if (endpointRoutable(config, model) && modelSupportsMedia(model, media, capabilitiesFor) && rosettaOk(model)) return model;
   const reason = !endpointRoutable(config, model)
     ? `endpoint=${endpointFor(config, model) ?? 'unknown'}`
-    : `media=${(Array.isArray(media) ? media : []).join('+')}`;
+    : (!rosettaOk(model) ? `rosetta-unsupported-endpoint=${endpointFor(config, model) ?? 'unknown'}` : `media=${(Array.isArray(media) ? media : []).join('+')}`);
   for (const row of ranked) {
     const cand = row && typeof row.model === 'string' ? row.model : '';
     if (!cand || cand === model) continue;
     if (!endpointRoutable(config, cand)) continue;
+    if (!rosettaOk(cand)) continue;
     if (!modelSupportsMedia(cand, media, capabilitiesFor)) continue;
     if (isFreeQuotaFresh(cacheDir, undefined, cand)) continue;
     if (maxCost !== null && maxCost !== undefined) {
@@ -937,7 +941,7 @@ function mergeExclusions(primary, secondary) {
 }
 
 /** Resolve the final model string for a task-type + tier. Never throws without fallback. */
-async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, catalog, registry: registryIn, availability, tried, tokenBudget }) {
+async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, catalog, registry: registryIn, availability, tried, tokenBudget, requireRosetta }) {
   const { config, source: source0, stale } = await loadConfig(opts, cacheDir);
   const fallbackModel = normalizeRef(opts.fallbackModel || '');
   let source = source0;
@@ -1056,6 +1060,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   // the expensive part of the v2 path.
   let exclusions = [];
   let v2ReportArgs = null;
+  const rosettaExcluded = [];
   const v2Task = taskEntryV2(configV2 || config, taskType);
   if (v2Task) {
     let registry = registryIn || null;
@@ -1088,6 +1093,19 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
           chain = (Array.isArray(chain) ? chain : []).filter(
             (c) => !done.has(refKey(c.ref ?? `${c.provider}/${c.model}`)),
           );
+        }
+        if (requireRosetta && Array.isArray(chain) && chain.length > 0) {
+          const kept = [];
+          for (const c of chain) {
+            const ref = refKey(c.ref ?? `${c.provider}/${c.model}`);
+            const ep = endpointFor(config, ref) ?? 'chat';
+            if (rosetta.canTranslateTarget(ep)) kept.push(c);
+            else rosettaExcluded.push({ ref, reason: `unsupported target ${ep}` });
+          }
+          chain = kept;
+          if (chain.length === 0) {
+            if (opts.verbose) console.log('[modelselect] registry chain empty after rosetta protocol filter');
+          }
         }
         if (Array.isArray(chain) && chain.length > 0) {
           sourceV2 = true;
@@ -1136,6 +1154,19 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
         const done = new Set(tried.map((t) => refKey(t)).filter(Boolean));
         chain = (Array.isArray(chain) ? chain : [])
           .filter((c) => !done.has(refKey(c.ref ?? `${c.provider}/${c.model}`)));
+      }
+      if (requireRosetta && Array.isArray(chain) && chain.length > 0) {
+        const kept = [];
+        for (const c of chain) {
+          const ref = refKey(c.ref ?? `${c.provider}/${c.model}`);
+          const ep = endpointFor(config, ref) ?? 'chat';
+          if (rosetta.canTranslateTarget(ep)) kept.push(c);
+          else rosettaExcluded.push({ ref, reason: `unsupported target ${ep}` });
+        }
+        chain = kept;
+        if (chain.length === 0) {
+          if (opts.verbose) console.log('[modelselect] v1 chain empty after rosetta protocol filter');
+        }
       }
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] chain build skipped: ${err?.message ?? err}`);
@@ -1192,7 +1223,8 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   // fail-soft still gets its chance on a real failure).
   const requestedMedia = Array.isArray(media) ? media.filter((m) => typeof m === 'string' && m) : [];
   const isFallback = Boolean(fallbackModel) && refKey(model) === fallbackModel;
-  if (!isFallback && (requestedMedia.length > 0 || !endpointRoutable(config, model))) {
+  const needsRosettaRefine = requireRosetta && !rosetta.canTranslateTarget(endpointFor(config, model) ?? 'chat');
+  if (!isFallback && (requestedMedia.length > 0 || !endpointRoutable(config, model) || needsRosettaRefine)) {
     const refined = refinePickForRoute(entry, tier, model, {
       config,
       cacheDir,
@@ -1201,6 +1233,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
       maxCost: opts.maxCost,
       verbose: opts.verbose,
       catalogIndex: catalog ? indexCatalog(catalog) : null,
+      requireRosetta,
     });
     if (refined !== model) {
       model = refined;
@@ -1278,6 +1311,9 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
         }),
       );
     }
+  }
+  if (rosettaExcluded.length > 0) {
+    exclusions = mergeExclusions(rosettaExcluded, exclusions);
   }
   return { model, taskType: key, tier, source, stale: stale ?? false, goOk, think: normalizeThink(entry.think), freeExhausted: freeExhausted || modelLatched, usage, endpoint: endpointFor(config, model), endpointPath: endpointPathFor(config, model), media: requestedMedia, chain: chainRefs, chainAll: chainAllRefs, excluded: reportExclusions ? exclusions : [], cost: pickCost, chainPos, chainLen };
 }

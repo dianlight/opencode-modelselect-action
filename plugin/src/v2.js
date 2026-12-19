@@ -1608,6 +1608,7 @@ async function setup(ctx) {
       registry,
       availability: await currentAvailability(),
       tried: tried.slice(),
+      requireRosetta: isRosetta,
     });
     // The driver already chose the wire protocol for this stateless request
     // and the proxy cannot switch it mid-flight. The top pick may speak a
@@ -2287,7 +2288,7 @@ async function setup(ctx) {
       }
       const effectiveTaskType = taskTypeForVirtualId(virtualId, taskType);
       const effectiveOpts = virtualId ? { ...opts, autoPreference: preferenceForVirtualId(virtualId, opts.autoPreference) } : opts;
-      const picked = await resolveModel({ taskType: effectiveTaskType, opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability({ sessionID: event.sessionID }), tried: triedFor(event.sessionID) });
+      const picked = await resolveModel({ taskType: effectiveTaskType, opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability({ sessionID: event.sessionID }), tried: triedFor(event.sessionID), requireRosetta: isRosettaVirtualId(virtualId) });
       const key = picked.model;
       const resolved = { picked, virtualId };
       // Terminal "nothing usable" report. This is a failure explanation,
@@ -2457,7 +2458,7 @@ async function setup(ctx) {
   }
 
   /** Re-resolve one pick for a session using its remembered task/media/tried state. */
-  async function resolveSessionPick(sessionID, { preference, availability, tried, media } = {}) {
+  async function resolveSessionPick(sessionID, { preference, availability, tried, media, requireRosetta } = {}) {
     const where = sessionTask(sessionID);
     const taskType = where
       ? where.taskType
@@ -2470,6 +2471,7 @@ async function setup(ctx) {
             assistantSnippet: '',
           })
         ).taskType;
+    const virtualId = virtualIds.get(sessionID);
     return resolveModel({
       taskType,
       opts: { ...opts, autoPreference: preference || opts.autoPreference },
@@ -2480,6 +2482,7 @@ async function setup(ctx) {
       registry,
       availability: availability || await currentAvailability({ sessionID }),
       tried: tried || triedFor(sessionID) || [],
+      requireRosetta: requireRosetta ?? isRosettaVirtualId(virtualId),
     });
   }
 
@@ -2781,6 +2784,7 @@ async function setup(ctx) {
         registry,
         availability,
         tried: skip,
+        requireRosetta: isRosettaVirtualId(virtualId),
       });
       let picked = await resolveWithTried(tried);
       const ordered = orderFailoverChain(
@@ -3006,6 +3010,7 @@ async function setup(ctx) {
               registry,
               availability: await currentAvailability({ sessionID: event.sessionID }),
               tried: triedFor(event.sessionID),
+              requireRosetta: isRosettaVirtualId(virtualId),
             });
             const ref = splitModelRef(picked.model);
             pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null };
@@ -3199,7 +3204,7 @@ async function setup(ctx) {
           console.log(`[modelselect] rosetta sticky reuse ${key} session=${sessionID}`);
         }
       } else {
-        const fresh = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: stickyAvailability || await currentAvailability({ sessionID }), tried: triedFor(sessionID) });
+        const fresh = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: effectiveOpts, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: stickyAvailability || await currentAvailability({ sessionID }), tried: triedFor(sessionID), requireRosetta: isRosettaVirtualId(virtualId) });
         picked = fresh;
         ref = splitModelRef(picked.model);
         key = `${ref.providerID}/${ref.id}`;
@@ -3381,7 +3386,7 @@ async function setup(ctx) {
               assistantSnippet: '',
             });
         const mediaReq = lastMedia.get(sessionID) ?? (where && where.prev && Array.isArray(where.prev.media) ? where.prev.media : []);
-        const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: { ...opts, autoPreference: preference }, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability({ sessionID }), tried: triedFor(sessionID) });
+        const picked = await resolveModel({ taskType: taskTypeForVirtualId(virtualId, taskType), opts: { ...opts, autoPreference: preference }, cacheDir, media: mediaReq, capabilitiesFor: liveCapabilitiesFor, catalog, registry, availability: await currentAvailability({ sessionID }), tried: triedFor(sessionID), requireRosetta: isRosettaVirtualId(virtualId) });
         const ref = splitModelRef(picked.model);
         pick = { providerID: ref.providerID, id: ref.id, endpoint: picked.endpoint ?? null, endpointPath: picked.endpointPath ?? null, think: picked.think ?? null, media: picked.media ?? mediaReq, cost: typeof picked.cost === 'number' ? picked.cost : null, chainPos: Number.isFinite(picked.chainPos) ? picked.chainPos : null, chainLen: Number.isFinite(picked.chainLen) ? picked.chainLen : null };
         setVirtualPick(sessionID, pick);
@@ -3853,6 +3858,7 @@ async function setup(ctx) {
             registry,
             availability: await currentAvailability({ sessionID }),
             tried: triedFor(sessionID),
+            requireRosetta: isRosettaVirtualId(virtualId),
           });
           const ref = splitModelRef(picked.model);
           const pick = {
