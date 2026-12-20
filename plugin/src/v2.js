@@ -739,6 +739,7 @@ async function setup(ctx) {
   const catalogMissRetry = new Map(); // sessionID|ref -> armedAt: one retry after a runtime catalog miss
   const autoReturned = new Set(); // sessions switched back to their auto anchor this turn (status marker)
   const virtualSessions = new Set(); // sessions whose current model is a virtual anchor
+  const deprecatedAnchorWarned = new Set(); // sessions already warned about deprecated anchors
   const virtualIds = new Map(); // sessionID -> virtual model id (pins the preference)
   const lastVirtualPick = new Map(); // sessionID -> { providerID, id }: last resolved pick, for aux requests
   const translationBlocked = new Map(); // sessionID -> Set<ref>: picks a translation failure proved unusable (aux re-resolve)
@@ -1412,8 +1413,8 @@ async function setup(ctx) {
         headers: { ...orgHeaders },
       },
       models: [
-        virtualModelEntry(VIRTUAL_FREE, 'Auto free-first (modelselect routes every turn)'),
-        virtualModelEntry(VIRTUAL_GO, 'Auto go-first (modelselect routes every turn)'),
+        virtualModelEntry(VIRTUAL_FREE, 'Auto free-first (modelselect routes every turn) (deprecated)'),
+        virtualModelEntry(VIRTUAL_GO, 'Auto go-first (modelselect routes every turn) (deprecated)'),
         virtualModelEntry(VIRTUAL_SMALL, 'Auto small model (lightweight utility tasks: commit messages, session titles/renames, summaries)'),
         rosettaEntry,
         virtualModelEntry(VIRTUAL_TTS, 'Auto TTS (text-to-speech)', 'speech'),
@@ -3068,6 +3069,11 @@ async function setup(ctx) {
       // in lastVirtualPick.
       let virtual = isVirtualRef(event.model);
       let virtualId = virtual ? event.model.id : null;
+      // Deprecation notice for legacy anchors.
+      if (virtual && sessionID && (virtualId === VIRTUAL_FREE || virtualId === VIRTUAL_GO) && !deprecatedAnchorWarned.has(sessionID)) {
+        deprecatedAnchorWarned.add(sessionID);
+        console.warn(`[modelselect] ${VIRTUAL_PROVIDER}/${virtualId} is deprecated; migrate to ${VIRTUAL_PROVIDER}/auto-rosetta or a specialized anchor.`);
+      }
       const autoOrigin = sessionID ? activeAutoOrigin(sessionID) : null;
       if (!virtual && autoOrigin) {
       if (

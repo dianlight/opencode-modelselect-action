@@ -358,6 +358,8 @@ registers in every host.
 
 ## Virtual provider `modelselect` (`auto-free-first` + `auto-go-first` + `auto-small` + `auto-rosetta` + specialized model-type anchors)
 
+> **Deprecated:** `modelselect/auto-free-first` and `modelselect/auto-go-first` are deprecated. Migrate to `modelselect/auto-rosetta` (inherits the configured preference) or a specialized anchor. They remain selectable during the deprecation period and emit a console warning when used.
+
 Ten additional anchors route specialized non-chat model types:
 `modelselect/auto-tts`, `modelselect/auto-speech`,
 `modelselect/auto-embedding`, `modelselect/auto-music`,
@@ -374,8 +376,8 @@ introduce voice input, speech recognition or microphone capabilities.
 
 The plugin auto-registers a single `modelselect` provider in every host
 (idempotent remove + add on each catalog replay) with one model per
-auto-preference — `modelselect/auto-free-first` pins free-first,
-`modelselect/auto-go-first` pins go-first — plus
+auto-preference — `modelselect/auto-free-first` pins free-first (deprecated),
+`modelselect/auto-go-first` pins go-first (deprecated) — plus
 `modelselect/auto-small`, the anchor autoset writes to the Small Model
 row, and `modelselect/auto-rosetta`, an OpenAI Responses-facing anchor
 that proxy-translates to the selected upstream protocol. `auto-small`

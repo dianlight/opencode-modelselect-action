@@ -128,7 +128,7 @@ rows stay icon-free. Rows, in order:
   tooltip) while the plugin runs in trial mode;
 - `Think` (non-auto) — effective effort (`High`, `Low (manual, task High)`);
 - `Jev`, `Source` (non-auto);
-- chain rows (`auto-free-first`, `auto-go-first`, `auto-rosetta`, and the
+- chain rows (`auto-free-first` (deprecated), `auto-go-first` (deprecated), `auto-rosetta`, and the
   specialized `auto-tts`, `auto-speech`, `auto-embedding`, `auto-music`,
   `auto-decision`, `auto-router`, `auto-tool-call`, `auto-image`,
   `auto-video`, `auto-transcription` sessions) —
@@ -352,8 +352,8 @@ virtual `modelselect/auto-*` models are the routing switch now):
   defaults to the small model). Both follow the same go/free
   preference and active free-tier latch window as the categories, write
   only on diff, and never touch `variant`. Session anchors such as
-  `modelselect/auto-free-first` and `modelselect/auto-go-first` remain
-  routing switches and are never persisted as overrides.
+  `modelselect/auto-free-first` (deprecated) and `modelselect/auto-go-first`
+  (deprecated) remain routing switches and are never persisted as overrides.
 - `sessionAnswers: true` opts the local service in to answering the agent's
   permission requests and computable forms on the user's behalf (default off,
   via Session control → `sessionAnswers` in the settings panel's Extension

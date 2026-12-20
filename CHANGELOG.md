@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Changed
+- **Deprecated `modelselect/auto-free-first` and `modelselect/auto-go-first`.** Both remain selectable during the deprecation period and emit a console warning when used. Migrate to `modelselect/auto-rosetta` or a specialized anchor. Planned removal and cleanup tracked in OpenSpec change `retire-auto-free-go-first-anchors`.
+
 ## [1.4.0] - 2026-12-15
 ### Changed
 - **Published routing contract deduped from five files to two.** `data/model-config.json` is now the sole task contract (slim `{model, score}` tier

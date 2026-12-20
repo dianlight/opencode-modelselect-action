@@ -5,6 +5,10 @@ Canonical flow documentation for sessions that select `modelselect/auto-free-fir
 with any change to the routing, failover, protocol handling, translation, or ownership
 behavior described here.
 
+> **Deprecated:** `modelselect/auto-free-first` and `modelselect/auto-go-first` are deprecated.
+> Migrate to `modelselect/auto-rosetta`. They remain selectable during the deprecation period
+> and emit a console warning when used.
+
 ## Ownership
 
 - **Plugin** (`plugin/src/v2.js`, `plugin/src/proxy.js`) owns routing and dispatch.
