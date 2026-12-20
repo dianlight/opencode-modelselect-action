@@ -335,6 +335,12 @@ model_scores:
     overall: 79.4             # unverified single source: BenchLM overall 79.4 (#11/1203); AA Intelligence Index 51, different scale — not copied
     reasoning: 77.6           # unverified single source: BenchLM reasoning category 77.6 (rank #11)
     vision: 74.0              # unverified single source: BenchLM multimodal category 74.0; text+image input per AA page; not a v2 design value
+  gemini-hydrogen-latest:
+    coding: 76.6              # unverified single source: BenchLM coding category 76.6 (rank #21/189) for gemini-4-hydrogen, the model behind openrouter/~google/gemini-hydrogen-latest
+    instruction_following: 73.9  # unverified single source: BenchLM inst.-following category 73.9 (rank #13/144) for gemini-4-hydrogen
+    overall: 78.9             # unverified single source: BenchLM overall 78.9 (#14/153) for gemini-4-hydrogen; AA Intelligence Index 50 is a different scale and was not copied
+    reasoning: 77.4           # unverified single source: BenchLM reasoning category 77.4 (rank #12/169); the v2 reasoning 88.6 was not copied
+    vision: 72.9              # unverified single source: BenchLM multimodal category 72.9; AA confirms text+image+speech+video input; the v2 design 77.8 was not copied
   gemini-3.8-flash:
     coding: 65.2              # unverified single source: BenchLM coding category 65.2 (rank #42)
     instruction_following: 65.7  # unverified single source: BenchLM inst.-following category 65.7 (rank #21)
@@ -474,3 +480,15 @@ model_scores:
 #    comparable-model discount can be anchored without such a row.
 # No stale fallback entries and no fallback vision mismatches were reported by this
 # audit, so nothing was removed or adjusted.
+# Audit 2026-12-20 (issue #281) — 28 models under "Models Missing Score Data":
+# the 27 carried over from the 2026-12-20 note stay skipped (BenchLM either 404 or
+# "no public overall score" with no category aggregate row, AA/HF absent or raw
+# vendor evals only), re-confirmed against the BenchLM model pages this run. The
+# one new id, openrouter/~google/gemini-hydrogen-latest, is an OpenRouter "latest"
+# alias of gemini-4-hydrogen; the base model already carries a LiveBench v2 row,
+# but the alias is a separate catalog id absent from LiveBench. Added a v1 fallback
+# `gemini-hydrogen-latest` above from BenchLM's gemini-4-hydrogen category
+# aggregates (unverified single source; AA corroborates modality, its Intelligence
+# Index is a different scale — not copied; v2 design/reasoning values not copied).
+# No stale fallback entries and no fallback vision mismatches were reported by this
+# audit, so none were removed or adjusted.
