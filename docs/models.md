@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-20 13:57 UTC**.
+> Last updated: **2026-12-20 19:43 UTC**.
 > LiveBench data: **349 models scored** (34 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -172,6 +172,10 @@
 | `mimo-v2.6-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 64.0 | 75.0 | 84.0 | 40.0 | 76.0 | $0.14 | $0.28 | $0.175 | 365.7 |
 | `mimo-v2.6-flash-free` | Free | 📋 Fallback | Plan, Review | 60.0 | 71.0 | 80.0 | 38.0 | 72.0 | Free | Free | Free | — |
 | `mimo-v2.6-pro` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 66.6 | 42.0 | 79.6 | 73.5 | — | $0.435 | $0.87 | $0.5437 | 122.5 |
+| `minimax-h3-highspeed` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
+| `minimax-h3-image` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $2.3 | $3.8 | $2.675 | — |
+| `minimax-h3-lite` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
+| `minimax-h3-video` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `minimax-m2.5` | Go (Paid) | ✅ LiveBench | Plan, Review | 60.3 | 59.3 | 62.3 | 31.3 | 62.2 | $0.3 | $1.2 | $0.525 | 114.9 |
 | `minimax-m2.7` | Go (Paid) | ✅ LiveBench | Plan, Review | 65.0 | 52.0 | 72.4 | 34.0 | 67.4 | $0.3 | $1.2 | $0.525 | 123.8 |
 | `minimax-m3` | Go (Paid) | ✅ LiveBench | Plan, Review | 67.5 | 51.7 | 76.7 | 50.2 | 66.9 | $0.3 | $1.2 | $0.525 | 128.6 |

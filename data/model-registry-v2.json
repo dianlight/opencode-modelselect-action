@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-20T13:57:59.392950+00:00",
+  "timestamp": "2026-12-20T19:43:28.249130+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -4197,6 +4197,94 @@
             "reasoning",
             "text",
             "tool-call",
+            "vision"
+          ]
+        }
+      ]
+    },
+    "minimax-h3-highspeed": {
+      "id": "minimax-h3-highspeed",
+      "name": "MiniMax H3 Highspeed",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "minimax-h3-highspeed",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ],
+          "model_types": [
+            "video",
+            "vision"
+          ]
+        }
+      ]
+    },
+    "minimax-h3-image": {
+      "id": "minimax-h3-image",
+      "name": "MiniMax H3 Image",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "minimax-h3-image",
+          "free": false,
+          "cost": 2.675,
+          "input_cost": 2.3,
+          "output_cost": 3.8,
+          "context": null,
+          "media_in": [
+            "text"
+          ],
+          "model_types": [
+            "image",
+            "vision"
+          ]
+        }
+      ]
+    },
+    "minimax-h3-lite": {
+      "id": "minimax-h3-lite",
+      "name": "MiniMax H3 Lite",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "minimax-h3-lite",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ],
+          "model_types": [
+            "video",
+            "vision"
+          ]
+        }
+      ]
+    },
+    "minimax-h3-video": {
+      "id": "minimax-h3-video",
+      "name": "MiniMax H3",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "minimax-h3-video",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ],
+          "model_types": [
+            "video",
             "vision"
           ]
         }

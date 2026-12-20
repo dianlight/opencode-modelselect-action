@@ -192,6 +192,18 @@
       "tier": "Go (Paid)"
     },
     {
+      "model": "minimax-h3-highspeed",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "minimax-h3-lite",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "minimax-h3-video",
+      "tier": "Go (Paid)"
+    },
+    {
       "model": "muse-image-2.0",
       "tier": "Go (Paid)"
     },
@@ -347,6 +359,22 @@
     },
     {
       "model": "kokoro-82m",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "minimax-h3-highspeed",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "minimax-h3-image",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "minimax-h3-lite",
+      "tier": "Go (Paid)"
+    },
+    {
+      "model": "minimax-h3-video",
       "tier": "Go (Paid)"
     },
     {

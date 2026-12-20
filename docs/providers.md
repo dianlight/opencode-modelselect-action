@@ -9,7 +9,7 @@
 | `freemodel` | external | 7 | 0 | — |
 | `google` | external | 3 | 2 | — |
 | `hugging-face` | external | 0 | 0 | — |
-| `opencode` | zen | 140 | 11 | $0.0075 |
+| `opencode` | zen | 144 | 11 | $0.0075 |
 | `opencode-go` | go | 40 | 3 | $0.0075 |
 | `openrouter` | external | 36 | 20 | — |
 | `orcarouter` | external | 5 | 3 | — |
