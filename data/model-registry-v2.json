@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-19T19:26:41.400893+00:00",
+  "timestamp": "2026-12-20T02:54:11.810520+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1740,7 +1740,6 @@
           "model_types": [
             "image",
             "reasoning",
-            "tool-call",
             "vision"
           ]
         }
