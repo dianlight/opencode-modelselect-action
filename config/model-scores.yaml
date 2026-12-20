@@ -453,3 +453,24 @@ model_scores:
 # No value was inserted for any of the 27 models, and no stale fallback entries or
 # fallback vision mismatches were reported by this audit, so nothing was removed or
 # adjusted.
+# Audit 2026-12-20 (issue #277) — re-checked the same 27 models under "Models Missing
+# Score Data" against all three protocol sources. None carries a LiveBench-scale
+# aggregate, so no value may be inserted and no change beyond this note is made:
+#  * BenchLM pages exist but read "no public overall score" / unranked, with no
+#    category aggregate row: drex-max (12 rows), drex-v1.5 (12), drex-v2.0 (13),
+#    particle-1 (5), ernie-5-5-flash-preview (24), pplx-decider-flash-v1-3 (7),
+#    pplx-decider-v1-3 (7), ling-3-2-flash (4), gemini-decision-2 (1). drex-max-finance
+#    and lingdt-decision-fast-1-0 are "coverage coming soon" (0 of 885).
+#  * BenchLM 404 / absent: gemini-2-5-computer-use-preview-10-2025, jev-1-16,
+#    nemotron-3-embed-1b, nemotron-3-5-decision-8b, decisions-fast, flint-v1-0,
+#    span-01-lite, toolcall, toolcall-fast, pareto-latest, lyria-4, glyph-cluster.
+#  * Artificial Analysis: ernie-5-5-flash reports only the 0-100 Intelligence Index
+#    (29) plus raw evals (AA-Briefcase 1472, Omniscience 34.03%, Terminal-Bench 4.0
+#    30.3%) — a different scale, not copied; AA also confirms text-only input.
+#    jev-1-16, drex-max and gemini-decision-2 pages are 404.
+#  * ERNIE's Terminal-Bench/DeepSWE/HLE-style rows and Particle-1's GPQA-D 90.4 /
+#    MMLU 86.1 / DeepSWE 72.6 / Terminal-Bench 2.1 79.9 are vendor raws with no
+#    LiveBench-scale category row; protocol rule 3 forbids copying them 1:1 and no
+#    comparable-model discount can be anchored without such a row.
+# No stale fallback entries and no fallback vision mismatches were reported by this
+# audit, so nothing was removed or adjusted.
