@@ -474,3 +474,29 @@ model_scores:
 #    comparable-model discount can be anchored without such a row.
 # No stale fallback entries and no fallback vision mismatches were reported by this
 # audit, so nothing was removed or adjusted.
+# Audit 2026-12-20 (issue #279) — re-checked all 28 models under "Models Missing
+# Score Data" against the BenchLM markdown pages, Artificial Analysis and the HF
+# model API. None carries a LiveBench-scale aggregate from a protocol source, so
+# no value may be inserted and no change beyond this note is made:
+#  * The 27 ids carried over from the issue #277 note stay skipped. BenchLM still
+#    either publishes no computed overall score (drex-max, drex-v1.5, drex-v2.0,
+#    particle-1, ernie-5-5-flash-preview, pplx-decider-flash-v1-3, pplx-decider-v1-3,
+#    ling-3-2-flash, gemini-decision-2) or reads "coverage coming soon" (0 of 885;
+#    drex-max-finance, lingdt-decision-fast-1-0), or is 404/absent
+#    (gemini-2-5-computer-use-preview-10-2025, jev-1-16, nemotron-3-embed-1b,
+#    nemotron-3-5-decision-8b, decisions-fast, flint-v1-0, span-01-lite, toolcall,
+#    toolcall-fast, pareto-latest, lyria-4, glyph-cluster). AA is 404 for the
+#    decision/embedding/music ids and the ERNIE page still publishes only a
+#    different-scale Intelligence Index (29) plus raw evals. The checked HF repos
+#    (ERNIE-5.5-Flash-Preview, Ling-3.2-flash, drex-max-v1, pplx-decider-flash-v1.3,
+#    Nemotron-3.5-Embed-1B, stealth-model/glyph-cluster) carry no eval-results table.
+#  * openrouter/~google/gemini-hydrogen-latest is new since the issue #277 note:
+#    BenchLM and AA are 404 for `gemini-hydrogen-latest` and HF has no Google repo.
+#    The sibling `gemini-4-hydrogen` does have LiveBench v2 data (overall 77.7) and a
+#    BenchLM overall (78.9), but no protocol source publishes a LiveBench-scale score
+#    for the `~...-latest` alias itself or confirms its redirect target; the
+#    OpenRouter "latest alias" convention is an inference, not a second source, so
+#    no value may be inserted under protocol rule 2. Re-evaluate if a source
+#    publishes the alias or its resolved target explicitly.
+# No stale fallback entries and no fallback vision mismatches were reported by this
+# audit, so nothing was removed or adjusted.
