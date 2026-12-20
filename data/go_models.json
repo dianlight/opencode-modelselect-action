@@ -3,7 +3,7 @@
     {
       "id": "deepseek-v4.1-flash",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "DeepSeek V4.1 Flash 1214",
       "canonical_id": "deepseek/deepseek-v4.1-flash-1214",
@@ -157,7 +157,7 @@
     {
       "id": "deepseek-v4-pro",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "DeepSeek V4 Pro",
       "canonical_id": "deepseek/deepseek-v4-pro",
@@ -306,7 +306,7 @@
     {
       "id": "glm-5.3",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "GLM-5.3",
       "canonical_id": "zhipuai/glm-5.3",
@@ -406,7 +406,7 @@
     {
       "id": "grok-4.7",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Grok 4.7",
       "canonical_id": "xai/grok-4.7",
@@ -534,7 +534,7 @@
     {
       "id": "glm-5.3-flash",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "GLM-5.3-Flash",
       "canonical_id": "zhipuai/glm-5.3-flash",
@@ -639,7 +639,7 @@
     {
       "id": "gpt-5.6-luna",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "GPT-5.6 Luna",
       "canonical_id": "openai/gpt-5.6-luna",
@@ -791,7 +791,7 @@
     {
       "id": "gpt-6-luna",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "GPT-6 Luna",
       "canonical_id": "openai/gpt-6-luna",
@@ -943,7 +943,7 @@
     {
       "id": "claude-haiku-5-5",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Claude Haiku 5.5",
       "canonical_id": "anthropic/claude-haiku-5-5",
@@ -1083,7 +1083,7 @@
     {
       "id": "kimi-k3",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Kimi K3",
       "canonical_id": "moonshotai/kimi-k3",
@@ -1203,7 +1203,7 @@
     {
       "id": "mimo-v2.6-flash",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "MiMo-V2.6-Flash",
       "canonical_id": "xiaomi/mimo-v2.6-flash",
@@ -1311,7 +1311,7 @@
     {
       "id": "mimo-v2.6-pro",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "MiMo-V2.6-Pro",
       "canonical_id": "xiaomi/mimo-v2.6-pro",
@@ -1419,7 +1419,7 @@
     {
       "id": "minimax-m3",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "MiniMax-M3",
       "canonical_id": "minimax/MiniMax-M3",
@@ -1543,7 +1543,7 @@
     {
       "id": "minimax-m3.1-flash",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "MiniMax M3.1 Flash",
       "canonical_id": "minimax/MiniMax-M3.1-Flash",
@@ -1646,12 +1646,13 @@
         "cached_write": null,
         "free": false,
         "source": "native-cost"
-      }
+      },
+      "endpoint": "https://opencode.ai/inference/openai/v1/chat/completions"
     },
     {
       "id": "qwen3.8-max",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Qwen3.8 Max",
       "canonical_id": "alibaba/qwen3.8-max",
@@ -1767,7 +1768,7 @@
     {
       "id": "qwen3.8-flash",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Qwen3.8 Flash",
       "canonical_id": "alibaba/qwen3.8-flash",
@@ -1881,7 +1882,7 @@
     {
       "id": "qwen3.7-plus",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Qwen3.7 Plus",
       "canonical_id": "alibaba/qwen3.7-plus",
@@ -2014,7 +2015,7 @@
     {
       "id": "kimi-k3.1-pro",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Kimi K3.1 Pro",
       "canonical_id": "moonshotai/kimi-k3.1-pro",
@@ -2138,7 +2139,7 @@
     {
       "id": "iceman-contributor-free",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Iceman Contributor Free",
       "type": "chat",
@@ -2220,7 +2221,7 @@
     {
       "id": "gemini-4-argon",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Gemini 4 Argon",
       "canonical_id": "google/gemini-4-argon",
@@ -2381,7 +2382,7 @@
     {
       "id": "hy4",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Hy4",
       "canonical_id": "tencent/hy4",
@@ -2475,12 +2476,13 @@
         "cached_write": null,
         "free": false,
         "source": "native-cost"
-      }
+      },
+      "endpoint": "https://opencode.ai/inference/openai/v1/chat/completions"
     },
     {
       "id": "qwen4-max",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Qwen4 Max",
       "canonical_id": "alibaba/qwen4-max",
@@ -2607,7 +2609,7 @@
     {
       "id": "longcat-2.5",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "LongCat-2.5",
       "canonical_id": "meituan/longcat-2.5",
@@ -2703,7 +2705,7 @@
     {
       "id": "step-5",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Step 5",
       "canonical_id": "stepfun/step-5",
@@ -2809,7 +2811,7 @@
     {
       "id": "jev-1.14",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Jev 1.14",
       "type": "decision",
@@ -2890,7 +2892,7 @@
     {
       "id": "gemini-decision-1",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Gemini Decision 1",
       "type": "decision",
@@ -3002,7 +3004,7 @@
     {
       "id": "gpt-6-luna-decision",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "GPT-6 Luna Decision",
       "type": "decision",
@@ -3119,7 +3121,7 @@
     {
       "id": "text-embedding-3-small",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "text-embedding-3-small",
       "type": "embedding",
@@ -3198,7 +3200,7 @@
     {
       "id": "qwen3-embedding-8b",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Qwen3 Embedding 8B",
       "type": "embedding",
@@ -3277,7 +3279,7 @@
     {
       "id": "gemini-embedding-2",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Gemini Embedding 2",
       "type": "embedding",
@@ -3357,7 +3359,7 @@
     {
       "id": "hy4-flash",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Hy4 flash",
       "canonical_id": "tencent/hy4-flash",
@@ -3460,7 +3462,7 @@
     {
       "id": "beam-contributor",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Beam Contributor",
       "canonical_id": "reflection/beam-1.0-501b-a23b",
@@ -3562,7 +3564,7 @@
     {
       "id": "glm-5.4",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "GLM-5.4",
       "canonical_id": "zhipuai/glm-5.4",
@@ -3667,7 +3669,7 @@
     {
       "id": "minimax-m4",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "MiniMax M4",
       "canonical_id": "minimax/MiniMax-M4",
@@ -3801,7 +3803,7 @@
     {
       "id": "subq-savant-1.4-free",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "SubQ Savant 1.4 Free",
       "canonical_id": "subquadratic/subq-savant-1.4",
@@ -3907,7 +3909,7 @@
     {
       "id": "muse-ember-1.1",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Muse Ember 1.1",
       "canonical_id": "meta/muse-ember-1.1",
@@ -4010,7 +4012,7 @@
     {
       "id": "deepseek-v4.1-flash-fast",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "DeepSeek V4.1 Flash 1214 Fast",
       "canonical_id": "deepseek/deepseek-v4.1-flash-1214",
@@ -4168,7 +4170,7 @@
     {
       "id": "gemini-decision-2",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Gemini Decision 2",
       "type": "decision",
@@ -4279,7 +4281,7 @@
     {
       "id": "jev-1.16",
       "object": "model",
-      "created": 1797735232,
+      "created": 1797775049,
       "owned_by": "opencode",
       "name": "Jev 1.16",
       "type": "decision",
@@ -4356,6 +4358,233 @@
         "source": "native-cost"
       },
       "endpoint": "https://opencode.ai/inference/systemone/v1/systemone"
+    },
+    {
+      "id": "glm-5.3-fast",
+      "object": "model",
+      "created": 1797775049,
+      "owned_by": "opencode",
+      "name": "GLM-5.3 Fast",
+      "canonical_id": "zhipuai/glm-5.3",
+      "type": "chat",
+      "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
+      "family": "glm",
+      "open_weights": true,
+      "release_date": "2026-12-20",
+      "last_updated": "2026-12-20",
+      "modalities": {
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "cache": {
+          "implicit": true
+        },
+        "structured_output": true,
+        "temperature": true,
+        "top_p": true,
+        "top_k": true,
+        "system_updates": true,
+        "effort_updates": false
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 2.8,
+            "cache": {
+              "read": 0.52
+            }
+          },
+          "output": {
+            "price": 8.8
+          }
+        }
+      },
+      "api": {
+        "chat-completions": {
+          "base_url": "https://opencode.ai/inference/go/openai/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai-compatible",
+            "opencodeai": "@opencode/ai/providers/openai-compatible"
+          },
+          "compatibility": {
+            "reasoning_field": "reasoning_content"
+          },
+          "capabilities": {
+            "tools": {
+              "choice": [
+                "auto"
+              ],
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "chat-completions",
+      "go": {
+        "monthly_usage": {
+          "go": 20,
+          "go-plus": 80,
+          "go-teams": 25
+        },
+        "training": false,
+        "zdr": true,
+        "limited_regions": false,
+        "featured": false
+      },
+      "pricing": {
+        "input": "$2.8",
+        "output": "$8.8",
+        "cached_read": "$0.52",
+        "cached_write": null,
+        "free": false,
+        "source": "native-cost"
+      },
+      "endpoint": "https://opencode.ai/inference/openai/v1/chat/completions"
+    },
+    {
+      "id": "kimi-k3.1-pro-fast",
+      "object": "model",
+      "created": 1797775049,
+      "owned_by": "opencode",
+      "name": "Kimi K3.1 Pro Fast",
+      "canonical_id": "moonshotai/kimi-k3.1-pro",
+      "type": "chat",
+      "description": "Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research",
+      "family": "kimi-pro",
+      "open_weights": true,
+      "release_date": "2026-12-20",
+      "last_updated": "2026-12-20",
+      "modalities": {
+        "input": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+          "image/bmp",
+          "image/heic",
+          "image/heif",
+          "video/mp4",
+          "video/mpeg",
+          "video/mov",
+          "video/avi",
+          "video/x-flv",
+          "video/mpg",
+          "video/webm",
+          "video/wmv",
+          "video/3gpp"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "default": {
+            "type": "effort",
+            "value": "max"
+          },
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "structured_output": true,
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": false,
+        "effort_updates": false
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 4,
+            "cache": {
+              "read": 0.4,
+              "write": 4
+            }
+          },
+          "output": {
+            "price": 20
+          }
+        }
+      },
+      "api": {
+        "chat-completions": {
+          "base_url": "https://opencode.ai/inference/go/openai/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai-compatible",
+            "opencodeai": "@opencode/ai/providers/openai-compatible"
+          },
+          "compatibility": {
+            "reasoning_field": "reasoning_content"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": [
+                "auto",
+                "none",
+                "required"
+              ],
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "chat-completions",
+      "go": {
+        "monthly_usage": {
+          "go": 20,
+          "go-plus": 80,
+          "go-teams": 25
+        },
+        "training": false,
+        "zdr": true,
+        "limited_regions": false,
+        "featured": false
+      },
+      "pricing": {
+        "input": "$4.0",
+        "output": "$20.0",
+        "cached_read": "$0.4",
+        "cached_write": null,
+        "free": false,
+        "source": "native-cost"
+      },
+      "endpoint": "https://opencode.ai/inference/openai/v1/chat/completions"
     }
   ],
   "pricing_source": "https://opencode.ai/zen/v1/models + https://opencode.ai/zen/go/v1/models (native cost.text); https://opencode.ai/docs/it/zen#pricing / https://opencode.ai/docs/go (gap-fill)"

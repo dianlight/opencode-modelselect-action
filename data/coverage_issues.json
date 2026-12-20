@@ -94,6 +94,10 @@
       "tier": "Partner"
     },
     {
+      "model": "openrouter/~google/gemini-hydrogen-latest",
+      "tier": "Partner"
+    },
+    {
       "model": "openrouter/~unbiased/pareto-latest",
       "tier": "Partner"
     },
@@ -209,6 +213,10 @@
     },
     {
       "model": "openrouter/nace-ai/drex-v2.0",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/~google/gemini-hydrogen-latest",
       "tier": "Partner"
     },
     {
@@ -431,6 +439,10 @@
     },
     {
       "model": "openrouter/thinkingmachines/inkling-2-small:free",
+      "tier": "Partner"
+    },
+    {
+      "model": "openrouter/~google/gemini-hydrogen-latest",
       "tier": "Partner"
     },
     {

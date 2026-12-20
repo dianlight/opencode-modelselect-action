@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-20T02:54:11.810520+00:00",
+  "timestamp": "2026-12-20T13:57:59.392950+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -60,7 +60,7 @@
           "cost": 1.65,
           "input_cost": 1.1,
           "output_cost": 3.3,
-          "context": 1048576,
+          "context": 1048568,
           "media_in": [
             "text"
           ],
@@ -1720,6 +1720,27 @@
       ],
       "score": 83.1
     },
+    "gemini-hydrogen-latest": {
+      "id": "gemini-hydrogen-latest",
+      "name": "~google/gemini-hydrogen-latest",
+      "variants": [
+        {
+          "provider": "openrouter",
+          "model": "~google/gemini-hydrogen-latest",
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
+          "media_in": [
+            "text"
+          ],
+          "model_types": [
+            "text"
+          ]
+        }
+      ]
+    },
     "gemini-nano-banana-2-1": {
       "id": "gemini-nano-banana-2-1",
       "name": "Nano Banana 2.1",
@@ -1993,6 +2014,34 @@
             "text"
           ],
           "output": 131072,
+          "monthly_usage": {
+            "go": 20,
+            "go-plus": 80,
+            "go-teams": 25
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
+        },
+        {
+          "provider": "opencode-go",
+          "model": "glm-5.3-fast",
+          "free": false,
+          "cost": 4.3,
+          "input_cost": 2.8,
+          "output_cost": 8.8,
+          "context": 1048576,
+          "media_in": [
+            "text"
+          ],
+          "output": 131072,
+          "monthly_usage": {
+            "go": 20,
+            "go-plus": 80,
+            "go-teams": 25
+          },
           "model_types": [
             "reasoning",
             "text",
@@ -3449,6 +3498,31 @@
       "name": "Hy4",
       "variants": [
         {
+          "provider": "opencode",
+          "model": "hy4",
+          "free": false,
+          "cost": 1.2508,
+          "input_cost": 0.834,
+          "output_cost": 2.501,
+          "context": 1000000,
+          "media_in": [
+            "text",
+            "image"
+          ],
+          "output": 65536,
+          "monthly_usage": {
+            "go": 60,
+            "go-plus": 240,
+            "go-teams": 65
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
+        },
+        {
           "provider": "opencode-go",
           "model": "hy4",
           "free": false,
@@ -3862,6 +3936,37 @@
             "video"
           ],
           "output": 1048576,
+          "monthly_usage": {
+            "go": 20,
+            "go-plus": 80,
+            "go-teams": 25
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
+        },
+        {
+          "provider": "opencode-go",
+          "model": "kimi-k3.1-pro-fast",
+          "free": false,
+          "cost": 8.0,
+          "input_cost": 4.0,
+          "output_cost": 20.0,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": 1048576,
+          "monthly_usage": {
+            "go": 20,
+            "go-plus": 80,
+            "go-teams": 25
+          },
           "model_types": [
             "reasoning",
             "text",
@@ -4210,6 +4315,32 @@
       "id": "minimax-m3-1-flash",
       "name": "MiniMax M3.1 Flash",
       "variants": [
+        {
+          "provider": "opencode",
+          "model": "minimax-m3.1-flash",
+          "free": false,
+          "cost": 0.2625,
+          "input_cost": 0.15,
+          "output_cost": 0.6,
+          "context": 1000000,
+          "media_in": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": 524288,
+          "monthly_usage": {
+            "go": 20,
+            "go-plus": 80,
+            "go-teams": 25
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
+        },
         {
           "provider": "opencode-go",
           "model": "minimax-m3.1-flash",
@@ -4707,7 +4838,7 @@
     },
     "nemotron-3-5-super-vl": {
       "id": "nemotron-3-5-super-vl",
-      "name": "Nemotron 3.5 Super VL Free",
+      "name": "Nemotron 3.5 Super VL",
       "variants": [
         {
           "provider": "opencode",
@@ -4742,6 +4873,26 @@
             "image",
             "video"
           ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
+        },
+        {
+          "provider": "opencode",
+          "model": "nemotron-3.5-super-vl",
+          "free": false,
+          "cost": 0.2375,
+          "input_cost": 0.15,
+          "output_cost": 0.5,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image"
+          ],
+          "output": 262144,
           "model_types": [
             "reasoning",
             "text",

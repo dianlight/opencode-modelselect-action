@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-20 02:53 UTC**.
+> Last updated: **2026-12-20 13:57 UTC**.
 > LiveBench data: **349 models scored** (34 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -188,6 +188,7 @@
 | `muse-video-2.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `muse-wonder-1.0` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 71.4 | 56.9 | 90.6 | 71.3 | — | $4 | $20 | $8 | 8.9 |
 | `nemotron-3.5-lightning-free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
+| `nemotron-3.5-super-vl` | Go (Paid) | 📋 Fallback | Plan, Review | 51.5 | 65.5 | 78.8 | 55.0 | 71.0 | $0.15 | $0.5 | $0.2375 | 216.8 |
 | `nemotron-3.5-super-vl-free` | Free | 📋 Fallback | Plan, Review | 51.5 | 65.5 | 78.8 | 55.0 | 71.0 | Free | Free | Free | — |
 | `openrouter/antdigital/lingdt-decision-fast-1.0:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/baidu/ernie-5.5-flash-preview:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
@@ -223,6 +224,7 @@
 | `openrouter/scaledown/toolcall:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/thinkingmachines/inkling-2-small:free` | Free | ✅ LiveBench v2 | Plan, Review | 65.1 | 69.8 | 87.1 | 65.9 | — | Free | Free | Free | — |
 | `openrouter/z-ai/glm-5.3:free` | Free | ✅ LiveBench | Plan, Review | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | Free | Free | Free | — |
+| `openrouter/~google/gemini-hydrogen-latest` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `openrouter/~unbiased/pareto-latest` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `orcarouter/deepseek/deepseek-v4-flash-free` | Free | ✅ LiveBench | Plan, Review | 66.1 | 50.3 | 73.1 | 46.9 | 69.4 | Free | Free | Free | — |
 | `orcarouter/orcarouter/auto` | Free | ✅ LiveBench | Plan, Review | 75.1 | 60.7 | 84.9 | 66.5 | 70.7 | Free | Free | Free | — |
