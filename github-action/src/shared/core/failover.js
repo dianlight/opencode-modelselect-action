@@ -212,15 +212,19 @@ function decideFailover(input = {}) {
     };
   }
 
-  // 6. unknown — still allow one retry by default but mark terminal-ish.
+  // 6. unknown upstream/model error — fail over, never latch, never block.
+  // The cause is unclassified (it may be model- or endpoint-specific), so the
+  // chain must keep moving and the failure must be reported clearly; only an
+  // exhausted chain surfaces the last real error. No latch: we do not know it
+  // is a dead/quota model.
   return {
     kind: 'unknown',
     latch: null,
-    retry: Boolean(input.allowRetry),
+    retry: true,
     refreshAvailability: false,
-    reResolve: Boolean(input.allowRetry),
-    report: { level: 'info', cause: 'unknown' },
-    terminal: !input.allowRetry,
+    reResolve: true,
+    report: { level: 'warning', cause: 'unknown' },
+    terminal: false,
   };
 }
 

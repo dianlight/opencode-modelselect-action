@@ -114,7 +114,7 @@ const MODEL_MISSING_RE =
 // arrives with any model/provider/endpoint context as a mismatch so the
 // session re-syncs and retries once instead of sticking on a dead route.
 const PROTOCOL_MISMATCH_RE =
-  /model\s+does\s+not\s+support\s+this\s+protocol|modelprotocolunsupported|provider request failed with http 404|no such model|model .* does not exist/i;
+  /model\s+does\s+not\s+support\s+this\s+protocol|modelprotocolunsupported|provider request failed with http 404|no such model|model .* does not exist|is a decisions? model and cannot be used with the .* endpoint|cannot be used with the .*chat\/completions.*endpoint|use the \/?(?:api\/)?v\d+\/decisions endpoint instead/i;
 
 // A bare "HTTP 404" only counts with model-routing context — otherwise every
 // unrelated 404 (missing message fetch, bad URL) would look like a model

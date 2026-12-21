@@ -691,6 +691,19 @@ function endpointFor(config, model) {
     // historical bare-id key, which can be shared by several providers.
     if (typeof map[ref] === 'string') return map[ref];
     if (typeof map[id] === 'string') return map[id];
+    // Canonical model ids (e.g. 'lingdt-decision-fast-1-0') are not stored
+    // as map keys (only their full provider ref is). Resolve them by
+    // normalized basename so decision/custom/non-chat models are not
+    // mistaken for chat.
+    const normalize = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normId = normalize(id.replace(/:free$/i, ''));
+    if (normId) {
+      for (const [key, val] of Object.entries(map)) {
+        if (typeof val !== 'string') continue;
+        const keyNorm = normalize(String(key).split('/').pop().replace(/:free$/i, ''));
+        if (keyNorm && keyNorm === normId) return val;
+      }
+    }
   }
   if (/^claude-/.test(id)) return 'messages';
   return typeof FALLBACK_ENDPOINTS[id] === 'string' ? FALLBACK_ENDPOINTS[id] : null;
@@ -874,7 +887,12 @@ function refinePickForRoute(entry, tier, model, { config, cacheDir, media, capab
   if (!entry || !model) return model;
   const ranked = entry[`${tier}_ranked`];
   if (!Array.isArray(ranked) || ranked.length === 0) return model;
-  const rosettaOk = (cand) => !requireRosetta || rosetta.canTranslateTarget(endpointFor(config, cand) ?? 'chat');
+  const rosettaOk = (cand) => {
+    if (!requireRosetta) return true;
+    const ep = endpointFor(config, cand);
+    const resolved = ep ?? 'chat';
+    return rosetta.canTranslateTarget(resolved) && ep !== 'custom' && ep !== 'systemone';
+  };
   if (endpointRoutable(config, model) && modelSupportsMedia(model, media, capabilitiesFor) && rosettaOk(model)) return model;
   const reason = !endpointRoutable(config, model)
     ? `endpoint=${endpointFor(config, model) ?? 'unknown'}`
@@ -1100,9 +1118,10 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
           const kept = [];
           for (const c of chain) {
             const ref = refKey(c.ref ?? `${c.provider}/${c.model}`);
-            const ep = endpointFor(config, ref) ?? 'chat';
-            if (rosetta.canTranslateTarget(ep)) kept.push(c);
-            else rosettaExcluded.push({ ref, reason: `unsupported target ${ep}` });
+            const ep = endpointFor(config, ref);
+            const resolved = ep ?? 'chat';
+            if (rosetta.canTranslateTarget(resolved) && ep !== 'custom' && ep !== 'systemone') kept.push(c);
+            else rosettaExcluded.push({ ref, reason: `unsupported target ${ep ?? 'unknown'}` });
           }
           chain = kept;
           if (chain.length === 0) {
@@ -1161,9 +1180,10 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
         const kept = [];
         for (const c of chain) {
           const ref = refKey(c.ref ?? `${c.provider}/${c.model}`);
-          const ep = endpointFor(config, ref) ?? 'chat';
-          if (rosetta.canTranslateTarget(ep)) kept.push(c);
-          else rosettaExcluded.push({ ref, reason: `unsupported target ${ep}` });
+          const ep = endpointFor(config, ref);
+          const resolved = ep ?? 'chat';
+          if (rosetta.canTranslateTarget(resolved) && ep !== 'custom' && ep !== 'systemone') kept.push(c);
+          else rosettaExcluded.push({ ref, reason: `unsupported target ${ep ?? 'unknown'}` });
         }
         chain = kept;
         if (chain.length === 0) {
@@ -1225,7 +1245,8 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   // fail-soft still gets its chance on a real failure).
   const requestedMedia = Array.isArray(media) ? media.filter((m) => typeof m === 'string' && m) : [];
   const isFallback = Boolean(fallbackModel) && refKey(model) === fallbackModel;
-  const needsRosettaRefine = requireRosetta && !rosetta.canTranslateTarget(endpointFor(config, model) ?? 'chat');
+  const modelEndpoint = endpointFor(config, model);
+  const needsRosettaRefine = requireRosetta && (!rosetta.canTranslateTarget(modelEndpoint ?? 'chat') || modelEndpoint === 'custom' || modelEndpoint === 'systemone');
   if (!isFallback && (requestedMedia.length > 0 || !endpointRoutable(config, model) || needsRosettaRefine)) {
     const refined = refinePickForRoute(entry, tier, model, {
       config,

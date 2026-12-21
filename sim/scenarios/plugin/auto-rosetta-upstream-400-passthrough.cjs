@@ -1,9 +1,9 @@
 'use strict';
 
-// A plain 400 is the caller's malformed payload, not a dead model: another
-// chain candidate cannot fix it, so the proxy keeps relaying the upstream
-// error envelope untouched instead of turning it into a retryable
-// modelselect error.
+// An unclassified upstream 400 is no longer treated as a terminal
+// caller-payload error: it fails over to the next chain candidate (no latch)
+// and is reported clearly, surfacing the real 400 only when the chain is
+// exhausted. (Previously it was relayed untouched.)
 const now = Date.now();
 module.exports = {
   id: 'plugin/auto-rosetta-upstream-400-passthrough',
@@ -39,8 +39,8 @@ module.exports = {
   ],
   expect: {
     plugin: {
-      proxyStatus: 400,
-      proxyResponseContains: 'upstream_error',
+      proxyStatus: 503,
+      proxyResponseContains: 'modelselect_upstream_retry',
     },
   },
 };

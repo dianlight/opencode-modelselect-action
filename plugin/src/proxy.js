@@ -375,10 +375,9 @@ function classifyStatelessFailure(status, bodyText, serverVersion) {
     bodyText: failureHaystack(text),
     isFree: true,
     serverVersion,
-    // A plain 400 is the caller's payload, not the model's fault: terminal.
-    // Every other unclassified failure may still be answered by another
-    // candidate, as before.
-    allowRetry: s !== 400,
+    // Unknown upstream/model errors must never block execution: fail over to
+    // the next candidate and report the cause clearly.
+    allowRetry: true,
   });
   return verdictFromDecision(s, decision, text);
 }
@@ -391,6 +390,8 @@ const NON_LATCHING_KINDS = new Set([
   'refusal',
   'invalid-request',
   'invalid-output',
+  'unknown',
+  'transport',
 ]);
 
 // A 403 becomes an auth latch only with positive credential evidence. A
@@ -410,7 +411,7 @@ function verdictFromDecision(status, decision, haystack = '') {
   let kind = decision.kind;
   let latch = decision.latch;
   let retry = Boolean(decision.retry) || kind === 'auth';
-  if (Number(status) === 403 && !NON_LATCHING_KINDS.has(kind)) {
+  if (Number(status) === 403 && (kind === 'unknown' || kind === 'transport' || !NON_LATCHING_KINDS.has(kind))) {
     if (CREDENTIAL_AUTH_RE.test(String(haystack ?? ''))) {
       kind = 'auth';
       latch = { kind: 'auth', ttlMs: FREE_RATE_LIMIT_TTL_MS, perModel: true };

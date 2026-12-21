@@ -1634,7 +1634,8 @@ async function setup(ctx) {
       const endpoint = endpointFor(config, full);
       if (isRosetta) {
         // auto-rosetta proxy-translates Responses to the target protocol.
-        if (!rosetta.canTranslateTarget(endpoint ?? 'chat')) continue;
+        const resolved = endpoint ?? 'chat';
+        if (!rosetta.canTranslateTarget(resolved) || endpoint === 'custom' || endpoint === 'systemone') continue;
       } else {
         if (!protocolMatches(endpoint, expected)) continue;
       }
@@ -1660,10 +1661,11 @@ async function setup(ctx) {
   async function noteStatelessFailure({ virtualId, providerID, model, status, bodyText, kind, ttlMs, perModel }) {
     if (!providerID || !model) return;
     if (isProtocolMismatch(null, bodyText)) return; // a wire mismatch is not a dead model
-    // Refusals and request-shape validation are per-candidate/request
-    // signals, not a dead model — the proxy already retried/raised the
-    // next candidate, so there is nothing to latch here.
-    if (kind === 'refusal' || kind === 'invalid-request' || kind === 'invalid-output') return;
+    // Refusals, request-shape validation, invalid output and unclassified
+    // (unknown) errors are per-candidate/request signals, not a proven dead
+    // model — the proxy already failed over / will relay the last real error,
+    // so there is nothing safe to latch here.
+    if (kind === 'refusal' || kind === 'invalid-request' || kind === 'invalid-output' || kind === 'unknown' || kind === 'transport') return;
     const full = `${providerID}/${model}`;
     const freeSide = isFreeModelRef({ providerID, id: model }, readModelTable(cacheDir));
     const latchKind = kind === 'auth'
@@ -3467,7 +3469,15 @@ async function setup(ctx) {
       // Rosetta guard: an upstream protocol the proxy cannot translate can
       // never dispatch. Treat like a catalog miss (stay virtual, report the
       // switch in chat) rather than letting it fail on the wire.
-      if (isRosettaVirtualId(virtualId) && pick && !rosetta.canTranslateTarget(pick.endpoint ?? 'chat')) {
+      // Rosetta guard: an upstream protocol the proxy cannot translate can
+      // never dispatch. Unknown/null endpoint defaults to 'chat' (translatable)
+      // for backwards compat; only explicitly non-translatable endpoints
+      // (custom/systemone) disqualify.
+      const rosettaEndpointOk = (p) => {
+        const ep = (p && p.endpoint) ? p.endpoint : 'chat';
+        return rosetta.canTranslateTarget(ep) && ep !== 'custom' && ep !== 'systemone';
+      };
+      if (isRosettaVirtualId(virtualId) && pick && !rosettaEndpointOk(pick)) {
         const badRef = refString(pick);
         if (!(triedFor(sessionID) || []).includes(badRef)) {
           recordFailureReason(sessionID, badRef, `unsupported target ${pick.endpoint ?? 'unknown'}`);
@@ -3475,7 +3485,7 @@ async function setup(ctx) {
           try {
             const picked = await resolveSessionPick(sessionID, { preference, availability: await currentAvailability({ force: true, sessionID }) });
             const nextPick = pickFrom(picked, pick.media);
-            if (refString(nextPick) !== badRef && rosetta.canTranslateTarget(nextPick.endpoint ?? 'chat')) {
+            if (refString(nextPick) !== badRef && rosettaEndpointOk(nextPick)) {
               pick = nextPick;
               setVirtualPick(sessionID, pick);
               writePickStatus(sessionID, picked, { sourceSuffix: '+rosetta-unsupported' });
@@ -4018,6 +4028,7 @@ async function setup(ctx) {
         : decision.kind === 'refusal' ? 'refusal'
         : decision.kind === 'invalid-request' ? 'invalid-request'
         : decision.kind === 'invalid-output' ? (latchCauseFor(ref) ?? 'invalid-output')
+        : decision.kind === 'unknown' ? (latchCauseFor(ref) ?? (errStatus ? `unknown (http ${errStatus})` : 'unknown'))
         : latchCauseFor(ref) ?? `error:${err?.type ?? decision.kind ?? 'error'}`;
       recordExclusion(cacheDir, {
         ref: refString(ref),
