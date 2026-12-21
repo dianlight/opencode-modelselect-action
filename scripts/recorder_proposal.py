@@ -56,10 +56,7 @@ def _to_number(v):
         if v.strip() != v or v == "":
             return None
         try:
-            if "." in v or "e" in v.lower():
-                f = float(v)
-            else:
-                f = float(v)
+            f = float(v)
         except ValueError:
             return None
         if math.isnan(f) or math.isinf(f):
@@ -147,7 +144,7 @@ def validate(payload):
     if not isinstance(model_scores, dict) or len(model_scores) != 1:
         return reject("yaml invalid")
     ref = next(iter(model_scores))
-    if not REF_RE.match(ref):
+    if not isinstance(ref, str) or not REF_RE.match(ref):
         return reject("ref invalid")
 
     meta_ref = _parse_ref(issue_body)

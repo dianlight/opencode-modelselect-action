@@ -123,6 +123,14 @@ class Rejections(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertEqual(r["reason"], "ref invalid")
 
+    def test_ref_non_string(self):
+        body, y, h = make_body(ref=123)
+        r = rp.validate({"issue_body": body, "comment_body": f"/approve recorder {h}",
+            "author_association": "OWNER", "labels": ["recorder-proposal"],
+            "is_pull_request": False, "issue_state": "open", "issue_number": 1})
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["reason"], "ref invalid")
+
     def test_field_missing(self):
         body, y, h = make_body()
         body2 = body.replace("    vision: 50\n", "")
