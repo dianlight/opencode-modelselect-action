@@ -30,3 +30,7 @@
 - 2026-12-21: recorder telemetry must record the ACTUAL dispatched ref (`refForFailure`), not the picked target, or drafts attribute other models' outcomes; retry flag derives from mismatch.
 - 2026-12-21: sim cache seeds need deterministic freshness; a fixed past timestamp made the v2 cache stale and broke variant-rerank; fixed future timestamp works, plugin-runner fallback stays Date.now().
 - 2026-12-21: plugin test/sim need plugin/node_modules (`@zenmux/rosetta-ai`) installed in each fresh worktree or 20+ proxy/rosetta tests fail with MODULE_NOT_FOUND; not a code regression.
+- 2026-12-21: recorder issue transport: hash must cover the exact fenced YAML text, normalize trailing newlines to one in the plugin and hash as-is in the validator, or every approval fails.
+- 2026-12-21: approval gate must require OWNER comment + hash of CURRENT body + list-typed labels + explicit is_pull_request false; a string `labels` value passes substring membership otherwise.
+- 2026-12-21: docs subagents may edit the main checkout despite worktree instructions; verify `git status` in main after each delivery, restore unintended edits, integrate only the worktree commit.
+- 2026-12-21: new workflow `recorder-proposals.yml` is repo-local (documented in .github/sync.yml comments); it only opens/updates a PR, never pushes to main.
