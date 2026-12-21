@@ -3,13 +3,17 @@
 const crypto = require('node:crypto');
 const { sanitizeSessionID } = require('./status');
 
+function normalizeYaml(yamlText) {
+  return String(yamlText ?? '').replace(/\n*$/, '\n');
+}
+
 function hashProposal(yamlText) {
-  const text = String(yamlText ?? '');
-  return crypto.createHash('sha256').update(Buffer.from(text + '\n', 'utf8')).digest('hex');
+  const text = normalizeYaml(yamlText);
+  return crypto.createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex');
 }
 
 function buildIssueBody({ ref, draftYaml, sessionID, nowISO }) {
-  const yaml = String(draftYaml ?? '');
+  const yaml = normalizeYaml(draftYaml);
   const hash = hashProposal(yaml);
   const sanitized = sanitizeSessionID(sessionID);
   return [

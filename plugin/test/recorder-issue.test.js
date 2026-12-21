@@ -14,9 +14,10 @@ const draft = {
   notes: ['sample size: 2'],
 };
 
-test('hashProposal is sha256 of yaml + newline', () => {
+test('hashProposal normalizes trailing newlines to exactly one', () => {
   const yaml = formatDraftYaml(draft);
-  const expected = crypto.createHash('sha256').update(Buffer.from(yaml + '\n', 'utf8')).digest('hex');
+  const normalized = String(yaml).replace(/\n*$/, '\n');
+  const expected = crypto.createHash('sha256').update(Buffer.from(normalized, 'utf8')).digest('hex');
   assert.equal(hashProposal(yaml), expected);
   assert.equal(hashProposal(yaml).length, 64);
 });
@@ -35,9 +36,23 @@ test('buildIssueBody hash matches', () => {
 
 test('fenced yaml exact', () => {
   const yaml = formatDraftYaml(draft);
+  const normalized = String(yaml).replace(/\n*$/, '\n');
   const body = buildIssueBody({ ref: draft.ref, draftYaml: yaml, sessionID: 'abc', nowISO: '2026-01-01T00:00:00.000Z' });
-  const fence = '```yaml\n' + yaml + '```';
+  const fence = '```yaml\n' + normalized + '```';
   assert.ok(body.includes(fence));
+});
+
+test('trailing newline variants yield same hash and body block', () => {
+  const base = formatDraftYaml(draft).replace(/\n*$/, '');
+  for (const trailing of ['', '\n', '\n\n\n']) {
+    const yaml = base + trailing;
+    const normalized = base + '\n';
+    const expectedHash = crypto.createHash('sha256').update(Buffer.from(normalized, 'utf8')).digest('hex');
+    assert.equal(hashProposal(yaml), expectedHash);
+    const body = buildIssueBody({ ref: draft.ref, draftYaml: yaml, sessionID: 'abc', nowISO: '2026-01-01T00:00:00.000Z' });
+    assert.ok(body.includes('proposal-sha256: ' + expectedHash));
+    assert.ok(body.includes('```yaml\n' + normalized + '```'));
+  }
 });
 
 test('sanitizes session id', () => {
