@@ -108,4 +108,45 @@ describe('recorder-ledger', () => {
     const content = fs.readFileSync(p, 'utf8');
     assert.match(content, /PROVISIONAL/);
   });
+
+  it('falsy cacheDir guards', () => {
+    assert.equal(mod.startLedger(null, 's', 'r').ref, 'r');
+    assert.equal(mod.appendEvent(null, 's', { status: 200 }), null);
+    mod.clearLedger(null, 's'); // no throw
+    const p = mod.writeDraft(null, 's', mod.computeDraft({ ref: 'r', events: [] }));
+    assert.ok(typeof p === 'string');
+    assert.equal(mod.readLedger(null, 's'), null);
+  });
+
+  it('sanitizes sessionID for traversal', () => {
+    const dir = temp();
+    const evil = '../evil';
+    const p = mod.ledgerPath(dir, evil);
+    assert.ok(!p.includes('..'));
+    mod.startLedger(dir, evil, 'r');
+    const expected = path.join(dir, 'recorder-' + '___evil' + '.json');
+    assert.ok(fs.existsSync(expected));
+  });
+
+  it('all-failed image events yield vision 40', () => {
+    const events = [
+      { status: 500, failureKind: 'err', media: ['image/png'] },
+      { status: 500, failureKind: 'err', media: ['image/jpeg'] },
+    ];
+    const d = mod.computeDraft({ ref: 'r', events });
+    assert.equal(d.fields.vision, 40);
+  });
+
+  it('appendEvent returns null on corrupt file', () => {
+    const dir = temp();
+    mod.startLedger(dir, 's', 'r');
+    fs.writeFileSync(path.join(dir, 'recorder-s.json'), '{bad', 'utf8');
+    assert.equal(mod.appendEvent(dir, 's', { status: 200 }), null);
+  });
+
+  it('appendEvent creates fresh on missing file', () => {
+    const dir = temp();
+    const l = mod.appendEvent(dir, 's', { status: 200 });
+    assert.equal(l.events.length, 1);
+  });
 });

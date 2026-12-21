@@ -3,14 +3,27 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+let sanitizeSessionID;
+try {
+  ({ sanitizeSessionID } = require('./status'));
+} catch {
+  sanitizeSessionID = null;
+}
+if (typeof sanitizeSessionID !== 'function') {
+  sanitizeSessionID = function (id) {
+    const clean = String(id ?? 'default').replace(/[^A-Za-z0-9-_]/g, '_').slice(0, 128);
+    return clean || 'default';
+  };
+}
+
 const CAP = 200;
 
 function ledgerFile(cacheDir, sessionID) {
-  return path.join(String(cacheDir), 'recorder-' + String(sessionID) + '.json');
+  return path.join(String(cacheDir), 'recorder-' + sanitizeSessionID(sessionID) + '.json');
 }
 
 function proposalFile(cacheDir, sessionID) {
-  return path.join(String(cacheDir), 'recorder-proposal-' + String(sessionID) + '.yaml');
+  return path.join(String(cacheDir), 'recorder-proposal-' + sanitizeSessionID(sessionID) + '.yaml');
 }
 
 function ledgerPath(cacheDir, sessionID) {
@@ -35,6 +48,7 @@ function readLedger(cacheDir, sessionID) {
 
 function startLedger(cacheDir, sessionID, ref) {
   const ledger = { ref: String(ref), startedAt: Date.now(), events: [] };
+  if (!cacheDir) return ledger;
   try {
     ensureDir(cacheDir);
     fs.writeFileSync(ledgerFile(cacheDir, sessionID), JSON.stringify(ledger), 'utf8');
@@ -43,11 +57,22 @@ function startLedger(cacheDir, sessionID, ref) {
 }
 
 function appendEvent(cacheDir, sessionID, event) {
+  if (!cacheDir) return null;
   const ev = (event && typeof event === 'object') ? Object.assign({}, event) : { value: event };
   if (!('at' in ev) || ev.at == null) ev.at = Date.now();
-  let ledger = readLedger(cacheDir, sessionID);
-  if (!ledger) {
+  const file = ledgerFile(cacheDir, sessionID);
+  let ledger;
+  if (!fs.existsSync(file)) {
     ledger = { ref: null, startedAt: Date.now(), events: [] };
+  } else {
+    try {
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      if (!Array.isArray(raw.events)) raw.events = [];
+      ledger = raw;
+    } catch {
+      return null;
+    }
   }
   ledger.events = Array.isArray(ledger.events) ? ledger.events : [];
   ledger.events.push(ev);
@@ -56,12 +81,13 @@ function appendEvent(cacheDir, sessionID, event) {
   }
   try {
     ensureDir(cacheDir);
-    fs.writeFileSync(ledgerFile(cacheDir, sessionID), JSON.stringify(ledger), 'utf8');
+    fs.writeFileSync(file, JSON.stringify(ledger), 'utf8');
   } catch {}
   return ledger;
 }
 
 function clearLedger(cacheDir, sessionID) {
+  if (!cacheDir) return;
   try { fs.unlinkSync(ledgerFile(cacheDir, sessionID)); } catch {}
 }
 
@@ -204,11 +230,13 @@ function formatDraftYaml(draft) {
 }
 
 function writeDraft(cacheDir, sessionID, draft) {
+  const p = proposalFile(cacheDir, sessionID);
+  if (!cacheDir) return p;
   try {
     ensureDir(cacheDir);
-    fs.writeFileSync(proposalFile(cacheDir, sessionID), formatDraftYaml(draft), 'utf8');
+    fs.writeFileSync(p, formatDraftYaml(draft), 'utf8');
   } catch {}
-  return proposalFile(cacheDir, sessionID);
+  return p;
 }
 
 module.exports = {
