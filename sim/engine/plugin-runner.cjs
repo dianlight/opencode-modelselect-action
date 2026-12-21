@@ -182,6 +182,13 @@ const fakeCtx = {
   model: {
     async list() { return scenario.features?.ctxModels || []; },
   },
+  command: {
+    async transform(cb) {
+      const editor = { add: (def) => { seen.commandExecute = def && def.execute; } };
+      try { await cb(editor); } catch (e) {}
+      return true;
+    },
+  },
 };
 
 (async () => {
@@ -243,6 +250,12 @@ const fakeCtx = {
       }
       if (step.awaitPending) {
         await Promise.all(pending.splice(0, pending.length));
+        continue;
+      }
+      if (step.command !== undefined) {
+        const exec = seen.commandExecute;
+        if (typeof exec !== 'function') throw new Error('no command registered');
+        await exec({ sessionID: (step.with && step.with.sessionID) || 's1', prompt: step.command, delivery: step.with && step.with.delivery });
         continue;
       }
       if (step.hook === 'proxy.request') {

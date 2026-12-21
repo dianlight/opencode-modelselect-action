@@ -3,18 +3,21 @@
 module.exports = {
   id: 'plugin/recorder-commands',
   component: 'plugin',
-  title: 'recorder command smoke (no-op routing)',
+  title: 'recorder command exercise',
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
-        fetchedAt: Date.now(),
+        fetchedAt: 1700000000000,
         config: { 'task-types': { review: { go: 'g/a', free: 'f/b' } } },
       },
     },
   },
   options: { tier: 'free', taskType: 'review', announce: 'off' },
   steps: [
-    { hook: 'context', with: { sessionID: 's1', agent: 'review', model: { providerID: 'modelselect', id: 'auto-free-first' }, messages: [] } },
+    { command: 'modelselect recorder start', with: { sessionID: 's1' } },
+    { command: 'modelselect recorder pick free/model-x', with: { sessionID: 's1' } },
+    { hook: 'http.response', with: { sessionID: 's1', model: { providerID: 'modelselect', id: 'auto-free-first' }, response: { status: 200, body: '{}' } } },
+    { command: 'modelselect recorder done my notes here', with: { sessionID: 's1' } },
   ],
-  expect: { plugin: { noSwitch: true } },
+  expect: { plugin: { syntheticContains: 'PROVISIONAL', syntheticCount: 3 } },
 };
