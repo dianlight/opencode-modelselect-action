@@ -121,3 +121,10 @@ test('unknown-cost maxCost fail-open', () => {
   const out = unscoredRoutableModels({ config, registry: reg, availability: avail('opencode/bar'), maxCost: 3 });
   assert.ok(out.find((x) => x.ref === 'opencode/bar'));
 });
+
+test('all-falsy object availability yields no refs', () => {
+  const out = unscoredRoutableModels({ config, registry, availability: { 'opencode/bar': false } });
+  assert.equal(out.length, 0);
+  const out2 = unscoredRoutableModels({ config, registry, availability: { models: { 'opencode/bar': null } } });
+  assert.equal(out2.length, 0);
+});

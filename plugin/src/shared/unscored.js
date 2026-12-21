@@ -22,10 +22,6 @@ function objectKeys(avail) {
       if (v === false || v === null || v === undefined) continue;
       out.push(k);
     }
-    if (out.length === 0 && Object.keys(avail).length > 0) {
-      // fall back to all keys if filtering removed everything
-      return Object.keys(avail);
-    }
     return out;
   }
   return avail == null ? [] : [avail];
