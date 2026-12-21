@@ -769,3 +769,17 @@ EOF
 - Fires only when local routing is ambiguous (generic task type) and no explicit `taskType`/agent-task-map pick exists.
 - Constrains output to known task-type ids; invalid/unknown/timed-out answers are ignored (fail-soft).
 - Records hint source as `decision` in status/debug; no prompt/response bodies are stored.
+
+## Recorder (provisional scores)
+
+The recorder is a manual, commands-only tool (`/modelselect recorder start|pick|list|status|done`) for capturing how a single model actually behaves in a real session and producing a provisional score draft. It has **no virtual anchor**: it records the model actually dispatched, never routes through `auto-*`.
+
+- `recorder start` lists candidate refs (routable models); `recorder pick <N|ref>` selects one and starts the ledger for that session.
+- `recorder list` shows candidates and the active recording; `recorder status` shows event count and file paths.
+- `recorder done [notes]` computes and writes the draft proposal, then clears the ledger.
+
+Files (under the plugin cache dir):
+- Ledger: `<cacheDir>/recorder-<session>.json` — `{ ref, startedAt, events[] }`, capped at 200 events.
+- Proposal: `<cacheDir>/recorder-proposal-<session>.yaml` — provisional scores keyed by `model_scores.<ref>`.
+
+Provisional semantics: the draft carries `provisional: true`, `sampleSize`, `confidence` (low <5, medium <20, high otherwise), and per-field scores derived from observed events (success rate, latency, failure rate). The proposal is **never auto-applied** to `config/model-scores.yaml`. It requires secondary-source verification before any score is adopted. The proposal YAML is annotated accordingly.

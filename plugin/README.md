@@ -569,6 +569,25 @@ A chat command (registered via `ctx.command.transform`):
 The command word is optional: `modelselect off` and a bare `off` behave
 the same.
 
+
+
+## Recorder (provisional scores)
+
+Manual command for capturing how a single model behaves in a real session and
+producing a provisional score draft (no virtual anchor involved):
+
+- `/modelselect recorder start` — list candidate refs.
+- `/modelselect recorder pick <N|ref>` — pick a candidate and start recording.
+- `/modelselect recorder list` — show candidates and active recording.
+- `/modelselect recorder status` — event count and ledger/proposal paths.
+- `/modelselect recorder done [notes]` — compute and write the provisional draft, then clear.
+
+Ledger: `<cacheDir>/recorder-<session>.json`. Proposal: `<cacheDir>/recorder-proposal-<session>.yaml`.
+
+**Warning:** the resulting scores are provisional (confidence/sample-size tagged)
+and are never auto-applied to `config/model-scores.yaml`. Verify with secondary
+sources before adopting.
+
 ## Limit failover / free-tier fail-soft
 
 Zen publishes no free-quota endpoint (upstream

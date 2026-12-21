@@ -113,6 +113,17 @@ usable variant (provider unreachable, latched, over budget), the reader
 falls back to the v1 task entries. Both artifacts are written by the same
 maintenance run.
 
+
+
+## Recorder (provisional scores)
+
+The plugin ships a manual `/modelselect recorder` command (`start|pick|list|status|done`)
+that captures how a single model behaves in a real session and writes a
+provisional score draft to `<cacheDir>/recorder-proposal-<session>.yaml`. The
+scores are tagged with confidence/sample size and are **never auto-applied** to
+`config/model-scores.yaml`; verify with secondary sources before adopting.
+See `docs/routing-flow.md` for details.
+
 ## Model Recommendations by Task Type
 
 > Automatically updated by the `opencode-maintenance` workflow.

@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+- **Recorder commands** (`/modelselect recorder start|pick|list|status|done`) and provisional-draft semantics. Records the model actually dispatched in a session, writes a ledger `<cacheDir>/recorder-<session>.json` and a provisional proposal `<cacheDir>/recorder-proposal-<session>.yaml` with confidence/sample size. Never auto-applied to `config/model-scores.yaml`; secondary-source verification required.
+
+
 ### Changed
 - **Deprecated `modelselect/auto-free-first` and `modelselect/auto-go-first`.** Both remain selectable during the deprecation period and emit a console warning when used. Migrate to `modelselect/auto-rosetta` or a specialized anchor. Planned removal and cleanup tracked in OpenSpec change `retire-auto-free-go-first-anchors`.
 
