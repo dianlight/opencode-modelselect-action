@@ -139,6 +139,8 @@ const { canonicalProviderID, canonicalRef } = require('./shared/provider-slug');
 const { classifyModelMissing, latchEntries, latchKeyApplies, freeQuotaFresh } = require('./shared/core/free-quota');
 const { readFailedRefs, readFailedRefKeys, recordFailedRef } = require('./shared/failed-refs');
 const { recordExclusion } = require('./shared/exclusion-log');
+const { unscoredRoutableModels } = require('./shared/unscored');
+const { startLedger, appendEvent, readLedger, clearLedger, computeDraft, writeDraft, ledgerPath } = require('./shared/recorder-ledger');
 
 const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
 const rosetta = require('./shared/rosetta-translate');
@@ -729,6 +731,8 @@ async function setup(ctx) {
   const prompts = new Map(); // sessionID -> last prompt text
   const promptFiles = new Map(); // sessionID -> last prompt file list (for media detection)
   const lastMedia = new Map(); // sessionID -> last detected requested media (for aux/retry re-resolve)
+  const recordingSessions = new Map(); // sessionID -> { ref, startedAt, requestStartAt }
+  const recorderLists = new Map(); // sessionID -> array of candidate refs (pending pick)
   const announced = new Map(); // sessionID -> last announced "provider/id" key
   const fallbackExplained = new Map(); // sessionID -> last report signature (failure state, not rendered line)
   const failureReasons = new Map(); // sessionID -> Map<ref, classified cause> for this failover episode
@@ -2039,6 +2043,83 @@ async function setup(ctx) {
       }
       const misses = readCatalogMisses(cacheDir);
       lines.push(`[modelselect] catalog misses: ${misses.length ? misses.map((e) => `${e.key} x${e.count}`).join(', ') : 'none'}`);
+    } else if (arg === 'recorder') {
+      const sub = (tokens[1] ?? '').toLowerCase();
+      if (sub === 'start') {
+        let config = null;
+        try { config = readModelTable ? readModelTable(cacheDir) : null; } catch { config = null; }
+        // fallback: loadConfig
+        if (!config) { try { config = loadConfig(cacheDir); } catch { config = null; } }
+        const availability = await currentAvailability({ sessionID });
+        const refs = availability && availability.models ? availability.models : new Set();
+        const candidates = unscoredRoutableModels({ config, registry, availability: refs, media: new Set(), maxCost: null, capabilitiesFor: liveCapabilitiesFor });
+        const list = Array.isArray(candidates) ? candidates : [];
+        recorderLists.set(sessionID, list);
+        lines.push(`[modelselect] recorder candidates (${list.length}):`);
+        list.slice(0, 15).forEach((ref, i) => {
+          const free = (String(ref).endsWith(':free') || String(ref).endsWith('-free')) ? ' [free]' : '';
+          lines.push(`${i + 1}. ${ref}${free}`);
+        });
+        lines.push('Hint: /modelselect recorder pick <N|ref>  and /modelselect recorder done');
+      } else if (sub === 'pick') {
+        const arg2 = tokens[2];
+        const list = recorderLists.get(sessionID) || [];
+        let ref = null;
+        if (arg2 && /^\d+$/.test(arg2)) {
+          const idx = parseInt(arg2, 10) - 1;
+          if (idx >= 0 && idx < list.length) ref = list[idx];
+        } else if (arg2) {
+          ref = arg2;
+          if (list.length && !list.includes(ref)) {
+            lines.push(`[modelselect] ref not in candidate list: ${ref}`);
+            ref = null;
+          }
+        }
+        if (ref) {
+          startLedger(cacheDir, sessionID, ref);
+          recordingSessions.set(sessionID, { ref, startedAt: Date.now(), requestStartAt: null });
+          lines.push(`[modelselect] recording started for ${ref}`);
+          lines.push('Use /modelselect recorder done [notes] to finish.');
+        } else {
+          lines.push('[modelselect] could not resolve candidate; run recorder start first');
+        }
+      } else if (sub === 'list') {
+        const list = recorderLists.get(sessionID) || [];
+        const rec = recordingSessions.get(sessionID);
+        if (rec) {
+          lines.push(`[modelselect] recording: ${rec.ref}`);
+        }
+        lines.push(`[modelselect] candidates (${list.length}):`);
+        list.slice(0, 15).forEach((ref, i) => {
+          const free = (String(ref).endsWith(':free') || String(ref).endsWith('-free')) ? ' [free]' : '';
+          lines.push(`${i + 1}. ${ref}${free}`);
+        });
+      } else if (sub === 'status') {
+        const rec = recordingSessions.get(sessionID);
+        const ledger = readLedger(cacheDir, sessionID);
+        lines.push(`[modelselect] recording: ${rec ? rec.ref : 'none'}`);
+        lines.push(`[modelselect] events: ${ledger && Array.isArray(ledger.events) ? ledger.events.length : 0}`);
+        lines.push(`[modelselect] ledger: ${ledgerPath(cacheDir, sessionID)}`);
+        lines.push(`[modelselect] proposal: ${String(ledgerPath(cacheDir, sessionID)).replace('recorder-', 'recorder-proposal-').replace('.json', '.yaml')}`);
+      } else if (sub === 'done') {
+        const rec = recordingSessions.get(sessionID);
+        const ledger = readLedger(cacheDir, sessionID);
+        const draft = computeDraft(ledger);
+        const p = writeDraft(cacheDir, sessionID, draft);
+        try {
+          const fs = require('node:fs');
+          const content = fs.readFileSync(p, 'utf8');
+          lines.push(content);
+        } catch {
+          lines.push(`[modelselect] draft written to ${p}`);
+        }
+        recordingSessions.delete(sessionID);
+        recorderLists.delete(sessionID);
+        clearLedger(cacheDir, sessionID);
+        lines.push('[modelselect] recording cleared (config not auto-edited)');
+      } else {
+        lines.push('[modelselect] usage: recorder start|pick <N|ref>|list|status|done [notes]');
+      }
     } else if (arg) {
       lines.push(`[modelselect] unknown argument '${tokens[0]}' — use sync on or sync off`);
     } else {
@@ -2088,7 +2169,7 @@ async function setup(ctx) {
       const reg = await ctx.command.transform((editor) => {
         editor.add({
           name: ID,
-          description: 'Show modelselect status, router sync (sync on|off) or runtime catalog health (doctor)',
+          description: 'Show modelselect status, router sync (sync on|off), runtime catalog health (doctor), or recorder (start|pick|list|status|done)',
           execute: async (input) => {
             try {
               await runModelselectCommand(input);
@@ -3385,6 +3466,10 @@ async function setup(ctx) {
   // never leave virtual mode. Non-virtual sessions are untouched.
   async function routeVirtualRequest(event) {
     const sessionID = event && event.sessionID;
+    if (sessionID && recordingSessions.has(sessionID)) {
+      const e = recordingSessions.get(sessionID);
+      if (e) e.requestStartAt = Date.now();
+    }
     try {
       // Response-wins branch (OpenCode >= 2.4.4): another hook already
       // answered this model request. OpenCode consumes `event.response`;
@@ -3632,6 +3717,28 @@ async function setup(ctx) {
       // `http.request` hook above already released it.
       releaseVirtualDispatch(event.sessionID);
       const res = event.response;
+      // Recorder observation (best-effort, never throw into session)
+      try {
+        if (event.sessionID && recordingSessions.has(event.sessionID)) {
+          const entry = recordingSessions.get(event.sessionID);
+          const media = lastMedia.get(event.sessionID);
+          const mediaArr = Array.isArray(media) ? media : (media ? [media] : []);
+          const st = (typeof res?.status === 'number') ? res.status : 0;
+          const taskTypeVal = (typeof sessionTask === 'function' && event.sessionID) ? (sessionTask(event.sessionID)?.taskType || sessionTask(event.sessionID)?.prev?.taskType || 'general') : 'general';
+          const pick = lastVirtualPick.get(event.sessionID) || null;
+          appendEvent(cacheDir, event.sessionID, {
+            at: Date.now(),
+            ref: entry.ref,
+            status: st,
+            taskType: taskTypeVal || 'general',
+            media: mediaArr,
+            latencyMs: entry.requestStartAt ? (Date.now() - entry.requestStartAt) : null,
+            failureKind: st >= 400 ? 'http-error' : null,
+            retry: false,
+            think: pick && pick.think ? pick.think : (lastVirtualPick.get(event.sessionID)?.think || null),
+          });
+        }
+      } catch {}
       if (!res || typeof res.status !== 'number' || res.status < 400) return;
       // A session that fail-softed off an anchor must return to it on the
       // next turn if any physical attempt fails — quota or otherwise.
