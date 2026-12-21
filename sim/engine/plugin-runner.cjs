@@ -32,8 +32,7 @@ for (const [rel, value] of Object.entries(scenario.seed?.files || {})) {
 const v2Cache = path.join(dir, '.opencode', '.modelselect-cache', 'model-config-v2-cache.json');
 if (!fs.existsSync(v2Cache)) {
   fs.mkdirSync(path.dirname(v2Cache), { recursive: true });
-  fs.writeFileSync(v2Cache, JSON.stringify({ fetchedAt: 1700000000000, config: {} }));
-}
+  fs.writeFileSync(v2Cache, JSON.stringify({ fetchedAt: Date.now(), config: {} }));}
 
 const restoreEnv = isolateAuth(dir);
 for (const [k, v] of Object.entries(scenario.seed?.env || {})) process.env[k] = v;

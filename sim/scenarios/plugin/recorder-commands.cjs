@@ -7,7 +7,7 @@ module.exports = {
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
-        fetchedAt: 1700000000000,
+        fetchedAt: 4102444800000,
         config: { 'task-types': { review: { go: 'g/a', free: 'f/b' } } },
       },
     },
