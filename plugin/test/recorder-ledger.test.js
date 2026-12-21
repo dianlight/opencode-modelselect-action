@@ -100,6 +100,13 @@ describe('recorder-ledger', () => {
     assert.match(y, /requires secondary-source verification/);
   });
 
+  it('formatDraftYaml preserves notes as comment block', () => {
+    const d = { ref: 'm/x', sampleSize: 0, confidence: 'low', fields: { coding: 40, instruction_following: 40, overall: 40, reasoning: 40, vision: 40 }, notes: ['hello note', 'second'] };
+    const y = mod.formatDraftYaml(d);
+    assert.match(y, /# note: hello note/);
+    assert.match(y, /# note: second/);
+  });
+
   it('writeDraft writes file', () => {
     const dir = temp();
     const d = mod.computeDraft({ ref: 'r', events: [] });

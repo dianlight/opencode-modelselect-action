@@ -3744,20 +3744,18 @@ async function setup(ctx) {
               }
             } catch {}
           }
-          if (actualRef === null || (entry.ref != null && actualRef === entry.ref)) {
-            appendEvent(cacheDir, event.sessionID, {
-              at: Date.now(),
-              ref: entry.ref,
-              actualRef: actualRef,
-              status: st,
-              taskType: taskTypeVal || 'general',
-              media: mediaArr,
-              latencyMs: entry.requestStartAt ? (Date.now() - entry.requestStartAt) : null,
-              failureKind: st >= 400 ? 'http-error' : null,
-              retry: Boolean(actualRef && entry.ref && actualRef !== entry.ref),
-              think: pick && pick.think ? pick.think : null,
-            });
-          }
+          appendEvent(cacheDir, event.sessionID, {
+            at: Date.now(),
+            ref: actualRef,
+            actualRef: actualRef,
+            status: st,
+            taskType: taskTypeVal || 'general',
+            media: mediaArr,
+            latencyMs: entry.requestStartAt ? (Date.now() - entry.requestStartAt) : null,
+            failureKind: st >= 400 ? 'http-error' : null,
+            retry: Boolean(entry.ref && actualRef && actualRef !== entry.ref),
+            think: pick && pick.think ? pick.think : null,
+          });
         }
       } catch {}
       if (!res || typeof res.status !== 'number' || res.status < 400) return;

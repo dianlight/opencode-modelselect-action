@@ -218,6 +218,10 @@ function formatDraftYaml(draft) {
   lines.push('# formula: heuristic over observed events (success rate, latency, failure rate)');
   lines.push('# sample size: ' + d.sampleSize);
   lines.push('# confidence: ' + d.confidence);
+  const draftNotes = Array.isArray(d.notes) ? d.notes : (d.notes != null ? [d.notes] : []);
+  for (var ni = 0; ni < draftNotes.length; ni++) {
+    lines.push('# note: ' + String(draftNotes[ni]));
+  }
   lines.push('model_scores:');
   lines.push('  ' + String(d.ref) + ':');
   var order = ['coding', 'instruction_following', 'overall', 'reasoning', 'vision'];
