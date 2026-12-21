@@ -128,3 +128,18 @@ test('all-falsy object availability yields no refs', () => {
   const out2 = unscoredRoutableModels({ config, registry, availability: { models: { 'opencode/bar': null } } });
   assert.equal(out2.length, 0);
 });
+
+test('falsy availability values (0, empty string, NaN) excluded', () => {
+  const out = unscoredRoutableModels({ config, registry, availability: { 'opencode/bar': 0 } });
+  assert.equal(out.length, 0);
+  const out2 = unscoredRoutableModels({ config, registry, availability: { 'opencode/bar': '' } });
+  assert.equal(out2.length, 0);
+  const out3 = unscoredRoutableModels({ config, registry, availability: { 'opencode/bar': NaN } });
+  assert.equal(out3.length, 0);
+  const out4 = unscoredRoutableModels({ config, registry, availability: { models: { 'opencode/bar': 0 } } });
+  assert.equal(out4.length, 0);
+  const out5 = unscoredRoutableModels({ config, registry, availability: { models: { 'opencode/bar': '' } } });
+  assert.equal(out5.length, 0);
+  const out6 = unscoredRoutableModels({ config, registry, availability: { models: { 'opencode/bar': NaN } } });
+  assert.equal(out6.length, 0);
+});

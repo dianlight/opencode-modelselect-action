@@ -19,7 +19,7 @@ function objectKeys(avail) {
     const out = [];
     for (const k of Object.keys(avail)) {
       const v = avail[k];
-      if (v === false || v === null || v === undefined) continue;
+      if (!v) continue;
       out.push(k);
     }
     return out;
@@ -33,7 +33,7 @@ function normalizeAvailability(avail) {
   if (Array.isArray(avail)) return avail;
   if (typeof avail === 'object') {
     // object-shaped availability: { providers, latched, models }
-    if (avail.models != null) return objectKeys(avail.models);
+    if (avail.models) return objectKeys(avail.models);
     // object map { ref: bool }
     return objectKeys(avail);
   }
