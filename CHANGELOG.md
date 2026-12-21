@@ -2,6 +2,7 @@
 
 ### Added
 - **Recorder commands** (`/modelselect recorder start|pick|list|status|done`) and provisional-draft semantics. Records the model actually dispatched in a session, writes a ledger `<cacheDir>/recorder-<session>.json` and a provisional proposal `<cacheDir>/recorder-proposal-<session>.yaml` with confidence/sample size. Never auto-applied to `config/model-scores.yaml`; secondary-source verification required.
+- **Recorder proposal transport** (`recorder done --issue`): transports a finished proposal as a GitHub issue (marker `<!-- modelselect-recorder-proposal:v1 -->`, label `recorder-proposal`, sha256), approved via owner-only `/approve recorder <sha256>` comment; repo-local workflow opens/updates PR `recorder-proposal-<n>` with PROVISIONAL scores. No token stored in plugin.
 
 
 ### Changed

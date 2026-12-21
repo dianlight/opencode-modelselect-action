@@ -18,3 +18,6 @@ group:
   # NOTE: renovate-bundle.yml is intentionally repo-local (rebuilds the
   # committed extension bundles on Renovate's pull requests) and is never
   # synced downstream.
+  # NOTE: recorder-proposals.yml is intentionally repo-local (approves
+  # recorder proposal issues via owner comment + sha256 and opens/updates
+  # PR recorder-proposal-<n>) and is never synced downstream.

@@ -124,6 +124,14 @@ scores are tagged with confidence/sample size and are **never auto-applied** to
 `config/model-scores.yaml`; verify with secondary sources before adopting.
 See `docs/routing-flow.md` for details.
 
+Use `recorder done --issue` to transport a finished proposal as a GitHub issue:
+it creates (or updates) an issue titled `recorder-proposal: <model>` with a
+body marker `<!-- modelselect-recorder-proposal:v1 -->`, label
+`recorder-proposal`, and the proposal's sha256. Approve with the owner-only
+comment `/approve recorder <sha256>`; the workflow then opens or updates the PR
+`recorder-proposal-<n>` with PROVISIONAL scores. `gh` auth comes from your
+local login; no token is stored in the plugin.
+
 ## Model Recommendations by Task Type
 
 > Automatically updated by the `opencode-maintenance` workflow.

@@ -783,3 +783,20 @@ Files (under the plugin cache dir):
 - Proposal: `<cacheDir>/recorder-proposal-<session>.yaml` — provisional scores keyed by `model_scores.<ref>`.
 
 Provisional semantics: the draft carries `provisional: true`, `sampleSize`, `confidence` (low <5, medium <20, high otherwise), and per-field scores derived from observed events (success rate, latency, failure rate). The proposal is **never auto-applied** to `config/model-scores.yaml`. It requires secondary-source verification before any score is adopted. The proposal YAML is annotated accordingly.
+
+## Recorder proposal transport (`recorder done --issue`)
+
+The recorder captures how a single model behaves in a real session and writes a
+provisional draft. `recorder done --issue` transports that draft as a GitHub
+issue for owner approval:
+
+- Creates (or updates) an issue titled `recorder-proposal: <model>` whose body
+  carries the marker `<!-- modelselect-recorder-proposal:v1 -->` and the
+  proposal's sha256, labeled `recorder-proposal`.
+- Approval happens only through an owner-only comment
+  `/approve recorder <sha256>`. The sha256 must match the current issue body;
+  editing the body invalidates the approval.
+- On approval, the repo-local workflow `.github/workflows/recorder-proposals.yml`
+  opens or updates the PR `recorder-proposal-<n>` containing PROVISIONAL scores
+  with a secondary-source citation requirement. It never pushes to main.
+- `gh` auth comes from the user's local login; no token is stored in the plugin.

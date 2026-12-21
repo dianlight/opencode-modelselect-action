@@ -84,6 +84,7 @@ To change a model: never edit workflow files. Run `mise run maintenance`, review
 - Issue titles are passed via `env:` (not inline substitution) to prevent shell injection
 - Multi-line strings in `run: |` blocks must be consistently indented — all content lines must share the same indentation as the first content line; use temp-file patterns (`echo ... > /tmp/file`) instead of inline `--body "..."` for long comment bodies
 - Do not add new workflow files without also adding them to `.github/sync.yml` (see above) — even though the file list is currently empty, the repo list there still drives the cleanup PR job
+- `recorder-proposals.yml` is repo-local: recorder proposal issues are approved by an owner-only `/approve recorder <sha256>` comment whose hash must match the current issue body (editing invalidates); the workflow opens/updates PR `recorder-proposal-<n>` with PROVISIONAL scores and never pushes to main.
 
 ## Documentation sync
 

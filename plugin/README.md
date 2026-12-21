@@ -581,6 +581,7 @@ producing a provisional score draft (no virtual anchor involved):
 - `/modelselect recorder list` — show candidates and active recording.
 - `/modelselect recorder status` — event count and ledger/proposal paths.
 - `/modelselect recorder done [notes]` — compute and write the provisional draft, then clear.
+- `/modelselect recorder done --issue` — transport the proposal as a GitHub issue with marker `<!-- modelselect-recorder-proposal:v1 -->` and label `recorder-proposal`; approve via `/approve recorder <sha256>` (owner only). `gh` auth comes from your local login; no token stored.
 
 Ledger: `<cacheDir>/recorder-<session>.json`. Proposal: `<cacheDir>/recorder-proposal-<session>.yaml`.
 
