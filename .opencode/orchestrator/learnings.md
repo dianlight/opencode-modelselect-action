@@ -26,3 +26,7 @@
 - 2026-12-18: Local yamllint shim at `~/.local/bin/yamllint` is broken (bad uv interpreter); use `PATH="$HOME/.local/share/mise/shims:$PATH" mise run lint-yaml`.
 
 - 2026-12-13: reviewers often lack shell; they verify by reading files. Orchestrator must run build-core --check, npm test and npm run sim itself for every gate.
+- 2026-12-21: recorder commands run: commands-only scope works; candidate helper must treat config rows with `score: null` as unscored (maintenance publishes them deliberately) and normalize `{models}` availability; availability ref guards must survive simplification.
+- 2026-12-21: recorder telemetry must record the ACTUAL dispatched ref (`refForFailure`), not the picked target, or drafts attribute other models' outcomes; retry flag derives from mismatch.
+- 2026-12-21: sim cache seeds need deterministic freshness; a fixed past timestamp made the v2 cache stale and broke variant-rerank; fixed future timestamp works, plugin-runner fallback stays Date.now().
+- 2026-12-21: plugin test/sim need plugin/node_modules (`@zenmux/rosetta-ai`) installed in each fresh worktree or 20+ proxy/rosetta tests fail with MODULE_NOT_FOUND; not a code regression.
