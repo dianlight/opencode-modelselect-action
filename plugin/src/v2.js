@@ -141,7 +141,7 @@ const { readFailedRefs, readFailedRefKeys, recordFailedRef } = require('./shared
 const { recordExclusion } = require('./shared/exclusion-log');
 const { unscoredRoutableModels } = require('./shared/unscored');
 const { startLedger, appendEvent, readLedger, clearLedger, computeDraft, writeDraft, ledgerPath } = require('./shared/recorder-ledger');
-const { buildIssueBody, hashProposal } = require('./shared/recorder-issue');
+const { buildIssueBody } = require('./shared/recorder-issue');
 
 const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
 const rosetta = require('./shared/rosetta-translate');
@@ -2135,14 +2135,14 @@ async function setup(ctx) {
           let issueUrl = '';
           let exitCode = null;
           try {
-            try { fs.mkdirSync(String(cacheDir), { recursive: true }); } catch {}
+            try { fs.mkdirSync(path.dirname(tempFile), { recursive: true }); } catch {}
             fs.writeFileSync(tempFile, body, 'utf8');
             const title = `[modelselect recorder] ${rec.ref} — provisional scores`;
-            const res = spawnSync('gh', ['issue', 'create', '--repo', 'dianlight/opencode-modelselect-action', '--title', title, '--label', 'recorder-proposal', '--body-file', tempFile], { encoding: 'utf8' });
+            const res = spawnSync('gh', ['issue', 'create', '--repo', 'dianlight/opencode-modelselect-action', '--title', title, '--label', 'recorder-proposal', '--body-file', tempFile], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
             exitCode = res.status;
             if (res.status === 0) {
               created = true;
-              issueUrl = String(res.stdout || '').trim().split('\\n').pop() || '';
+              issueUrl = String(res.stdout || '').trim().split('\n').pop() || '';
             } else {
               lines.push(`[modelselect] gh issue create failed (exit ${res.status})`);
               lines.push(`[modelselect] manual fallback: gh issue create --repo dianlight/opencode-modelselect-action --title "${title}" --label recorder-proposal --body-file <file>`);
