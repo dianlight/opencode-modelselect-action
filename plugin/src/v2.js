@@ -2134,10 +2134,10 @@ async function setup(ctx) {
           let created = false;
           let issueUrl = '';
           let exitCode = null;
+          const title = `[modelselect recorder] ${rec.ref} — provisional scores`;
           try {
             try { fs.mkdirSync(path.dirname(tempFile), { recursive: true }); } catch {}
             fs.writeFileSync(tempFile, body, 'utf8');
-            const title = `[modelselect recorder] ${rec.ref} — provisional scores`;
             const res = spawnSync('gh', ['issue', 'create', '--repo', 'dianlight/opencode-modelselect-action', '--title', title, '--label', 'recorder-proposal', '--body-file', tempFile], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
             exitCode = res.status;
             if (res.status === 0) {
