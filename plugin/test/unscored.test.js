@@ -101,3 +101,23 @@ test('returns shape', () => {
   const out = unscoredRoutableModels({ config, registry, availability: avail('opencode/bar') });
   assert.deepEqual(Object.keys(out[0]).sort(), ['canonical', 'capabilities', 'model', 'provider', 'ref']);
 });
+
+test('null-score config row not excluded', () => {
+  const cfg = JSON.parse(JSON.stringify(config));
+  cfg['task-types'].coding.ranked.push({ model: 'bar', score: null });
+  const out = unscoredRoutableModels({ config: cfg, registry, availability: avail('opencode/bar') });
+  // bar has null score in config row, but is it still unscored? registry bar score null -> unscored, so included
+  assert.ok(out.find((x) => x.ref === 'opencode/bar'));
+});
+
+test('object availability returns candidates', () => {
+  const out = unscoredRoutableModels({ config, registry, availability: { models: ['opencode/bar'] } });
+  assert.equal(out.length, 1);
+  assert.equal(out[0].ref, 'opencode/bar');
+});
+
+test('unknown-cost maxCost fail-open', () => {
+  const reg = { models: { bar: { variants: [{ provider: 'opencode', model: 'bar' }] } } };
+  const out = unscoredRoutableModels({ config, registry: reg, availability: avail('opencode/bar'), maxCost: 3 });
+  assert.ok(out.find((x) => x.ref === 'opencode/bar'));
+});

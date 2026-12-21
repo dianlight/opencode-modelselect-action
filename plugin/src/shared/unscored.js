@@ -12,14 +12,43 @@ function toArray(v) {
   return [v];
 }
 
-function availabilityHas(avail, ref) {
-  if (avail == null) return false;
-  if (avail instanceof Set) return avail.has(ref);
-  if (Array.isArray(avail)) return avail.includes(ref);
-  if (typeof avail === 'object') {
-    if (Object.prototype.hasOwnProperty.call(avail, ref)) return !!avail[ref];
-    // support {refs: [...]}? no
+function objectKeys(avail) {
+  if (avail instanceof Set) return [...avail];
+  if (Array.isArray(avail)) return avail;
+  if (avail && typeof avail === 'object') {
+    const out = [];
+    for (const k of Object.keys(avail)) {
+      const v = avail[k];
+      if (v === false || v === null || v === undefined) continue;
+      out.push(k);
+    }
+    if (out.length === 0 && Object.keys(avail).length > 0) {
+      // fall back to all keys if filtering removed everything
+      return Object.keys(avail);
+    }
+    return out;
   }
+  return avail == null ? [] : [avail];
+}
+
+function normalizeAvailability(avail) {
+  if (avail == null) return null;
+  if (avail instanceof Set) return [...avail];
+  if (Array.isArray(avail)) return avail;
+  if (typeof avail === 'object') {
+    // object-shaped availability: { providers, latched, models }
+    if (avail.models != null) return objectKeys(avail.models);
+    // object map { ref: bool }
+    return objectKeys(avail);
+  }
+  return [avail];
+}
+
+function availabilityHas(avail, ref) {
+  const list = normalizeAvailability(avail);
+  if (!list) return false;
+  if (list instanceof Set) return list.has(ref);
+  if (Array.isArray(list)) return list.includes(ref);
   return false;
 }
 
@@ -39,7 +68,8 @@ function variantCost(registry, ref) {
   }
   if (!v) v = variants[0];
   if (!v) return null;
-  const c = v.cost ?? v.blended_cost ?? null;
+  const c = v.cost ?? v.blended_cost;
+  if (c === undefined || c === null) return null;
   const n = Number(c);
   return Number.isFinite(n) ? n : null;
 }
@@ -68,7 +98,12 @@ function scoredCanonicalSet(config) {
       if (!Array.isArray(list)) continue;
       for (const row of list) {
         const m = (row && typeof row === 'object') ? row.model : row;
-        if (typeof m === 'string' && m.trim()) set.add(canonicalModel(m));
+        if (typeof m !== 'string' || !m.trim()) continue;
+        if (row && typeof row === 'object') {
+          if (row.score === null || row.score === undefined) continue;
+          if (!Number.isFinite(Number(row.score))) continue;
+        }
+        set.add(canonicalModel(m));
       }
     }
   }
@@ -104,7 +139,7 @@ function unscoredRoutableModels(opts) {
   opts = opts || {};
   const { config, registry, availability, media, maxCost, capabilitiesFor } = opts;
   const mediaArr = toArray(media);
-  const availRefs = toArray(availability);
+  const availRefs = toArray(normalizeAvailability(availability));
   const seen = new Set();
   const out = [];
   for (const ref of availRefs) {
@@ -114,7 +149,20 @@ function unscoredRoutableModels(opts) {
     if (!endpointRoutable(config, r)) continue;
     const ep = endpointFor(config, r);
     if (!CHAT_ENDPOINTS.has(ep)) continue;
-    if (!modelSupportsMedia(r, mediaArr, capabilitiesFor)) continue;
+    let capabilities = null;
+    try { capabilities = capabilitiesFor ? capabilitiesFor(r) : null; } catch { capabilities = null; }
+    if (Array.isArray(mediaArr) && mediaArr.length > 0) {
+      if (capabilities) {
+        const have = new Set((Array.isArray(capabilities) ? capabilities : []).map((c) => String(c).toLowerCase()));
+        const ok = mediaArr.every((m) => {
+          const k = String(m).toLowerCase();
+          if (have.has(k)) return true;
+          if (k === 'image' && have.has('vision')) return true;
+          return false;
+        });
+        if (!ok) continue;
+      }
+    }
     if (isScoredRef(r, { config, registry })) continue;
     if (maxCost !== null && maxCost !== undefined && maxCost !== '') {
       const c = variantCost(registry, r);
@@ -132,12 +180,6 @@ function unscoredRoutableModels(opts) {
       const i = r.indexOf('/');
       provider = i > 0 ? r.slice(0, i) : null;
       model = i > 0 ? r.slice(i + 1) : r;
-    }
-    let capabilities = null;
-    try {
-      capabilities = capabilitiesFor ? capabilitiesFor(r) : null;
-    } catch {
-      capabilities = null;
     }
     out.push({ ref: r, canonical: canon, provider, model, capabilities });
   }
