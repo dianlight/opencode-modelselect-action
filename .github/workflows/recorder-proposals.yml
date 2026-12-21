@@ -1,0 +1,111 @@
+name: recorder-proposals
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: recorder-proposal-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    if: ${{ !github.event.issue.pull_request && startsWith(github.event.comment.body, '/approve recorder ') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install pyyaml
+      - name: Build payload
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          ASSOCIATION: ${{ github.event.comment.author_association }}
+          LABELS: ${{ toJson(github.event.issue.labels.*.name) }}
+          IS_PR: ${{ github.event.issue.pull_request != null }}
+          ISSUE_STATE: ${{ github.event.issue.state }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python - <<'PY'
+          import json, os
+          payload = {
+              "issue_body": os.environ["ISSUE_BODY"],
+              "comment_body": os.environ["COMMENT_BODY"],
+              "author_association": os.environ["ASSOCIATION"],
+              "labels": json.loads(os.environ["LABELS"]),
+              "is_pull_request": os.environ["IS_PR"] == "true",
+              "issue_state": os.environ["ISSUE_STATE"],
+              "issue_number": int(os.environ["ISSUE_NUMBER"]),
+          }
+          with open("payload.json", "w") as f:
+              json.dump(payload, f)
+          PY
+      - name: Run validator
+        id: validate
+        run: |
+          set +e
+          python scripts/recorder_proposal.py < payload.json > result.json
+          echo "exit=$?" >> $GITHUB_OUTPUT
+      - name: Reject if not ok
+        if: ${{ steps.validate.outputs.exit != '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+        run: |
+          reason=$(python -c 'import json;print(json.load(open("result.json")).get("reason",""))')
+          gh issue comment ${{ github.event.issue.number }} --body "Rejected: $reason"
+          exit 0
+      - name: Apply proposal
+        if: ${{ steps.validate.outputs.exit == '0' }}
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          r = json.load(open("result.json"))
+          ref = r["ref"]
+          fields = r["fields"]
+          args = ["--ref", ref,
+                  "--coding", str(fields["coding"]),
+                  "--instruction-following", str(fields["instruction_following"]),
+                  "--overall", str(fields["overall"]),
+                  "--reasoning", str(fields["reasoning"]),
+                  "--vision", str(fields["vision"]),
+                  "--config", "config/model-scores.yaml"]
+          # write pr_body
+          with open("pr_body.txt","w") as f:
+              f.write(r["pr_body"])
+          import json as j
+          with open("ref.txt","w") as f:
+              f.write(ref)
+          PY
+          ref=$(cat ref.txt)
+          python scripts/apply_recorder_proposal.py --ref "$ref" --coding "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["coding"])')" --instruction-following "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["instruction_following"])')" --overall "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["overall"])')" --reasoning "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["reasoning"])')" --vision "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["vision"])')" --config config/model-scores.yaml
+      - name: Create or update PR
+        if: ${{ steps.validate.outputs.exit == '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+        run: |
+          ISSUE=${{ github.event.issue.number }}
+          BRANCH="recorder-proposal-${ISSUE}"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git checkout -b "$BRANCH" 2>/dev/null || git checkout "$BRANCH"
+          git add config/model-scores.yaml
+          git commit -m "recorder: provisional scores from issue #${ISSUE}" || true
+          git push origin "$BRANCH" --force-with-lease 2>/dev/null || git push origin "$BRANCH" --force
+          PR_URL=$(gh pr list --head "$BRANCH" --base main --json url --jq '.[0].url' 2>/dev/null || true)
+          if [ -z "$PR_URL" ]; then
+            PR_URL=$(gh pr create --base main --head "$BRANCH" --title "recorder: provisional scores from issue #${ISSUE}" --body-file pr_body.txt)
+          fi
+          echo "PR_URL=$PR_URL" >> $GITHUB_ENV
+      - name: Comment PR link
+        if: ${{ steps.validate.outputs.exit == '0' }}
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body "PR: $PR_URL"
