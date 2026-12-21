@@ -13,7 +13,7 @@ OpenChamber canary `2.10.3-canary.20261216.60` stops telling agents to re-arm a 
 ## Minimum OpenChamber SDK version
 
 - Canary: `@openchamber/sdk` `2.10.3-canary.20261216.60`.
-- Stable: none. This host surface is canary-only at the time of writing; remove the `-canary` postfix and set a stable floor once it graduates.
+- Stable: OpenChamber `>=2.11.0` (graduated from the `2.10.3-canary` line).
 
 ## Capabilities
 

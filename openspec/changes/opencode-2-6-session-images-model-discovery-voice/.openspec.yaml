@@ -4,4 +4,4 @@ skip_specs: true
 
 x-minOpenchamberSdk:
   canary: "2.10.3-canary.20261218.63"
-  stable: "none (canary-only)"
+  stable: "2.11.1"

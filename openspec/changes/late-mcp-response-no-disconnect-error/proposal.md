@@ -8,7 +8,7 @@ OpenCode 2.6.3 keeps late MCP responses from surfacing as disconnect errors (v2.
 
 - Do not surface late MCP responses as disconnect errors when the server reconnects on the next call.
 - Keep MCP tools available through dropped connections; tools stay listed, the next call reconnects, and failed first starts retry.
-- Remove re-arm instructions from wait guidance when the host already wakes the session (aligned with `waits-stop-re-arm-wait-canary`).
+- Remove re-arm instructions from wait guidance when the host already wakes the session (aligned with `waits-stop-re-arm-wait`).
 
 ## Minimum OpenChamber SDK version
 

@@ -14,7 +14,7 @@ OpenChamber canary `2.10.3-canary.20261218.63` upgrades to OpenCode 2.6 and inte
 ## Minimum OpenChamber SDK version
 
 - Canary: `@openchamber/sdk` `2.10.3-canary.20261218.63`.
-- Stable: none. This host surface is canary-only at the time of writing; remove the `-canary` postfix and set a stable floor once it graduates.
+- Stable: OpenChamber `>=2.11.1` (graduated from the `2.10.3-canary` line).
 
 ## Capabilities
 
