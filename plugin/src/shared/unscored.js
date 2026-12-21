@@ -142,12 +142,13 @@ function unscoredRoutableModels(opts) {
     const r = String(ref).trim();
     if (!r) continue;
     if (!availabilityHas(availability, r)) continue;
+
     if (!endpointRoutable(config, r)) continue;
     const ep = endpointFor(config, r);
     if (!CHAT_ENDPOINTS.has(ep)) continue;
     let capabilities = null;
     try { capabilities = capabilitiesFor ? capabilitiesFor(r) : null; } catch { capabilities = null; }
-    if (Array.isArray(mediaArr) && mediaArr.length > 0) {
+    if (mediaArr.length > 0) {
       if (capabilities) {
         const have = new Set((Array.isArray(capabilities) ? capabilities : []).map((c) => String(c).toLowerCase()));
         const ok = mediaArr.every((m) => {

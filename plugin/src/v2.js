@@ -3729,18 +3729,18 @@ async function setup(ctx) {
           const media = lastMedia.get(event.sessionID);
           const mediaArr = Array.isArray(media) ? media : (media ? [media] : []);
           const st = (typeof res?.status === 'number') ? res.status : 0;
-          const taskTypeVal = (typeof sessionTask === 'function' && event.sessionID) ? (sessionTask(event.sessionID)?.taskType || sessionTask(event.sessionID)?.prev?.taskType || 'general') : 'general';
+          const sessionTaskEntry = (typeof sessionTask === 'function' && event.sessionID) ? sessionTask(event.sessionID) : null;
+           const taskTypeVal = sessionTaskEntry ? (sessionTaskEntry.taskType || sessionTaskEntry.prev?.taskType || 'general') : 'general';
           const pick = lastVirtualPick.get(event.sessionID) || null;
           const actualRef = normalizeRef(refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick));
           if (entry.ref === null || entry.ref === undefined) {
             entry.ref = actualRef;
             try {
               const fs = require('node:fs');
-              const path = require('node:path');
               const ledger = readLedger(cacheDir, event.sessionID);
               if (ledger) {
                 ledger.ref = actualRef ? String(actualRef) : ledger.ref;
-                fs.writeFileSync(path.join(String(cacheDir), 'recorder-' + String(event.sessionID).replace(/[^A-Za-z0-9-_]/g, '_').slice(0, 128) + '.json'), JSON.stringify(ledger), 'utf8');
+                fs.writeFileSync(ledgerPath(cacheDir, event.sessionID), JSON.stringify(ledger), 'utf8');
               }
             } catch {}
           }
