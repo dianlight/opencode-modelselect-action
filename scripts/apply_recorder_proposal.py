@@ -98,14 +98,6 @@ def apply(ref, scores, config_path):
             return (1, f"duplicate ref: {v}")
 
     # build entry block
-    def fmt(v):
-        if isinstance(v, bool):
-            return str(v).lower()
-        if isinstance(v, float) and v == int(v):
-            # keep one decimal? scores may be int; keep as given
-            pass
-        return v
-
     coding = scores["coding"]
     if_val = scores["instruction_following"]
     overall = scores["overall"]

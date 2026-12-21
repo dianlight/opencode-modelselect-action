@@ -58,7 +58,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
         run: |
-          reason=$(python -c 'import json;print(json.load(open("result.json")).get("reason",""))')
+          reason=$(python -c 'import json;print(json.load(open("result.json")).get("reason",""))' || echo "validation failed")
           gh issue comment ${{ github.event.issue.number }} --body "Rejected: $reason"
           exit 0
       - name: Apply proposal
@@ -84,7 +84,14 @@ jobs:
               f.write(ref)
           PY
           ref=$(cat ref.txt)
-          python scripts/apply_recorder_proposal.py --ref "$ref" --coding "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["coding"])')" --instruction-following "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["instruction_following"])')" --overall "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["overall"])')" --reasoning "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["reasoning"])')" --vision "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["vision"])')" --config config/model-scores.yaml
+          python scripts/apply_recorder_proposal.py \
+             --ref "$ref" \
+             --coding "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["coding"])')" \
+             --instruction-following "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["instruction_following"])')" \
+             --overall "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["overall"])')" \
+             --reasoning "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["reasoning"])')" \
+             --vision "$(python -c 'import json;r=json.load(open("result.json"));print(r["fields"]["vision"])')" \
+             --config config/model-scores.yaml
       - name: Create or update PR
         if: ${{ steps.validate.outputs.exit == '0' }}
         env:
