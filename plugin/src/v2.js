@@ -2047,13 +2047,11 @@ async function setup(ctx) {
       const sub = (tokens[1] ?? '').toLowerCase();
       if (sub === 'start') {
         let config = null;
-        try { config = readModelTable ? readModelTable(cacheDir) : null; } catch { config = null; }
-        // fallback: loadConfig
-        if (!config) { try { config = loadConfig(cacheDir); } catch { config = null; } }
+        try { const loaded = await loadConfig(opts, cacheDir); config = loaded && loaded.config ? loaded.config : null; } catch { config = null; }
         const availability = await currentAvailability({ sessionID });
         const refs = availability && availability.models ? availability.models : new Set();
         const candidates = unscoredRoutableModels({ config, registry, availability: refs, media: new Set(), maxCost: null, capabilitiesFor: liveCapabilitiesFor });
-        const list = Array.isArray(candidates) ? candidates : [];
+        const list = (Array.isArray(candidates) ? candidates : []).map((c) => (c && typeof c === 'object' ? c.ref : c)).filter(Boolean);
         recorderLists.set(sessionID, list);
         lines.push(`[modelselect] recorder candidates (${list.length}):`);
         list.slice(0, 15).forEach((ref, i) => {
@@ -2104,7 +2102,14 @@ async function setup(ctx) {
       } else if (sub === 'done') {
         const rec = recordingSessions.get(sessionID);
         const ledger = readLedger(cacheDir, sessionID);
+        if (!rec || !ledger || !ledger.ref) {
+          lines.push('[modelselect] recorder: nothing recorded (use recorder start/pick first)');
+          return lines;
+        }
+        const notes = tokens.slice(2);
         const draft = computeDraft(ledger);
+        if (Array.isArray(draft.notes)) draft.notes = draft.notes.concat(notes);
+        else draft.notes = notes.slice();
         const p = writeDraft(cacheDir, sessionID, draft);
         try {
           const fs = require('node:fs');
@@ -3726,17 +3731,33 @@ async function setup(ctx) {
           const st = (typeof res?.status === 'number') ? res.status : 0;
           const taskTypeVal = (typeof sessionTask === 'function' && event.sessionID) ? (sessionTask(event.sessionID)?.taskType || sessionTask(event.sessionID)?.prev?.taskType || 'general') : 'general';
           const pick = lastVirtualPick.get(event.sessionID) || null;
-          appendEvent(cacheDir, event.sessionID, {
-            at: Date.now(),
-            ref: entry.ref,
-            status: st,
-            taskType: taskTypeVal || 'general',
-            media: mediaArr,
-            latencyMs: entry.requestStartAt ? (Date.now() - entry.requestStartAt) : null,
-            failureKind: st >= 400 ? 'http-error' : null,
-            retry: false,
-            think: pick && pick.think ? pick.think : (lastVirtualPick.get(event.sessionID)?.think || null),
-          });
+          const actualRef = normalizeRef(refForFailure(event.sessionID, event.model, virtualSessions, lastVirtualPick));
+          if (entry.ref === null || entry.ref === undefined) {
+            entry.ref = actualRef;
+            try {
+              const fs = require('node:fs');
+              const path = require('node:path');
+              const ledger = readLedger(cacheDir, event.sessionID);
+              if (ledger) {
+                ledger.ref = actualRef ? String(actualRef) : ledger.ref;
+                fs.writeFileSync(path.join(String(cacheDir), 'recorder-' + String(event.sessionID).replace(/[^A-Za-z0-9-_]/g, '_').slice(0, 128) + '.json'), JSON.stringify(ledger), 'utf8');
+              }
+            } catch {}
+          }
+          if (actualRef === null || (entry.ref != null && actualRef === entry.ref)) {
+            appendEvent(cacheDir, event.sessionID, {
+              at: Date.now(),
+              ref: entry.ref,
+              actualRef: actualRef,
+              status: st,
+              taskType: taskTypeVal || 'general',
+              media: mediaArr,
+              latencyMs: entry.requestStartAt ? (Date.now() - entry.requestStartAt) : null,
+              failureKind: st >= 400 ? 'http-error' : null,
+              retry: Boolean(actualRef && entry.ref && actualRef !== entry.ref),
+              think: pick && pick.think ? pick.think : null,
+            });
+          }
         }
       } catch {}
       if (!res || typeof res.status !== 'number' || res.status < 400) return;
