@@ -474,3 +474,35 @@ model_scores:
 #    comparable-model discount can be anchored without such a row.
 # No stale fallback entries and no fallback vision mismatches were reported by this
 # audit, so nothing was removed or adjusted.
+# Audit 2026-12-21 (issue #283) — re-checked all 28 models under "Models Missing
+# Score Data" against the three protocol sources (BenchLM model pages, Artificial
+# Analysis, HF model API; the retired HF Open LLM Leaderboard was not used). No
+# value was inserted for any of them:
+#  * BenchLM 200 but explicitly "no weighted text-model benchmark result is
+#    published" / "Score Not measured. No independent row exists yet" / no public
+#    rank: gemini-decision-2 (1 row), lingdt-decision-fast-1-0 ("coverage coming
+#    soon"), ernie-5-5-flash-preview (17 rows, coding 3/3 + agentic 10/10 verified
+#    but no computed overall), ling-3-2-flash, drex-max (6 rows), drex-max-finance
+#    ("coverage coming soon"), drex-v1-5 (6), drex-v2-0 (6), particle-1 (5),
+#    pplx-decider-flash-v1-3 (6), pplx-decider-v1-3 (6).
+#  * BenchLM 404 / absent: gemini-2-5-computer-use-preview-10-2025, jev-1-16,
+#    lyria-4, nemotron-3-embed-1b, nemotron-3-5-decision-8b, decisions-fast,
+#    flint-v1-0, span-01-lite, toolcall, toolcall-fast, gemini-hydrogen-latest,
+#    pareto-latest, the openrouter/orcarouter free aliases, vercel-ai-gateway
+#    toolcall and glyph-cluster.
+#  * Artificial Analysis: 404 for gemini-decision-2, particle-1, drex-max,
+#    drex-v1-5, drex-v2-0, both pplx-decider ids, jev-1-16, nemotron-3-embed-1b,
+#    lyria-4 and the computer-use preview. ling-3-2-flash exists but publishes
+#    only the 0-100 Intelligence Index (29) plus raw AA-Briefcase/Omniscience/HLE
+#    rows — a different scale, not copied. ernie-5-5-flash likewise shows only
+#    the Intelligence Index (29) plus raw evals.
+#  * Hugging Face: nace-ai/drex-max-v1 is a zero-shot-classification repo with no
+#    eval-results tags/table; the other probed repos are gated (401) or redirect
+#    (307), so no LiveBench-scale scores are published there.
+# Raw vendor numbers (Decision Index public-suite, GPQA-D, MMLU, Terminal-Bench,
+# DeepSWE, AA Intelligence Index) have no LiveBench-scale category row to anchor a
+# comparable-model discount, so protocol rule 3 forbids copying them 1:1. No
+# value from >=2 independent sources (indeed not even one valid LiveBench-scale
+# source) exists for any of the 28 models, so every one stays skipped. No stale
+# fallback entries and no fallback vision mismatches were reported this audit,
+# so none were removed or adjusted.
