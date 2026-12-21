@@ -141,6 +141,7 @@ const { readFailedRefs, readFailedRefKeys, recordFailedRef } = require('./shared
 const { recordExclusion } = require('./shared/exclusion-log');
 const { unscoredRoutableModels } = require('./shared/unscored');
 const { startLedger, appendEvent, readLedger, clearLedger, computeDraft, writeDraft, ledgerPath } = require('./shared/recorder-ledger');
+const { buildIssueBody, hashProposal } = require('./shared/recorder-issue');
 
 const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
 const rosetta = require('./shared/rosetta-translate');
@@ -2106,17 +2107,55 @@ async function setup(ctx) {
           lines.push('[modelselect] recorder: nothing recorded (use recorder start/pick first)');
           return lines;
         }
-        const notes = tokens.slice(2);
+        const issueFlag = tokens.includes('--issue');
+        const notes = tokens.slice(2).filter((t) => t !== '--issue');
         const draft = computeDraft(ledger);
         if (Array.isArray(draft.notes)) draft.notes = draft.notes.concat(notes);
         else draft.notes = notes.slice();
         const p = writeDraft(cacheDir, sessionID, draft);
+        let yamlText;
         try {
           const fs = require('node:fs');
-          const content = fs.readFileSync(p, 'utf8');
-          lines.push(content);
+          yamlText = fs.readFileSync(p, 'utf8');
+          lines.push(yamlText);
         } catch {
+          yamlText = require('./shared/recorder-ledger').formatDraftYaml(draft);
           lines.push(`[modelselect] draft written to ${p}`);
+        }
+        if (issueFlag) {
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const path = require('node:path');
+          const { spawnSync } = require('node:child_process');
+          const { sanitizeSessionID } = require('./shared/status');
+          const nowISO = new Date().toISOString();
+          const body = buildIssueBody({ ref: rec.ref, draftYaml: yamlText, sessionID, nowISO });
+          const tempFile = path.join(cacheDir || os.tmpdir(), `recorder-issue-${Date.now()}.md`);
+          let created = false;
+          let issueUrl = '';
+          let exitCode = null;
+          try {
+            try { fs.mkdirSync(String(cacheDir), { recursive: true }); } catch {}
+            fs.writeFileSync(tempFile, body, 'utf8');
+            const title = `[modelselect recorder] ${rec.ref} — provisional scores`;
+            const res = spawnSync('gh', ['issue', 'create', '--repo', 'dianlight/opencode-modelselect-action', '--title', title, '--label', 'recorder-proposal', '--body-file', tempFile], { encoding: 'utf8' });
+            exitCode = res.status;
+            if (res.status === 0) {
+              created = true;
+              issueUrl = String(res.stdout || '').trim().split('\\n').pop() || '';
+            } else {
+              lines.push(`[modelselect] gh issue create failed (exit ${res.status})`);
+              lines.push(`[modelselect] manual fallback: gh issue create --repo dianlight/opencode-modelselect-action --title "${title}" --label recorder-proposal --body-file <file>`);
+            }
+          } catch (e) {
+            lines.push(`[modelselect] gh issue create failed (exit ${exitCode == null ? '?' : exitCode})`);
+            lines.push(`[modelselect] manual fallback: gh issue create --repo dianlight/opencode-modelselect-action --title "${title}" --label recorder-proposal --body-file <file>`);
+          } finally {
+            try { fs.unlinkSync(tempFile); } catch {}
+          }
+          if (created) {
+            lines.push(`[modelselect] issue created: ${issueUrl}`);
+          }
         }
         recordingSessions.delete(sessionID);
         recorderLists.delete(sessionID);
