@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import math
 import re
 import sys
 
@@ -17,7 +18,7 @@ APPROVE_RE = re.compile(r"^/approve recorder [0-9a-f]{64}$")
 def extract_yaml_block(body):
     if not isinstance(body, str):
         return None
-    m = re.search(r"```yaml\n(.*?)```", body, re.DOTALL)
+    m = re.search(r"^```yaml\s*\n(.*?)^```", body, re.MULTILINE | re.DOTALL)
     if not m:
         return None
     return m.group(1)
@@ -34,16 +35,41 @@ def _parse_ref(body):
     return m.group(1)
 
 
+
+
+def _parse_notes(yaml_text):
+    notes = []
+    for line in yaml_text.splitlines():
+        s = line.strip()
+        if s.startswith("# note:"):
+            notes.append(s[len("# note:"):].strip())
+    return notes
+
 def _to_number(v):
     if isinstance(v, bool):
         return None
     if isinstance(v, (int, float)):
+        if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
+            return None
         return v
     if isinstance(v, str):
+        if v.strip() != v or v == "":
+            return None
         try:
-            return float(v) if ("." in v or "e" in v.lower()) else int(v)
+            if "." in v or "e" in v.lower():
+                f = float(v)
+            else:
+                f = float(v)
         except ValueError:
             return None
+        if math.isnan(f) or math.isinf(f):
+            return None
+        if "." not in v and "e" not in v.lower():
+            try:
+                return int(v)
+            except ValueError:
+                return None
+        return f
     return None
 
 
@@ -82,11 +108,13 @@ def validate(payload):
 
     if not isinstance(issue_body, str) or MARKER not in issue_body:
         return reject("marker missing")
-    if is_pull_request:
+    if is_pull_request is not False:
         return reject("not an issue")
     if issue_state != "open":
         return reject("issue closed")
-    if "recorder-proposal" not in (labels or []):
+    if not isinstance(labels, list):
+        return reject("label missing")
+    if "recorder-proposal" not in labels:
         return reject("label missing")
     if author_association != "OWNER":
         return reject("not owner")
@@ -115,15 +143,17 @@ def validate(payload):
     if not isinstance(parsed, dict):
         return reject("yaml invalid")
 
-    ref = _parse_ref(issue_body)
-    if ref is None:
-        return reject("ref missing")
+    model_scores = parsed.get("model_scores")
+    if not isinstance(model_scores, dict) or len(model_scores) != 1:
+        return reject("yaml invalid")
+    ref = next(iter(model_scores))
     if not REF_RE.match(ref):
         return reject("ref invalid")
 
-    model_scores = parsed.get("model_scores")
-    if not isinstance(model_scores, dict):
-        return reject("yaml invalid")
+    meta_ref = _parse_ref(issue_body)
+    if meta_ref is not None and meta_ref != ref:
+        return reject("ref mismatch")
+
     entry = model_scores.get(ref)
     if not isinstance(entry, dict):
         return reject("yaml invalid")
@@ -142,7 +172,8 @@ def validate(payload):
             return reject("field out of range")
         fields[f] = v
 
-    pr_body = render_pr_body(ref, fields, issue_number, None)
+    notes = _parse_notes(yaml_text)
+    pr_body = render_pr_body(ref, fields, issue_number, notes)
     return {"ok": True, "reason": "", "ref": ref, "fields": fields, "yaml": yaml_text, "pr_body": pr_body}
 
 
