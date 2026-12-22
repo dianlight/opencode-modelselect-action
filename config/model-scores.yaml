@@ -251,6 +251,18 @@ model_scores:
     overall: 77.4             # unverified single source: BenchLM overall 77.4 (AA Intelligence Index 55, different scale — not copied)
     reasoning: 75.0           # unverified single source: BenchLM reasoning category 75
     vision: 72.6              # unverified single source: BenchLM multimodal category 72.6; multimodal per AA page (text+image+video)
+  claude-opus-5-6:
+    coding: 88.5              # unverified single source: LiveBench v2 coding 88.5 (variant row claude-opus-5.6); BenchLM 0/885 rows, launch estimate only
+    instruction_following: 76.0  # estimate: no v2 IF field / IFBench row; carried from claude-opus-5-5 fallback 76.0
+    overall: 88.6             # unverified single source: LiveBench v2 overall 88.6 (variant row claude-opus-5.6); AA index 65 not copied
+    reasoning: 92.1           # unverified single source: LiveBench v2 reasoning 92.1 (variant row claude-opus-5.6)
+    vision: 60.0              # multimodal text+image (AA page + BenchLM spec sheet); bimodal baseline, NOT v2 design 83.8
+  claude-sonnet-5-6:
+    coding: 88.1              # unverified single source: LiveBench v2 coding 88.1 (variant row claude-sonnet-5.6); BenchLM launch estimate only
+    instruction_following: 70.0  # estimate: no v2 IF field / IFBench row; carried from claude-sonnet-5-5 fallback 69.6
+    overall: 83.3             # unverified single source: LiveBench v2 overall 83.3 (variant row claude-sonnet-5.6); AA index 59 not copied
+    reasoning: 89.2           # unverified single source: LiveBench v2 reasoning 89.2 (variant row claude-sonnet-5.6)
+    vision: 60.0              # multimodal text+image (AA page + BenchLM spec sheet); bimodal baseline, NOT v2 design 84.9
   gpt-6-sol:
     coding: 75.2              # unverified single source: BenchLM coding category 75.2 (OpenAI launch rows); covers both gpt-6-sol and freemodel/gpt-6-sol ids
     instruction_following: 68.3  # unverified single source: BenchLM inst.-following category 68.3
@@ -506,3 +518,16 @@ model_scores:
 # source) exists for any of the 28 models, so every one stays skipped. No stale
 # fallback entries and no fallback vision mismatches were reported this audit,
 # so none were removed or adjusted.
+# Audit 2026-12-22 (issue #291) — added claude-opus-5-6 and claude-sonnet-5-6 above
+# from the same models' LiveBench v2 rows (`claude-opus-5.6`, `claude-sonnet-5.6`;
+# catalog ids are hyphenated while LiveBench keys are dotted, so the audit reports
+# them as missing). The v2 rows supply coding/reasoning/overall; v2 has no
+# instruction_following field, so IF is carried from the 5.5 sibling fallbacks as
+# an estimate, and `vision` is a bimodal multimodal baseline corroborated by AA and
+# BenchLM (both confirm text+image input), never a copy of the v2 `design` score.
+# Re-checked the other 28 missing models against the BenchLM markdown endpoint,
+# Artificial Analysis and the HF model API: none publishes a LiveBench-scale
+# aggregate (BenchLM "Not computed (unranked)" / "Coming soon" / 404; AA 404 except
+# ling-3.2-flash's different-scale Intelligence Index 29; HF eval-results tags carry
+# no eval tables), so all stay skipped. No stale fallback entries and no fallback
+# vision mismatches were reported this audit, so nothing was removed or adjusted.
