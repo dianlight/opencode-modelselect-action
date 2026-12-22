@@ -742,6 +742,8 @@ async function setup(ctx) {
   const failoverAttempts = new Map(); // sessionID -> forced retries used in this episode
   const protocolRetry = new Map(); // sessionID -> armedAt: one re-synced retry after a protocol mismatch
   const catalogMissRetry = new Map(); // sessionID|ref -> armedAt: one retry after a runtime catalog miss
+  const externalSwitchRecon = new Map(); // sessionID -> { restoreAttempted, restored, switched }: host-side model switch reconciliation
+
   const autoReturned = new Set(); // sessions switched back to their auto anchor this turn (status marker)
   const virtualSessions = new Set(); // sessions whose current model is a virtual anchor
   const deprecatedAnchorWarned = new Set(); // sessions already warned about deprecated anchors
@@ -832,6 +834,7 @@ async function setup(ctx) {
     failoverArmed.delete(sid);
     failoverAttempts.delete(sid);
     protocolRetry.delete(sid);
+    externalSwitchRecon.delete(sid);
     interceptStatusSignature.delete(sid);
     triedRefs.delete(sid);
     autoReturned.delete(sid);
@@ -2588,6 +2591,25 @@ async function setup(ctx) {
     });
   }
 
+  /**
+   * Classify a rosetta session whose host model is concrete:
+   * - `external`: the host moved the session to a ref modelselect did not land
+   *   (no matching `concrete` provenance), e.g. OpenChamber's fallback model;
+   * - `landed`: the ref is the one modelselect itself persisted, so the
+   *   prompt-boundary restore owns the return and a same-turn failover must
+   *   move the concrete session with `switchModel` instead of silently
+   *   re-resolving the virtual chain.
+   * Returns null while the session still owns its virtual anchor.
+   */
+  function concreteRosettaState(sessionID, model) {
+    const record = activeAutoOrigin(sessionID);
+    if (!record || !isRosettaVirtualId(record.origin)) return null;
+    if (!model || isVirtualRef(model) || !refString(model)) return null;
+    const origin = record.origin;
+    if (record.concrete && sameModelRef(model, record.concrete)) return { kind: 'landed', origin, ref: refString(model) };
+    return { kind: 'external', origin, ref: refString(model) };
+  }
+
   /** Any failed physical attempt on an auto-derived concrete session requests a return. */
   function noteAutoFailure(sessionID, ref) {
     const record = activeAutoOrigin(sessionID);
@@ -2899,6 +2921,56 @@ async function setup(ctx) {
         virtualIds.set(sessionID, virtualId);
         if (!activeAutoOrigin(sessionID)) rememberVirtualOrigin(sessionID, virtualId);
       }
+      // Host-side switch reconciliation. A rosetta origin can stay active while
+      // the host session model is concrete: modelselect landed it itself
+      // (protocol fail-soft / earlier forced switch) or something outside
+      // modelselect moved it (e.g. OpenChamber's fallbackModel). The rosetta
+      // branch below deliberately never calls switchModel, so without this the
+      // retry keeps dispatching the concrete model while reporting a virtual
+      // next pick. A landed ref may only fail over concretely; an external one
+      // is restored to the anchor first, and gets ONE concrete switch as the
+      // last resort, with fail-soft provenance so the next prompt returns.
+      let externalForcedConcrete = false;
+      let externalOrigin = null;
+      if (rosetta && sessionID) {
+        const concreteState = concreteRosettaState(sessionID, event.model);
+        if (concreteState && concreteState.kind === 'landed') {
+          isVirtual = false;
+        } else if (concreteState) {
+          externalOrigin = concreteState.origin;
+          const recon = externalSwitchRecon.get(sessionID) || {};
+          if (!recon.restoreAttempted) {
+            recon.restoreAttempted = true;
+            externalSwitchRecon.set(sessionID, recon);
+            try {
+              await ctx.session.switchModel({
+                sessionID,
+                model: { providerID: VIRTUAL_PROVIDER, id: concreteState.origin },
+              });
+              recon.restored = true;
+              virtualSessions.add(sessionID);
+              virtualIds.set(sessionID, concreteState.origin);
+              rememberVirtualOrigin(sessionID, concreteState.origin);
+            } catch (restoreErr) {
+              if (opts.verbose) console.log(`[modelselect] external switch anchor restore skipped: ${restoreErr?.message ?? restoreErr}`);
+            }
+          } else if (recon.restored) {
+            // The host put the session back on a concrete model after a
+            // successful restore: the anchor cannot stick in this episode.
+            recon.restored = false;
+          }
+          if (!recon.restored) {
+            if (recon.switched) {
+              // Nothing left to move: surface the failure instead of retrying
+              // the same unreconciled concrete model forever.
+              await emitFailoverReport(event, sessionID, triedFor(sessionID) || [], null, {});
+              return;
+            }
+            externalForcedConcrete = true;
+            isVirtual = false;
+          }
+        }
+      }
       const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
       if (isVirtual && virtualId && !virtualSessions.has(sessionID) && !isVirtualRef(event.model)) {
         try {
@@ -3046,13 +3118,24 @@ async function setup(ctx) {
         const prev = where && where.prev ? where.prev : {};
         // Keep auto provenance in sync when this failover moves a session
         // that originally came from a virtual anchor: the next turn must
-        // compare against the model we actually landed on.
-        updateAutoConcrete(sessionID, pick);
+        // compare against the model we actually landed on. A forced switch
+        // after a host-side move persists full fail-soft provenance, and the
+        // session stops being virtual here (the host dispatches it natively).
+        if (externalForcedConcrete && externalOrigin) {
+          persistAutoFailSoft(sessionID, externalOrigin, pick);
+          const recon = externalSwitchRecon.get(sessionID) || {};
+          recon.switched = true;
+          externalSwitchRecon.set(sessionID, recon);
+          virtualSessions.delete(sessionID);
+          virtualIds.delete(sessionID);
+        } else {
+          updateAutoConcrete(sessionID, pick);
+        }
         writeStatus(cacheDir, sessionID, {
           taskType,
           tier: picked.tier,
           model: picked.model,
-          anchor: typeof prev.anchor === 'string' ? prev.anchor : null,
+          anchor: externalForcedConcrete ? null : (typeof prev.anchor === 'string' ? prev.anchor : null),
           limits: effectiveLimitFor(picked.model),
           decision: typeof prev.decision === 'string' ? prev.decision : null,
           goOk: typeof prev.goOk === 'boolean' ? prev.goOk : (picked.goOk ?? null),
@@ -3129,6 +3212,7 @@ async function setup(ctx) {
         // The retry arms belong to the episode too: a stale arm from the
         // previous prompt must not swallow a fresh miss on this one.
         protocolRetry.delete(event.sessionID);
+        externalSwitchRecon.delete(event.sessionID);
         for (const key of catalogMissRetry.keys()) {
           if (key.startsWith(`${event.sessionID}|`)) catalogMissRetry.delete(key);
         }

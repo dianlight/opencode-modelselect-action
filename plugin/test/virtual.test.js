@@ -129,7 +129,10 @@ async function setupV2(dir, options = {}, features = {}) {
         return { dispose: async () => { seen.disposedHooks.push(name); } };
       },
       async switchModel(input) {
-        if (features.switchModelError) throw new Error('switch unavailable');
+        const fail = typeof features.switchModelError === 'function'
+          ? features.switchModelError(input)
+          : features.switchModelError;
+        if (fail) throw new Error('switch unavailable');
         seen.switches.push(input);
       },
       async synthetic(input) {
@@ -800,6 +803,158 @@ describe('virtual routing', () => {
       assert.deepEqual(seen.switches, [], 'rosetta failover never calls switchModel');
       const st = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), `status-${sessionID}.json`), 'utf8'));
       assert.equal(st.model, 'opencode-go/paid-a', 'the next chain candidate is the new pick');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('external concrete switch on a rosetta session restores the anchor before retry', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': {
+          review: {
+            go: 'opencode-go/paid-a',
+            free: 'opencode/free-a',
+            ranked: [
+              { model: 'opencode/free-a', score: 95 },
+              { model: 'opencode-go/paid-a', score: 90 },
+            ],
+          },
+        },
+      });
+      seedRoutedCatalog(iso.dir);
+      const seen = await setupV2(iso.dir);
+      const ROSETTA = { providerID: 'modelselect', id: 'auto-rosetta' };
+      const sessionID = 's-rosetta-external';
+      await seen.context({ sessionID, model: { ...ROSETTA }, messages: [], agent: 'review' });
+      assert.deepEqual(seen.switches, [], 'precondition: the session owns its anchor');
+
+      // The host moved the session to a concrete fallback model; the
+      // rosetta origin is still the only provenance.
+      const r = {
+        sessionID,
+        agent: 'review',
+        model: { providerID: 'opencode', id: 'free-a' },
+        error: { type: 'rate_limit', message: '429 too many requests', status: 429 },
+        attempt: 2,
+        decision: { retry: false },
+      };
+      await seen.retry(r);
+      assert.deepEqual(seen.switches, [{ sessionID, model: { ...ROSETTA } }], 'the anchor is restored, never a concrete model');
+      assert.deepEqual(r.decision, { retry: true, delay: 0 });
+      const st = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), `status-${sessionID}.json`), 'utf8'));
+      assert.equal(st.model, 'opencode-go/paid-a', 'the retry is re-resolved past the switched ref');
+      assert.equal(st.anchor, 'modelselect/auto-rosetta', 'the session stays anchored');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('a rejecting host gets one concrete switch with fail-soft provenance, then returns next prompt', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': {
+          review: {
+            go: 'opencode-go/paid-a',
+            free: 'opencode/free-a',
+            ranked: [
+              { model: 'opencode/free-a', score: 95 },
+              { model: 'opencode-go/paid-a', score: 90 },
+            ],
+          },
+        },
+      });
+      seedRoutedCatalog(iso.dir);
+      let anchorRestoreRejected = false;
+      const seen = await setupV2(iso.dir, {}, {
+        // Reject the retry-time anchor restore only; the later prompt-boundary
+        // return must still be allowed to prove the provenance works.
+        switchModelError: (input) => {
+          if (input.model.providerID !== 'modelselect' || anchorRestoreRejected) return false;
+          anchorRestoreRejected = true;
+          return true;
+        },
+      });
+      const ROSETTA = { providerID: 'modelselect', id: 'auto-rosetta' };
+      const sessionID = 's-rosetta-no-restore';
+      await seen.context({ sessionID, model: { ...ROSETTA }, messages: [], agent: 'review' });
+
+      const r = {
+        sessionID,
+        agent: 'review',
+        model: { providerID: 'opencode', id: 'free-a' },
+        error: { type: 'rate_limit', message: '429 too many requests', status: 429 },
+        attempt: 2,
+        decision: { retry: false },
+      };
+      await seen.retry(r);
+      assert.deepEqual(seen.switches, [
+        { sessionID, model: { providerID: 'opencode-go', id: 'paid-a' } },
+      ], 'one concrete switch to the next candidate');
+      assert.deepEqual(r.decision, { retry: true, delay: 0 });
+      const provenance = readAutoOrigin(CACHE(iso.dir), sessionID);
+      assert.equal(provenance.concrete, 'opencode-go/paid-a');
+      assert.equal(provenance.pendingReturn, true, 'the next prompt can return to the anchor');
+      const st = JSON.parse(fs.readFileSync(path.join(CACHE(iso.dir), `status-${sessionID}.json`), 'utf8'));
+      assert.equal(st.anchor, null, 'a landed concrete turn is not reported as still anchored');
+
+      // Next prompt on the landed model: the anchor comes back.
+      await seen.context({ sessionID, model: { providerID: 'opencode-go', id: 'paid-a' }, messages: [], agent: 'review' });
+      const afterReturn = readAutoOrigin(CACHE(iso.dir), sessionID);
+      assert.equal(afterReturn.pendingReturn, false, 'the anchor return clears the pending return');
+      assert.equal(afterReturn.concrete, null, 'no landed concrete pick remains');
+      assert.deepEqual(seen.switches.at(-1), { sessionID, model: { ...ROSETTA } }, 'returned to the virtual anchor');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('a host that keeps switching back is bounded: restore once, switch once, then surface', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': {
+          review: {
+            go: 'opencode-go/paid-a',
+            free: 'opencode/free-a',
+            ranked: [
+              { model: 'opencode/free-a', score: 95 },
+              { model: 'opencode-go/paid-a', score: 90 },
+            ],
+          },
+        },
+      });
+      seedRoutedCatalog(iso.dir);
+      const seen = await setupV2(iso.dir);
+      const ROSETTA = { providerID: 'modelselect', id: 'auto-rosetta' };
+      const sessionID = 's-rosetta-pingpong';
+      await seen.context({ sessionID, model: { ...ROSETTA }, messages: [], agent: 'review' });
+      const external = { providerID: 'opencode', id: 'free-a' };
+      const retry = () => ({
+        sessionID,
+        agent: 'review',
+        model: { ...external },
+        error: { type: 'rate_limit', message: '429 too many requests', status: 429 },
+        attempt: 2,
+        decision: { retry: false },
+      });
+
+      const r1 = retry();
+      await seen.retry(r1);
+      assert.deepEqual(r1.decision, { retry: true, delay: 0 });
+      // The host ignores the restore and puts the session back on the ref.
+      const r2 = retry();
+      await seen.retry(r2);
+      assert.deepEqual(r2.decision, { retry: true, delay: 0 });
+      assert.equal(seen.switches.length, 2, 'restore once, then one concrete switch');
+      // Still divergent: nothing left to move, the error surfaces.
+      const r3 = retry();
+      await seen.retry(r3);
+      assert.deepEqual(r3.decision, { retry: false });
+      assert.equal(seen.switches.length, 2, 'no third switch');
+      assert.doesNotMatch(seen.synthetics.at(-1)?.text || '', /; using /, 'no using clause for an unreconciled pick');
     } finally {
       iso.restore();
     }

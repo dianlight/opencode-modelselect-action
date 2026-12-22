@@ -235,7 +235,77 @@ Supported target protocols: `chat` (OpenAI Chat Completions/openai-compatible), 
 
 Legacy anchors `auto-free-first`, `auto-go-first`, and `auto-small` keep their existing transport/fail-soft behavior. Auto-rosetta never uses native Google baseURL dispatch; it stays on the proxy so translation can occur.
 
-Auto-rosetta hardening (session model is always `modelselect/auto-rosetta`): unlike protocol fail-soft for the other anchors, **failover for `auto-rosetta` never calls `ctx.session.switchModel`.** `forceFailoverRetry` treats a rosetta session as always virtual (`isRosettaVirtualId` → `isVirtual`, robust on turn 1 even if `event.model` is momentarily concrete or the virtual session set isn't populated yet), never falls into the explicit-model concrete switch branch, restores/keeps `modelselect/auto-rosetta`, and never deletes the `auto-origin` provenance. The virtual model's `api.id` is **not** rewritten to the concrete pick (always `auto-rosetta`; baseURL stays the proxy; `body.model` is rewritten per attempt to the upstream), so a host cannot re-resolve + persist the session on a concrete model. The chat failover report never prints `; using X` when `X` is itself in the excluded set (`formatFailoverSummary` → `no usable candidate left`), and a concrete model that the runtime inventory rejects isn't reported as the live pick. A host-side "OpenAI Chat stream ended without finish_reason" on a rosetta session is a wire mismatch, not a truncated upstream: the host must decode the proxy's Responses stream, so its Chat wording means the virtual `api` was not synced. The retry hook re-syncs it once (`+protocol-rosetta-resync`) instead of treating it as `invalid-output` and cascading through the chain on the same wrong wire. Sticky provenance is tag-accurate: `+rosetta-sticky` is appended only when a later turn reuses an ordinary rosetta resolve. A pick landed by failover (its `source` contains `+failover`, including `+fallback+failover`) keeps that provenance and is never tagged `+rosetta-sticky` on the following reuse turn.
+Auto-rosetta hardening (session model is always `modelselect/auto-rosetta`): unlike protocol fail-soft for the other anchors, **failover for `auto-rosetta` never calls `ctx.session.switchModel` to move the session to a concrete pick** (the host-side switch reconciliation below may first restore the anchor, or as a last resort persist one candidate when the anchor cannot be restored). `forceFailoverRetry` treats a rosetta session as always virtual (`isRosettaVirtualId` → `isVirtual`, robust on turn 1 even if `event.model` is momentarily concrete or the virtual session set isn't populated yet), never falls into the explicit-model concrete switch branch, restores/keeps `modelselect/auto-rosetta`, and never deletes the `auto-origin` provenance. The virtual model's `api.id` is **not** rewritten to the concrete pick (always `auto-rosetta`; baseURL stays the proxy; `body.model` is rewritten per attempt to the upstream), so a host cannot re-resolve + persist the session on a concrete model. The chat failover report never prints `; using X` when `X` is itself in the excluded set (`formatFailoverSummary` → `no usable candidate left`), and a concrete model that the runtime inventory rejects isn't reported as the live pick. A host-side "OpenAI Chat stream ended without finish_reason" on a rosetta session is a wire mismatch, not a truncated upstream: the host must decode the proxy's Responses stream, so its Chat wording means the virtual `api` was not synced. The retry hook re-syncs it once (`+protocol-rosetta-resync`) instead of treating it as `invalid-output` and cascading through the chain on the same wrong wire. Sticky provenance is tag-accurate: `+rosetta-sticky` is appended only when a later turn reuses an ordinary rosetta resolve. A pick landed by failover (its `source` contains `+failover`, including `+fallback+failover`) keeps that provenance and is never tagged `+rosetta-sticky` on the following reuse turn.
+
+## Host-side concrete switch reconciliation
+
+A rosetta auto-origin can outlive the host session's virtual model: something
+outside modelselect (for example OpenChamber's configured `fallbackModel`)
+switches the session to a concrete ref while `auto-origin-<session>.json` still
+names `auto-rosetta`. The rosetta branch of `forceFailoverRetry` never calls
+`switchModel`, so a retry in that state re-resolves the chain and reports
+`using <next>` while the host keeps dispatching the concrete ref. Evidence: a
+session whose status said `opencode-go/beam-contributor` while every stored
+attempt was `console-openrouter/openrouter/free` 429s (5 attempts, 66 failover
+lines, one 12h latch on the ref that kept being dispatched).
+
+Reconciliation runs only when a classified failure armed failover, once per
+episode (`externalSwitchRecon`, cleared by the prompt hook):
+
+1. The host model is concrete and the auto-origin records no matching
+   `concrete` pick → restore `modelselect/<origin>` once; the retry then
+   dispatches through the proxy and the normal chain walk applies.
+2. If the restore fails, or the host switches back afterwards → persist ONE
+   concrete switch to the next chain candidate with fail-soft provenance
+   (`concrete` + `pendingReturn`); the next prompt returns to the anchor after
+   a successful turn.
+3. If neither can happen → request no retry and print no `using <ref>`; the
+   error surfaces instead of the loop.
+
+### Current flow schema (before this change)
+
+```mermaid
+flowchart TD
+  R(["retry: classified failure armed"]):::opencode
+  V{"rosetta auto-origin active?"}:::plugin
+  P(["write virtual pick; event.decision.retry = true"]):::plugin
+  L(["host retries the switched concrete ref again"]):::opencode
+  R --> V
+  V -->|yes| P
+  V -->|no| P
+  P --> L --> R
+
+  classDef opencode fill:#f59e0b,stroke:#92400e,color:#1f1300;
+  classDef plugin fill:#3b82f6,stroke:#1d4ed8,color:#ffffff;
+```
+
+### Target flow schema (this change)
+
+```mermaid
+flowchart TD
+  R(["retry: classified failure armed"]):::opencode
+  V{"rosetta auto-origin active?"}:::plugin
+  C{"host model concrete and not the recorded pick?"}:::changed
+  G{"restore already attempted this episode?"}:::changed
+  S(["switchModel back to modelselect/<origin>; retry via proxy"]):::changed
+  K{"concrete switch already used?"}:::changed
+  W(["switchModel once to next candidate; persist concrete + pendingReturn"]):::changed
+  T(["no retry; report without using clause"]):::changed
+  P(["write virtual pick; event.decision.retry = true"]):::plugin
+  R --> V
+  V -->|no| P
+  V -->|yes| C
+  C -->|no| P
+  C -->|yes| G
+  G -->|no| S
+  G -->|yes| K
+  K -->|no| W
+  K -->|yes| T
+
+  classDef opencode fill:#f59e0b,stroke:#92400e,color:#1f1300;
+  classDef plugin fill:#3b82f6,stroke:#1d4ed8,color:#ffffff;
+  classDef changed fill:#ef4444,stroke:#991b1b,color:#ffffff;
+```
 
 ## Specialized model-type virtual anchors (`auto-tts`, `auto-speech`, `auto-embedding`, `auto-music`, `auto-decision`, `auto-router`, `auto-tool-call`, `auto-image`, `auto-video`, `auto-transcription`)
 
