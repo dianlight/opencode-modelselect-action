@@ -358,7 +358,7 @@ describe('rate-limit wait-and-retry (stateless proxy)', () => {
         model: null,
         kind: 'rate-limit',
         detail: 'http 429 (opencode/free-a)',
-        until: now + 150,
+        until: now + 500,
       }, now);
       const hits = [];
       const upstream = await new Promise((resolve) => {
@@ -387,7 +387,7 @@ describe('rate-limit wait-and-retry (stateless proxy)', () => {
         }),
         isVirtualModel: (id) => id === 'auto-small',
         cacheDir: CACHE(dir),
-        rateLimitRetryBudgetMs: 300,
+        rateLimitRetryBudgetMs: 1000,
         verbose: false,
       });
       try {
@@ -398,7 +398,7 @@ describe('rate-limit wait-and-retry (stateless proxy)', () => {
           body: JSON.stringify({ model: 'auto-small', messages: [] }),
         });
         assert.equal(r.status, 200, `the retried trigger ref answered (hits=${JSON.stringify(hits)})`);
-        assert.ok(Date.now() - started >= 60, 'waited until the rate limit ended');
+        assert.ok(Date.now() - started >= 100, 'waited until the rate limit ended');
         assert.deepEqual(hits, ['free-b', 'free-a'], 'waited then retried ONLY the trigger ref');
         assert.equal(isFreeQuotaFresh(CACHE(dir), undefined, 'opencode/free-a'), false);
       } finally {
