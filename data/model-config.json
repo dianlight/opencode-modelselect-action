@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-22T12:29:58.133285+00:00",
+  "timestamp": "2026-12-22T15:27:37.293534+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -15593,7 +15593,7 @@
         {
           "model": "particle-1",
           "score": null,
-          "free": false
+          "free": true
         },
         {
           "model": "pplx-decider-flash-v1-3",
@@ -16880,7 +16880,7 @@
         {
           "model": "particle-1",
           "score": null,
-          "free": false
+          "free": true
         },
         {
           "model": "pplx-decider-flash-v1-3",
@@ -18201,7 +18201,7 @@
         {
           "model": "particle-1",
           "score": null,
-          "free": false
+          "free": true
         },
         {
           "model": "pplx-decider-flash-v1-3",
@@ -19562,7 +19562,7 @@
         {
           "model": "particle-1",
           "score": null,
-          "free": false
+          "free": true
         },
         {
           "model": "pplx-decider-flash-v1-3",
@@ -19963,6 +19963,10 @@
           "score": 40.0
         },
         {
+          "model": "opencode/gemini-nano-banana-2.1",
+          "score": null
+        },
+        {
           "model": "opencode/gemini-nano-banana-3",
           "score": null
         },
@@ -20090,6 +20094,10 @@
         },
         {
           "model": "openrouter/openrouter/free",
+          "score": null
+        },
+        {
+          "model": "openrouter/particle-ai/particle-1:free",
           "score": null
         },
         {
@@ -20615,12 +20623,22 @@
           "free": true
         },
         {
+          "model": "gemini-nano-banana-2-1",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "gemini-nano-banana-3",
           "score": null,
           "free": false
         },
         {
           "model": "glyph-cluster",
+          "score": null,
+          "free": true
+        },
+        {
+          "model": "particle-1",
           "score": null,
           "free": true
         },
@@ -21928,7 +21946,7 @@
         {
           "model": "particle-1",
           "score": null,
-          "free": false
+          "free": true
         },
         {
           "model": "pplx-decider-flash-v1-3",
@@ -23215,7 +23233,7 @@
         {
           "model": "particle-1",
           "score": null,
-          "free": false
+          "free": true
         },
         {
           "model": "pplx-decider-flash-v1-3",

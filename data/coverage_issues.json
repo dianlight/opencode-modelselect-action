@@ -22,6 +22,10 @@
       "tier": "Go (Paid)"
     },
     {
+      "model": "kimi-k3.2-flash",
+      "tier": "Go (Paid)"
+    },
+    {
       "model": "openrouter/antdigital/lingdt-decision-fast-1.0:free",
       "tier": "Partner"
     },
@@ -443,10 +447,6 @@
     },
     {
       "model": "openrouter/parallel/decisions-fast",
-      "tier": "Partner"
-    },
-    {
-      "model": "openrouter/particle-ai/particle-1:free",
       "tier": "Partner"
     },
     {

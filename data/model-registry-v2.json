@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-22T12:29:45.241012+00:00",
+  "timestamp": "2026-12-22T15:27:22.980719+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1813,6 +1813,7 @@
           "model_types": [
             "image",
             "reasoning",
+            "tool-call",
             "vision"
           ]
         }
@@ -4029,6 +4030,38 @@
         }
       ]
     },
+    "kimi-k3-2-flash": {
+      "id": "kimi-k3-2-flash",
+      "name": "Kimi K3.2 Flash",
+      "variants": [
+        {
+          "provider": "opencode-go",
+          "model": "kimi-k3.2-flash",
+          "free": false,
+          "cost": 0.525,
+          "input_cost": 0.3,
+          "output_cost": 1.2,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": 1048576,
+          "monthly_usage": {
+            "go": 15,
+            "go-plus": 60,
+            "go-teams": 20
+          },
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
+          ]
+        }
+      ]
+    },
     "kokoro-82m": {
       "id": "kokoro-82m",
       "name": "Kokoro 82M",
@@ -5141,21 +5174,25 @@
     },
     "particle-1": {
       "id": "particle-1",
-      "name": "particle-ai/particle-1:free",
+      "name": "Particle-1 (free)",
       "variants": [
         {
           "provider": "openrouter",
           "model": "particle-ai/particle-1:free",
-          "free": false,
-          "cost": null,
-          "input_cost": null,
-          "output_cost": null,
-          "context": null,
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1048576,
           "media_in": [
-            "text"
+            "text",
+            "image"
           ],
           "model_types": [
-            "text"
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ]
