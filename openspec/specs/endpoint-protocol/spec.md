@@ -72,17 +72,26 @@ a reported reason.
 - **THEN** it is excluded from Rosetta paths with reason
   `unsupported protocol (decisions)`.
 
-### Requirement: Proxy passthrough for custom endpoints
+### Requirement: Proxy honors the declared protocol on custom endpoints
 
-The proxy SHALL forward requests to `/inference/custom/<conn_id>` without
-Rosetta Responses/chat translation (passthrough), preserving the request body
-and response bytes.
+The proxy SHALL route requests to `/inference/custom/<conn_id>` by their
+declared wire protocol (`x-modelselect-protocol`, from `protocolFor`), applying
+Rosetta translation when that protocol is translatable and forwarding the body
+unchanged (passthrough) when no translatable protocol is declared.
+
+#### Scenario: Custom endpoint with declared chat protocol translated
+
+- **WHEN** a stamped auto-rosetta request targets a `custom` endpoint whose
+  declared protocol is `chat`
+- **THEN** the proxy translates the Responses body to chat completions and
+  forwards it to the partner base path.
 
 #### Scenario: Custom endpoint passthrough
 
-- **WHEN** a request targets a `custom` endpoint
-- **THEN** `isPassthroughPath` returns `true` and the proxy forwards the
-  request body unchanged.
+- **WHEN** a request targets a `custom` endpoint with no declared protocol or
+  a passthrough-only protocol (`decisions`/`systemone`)
+- **THEN** `isPassthroughPath` (or the protocol passthrough gate) returns
+  `true` and the proxy forwards the request body unchanged.
 
 ### Requirement: Selection gate on protocol
 

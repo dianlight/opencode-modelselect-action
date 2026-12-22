@@ -101,6 +101,41 @@ describe('exclusion log (pure)', () => {
     assert.match(text, /retry in/);
   });
 
+  it('reports an un-gated failure as an evidence window, not a quota countdown', () => {
+    const now = 6_000_000;
+    const raw = recordExclusionEntry(null, {
+      ref: 'opencode/a',
+      kind: 'unknown',
+      status: 403,
+      source: 'retry',
+      message: 'Provider request failed with HTTP 403',
+    }, now);
+    const text = formatExclusionLog(exclusionEntries(raw)[0], { gate: '', now: now + 1000 });
+    assert.match(text, /cause: unknown/);
+    assert.doesNotMatch(text, /gate: free-quota latch/);
+    assert.doesNotMatch(text, /retry in/);
+    assert.match(text, /evidence until: .* \(log kept for 59m 59s\)/);
+  });
+
+  it('uses the real shared-backoff deadline instead of the 1h evidence window', () => {
+    const now = 6_000_000;
+    const raw = recordExclusionEntry(null, {
+      ref: 'opencode/a',
+      kind: 'transport',
+      status: 503,
+      source: 'retry',
+    }, now);
+    const text = formatExclusionLog(exclusionEntries(raw)[0], {
+      gate: 'shared-backoff',
+      latch: { kind: 'rate-limit', until: now + 9 * 60 * 1000 },
+      now: now + 1000,
+    });
+    assert.match(text, /cause: transport · gate: shared 429 backoff/);
+    assert.match(text, /expires: .* \(retry in 8m 59s\)/);
+    assert.match(text, /evidence until: /);
+    assert.doesNotMatch(text, /retry in 5[89]m/);
+  });
+
   it('never throws on garbage', () => {
     assert.deepEqual(exclusionEntries({ entries: [null, 3, { ref: '' }] }), []);
     assert.equal(redactLog(null), '');

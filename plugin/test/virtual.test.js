@@ -2034,6 +2034,30 @@ describe('virtual routing headers', () => {
     }
   });
 
+  it('stamps the declared wire protocol for a custom-route partner on auto-rosetta', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, {
+        'task-types': {
+          review: { go: 'freemodel/gpt-6-astra', free: 'opencode/free-model' },
+        },
+        endpoints: { 'freemodel/gpt-6-astra': 'custom' },
+        protocol: { 'freemodel/gpt-6-astra': 'chat' },
+        endpoint_paths: { 'freemodel/gpt-6-astra': '/inference/custom/conn_partner' },
+      });
+      const seen = await setupV2(iso.dir, { tier: 'go' });
+      await seen.context({ sessionID: 'partner', model: { providerID: 'modelselect', id: 'auto-rosetta' }, messages: [], agent: 'review' });
+      const h = httpEvent('partner', 'modelselect', 'auto-rosetta', 'auto-rosetta');
+      await seen['http.request'](h);
+      assert.equal(h.request.headers.get('x-modelselect-endpoint'), 'custom');
+      assert.equal(h.request.headers.get('x-modelselect-endpoint-path'), '/inference/custom/conn_partner');
+      assert.equal(h.request.headers.get('x-modelselect-protocol'), 'chat');
+      assert.equal((await bodyOf(h)).model, 'gpt-6-astra');
+    } finally {
+      iso.restore();
+    }
+  });
+
   it('resolves on the spot when no primary turn has run yet (title-first)', async () => {
     const iso = withIsolation(undefined);
     try {

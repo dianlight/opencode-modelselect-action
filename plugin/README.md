@@ -121,6 +121,7 @@ e.g. `1.2.0-canary.20261202.1`) and is published with the `canary` dist-tag.
 | `configRefreshMinutes` | `1440` | Cache validity in minutes for both the model config and the task-type list; `0` refetches every request. Stale cache survives fetch failures. |
 | `taskTypesUrl` | (see above) | Remote task-type definitions: the task meta inside each `data/model-config.json` entry (published from `config/task-types.yaml` by the maintenance run; derived from the model-config cache when present), cached locally as `task-types-cache.json`. Only fetched when decision refinement is enabled (`decisionRefine`): it supplies the `choice` criteria and the accepted answer list. Accepts `task-types-url` as alias. |
 | `fallbackModel` | `""` | Used when no model resolves; empty keeps the current session model with a logged error. |
+| `rateLimitRetryBudgetMs` | `300000` | Total sleep budget (ms) for the bounded wait-and-retry after chain exhaustion: waits for fresh rate-limit latches to end in expiry order, then retries only the concrete trigger ref named in each latch detail; a longer wait is truncated to this budget. `0` disables. Accepts `rate-limit-retry-budget-ms` alias. |
 | `maxCost` | `""` | Blended $/1M budget cap (same semantics as the action's `max-cost`, needs `<tier>_ranked` in the config): an over-budget pick is replaced by the best-scoring ranked model within budget; when nothing fits, `fallbackModel` is used or the turn keeps the current model (logged error). Empty disables. Accepts `max-cost` alias. |
 | `verbose` | `false` | Log each selection (`task/tier/model`). |
 | `suggestOnly` | `false` | Trial mode: resolve task-type/tier/model as usual but never switch models — the pick is only logged to the console as `[modelselect] (suggest-only) task=… tier=… would-select=… current=…`, even with `verbose: false`. Accepts `suggest-only` / `suggest_only` as aliases. |
@@ -443,10 +444,12 @@ anchor makes that session route on every turn — the picker *is* the switch:
   Rosetta eligibility uses `protocolFor(...) ?? endpointFor(...)` (the
   provider-default `chat` only when neither is known), so a partner model
   that speaks `chat` is translatable while `decisions` / `systemone` and a
-  `custom` route without a declared protocol stay excluded. `/inference/custom`
-  requests are forwarded unchanged, and the routing chain excludes variants
-  whose protocol is incompatible with the dispatch path
-  (`protocol incompatible (<protocol>)`);
+  `custom` route without a declared protocol stay excluded. `http.request`
+  stamps the declared protocol in `x-modelselect-protocol`; the proxy uses it
+  to translate `/inference/custom` partners whose protocol is translatable and
+  forwards undeclared / `decisions` / `systemone` routes unchanged, and the
+  routing chain excludes variants whose protocol is incompatible with the
+  dispatch path (`protocol incompatible (<protocol>)`);
 - `modelselect/auto-rosetta` is an OpenAI Responses-facing virtual model
   (`@ai-sdk/openai`, endpoint `responses`). The proxy translates Responses
   requests to the selected upstream protocol and translates responses/stream

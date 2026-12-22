@@ -445,7 +445,7 @@ the drawer instead of calling `setHeight`:
   host force, the maxCost slider (0 … catalog max, rightmost = No limit,
   with tick labels for the catalog min/max blended cost from the plugin's
   `model-config-cache.json`), verbose / suggestOnly / continuation,
-  historyChars, configRefreshMinutes, the Jev fields, configUrl,
+  historyChars, configRefreshMinutes, rateLimitRetryBudgetMs, the Jev fields, configUrl,
   taskTypesUrl, fallbackModel, agentTaskMap (JSON), and the write-only
   `token` / `jevToken` password fields (blank = keep the stored value,
   never rendered and never returned by `/config`). Save is read-modify-write
@@ -485,7 +485,10 @@ the drawer instead of calling `setHeight`:
   and carry an alert icon that opens the exclusion detail inline: the
   cause, the gate, the latch window, and the plugin's redacted error log
   (`exclusion-log.json`, status + message + response body) with a
-  **Copy log** button.
+  **Copy log** button. The copied log names the actual gate (`free-quota latch`
+  for a per-model latch, `shared 429 backoff` for the account-wide 10-minute
+  backoff) with its own retry deadline, and shows `evidence until` (1h log
+  retention) instead of a quota countdown when no latch applies.
   The pick gets a PICK badge; when every variant is blocked the preview
   shows the configured fallback instead and names the blockers. The task combo sits inline with a themed eye / eye-off button
   that hides/shows the excluded rows. The chain mirrors

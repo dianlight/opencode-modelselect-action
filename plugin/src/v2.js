@@ -108,7 +108,7 @@ const {
   lastAssistantSnippet,
   truncate,
 } = require('./shared/continuation');
-const { normalizeOptions, resolveModel, splitModelRef, endpointFor, protocolFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
+const { normalizeOptions, resolveModel, splitModelRef, endpointFor, protocolFor, endpointPathFor, rosettaTarget, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
 const { nextCandidate, normalizeRef, hasKey } = require('./shared/core/chain');
 const { decideFailover, decideIntercept, mergeFailureReason } = require('./shared/core/failover');
 const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
@@ -144,7 +144,7 @@ const { unscoredRoutableModels } = require('./shared/unscored');
 const { startLedger, appendEvent, readLedger, clearLedger, computeDraft, writeDraft, ledgerPath } = require('./shared/recorder-ledger');
 const { buildIssueBody } = require('./shared/recorder-issue');
 
-const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
+const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_PROTOCOL, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
 const rosetta = require('./shared/rosetta-translate');
 const { resolveToken, authFileCandidates, keyFromEntry } = require('./shared/auth');
 const { refreshUsageLimits, readUsageLimits } = require('./shared/usage');
@@ -553,6 +553,12 @@ function syntheticProxyInfo(errorObj) {
       ? Number(errorObj.modelselect_ttl_ms)
       : null,
     perModel: typeof errorObj.modelselect_per_model === 'boolean' ? errorObj.modelselect_per_model : null,
+    upstreamStatus: Number.isFinite(Number(errorObj.modelselect_upstream_status))
+      ? Number(errorObj.modelselect_upstream_status)
+      : null,
+    upstreamCode: typeof errorObj.modelselect_upstream_code === 'string'
+      ? errorObj.modelselect_upstream_code.slice(0, 64)
+      : null,
     refusalSource:
       errorObj.modelselect_refusal_source === 'explicit' || errorObj.modelselect_refusal_source === 'inferred'
         ? errorObj.modelselect_refusal_source
@@ -577,12 +583,19 @@ function syntheticProxyInfoFromError(err) {
   // verdict from the synthetic text.
   const seen = new Set();
   const queue = [err];
+  let found = null;
+  const merge = (hit) => {
+    if (!hit) return;
+    if (!found) { found = { ...hit }; return; }
+    for (const key of Object.keys(hit)) {
+      if (found[key] === null || found[key] === undefined) found[key] = hit[key];
+    }
+  };
   while (queue.length) {
     const cur = queue.shift();
     if (!cur || typeof cur !== 'object' || seen.has(cur)) continue;
     seen.add(cur);
-    const hit = syntheticProxyInfo(cur);
-    if (hit) return hit;
+    merge(syntheticProxyInfo(cur));
     for (const k of ['error', 'data', 'cause', 'response', 'body']) {
       if (cur[k] && typeof cur[k] === 'object') queue.push(cur[k]);
     }
@@ -593,9 +606,14 @@ function syntheticProxyInfoFromError(err) {
   // quota verdict re-derived from our own wording. Translation retries are
   // recognized alongside upstream ones for envelopes that predate the stamp.
   if (/modelselect proxy: upstream|modelselect_upstream_|modelselect proxy: translation|modelselect_translation_/.test(hay)) {
-    return { kind: 'unknown', ttlMs: null, perModel: null, refusalSource: null };
+    const statusMatch = hay.match(/upstream error (\d{3}) on /);
+    merge({
+      kind: 'unknown', ttlMs: null, perModel: null, refusalSource: null,
+      upstreamStatus: statusMatch ? Number(statusMatch[1]) : null,
+      upstreamCode: null,
+    });
   }
-  return null;
+  return found;
 }
 
 // The proxy verdict is computed with isFree:true (classifyStatelessFailure),
@@ -1687,18 +1705,19 @@ async function setup(ctx) {
       const full = `${parsed.providerID}/${parsed.id}`;
       if (parsed.providerID === VIRTUAL_PROVIDER || done.has(full)) continue;
       const endpoint = endpointFor(config, full);
+      const declaredProtocol = protocolFor(config, full);
       if (isRosetta) {
-        // auto-rosetta proxy-translates Responses to the target protocol.
-        const resolved = endpoint ?? 'chat';
-        if (!rosetta.canTranslateTarget(resolved) || endpoint === 'custom' || endpoint === 'systemone') continue;
+        // auto-rosetta proxy-translates Responses to the declared protocol.
+        if (!rosettaTarget(config, full).ok) continue;
       } else {
-        if (!protocolMatches(endpoint, expected)) continue;
+        if (!protocolMatches(declaredProtocol ?? endpoint, expected)) continue;
       }
       chain.push({
         providerID: parsed.providerID,
         id: parsed.id,
         endpoint: endpoint ?? null,
         endpointPath: endpointPathFor(config, full) ?? null,
+        protocol: declaredProtocol ?? null,
       });
     }
     if (!chain.length) return null;
@@ -3690,6 +3709,8 @@ async function setup(ctx) {
       const virtualId = isVirtualRef(sessionModel) ? sessionModel.id : virtualIds.get(sessionID) || null;
       if (virtualId) virtualIds.set(sessionID, virtualId);
       const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
+      let routingConfig = null;
+      try { routingConfig = (await loadConfig(opts, cacheDir)).config; } catch {}
       let pick = lastVirtualPick.get(sessionID);
       // Re-resolve whenever the stored pick is latched, not only when it is a
       // free model: an auth/paid-limit latch on a paid pick is exactly as
@@ -3748,22 +3769,22 @@ async function setup(ctx) {
       }
       // Rosetta guard: an upstream protocol the proxy cannot translate can
       // never dispatch. Treat like a catalog miss (stay virtual, report the
-      // switch in chat) rather than letting it fail on the wire.
-      // Rosetta guard: an upstream protocol the proxy cannot translate can
-      // never dispatch. Unknown/null endpoint defaults to 'chat' (translatable)
-      // for backwards compat; only explicitly non-translatable endpoints
-      // (custom/systemone) disqualify.
-      const rosettaEndpointOk = (p) => {
-        const ep = (p && p.endpoint) ? p.endpoint : 'chat';
-        return rosetta.canTranslateTarget(ep) && ep !== 'custom' && ep !== 'systemone';
-      };
+      // switch in chat) rather than letting it fail on the wire. Eligibility
+      // is the SAME protocol-first rule as the resolver (`rosettaTarget`):
+      // `custom` is a route, not a protocol, so a declared `chat` protocol is
+      // translatable even on `/inference/custom/<conn_id>`.
+      const rosettaEndpointOk = (p) => rosettaTarget(routingConfig, refString(p)).ok;
       if (isRosettaVirtualId(virtualId) && pick && !rosettaEndpointOk(pick)) {
         const badRef = refString(pick);
         if (!(triedFor(sessionID) || []).includes(badRef)) {
           recordFailureReason(sessionID, badRef, `unsupported target ${pick.endpoint ?? 'unknown'}`);
           markTried(sessionID, badRef);
           try {
-            const picked = await resolveSessionPick(sessionID, { preference, availability: await currentAvailability({ force: true, sessionID }) });
+            const picked = await resolveSessionPick(sessionID, {
+              preference,
+              availability: await currentAvailability({ force: true, sessionID }),
+              requireRosetta: isRosettaVirtualId(virtualId),
+            });
             const nextPick = pickFrom(picked, pick.media);
             if (refString(nextPick) !== badRef && rosettaEndpointOk(nextPick)) {
               pick = nextPick;
@@ -3817,6 +3838,12 @@ async function setup(ctx) {
         else headers.delete(HEADER_ENDPOINT);
         if (pick.endpointPath) headers.set(HEADER_ENDPOINT_PATH, pick.endpointPath);
         else headers.delete(HEADER_ENDPOINT_PATH);
+        // `custom` names the partner route, not the wire protocol: stamp the
+        // declared protocol so the proxy can translate custom-route partners
+        // whose wire contract is chat/messages/google.
+        const declaredProtocol = protocolFor(routingConfig, refString(pick)) ?? pick.protocol ?? null;
+        if (declaredProtocol) headers.set(HEADER_PROTOCOL, declaredProtocol);
+        else headers.delete(HEADER_PROTOCOL);
         if (virtualId) headers.set(HEADER_VIRTUAL, virtualId);
         else headers.delete(HEADER_VIRTUAL);
       };
@@ -3980,11 +4007,15 @@ async function setup(ctx) {
             refusalSource: synthetic.refusalSource ?? null,
           }
         : decideFailover({ status: res.status, bodyText: text, error: null, isFree: freeSide, serverVersion });
+      const syntheticNote = synthetic && synthetic.upstreamStatus
+        ? `upstream HTTP ${synthetic.upstreamStatus}${synthetic.upstreamCode ? ` (${synthetic.upstreamCode})` : ''}`
+        : '';
       recordExclusion(cacheDir, {
         ref: refString(ref),
         kind: decision.kind,
         status: res.status,
         source: 'http.response',
+        message: syntheticNote,
         body: text,
         until: decision.latch ? Date.now() + decision.latch.ttlMs : 0,
       });
@@ -4346,12 +4377,16 @@ async function setup(ctx) {
         : decision.kind === 'invalid-output' ? (latchCauseFor(ref) ?? 'invalid-output')
         : decision.kind === 'unknown' ? (latchCauseFor(ref) ?? (errStatus ? `unknown (http ${errStatus})` : 'unknown'))
         : latchCauseFor(ref) ?? `error:${err?.type ?? decision.kind ?? 'error'}`;
+      const retryMessage = err?.message ? String(err.message) : String(err?.type ?? '');
+      const upstreamNote = syntheticErr && syntheticErr.upstreamStatus
+        ? ` · upstream HTTP ${syntheticErr.upstreamStatus}${syntheticErr.upstreamCode ? ` (${syntheticErr.upstreamCode})` : ''}`
+        : '';
       recordExclusion(cacheDir, {
         ref: refString(ref),
         kind: decision.kind,
         status: errStatus,
         source: 'retry',
-        message: err?.message ? String(err.message) : String(err?.type ?? ''),
+        message: retryMessage + upstreamNote,
         until: decision.latch ? Date.now() + decision.latch.ttlMs : 0,
       });
       if (ref) armFailover(event.sessionID, ref, cause, decision.refusalSource);

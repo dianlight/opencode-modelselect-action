@@ -45,6 +45,7 @@ const HEADER_PROVIDER = 'x-modelselect-provider';
 const HEADER_MODEL = 'x-modelselect-model';
 const HEADER_ENDPOINT = 'x-modelselect-endpoint';
 const HEADER_ENDPOINT_PATH = 'x-modelselect-endpoint-path';
+const HEADER_PROTOCOL = 'x-modelselect-protocol';
 const HEADER_VIRTUAL = 'x-modelselect-virtual';
 
 // Hop-by-hop / framing headers that must never be forwarded. content-encoding
@@ -66,6 +67,7 @@ const SKIP_REQUEST_HEADERS = new Set([
   HEADER_MODEL,
   HEADER_ENDPOINT,
   HEADER_ENDPOINT_PATH,
+  HEADER_PROTOCOL,
   HEADER_VIRTUAL,
 ]);
 
@@ -398,11 +400,40 @@ const NON_LATCHING_KINDS = new Set([
   'transport',
 ]);
 
-// A 403 becomes an auth latch only with positive credential evidence. A
-// permission/routing rejection ("included in your Go subscription, use the go
-// provider") is not a dead key: another candidate can still answer it.
+// A 403 becomes an auth latch only with positive credential/entitlement
+// evidence. A permission/routing rejection ("included in your Go subscription,
+// use the go provider") is not a dead key: another candidate can still answer
+// it, and a repeated unclassified 403 stays non-latching.
 const CREDENTIAL_AUTH_RE =
-  /invalid[_\s-]?api[_\s-]?key|unauthori[sz]ed|authentication|credentials?|token (?:expired|invalid)|permission denied/i;
+  /invalid[_\s-]?api[_\s-]?key|unauthori[sz]ed|authentication|credentials?|token (?:expired|invalid)|permission denied|access[_\s-]?denied|forbidden|insufficient (?:balance|credits?|funds)|subscription (?:required|inactive|expired)|not (?:included|entitled|available) (?:in|on|for) your (?:plan|subscription|account)/i;
+
+const UPSTREAM_CODE_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+/**
+ * Extract a safe machine code (`error.code`, `error.type`, `code`, `reason`)
+ * from an upstream error body. Never returns prose or a message: those can
+ * echo request content or credentials, while codes are the diagnosis safe to
+ * carry in the synthetic envelope and the exclusion log.
+ */
+function upstreamErrorCode(bodyText) {
+  const root = parseJsonObject(bodyText);
+  if (!root) return null;
+  const seen = new Set();
+  const queue = [root];
+  while (queue.length && seen.size < 8) {
+    const cur = queue.shift();
+    if (!cur || typeof cur !== 'object' || seen.has(cur)) continue;
+    seen.add(cur);
+    for (const key of ['code', 'type', 'reason', 'error', 'metadata']) {
+      const v = cur[key];
+      if (typeof v === 'string' && UPSTREAM_CODE_RE.test(v.trim()) && !/^\d+$/.test(v.trim())) {
+        return v.trim();
+      }
+      if (v && typeof v === 'object' && ['error', 'metadata'].includes(key)) queue.push(v);
+    }
+  }
+  return null;
+}
 
 /**
  * Map a shared decision onto the proxy verdict. The one proxy-specific rule:
@@ -1203,6 +1234,7 @@ async function startProxy({
       const stampedModel = String(req.headers[HEADER_MODEL] ?? '').trim();
       const stampedEndpoint = String(req.headers[HEADER_ENDPOINT] ?? '').trim();
       const stampedEndpointPath = safeEndpointBasePath(req.headers[HEADER_ENDPOINT_PATH]);
+      const stampedProtocol = String(req.headers[HEADER_PROTOCOL] ?? '').trim();
       const stampedVirtual = String(req.headers[HEADER_VIRTUAL] ?? '').trim();
       let parsedBody = null;
       if (bodyBytes.length) {
@@ -1297,6 +1329,7 @@ async function startProxy({
         let model = stampedModel;
         let endpoint = stampedEndpoint;
         let endpointBasePath = stampedEndpointPath;
+        let protocol = stampedProtocol;
         if (stateless) {
           if (!statelessChain) {
             let resolved = null;
@@ -1363,6 +1396,7 @@ async function startProxy({
           model = String(pick.id);
           endpoint = String(pick.endpoint ?? endpoint ?? '').trim();
           endpointBasePath = safeEndpointBasePath(pick.endpointPath) || endpointBasePath;
+          protocol = String(pick.protocol ?? '').trim();
           tried.push(fullRef);
         }
         const up = getUpstream ? getUpstream(providerID) : null;
@@ -1379,8 +1413,13 @@ async function startProxy({
           };
           continue;
         }
-        // For auto-rosetta, null/unknown endpoint means the upstream default (chat).
-        const targetProtocol = rosetta.normalizeTargetProtocol(endpoint || (isRosettaRequest ? 'chat' : 'responses'));
+        // For auto-rosetta, an unknown route means the upstream default (chat).
+        // `custom` is a route, not a protocol: the declared wire protocol (when
+        // stamped) decides translation even on `/inference/custom/<conn_id>`.
+        const routeProtocol = endpoint && endpoint !== 'custom'
+          ? endpoint
+          : (isRosettaRequest ? 'chat' : 'responses');
+        const targetProtocol = rosetta.normalizeTargetProtocol(protocol || routeProtocol);
         // A chat-speaking host forwarding to a chat upstream needs no
         // translation at all: the request is already chat and the upstream
         // answer is already the shape its decoder speaks. Translating that
@@ -1390,12 +1429,12 @@ async function startProxy({
         // wire still converts to Responses.
         const sourceIsChat = Boolean(originalParsedBody) && rosetta.sourceShape(originalParsedBody) === 'chat';
         const identityChat = hostProtocol === 'chat' && targetProtocol === 'chat' && sourceIsChat;
-        // `custom` is a route, not a protocol: a request targeting the Console
-        // partner route is forwarded unchanged (the partner speaks its own
-        // contract). `decisions`/`systemone` are passthrough-only as well.
-        const customRoute = endpoint === 'custom';
-        const protocolPassthrough = targetProtocol === 'decisions' || targetProtocol === 'systemone';
-        const translate = isRosettaRequest && targetProtocol !== 'responses' && !identityChat && !passthrough && !customRoute && !protocolPassthrough;
+        // `decisions`/`systemone` (and an undeclared `custom` route) are
+        // passthrough-only wire contracts. A custom route WITH a declared
+        // translatable protocol (e.g. `chat`) translates normally.
+        const protocolPassthrough = targetProtocol === 'decisions' ||
+          targetProtocol === 'systemone' || targetProtocol === 'custom';
+        const translate = isRosettaRequest && targetProtocol !== 'responses' && !identityChat && !passthrough && !protocolPassthrough;
         // JSON bodies travel as text (they are rewritten); anything else is
         // forwarded as bytes so a decoded binary body is never mangled by a
         // utf8 round-trip.
@@ -1752,6 +1791,7 @@ async function startProxy({
               // wording — a generic 403 became a 12h paid-limit latch and
               // a refusal became quota. The stamped kind is authoritative
               // downstream (see syntheticProxyInfo in v2.js).
+              const upstreamCode = upstreamErrorCode(collected.text);
               sendJson(res, 503, {
                 error: {
                   message: quota
@@ -1762,6 +1802,11 @@ async function startProxy({
                   modelselect_kind: verdict.kind ?? 'unknown',
                   modelselect_ttl_ms: verdict.latch ? (verdict.ttlMs ?? null) : null,
                   modelselect_per_model: verdict.latch ? (verdict.perModel ?? null) : null,
+                  // Preserve the real upstream status and a safe machine code
+                  // so the exclusion log can say "upstream HTTP 403" instead
+                  // of hiding it behind this synthetic 503. No bodies/prose.
+                  modelselect_upstream_status: collected.status,
+                  ...(upstreamCode ? { modelselect_upstream_code: upstreamCode } : {}),
                   ...(verdict.refusalSource ? { modelselect_refusal_source: verdict.refusalSource } : {}),
                 },
               });
@@ -1940,7 +1985,10 @@ module.exports = {
   HEADER_MODEL,
   HEADER_ENDPOINT,
   HEADER_ENDPOINT_PATH,
+  HEADER_PROTOCOL,
   HEADER_VIRTUAL,
   upstreamPath,
+  upstreamErrorCode,
+  verdictFromDecision,
   safeEndpointBasePath,
 };

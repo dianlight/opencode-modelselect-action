@@ -1414,6 +1414,7 @@ module.exports = {
   monthlyResetAt,
   endpointFor,
   protocolFor,
+  rosettaTarget,
   endpointRoutable,
   detectMediaFromFiles,
   detectMediaFromParts,

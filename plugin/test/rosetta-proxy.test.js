@@ -15,7 +15,10 @@ const {
   HEADER_PROVIDER,
   HEADER_MODEL,
   HEADER_ENDPOINT,
+  HEADER_ENDPOINT_PATH,
+  HEADER_PROTOCOL,
   HEADER_VIRTUAL,
+  upstreamErrorCode,
 } = require('../src/proxy');
 
 function readBody(req) {
@@ -631,6 +634,64 @@ describe('auto-rosetta session latch kind', () => {
       assert.equal(body.error.modelselect_kind, 'refusal', 'a refusal must not be relabelled quota downstream');
       assert.equal(body.error.modelselect_ttl_ms, null);
       assert.equal(failures.length, 0, 'a refusal is not a dead model');
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('stamps the real upstream 403 status and safe machine code without leaking prose', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(403, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        error: {
+          code: 'free_model_restricted',
+          message: 'Free models are not available to this account yet. Link a GitHub account. Bearer supersecret',
+        },
+      }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy);
+      assert.equal(r.status, 503);
+      const body = await r.json();
+      assert.equal(body.error.modelselect_kind, 'unknown');
+      assert.equal(body.error.modelselect_upstream_status, 403);
+      assert.equal(body.error.modelselect_upstream_code, 'free_model_restricted');
+      assert.doesNotMatch(JSON.stringify(body), /supersecret|not available to this account/);
+    } finally {
+      await proxy.close();
+      await stub.close();
+    }
+  });
+
+  it('extracts only machine codes from upstream error bodies', () => {
+    assert.equal(upstreamErrorCode('{"error":{"code":"err_free_access_denied","message":"secret prose"}}'), 'err_free_access_denied');
+    assert.equal(upstreamErrorCode('{"error":"Insufficient balance"}'), null);
+    assert.equal(upstreamErrorCode('{"error":{"code":400,"type":"authentication"}}'), 'authentication');
+    assert.equal(upstreamErrorCode('not json'), null);
+  });
+
+  it('translates a custom-route partner when its declared protocol is chat', async () => {
+    const stub = await startStub(async (_req, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: 'chatcmpl-1', object: 'chat.completion', created: 1, model: 'partner-chat', choices: [{ index: 0, message: { role: 'assistant', content: 'hello' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }));
+    });
+    const proxy = await startProxyTo(stub);
+    try {
+      const r = await post(proxy, RESPONSES_BODY, {
+        [HEADER_ENDPOINT]: 'custom',
+        [HEADER_ENDPOINT_PATH]: '/inference/custom/conn_partner',
+        [HEADER_PROTOCOL]: 'chat',
+        [HEADER_MODEL]: 'partner-chat',
+      });
+      assert.equal(r.status, 200);
+      const answer = await r.json();
+      assert.equal(answer.object, 'response');
+      assert.equal(stub.seen.requests.length, 1);
+      assert.equal(stub.seen.requests[0].url, '/inference/custom/conn_partner/chat/completions');
+      assert.match(stub.seen.requests[0].body, /"messages"/);
+      assert.doesNotMatch(stub.seen.requests[0].body, /"input"/);
     } finally {
       await proxy.close();
       await stub.close();

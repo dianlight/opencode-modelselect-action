@@ -2076,6 +2076,7 @@ var require_exclusion_log = __commonJS(function(exports, module) {
   var EXCLUSION_DEFAULT_TTL_MS = 60 * 60 * 1000;
   var EXCLUSION_GATE_LABELS = {
     latch: "free-quota latch",
+    "shared-backoff": "shared 429 backoff",
     "go-quota": "Go quota",
     maxCost: "maxCost cap",
     provider: "provider allowlist",
@@ -2253,13 +2254,21 @@ var require_exclusion_log = __commonJS(function(exports, module) {
     const now = Number.isFinite(Number(o.now)) ? Number(o.now) : Date.now();
     const lines = [];
     lines.push("model: " + str(e.ref));
+    const gateUntil = numOrNull(o.latch && o.latch.until);
+    const deadline = gateUntil !== null && gateUntil > 0 ? gateUntil : Number(e.until);
+    const left = deadline - now;
     const cause = str(e.kind) + (o.gate ? " · gate: " + exclusionGateLabel(o.gate) : "");
     lines.push("cause: " + cause);
     if (e.status !== null && e.status !== undefined)
       lines.push("status: HTTP " + e.status);
     lines.push("detected: " + iso(e.at));
-    const left = Number(e.until) - now;
-    lines.push("expires: " + iso(e.until) + (left > 0 ? " (retry in " + formatCountdown(left) + ")" : ""));
+    if (o.gate) {
+      lines.push("expires: " + iso(deadline) + (left > 0 ? " (retry in " + formatCountdown(left) + ")" : ""));
+      if (gateUntil !== null && gateUntil !== Number(e.until))
+        lines.push("evidence until: " + iso(e.until));
+    } else {
+      lines.push("evidence until: " + iso(e.until) + (left > 0 ? " (log kept for " + formatCountdown(left) + ")" : ""));
+    }
     if (o.goPercent !== null && o.goPercent !== undefined)
       lines.push("go monthly: " + Math.round(Number(o.goPercent)) + "%");
     if (o.maxCost !== null && o.maxCost !== undefined)
@@ -3756,6 +3765,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       row.exclusion = entry;
       row.logText = formatExclusionLog(entry, {
         gate: row.gate || "",
+        latch: row.latch || null,
         now: at,
         goPercent: row.gate === "go-quota" ? goVeto.percent : null,
         maxCost: row.gate === "maxCost" ? maxCost : null
@@ -3925,7 +3935,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = hitFor(variant);
       if (hit) {
         view.status = "excluded";
-        view.gate = "latch";
+        view.gate = hit.model ? "latch" : "shared-backoff";
         view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
         view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
         view.latchText = view.reason;
@@ -4067,7 +4077,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = latchHitFor(name);
       if (hit) {
         view.status = "excluded";
-        view.gate = "latch";
+        view.gate = hit.model ? "latch" : "shared-backoff";
         view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
         view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
         view.latchText = view.reason;
@@ -4079,7 +4089,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const hit = latchHitFor(name);
     if (hit) {
       view.status = "excluded";
-      view.gate = "latch";
+      view.gate = hit.model ? "latch" : "shared-backoff";
       view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
       view.reason = latchLabel(hit.kind) + " · retry in " + formatCountdown2(hit.until - at);
       view.latchText = view.reason;

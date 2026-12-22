@@ -271,6 +271,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       row.exclusion = entry;
       row.logText = formatExclusionLog(entry, {
         gate: row.gate || '',
+        latch: row.latch || null,
         now: at,
         goPercent: row.gate === 'go-quota' ? goVeto.percent : null,
         maxCost: row.gate === 'maxCost' ? maxCost : null,
@@ -431,7 +432,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
         const hit = hitFor(variant);
         if (hit) {
           view.status = 'excluded';
-          view.gate = 'latch';
+          view.gate = hit.model ? 'latch' : 'shared-backoff';
           view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
           view.reason = latchLabel(hit.kind) +
             ' · retry in ' + formatCountdown(hit.until - at);
@@ -555,7 +556,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
       const hit = latchHitFor(name);
       if (hit) {
         view.status = 'excluded';
-        view.gate = 'latch';
+        view.gate = hit.model ? 'latch' : 'shared-backoff';
         view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
         view.reason = latchLabel(hit.kind) + ' · retry in ' + formatCountdown(hit.until - at);
         view.latchText = view.reason;
@@ -567,7 +568,7 @@ function computeModelsView({ taskType, catalogConfig, configV2, options, latchDa
     const hit = latchHitFor(name);
     if (hit) {
       view.status = 'excluded';
-      view.gate = 'latch';
+      view.gate = hit.model ? 'latch' : 'shared-backoff';
       view.latch = { kind: hit.kind, detail: hit.detail, at: hit.at, until: hit.until };
       view.reason = latchLabel(hit.kind) +
         ' · retry in ' + formatCountdown(hit.until - at);

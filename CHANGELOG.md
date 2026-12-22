@@ -1,11 +1,14 @@
 ## [Unreleased]
 
 ### Added
+- **Upstream 403 diagnosis in synthetic envelopes.** The proxy stamps `modelselect_upstream_status` and a redacted machine-code-only `modelselect_upstream_code` onto the retryable 503 envelope, and the session hooks carry `upstream HTTP <status> (<code>)` into the exclusion log (no provider prose or credentials). 403 bodies with credential/entitlement evidence latch `auth` for 1h; other 403s stay non-latching and retryable.
 - **Recorder commands** (`/modelselect recorder start|pick|list|status|done`) and provisional-draft semantics. Records the model actually dispatched in a session, writes a ledger `<cacheDir>/recorder-<session>.json` and a provisional proposal `<cacheDir>/recorder-proposal-<session>.yaml` with confidence/sample size. Never auto-applied to `config/model-scores.yaml`; secondary-source verification required.
 - **Recorder proposal transport** (`recorder done --issue`): transports a finished proposal as a GitHub issue (marker `<!-- modelselect-recorder-proposal:v1 -->`, label `recorder-proposal`, sha256), approved via owner-only `/approve recorder <sha256>` comment; repo-local workflow opens/updates PR `recorder-proposal-<n>` with PROVISIONAL scores. No token stored in plugin.
 
 
 ### Changed
+- **Accurate exclusion gates and retry deadlines.** The copied exclusion log now names the actual gate (`free-quota latch` for a per-model latch, `shared 429 backoff` for the account-wide 10-minute backoff) and reports that gate's own deadline, with `evidence until` for the 1-hour log retention. Unlatched `unknown`/`transport` failures (e.g. unclassified upstream 403s) no longer display a misleading `free-quota latch` / 1-hour quota countdown.
+- **Custom-route partners use their declared wire protocol.** `http.request` stamps `x-modelselect-protocol`, `rosettaTarget` governs both chain eligibility and the `http.request` guard (including stateless rosetta), and the proxy translates `/inference/custom` partners whose declared protocol is translatable instead of rejecting them with `unsupported target custom` or passing Responses bodies through unchanged.
 - **Deprecated `modelselect/auto-free-first` and `modelselect/auto-go-first`.** Both remain selectable during the deprecation period and emit a console warning when used. Migrate to `modelselect/auto-rosetta` or a specialized anchor. Planned removal and cleanup tracked in OpenSpec change `retire-auto-free-go-first-anchors`.
 
 ## [1.4.0] - 2026-12-15

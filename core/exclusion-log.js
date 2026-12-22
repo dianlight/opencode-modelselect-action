@@ -37,6 +37,7 @@ const EXCLUSION_DEFAULT_TTL_MS = 60 * 60 * 1000;
 /** Human name per exclusion gate, shared by the service log and the panel. */
 const EXCLUSION_GATE_LABELS = {
   latch: 'free-quota latch',
+  'shared-backoff': 'shared 429 backoff',
   'go-quota': 'Go quota',
   maxCost: 'maxCost cap',
   provider: 'provider allowlist',
@@ -235,7 +236,9 @@ function formatCountdown(ms) {
 
 /**
  * One entry as plain text for the panel's copy button. `options` may carry
- * the panel's context: `gate`, `now`, `goPercent`, `maxCost`.
+ * the panel's context: `gate`, `latch` (the actual gate that excluded the row,
+ * with `until`), `now`, `goPercent`, `maxCost`. Without a `gate`, `until` is
+ * reported as the evidence-retention window, not as a retry deadline.
  */
 function formatExclusionLog(entry, options) {
   const e = entry && typeof entry === 'object' ? entry : {};
@@ -243,12 +246,23 @@ function formatExclusionLog(entry, options) {
   const now = Number.isFinite(Number(o.now)) ? Number(o.now) : Date.now();
   const lines = [];
   lines.push('model: ' + str(e.ref));
+  // A gate is only a retry deadline when an actual latch/backoff excluded the
+  // row. Otherwise `entry.until` is just the exclusion log's evidence window
+  // (1h minimum), never a quota countdown for an unclassified 403/503.
+  const gateUntil = numOrNull(o.latch && o.latch.until);
+  const deadline = gateUntil !== null && gateUntil > 0 ? gateUntil : Number(e.until);
+  const left = deadline - now;
   const cause = str(e.kind) + (o.gate ? ' · gate: ' + exclusionGateLabel(o.gate) : '');
   lines.push('cause: ' + cause);
   if (e.status !== null && e.status !== undefined) lines.push('status: HTTP ' + e.status);
   lines.push('detected: ' + iso(e.at));
-  const left = Number(e.until) - now;
-  lines.push('expires: ' + iso(e.until) + (left > 0 ? ' (retry in ' + formatCountdown(left) + ')' : ''));
+  if (o.gate) {
+    lines.push('expires: ' + iso(deadline) + (left > 0 ? ' (retry in ' + formatCountdown(left) + ')' : ''));
+    if (gateUntil !== null && gateUntil !== Number(e.until)) lines.push('evidence until: ' + iso(e.until));
+  } else {
+    lines.push('evidence until: ' + iso(e.until) +
+      (left > 0 ? ' (log kept for ' + formatCountdown(left) + ')' : ''));
+  }
   if (o.goPercent !== null && o.goPercent !== undefined) lines.push('go monthly: ' + Math.round(Number(o.goPercent)) + '%');
   if (o.maxCost !== null && o.maxCost !== undefined) lines.push('maxCost: $' + o.maxCost + '/1M');
   lines.push('events: ' + (Number(e.count) || (Array.isArray(e.events) ? e.events.length : 0)));

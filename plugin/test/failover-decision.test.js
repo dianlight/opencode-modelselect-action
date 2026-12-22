@@ -305,7 +305,16 @@ describe('synthetic proxy envelope stamps', () => {
     const info = syntheticProxyInfoFromBody(syntheticBody({
       modelselect_kind: 'auth', modelselect_ttl_ms: 3600000, modelselect_per_model: true,
     }));
-    assert.deepEqual(info, { kind: 'auth', ttlMs: 3600000, perModel: true, refusalSource: null });
+    assert.deepEqual(info, {
+      kind: 'auth', ttlMs: 3600000, perModel: true,
+      upstreamStatus: null, upstreamCode: null, refusalSource: null,
+    });
+    const coded = syntheticProxyInfoFromBody(syntheticBody({
+      modelselect_kind: 'unknown', modelselect_upstream_status: 403,
+      modelselect_upstream_code: 'err_free_access_denied',
+    }));
+    assert.equal(coded.upstreamStatus, 403);
+    assert.equal(coded.upstreamCode, 'err_free_access_denied');
     const refusal = syntheticProxyInfoFromBody(syntheticBody({
       modelselect_kind: 'refusal', modelselect_refusal_source: 'explicit',
     }));
@@ -339,11 +348,17 @@ describe('synthetic proxy envelope stamps', () => {
     const nested = syntheticProxyInfoFromError({
       error: { code: 'modelselect_upstream_quota', modelselect_kind: 'rate-limit', modelselect_per_model: false },
     });
-    assert.deepEqual(nested, { kind: 'rate-limit', ttlMs: null, perModel: false, refusalSource: null });
+    assert.deepEqual(nested, {
+      kind: 'rate-limit', ttlMs: null, perModel: false,
+      upstreamStatus: null, upstreamCode: null, refusalSource: null,
+    });
     const wordingOnly = syntheticProxyInfoFromError({
       message: 'modelselect proxy: upstream error 403 on opencode/x; failing over inside proxy (not forwarding provider error)',
     });
-    assert.deepEqual(wordingOnly, { kind: 'unknown', ttlMs: null, perModel: null, refusalSource: null });
+    assert.deepEqual(wordingOnly, {
+      kind: 'unknown', ttlMs: null, perModel: null,
+      upstreamStatus: 403, upstreamCode: null, refusalSource: null,
+    });
     assert.equal(syntheticProxyInfoFromError(new Error('boom')), null);
   });
 });

@@ -380,6 +380,73 @@ describe('models chain — exclusion evidence', () => {
     assert.equal(row.logText, undefined);
   });
 
+  it('labels the global 429 backoff distinctly and uses its own deadline', () => {
+    const sharedUntil = NOW + 10 * 60 * 1000;
+    const evidenceUntil = NOW + 58 * 60 * 1000 + 2000;
+    const unclassified = (ref) => ({
+      ref,
+      at: NOW - 30 * 1000,
+      until: evidenceUntil,
+      updatedAt: NOW - 30 * 1000,
+      kind: 'transport',
+      status: 503,
+      source: 'retry',
+      count: 2,
+      events: [{
+        at: NOW - 30 * 1000,
+        kind: 'transport',
+        status: 503,
+        source: 'retry',
+        message: 'modelselect proxy: upstream error 403 on ' + ref,
+      }],
+    });
+    const view = computeModelsView({
+      taskType: 'generic',
+      catalogConfig: catalogConfig(),
+      options: { autoPreference: 'free-first' },
+      latchData: { version: 2, models: { '*': { at: NOW - 30 * 1000, until: sharedUntil, kind: 'rate-limit', detail: 'http 429 (orcarouter/free)' } } },
+      exclusionLog: { version: 1, entries: [unclassified('opencode/deepseek-free')] },
+      now: NOW,
+    });
+    const row = view.chain.find((r) => r.model === 'opencode/deepseek-free');
+    assert.equal(row.gate, 'shared-backoff');
+    assert.match(row.logText, /cause: transport · gate: shared 429 backoff/);
+    assert.match(row.logText, /expires: .* \(retry in 10m 0s\)/);
+    assert.match(row.logText, /evidence until:/);
+    assert.doesNotMatch(row.logText, /free-quota latch/);
+    assert.doesNotMatch(row.logText, /retry in 58m/);
+  });
+
+  it('never calls an unlatched failure a free-quota latch', () => {
+    const evidenceUntil = NOW + 60 * 60 * 1000;
+    const view = computeModelsView({
+      taskType: 'generic',
+      catalogConfig: catalogConfig(),
+      options: { autoPreference: 'free-first', tier: 'go' },
+      latchData: null,
+      exclusionLog: {
+        version: 1,
+        entries: [{
+          ref: 'opencode-go/gemini-4-argon',
+          at: NOW - 30 * 1000,
+          until: evidenceUntil,
+          updatedAt: NOW - 30 * 1000,
+          kind: 'unknown',
+          status: 403,
+          source: 'retry',
+          count: 2,
+          events: [{ at: NOW - 30 * 1000, kind: 'unknown', status: 403, source: 'retry' }],
+        }],
+      },
+      now: NOW,
+    });
+    const row = view.chain.find((r) => r.model === 'opencode-go/gemini-4-argon');
+    assert.equal(row.gate, undefined);
+    assert.match(row.logText, /cause: unknown/);
+    assert.doesNotMatch(row.logText, /gate: free-quota latch/);
+    assert.match(row.logText, /evidence until: .* \(log kept for 1h 0m\)/);
+  });
+
   it('labels the maxCost gate and puts the cap in the copied log', () => {
     const view = computeModelsView({
       taskType: 'generic',

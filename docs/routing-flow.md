@@ -227,7 +227,7 @@ Translation path (proxy, `plugin/src/proxy.js` + `plugin/src/shared/rosetta-tran
 4. The upstream response (JSON or SSE) is translated back to the protocol the host spoke, and returned to OpenCode: Responses events on the Responses-facing session wire, chat completions when the host dispatched on the chat wire (aux/warming traffic on `/chat/completions`), so a chat host always receives a choice with `finish_reason` instead of Responses events its Chat decoder cannot finish.
 5. If translation cannot faithfully represent required semantics, the proxy fails over to the next eligible candidate on stateless paths; on stamped/session paths a `ROSETTA_UNSUPPORTED_FEATURE` returns the same stamped, retryable envelope as an upstream model error (503 `modelselect_translation_retry`, `modelselect_kind: invalid-request`, never a latch) so the session `retry` hook walks to the next chain candidate, while a request no candidate can fix (empty or malformed) stays an explicit terminal error; it does not silently drop required content, tool calls, or terminal errors. Aux/warm calls (title, compaction, generate) have no retry hook: a translation failure there is remembered per session (`translationBlocked`) and the next aux resolve skips that pick instead of repeating the same failure. Validation (`ROSETTA_UNSUPPORTED_FEATURE`) covers the whole request document on both Responses- and chat-shaped bodies — content parts, input items (function calls preserved; reasoning summaries only on chat, raw reasoning content rejected everywhere, encrypted reasoning rejected except the Gemini thought-signature envelope on google, and hosted/custom call items rejected), tool definitions (hosted `web_search` preserved on chat/messages but rejected for google; other hosted/unknown definitions rejected), and forced hosted or `allowed_tools` `tool_choice` values where the target would coerce them to `auto`). Upstream SSE is split on CRLF/CR/LF block terminators, an unterminated buffer past the cap fails explicitly, and a malformed SSE chunk surfaces as a stream/translation error instead of vanishing.
 
-6. **Auto-rosetta owns its upstream model errors (`block429` and the rest).** On a *stamped/session* rosetta request, a concrete upstream failure that `classifyStatelessFailure` treats as a model failure (usage limit, 401/403 auth, a removed 404 endpoint, 5xx, embedded error envelopes) is **not relayed** to OpenCode as a provider error. The proxy manages it inside itself: for dead-model signals the shared decision table names (a quota verdict, a 401/403 auth rejection — a 401 that says the wallet is empty is a limit, not auth; a 403 is `auth` unless the table found a refusal or request-shape cause) it latches the **concrete** model with the decision's kind and TTL (`onStatelessFailure` → `noteStatelessFailure` → `markFreeQuota`, not `modelselect/auto-rosetta`), records the failure, and returns a retryable modelselect error: 503 `modelselect_upstream_quota` for a 429, 503 `modelselect_upstream_retry` otherwise (**not** `upstream_error`/429/401), with the verdict stamped onto the envelope (`modelselect_kind`, plus `modelselect_ttl_ms`/`modelselect_per_model` when it latches, and `modelselect_refusal_source` on a refusal). The stamp is authoritative downstream: the `http.response` and `retry` hooks (`syntheticProxyInfoFromBody`/`syntheticProxyInfoFromError` in `plugin/src/v2.js`) record and arm under the stamped kind and never re-classify the synthetic wording — that wording ("upstream error …") would otherwise match the 503 exhaustion fingerprint and relabel a generic 403 `auth` (or a refusal) as a 12h `paid-limit`; the latch itself was already written by the proxy callback, so stamped decisions write no second latch. An unstamped synthetic envelope degrades to `transport`/`unknown` (no latch), never to quota. modelselect's own `retry` hook then `armFailover` + `forceFailoverRetry`, walking `chainAll`, skipping `tried`, and emitting the `[modelselect] chain failover — excluded N…` trace, so any host usage-limit or auth notification can only follow chain failover (terminal `no candidate left` / `no usable candidate left`), not precede it. An unclassified upstream 400 (including a model/endpoint mismatch such as a decisions-only model dispatched to chat/completions) is no longer terminal: it fails over to the next chain candidate with no latch and is reported clearly (`unknown` / `protocol-mismatch`), surfacing the real 400 only when the chain is exhausted. Only a provably request-owned malformed payload that no other candidate can fix stays terminal. **Stateless rosetta** already walks the chain inside the proxy and returns raw `lastFailure` only when no candidate remains. *Note:* this suppresses the proxy's forwarding of the provider error; a stream that already started as 200 can only be closed with an explicit terminal `error` event (item 7), not converted to a retryable status.
+6. **Auto-rosetta owns its upstream model errors (`block429` and the rest).** On a *stamped/session* rosetta request, a concrete upstream failure that `classifyStatelessFailure` treats as a model failure (usage limit, 401/403 auth, a removed 404 endpoint, 5xx, embedded error envelopes) is **not relayed** to OpenCode as a provider error. The proxy manages it inside itself: for dead-model signals the shared decision table names (a quota verdict, a 401/403 auth rejection — a 401 that says the wallet is empty is a limit, not auth; a 403 is `auth` unless the table found a refusal or request-shape cause) it latches the **concrete** model with the decision's kind and TTL (`onStatelessFailure` → `noteStatelessFailure` → `markFreeQuota`, not `modelselect/auto-rosetta`), records the failure, and returns a retryable modelselect error: 503 `modelselect_upstream_quota` for a 429, 503 `modelselect_upstream_retry` otherwise (**not** `upstream_error`/429/401), with the verdict stamped onto the envelope (`modelselect_kind`, plus `modelselect_ttl_ms`/`modelselect_per_model` when it latches, `modelselect_upstream_status` with the real upstream HTTP status, a redacted machine-code-only `modelselect_upstream_code` when the provider body carries one, and `modelselect_refusal_source` on a refusal). A 403 latches `auth` for 1h when the body carries credential/entitlement evidence (`CREDENTIAL_AUTH_RE`); other 403s stay retryable and non-latching, but their real status/code survive in the exclusion log (`upstream HTTP 403 (<code>)`) instead of appearing solely as an unnamed synthetic `503 transport`. The stamp is authoritative downstream: the `http.response` and `retry` hooks (`syntheticProxyInfoFromBody`/`syntheticProxyInfoFromError` in `plugin/src/v2.js`) record and arm under the stamped kind and never re-classify the synthetic wording — that wording ("upstream error …") would otherwise match the 503 exhaustion fingerprint and relabel a generic 403 `auth` (or a refusal) as a 12h `paid-limit`; the latch itself was already written by the proxy callback, so stamped decisions write no second latch. An unstamped synthetic envelope degrades to `transport`/`unknown` (no latch), never to quota. modelselect's own `retry` hook then `armFailover` + `forceFailoverRetry`, walking `chainAll`, skipping `tried`, and emitting the `[modelselect] chain failover — excluded N…` trace, so any host usage-limit or auth notification can only follow chain failover (terminal `no candidate left` / `no usable candidate left`), not precede it. An unclassified upstream 400 (including a model/endpoint mismatch such as a decisions-only model dispatched to chat/completions) is no longer terminal: it fails over to the next chain candidate with no latch and is reported clearly (`unknown` / `protocol-mismatch`), surfacing the real 400 only when the chain is exhausted. Only a provably request-owned malformed payload that no other candidate can fix stays terminal. **Stateless rosetta** already walks the chain inside the proxy and returns raw `lastFailure` only when no candidate remains. *Note:* this suppresses the proxy's forwarding of the provider error; a stream that already started as 200 can only be closed with an explicit terminal `error` event (item 7), not converted to a retryable status.
 
 7. **Prompt preservation and explicit failures.** The incoming body's actual shape is honored: a chat-shaped body (aux/warming traffic on the chat wire path) keeps its `messages` prompt instead of being translated as Responses and emptied; an instructions-only request carries its text into `messages`, and a request with no conversation at all is refused locally (`ROSETTA_EMPTY_REQUEST`) rather than dispatched empty. A translated stream that ends without a terminal event (or throws) appends an explicit Responses `error` event instead of closing a silent 200, and the plain (untranslated) session relay appends a protocol-shaped terminal error when an SSE stream ends without one; an unparseable upstream body fails (`ROSETTA_INVALID_RESPONSE`) instead of being relayed untranslated, and a buffered stream without a terminal event is refused the same way. A 4xx only latches a model on explicit quota/limit wording: the proxy's generic `upstream_error` envelope is not a quota signal (5xx keeps the upstream-failure hint) and the shared decision table is the single authority for the verdict.
 
@@ -508,8 +508,15 @@ classified kind, HTTP status, redacted message and response body).
 records it from the `http.request` catalog-miss guard, the `http.response`
 classifier and the `retry` hook. `GET /chain` reads it through the service and
 attaches a fresh entry to each row by ref, together with the gate that
-excluded the row, so the panel can open the detail and copy the log. Bodies are
-truncated to 2 KB and credentials are redacted before they are persisted; the
+excluded the row, so the panel can open the detail and copy the log. The copied
+log separates the retry deadline from the evidence-retention window: a
+per-model latch is labeled `free-quota latch`, the account-wide 10-minute 429
+backoff (`'*'`) is labeled `shared 429 backoff`, and both report the latch's own
+`expires` / `retry in` plus a separate `evidence until` line. An unlatched
+failure (`unknown`/`transport` with no latch) carries no `gate:` and reports
+`evidence until` (the 1-hour log window) instead of a fake quota countdown.
+Bodies are truncated to 2 KB and credentials are redacted before they are
+persisted; the
 file never holds a transcript.
 
 ## Local proxy request handling
@@ -626,11 +633,12 @@ auth.json entry) for a console provider that has no key of its own.
 
 Console-connected partner models reach their upstream through the custom
 inference route (`/inference/custom/<conn_id>`, published per model in
-`endpoint_paths`). `custom` is its own wire-protocol token, never `chat`: the
-maintenance publishes it under the provider-scoped ref in `endpoints`
-(`<provider>/<model>`), so a partner id shared with an engine model never
-inherits the engine's protocol, and `endpointFor` checks the provider-scoped
-key before the historical bare-id key. On that route the partner's own
+`endpoint_paths`). `custom` is a route label in `endpoints`, never a wire
+protocol: maintenance publishes it under the provider-scoped ref in `endpoints`
+(`<provider>/<model>`) and the actual wire contract in `protocol`, so a partner
+id shared with an engine model never inherits the engine's protocol, and
+`endpointFor`/`protocolFor` check the provider-scoped key before the historical
+bare-id key. On that route the partner's own
 auth.json entry is skipped and the request authenticates with the OpenCode
 console credential (`resolveToken`: Zen, then Go); direct upstreams keep
 using the partner entry.
@@ -646,17 +654,24 @@ the wire format the same way `endpointFor` resolves the route
 (provider-scoped key → bare id → normalized basename) and defaults to
 `null`, never `chat`.
 
-- Rosetta eligibility uses `protocolFor(...) ?? endpointFor(...)`, with the
-  provider-default `chat` only when neither is known: a `custom` model with
-  `protocol: chat` is translatable, while `decisions`, `systemone`, a
-  `custom` route without a declared protocol, and unknown are excluded with
-  an `unsupported protocol (...)` reason.
+- Rosetta eligibility (`rosettaTarget`, shared by `resolveModel`,
+  `resolveStatelessVirtualPick` and the `http.request` guard) uses
+  `protocolFor(...) ?? endpointFor(...)`, with the provider-default `chat`
+  only when neither is known: a `custom` model with `protocol: chat` is
+  translatable, while `decisions`, `systemone`, a `custom` route without a
+  declared protocol, and unknown are excluded with an
+  `unsupported protocol (...)` reason.
 - The routing chain gates variants on protocol
   (`protocol incompatible (<protocol>)`), so a decisions model never joins
   a chat/responses dispatch path; `endpointRoutable` likewise rejects
   `decisions`/`systemone` even on the custom route.
-- `/inference/custom` requests are passthrough: the proxy forwards the body
-  unchanged instead of applying Responses/chat translation.
+- `http.request` stamps the declared protocol as `x-modelselect-protocol`
+  alongside `x-modelselect-endpoint` (the route label) and
+  `x-modelselect-endpoint-path`. The proxy uses that declared protocol for
+  translation even on `/inference/custom/<conn_id>` (a `custom`-route chat
+  partner translates Responses → `/chat/completions` on its partner base); an
+  undeclared `custom` route or a passthrough-only protocol
+  (`decisions`/`systemone`) forwards the body unchanged.
 
 ## Effective model limits behind routing aliases
 
