@@ -251,6 +251,18 @@ model_scores:
     overall: 77.4             # unverified single source: BenchLM overall 77.4 (AA Intelligence Index 55, different scale — not copied)
     reasoning: 75.0           # unverified single source: BenchLM reasoning category 75
     vision: 72.6              # unverified single source: BenchLM multimodal category 72.6; multimodal per AA page (text+image+video)
+  claude-opus-5-6:
+    coding: 88.5              # unverified single source: LiveBench v2 coding 88.5 (variant row claude-opus-5.6); BenchLM has raw launch rows only, no public overall
+    instruction_following: 76.0  # estimate: no v2 IF field / IFBench row; carried from claude-opus-5-5 fallback 76.0
+    overall: 88.6             # unverified single source: LiveBench v2 overall 88.6 (variant row claude-opus-5.6); AA Intelligence Index 65 not copied
+    reasoning: 92.1           # unverified single source: LiveBench v2 reasoning 92.1 (variant row claude-opus-5.6)
+    vision: 60.0              # multimodal text+image (AA page + BenchLM spec sheet); bimodal baseline, NOT v2 design 83.8
+  claude-sonnet-5-6:
+    coding: 88.1              # unverified single source: LiveBench v2 coding 88.1 (variant row claude-sonnet-5.6); BenchLM has raw launch rows only, no public overall
+    instruction_following: 70.0  # estimate: no v2 IF field / IFBench row; carried from claude-sonnet-5-5 fallback 69.6
+    overall: 83.3             # unverified single source: LiveBench v2 overall 83.3 (variant row claude-sonnet-5.6); AA Intelligence Index 59 not copied
+    reasoning: 89.2           # unverified single source: LiveBench v2 reasoning 89.2 (variant row claude-sonnet-5.6)
+    vision: 60.0              # multimodal text+image (AA page + BenchLM spec sheet); bimodal baseline, NOT v2 design 84.9
   gpt-6-sol:
     coding: 75.2              # unverified single source: BenchLM coding category 75.2 (OpenAI launch rows); covers both gpt-6-sol and freemodel/gpt-6-sol ids
     instruction_following: 68.3  # unverified single source: BenchLM inst.-following category 68.3
@@ -506,3 +518,21 @@ model_scores:
 # source) exists for any of the 28 models, so every one stays skipped. No stale
 # fallback entries and no fallback vision mismatches were reported this audit,
 # so none were removed or adjusted.
+# Audit 2026-12-22 (issue #296) — re-checked all 31 models under "Models Missing
+# Score Data" against the three protocol sources (BenchLM model pages, Artificial
+# Analysis, HF model API; the retired HF Open LLM Leaderboard was not used) before
+# editing. Added claude-opus-5-6 and claude-sonnet-5-6 above from their LiveBench
+# v2 rows (`claude-opus-5.6`, `claude-sonnet-5.6`; catalog ids are hyphenated while
+# LiveBench keys are dotted, so the audit reports them as missing). The v2 rows
+# supply coding/reasoning/overall; v2 has no instruction_following field, so IF
+# is carried from the 5.5 sibling fallbacks as an estimate, and `vision` is a
+# bimodal multimodal baseline corroborated by both AA ("supports text and image")
+# and BenchLM ("Input modalities text, image"), never a copy of v2 design. The
+# same two entries had been prepared in closed PR #293. New since the 2026-12-21
+# note, kimi-k3.2-flash has no BenchLM rows and only AA's different-scale
+# Intelligence Index (43), with no HF repo — skipped. The other 28 still have no
+# LiveBench-scale aggregate (BenchLM "no public overall score"/404; AA 404 or a
+# different-scale Intelligence Index; HF eval-results raw vendor rows only), so
+# raw vendor numbers cannot be copied 1:1 or discounted against a category row,
+# and they all stay skipped. No stale fallback entries and no fallback vision
+# mismatches were reported this audit, so none were removed or adjusted.
