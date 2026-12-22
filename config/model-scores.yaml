@@ -359,6 +359,22 @@ model_scores:
     overall: 72.4             # unverified single source: BenchLM overall 72.4 (#21/1203); AA Intelligence Index 40, different scale — not copied
     reasoning: 68.6           # unverified single source: BenchLM reasoning category 68.6 (rank #27)
     vision: 40.0              # multimodal per AA page + HF stepfun-ai/Step-5-Preview derivatives (image-text-to-text); no BenchLM multimodal category, bimodal baseline
+  # Audit 2026-12-22 (issue #299) — LiveBench v2 rows exist for these two models
+  # under dotted aliases (`claude-opus-5.6`, `claude-sonnet-5.6`), while the catalog
+  # id uses dashes, so the resolver did not match them. Copy the v2 subscores into
+  # v1-shaped fallback keys; IF and vision are conservative v1-only estimates.
+  claude-opus-5-6:
+    coding: 88.5              # LiveBench v2 `claude-opus-5.6` coding 88.5; BenchLM launch estimate ~83.9, AA Intelligence Index 65 (#1/72) corroborate top coding tier
+    instruction_following: 78.0  # estimate: no IFBench/IFEval row; Claude-line IF precedent (claude-opus-5-5 76.0, claude-haiku-5-5 75.0)
+    overall: 88.6             # LiveBench v2 `claude-opus-5.6` overall 88.6; BenchLM launch estimate ~83.9 + AA Intelligence Index 65 agree on #1 tier
+    reasoning: 92.1           # LiveBench v2 `claude-opus-5.6` reasoning 92.1; AA HLE-Diamond 75.9 / MLCR-AA 58.9 support
+    vision: 70.0              # multimodal text+image per AA page + Zen catalog media_in; conservative v1 baseline, not copied from v2 design 83.8 (cf. claude-opus-5-5 80.8)
+  claude-sonnet-5-6:
+    coding: 88.1              # LiveBench v2 `claude-sonnet-5.6` coding 88.1; BenchLM launch estimate ~78.2 corroborates top coding tier
+    instruction_following: 72.0  # estimate: no IFBench/IFEval row; Claude-line IF precedent (claude-sonnet-5-5 69.6)
+    overall: 83.3             # LiveBench v2 `claude-sonnet-5.6` overall 83.3; BenchLM launch estimate ~78.2 + AA Intelligence Index 59 agree on second tier
+    reasoning: 89.2           # LiveBench v2 `claude-sonnet-5.6` reasoning 89.2
+    vision: 68.0              # multimodal text+image per AA page + Zen catalog media_in; conservative v1 baseline, not copied from v2 design 84.9 (cf. claude-sonnet-5-5 72.6)
 # Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08, 2026-12-09 + 2026-12-12):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
@@ -506,3 +522,38 @@ model_scores:
 # source) exists for any of the 28 models, so every one stays skipped. No stale
 # fallback entries and no fallback vision mismatches were reported this audit,
 # so none were removed or adjusted.
+# Audit 2026-12-22 (issue #299) — re-checked all 31 models under "Models Missing
+# Score Data" against the three protocol sources (BenchLM pages + model sitemap,
+# Artificial Analysis pages + model sitemap, HF model API + repo READMEs). Two new
+# Claude ids were resolved and added above from their LiveBench v2 dotted aliases
+# (`claude-opus-5.6`, `claude-sonnet-5.6`), corroborated by BenchLM launch estimates
+# and AA Intelligence Index / modality. All 29 remaining models stay skipped:
+#  * New since 2026-12-21: kimi-k3.2-flash (BenchLM 0 sourced rows, released
+#    2026-12-22; AA page now exists but publishes only Intelligence Index 43 + raw
+#    evals such as MMMU-Pro 83 / HLE-Diamond 39.3, a different scale), and
+#    vercel-ai-gateway/stealth/glyph-cluster (HF stealth-model/glyph-cluster card
+#    has no eval table; BenchLM/AA absent).
+#  * BenchLM 200 with no computed public overall / category aggregate (only raw
+#    vendor rows on other scales): gemini-decision-2, lingdt-decision-fast-1-0,
+#    ernie-5-5-flash-preview (AA ernie-5-5-flash exists with Intelligence Index 29
+#    + raw evals, and confirms text-only), ling-3-2-flash (AA Intelligence Index
+#    29 + raw evals), drex-max, drex-max-finance, drex-v1-5, drex-v2-0,
+#    particle-1, pplx-decider-flash-v1-3, pplx-decider-v1-3. HF cards for
+#    nace-ai/drex-max-v1, drex-v1.5, drex-v2.0 and
+#    nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16 publish Decision Index scores
+#    (67.52 / 64, 58.08, 61.25, 66), and BenchLM's ledgers mirror some of them,
+#    but those are decision-index scales without a LiveBench-scale category row
+#    to anchor a comparable-model discount; rule 3 forbids copying them 1:1.
+#  * BenchLM 404 / absent from sitemap: google/gemini-2.5-computer-use-preview-10-2025,
+#    jev-1.16 (BenchLM jev-1-16 has specs only, no benchmark rows), lyria-4
+#    (music generation; lyria-realtime-exp is a different model),
+#    nemotron-3-embed-1b (embedding), nemotron-3-5-decision-8b (BenchLM
+#    nemotron-3-5-decision has 0 rows), decisions-fast, flint-v1-0 (BenchLM
+#    flint-1-1 is a different version), span-01-lite, toolcall, toolcall-fast,
+#    gemini-hydrogen-latest (alias removed from OpenRouter; gemini-4-hydrogen is
+#    not confirmed as its target), pareto-latest (BenchLM pareto-26-10-preview /
+#    pareto-26-9 have only 3-4 raw rows and are not confirmed as the alias target),
+#    openrouter/openrouter/free, orcarouter/orcarouter/free, and
+#    vercel-ai-gateway/scaledown/toolcall.
+# No stale fallback entries and no fallback vision mismatches were reported by
+# this audit, so none were removed or adjusted.
