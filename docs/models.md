@@ -6,8 +6,8 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-21 17:25 UTC**.
-> LiveBench data: **349 models scored** (34 v2, 315 v1-only).
+> Last updated: **2026-12-22 04:55 UTC**.
+> LiveBench data: **351 models scored** (36 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
 > LiveBench v1 fallback snapshot: **2026_06_25**.
@@ -69,9 +69,11 @@
 | `claude-opus-4-8` | Go (Paid) | ✅ LiveBench | Plan, Review | 77.7 | 66.6 | 88.3 | 64.9 | 69.9 | $5 | $25 | $10 | 7.8 |
 | `claude-opus-5` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 83.8 | 79.3 | 92.2 | 84.5 | — | $5 | $25 | $10 | 8.4 |
 | `claude-opus-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 82.4 | 87.5 | 80.6 | 80.8 | 76.0 | $4 | $20 | $8 | 10.3 |
+| `claude-opus-5-6` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $4 | $20 | $8 | — |
 | `claude-sonnet-4-6` | Go (Paid) | ✅ LiveBench | Plan, Review | 73.4 | 57.3 | 85.6 | 57.0 | 67.2 | $3 | $15 | $6 | 12.2 |
 | `claude-sonnet-5` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.5 | 62.9 | 87.0 | 53.4 | 68.5 | $2 | $10 | $4 | 18.9 |
 | `claude-sonnet-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 77.4 | 86.0 | 75.0 | 72.6 | 69.6 | $2 | $10 | $4 | 19.4 |
+| `claude-sonnet-5-6` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $2 | $10 | $4 | — |
 | `codestral-embed` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | — |
 | `cohere-embed-v5-fast` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.08 | $0 | $0.06 | — |
 | `cohere-embed-v5-pro` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.12 | $0 | $0.09 | — |

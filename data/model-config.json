@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-20T13:58:17.898820+00:00",
+  "timestamp": "2026-12-22T04:56:17.850577+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -14715,6 +14715,10 @@
           "score": null
         },
         {
+          "model": "opencode/claude-sonnet-5-6",
+          "score": null
+        },
+        {
           "model": "opencode/gpt-6.2-sol",
           "score": null
         },
@@ -14728,6 +14732,10 @@
         },
         {
           "model": "opencode-go/kimi-k3.1-pro-fast",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-opus-5-6",
           "score": null
         },
         {
@@ -15412,6 +15420,16 @@
         },
         {
           "model": "claude-opus-5",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-opus-5-6",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-sonnet-5-6",
           "score": null,
           "free": false
         },
@@ -15988,6 +16006,10 @@
           "score": null
         },
         {
+          "model": "opencode/claude-sonnet-5-6",
+          "score": null
+        },
+        {
           "model": "opencode/gpt-6.2-sol",
           "score": null
         },
@@ -16001,6 +16023,10 @@
         },
         {
           "model": "opencode-go/kimi-k3.1-pro-fast",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-opus-5-6",
           "score": null
         },
         {
@@ -16685,6 +16711,16 @@
         },
         {
           "model": "claude-opus-5",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-opus-5-6",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-sonnet-5-6",
           "score": null,
           "free": false
         },
@@ -17295,6 +17331,10 @@
           "score": null
         },
         {
+          "model": "opencode/claude-sonnet-5-6",
+          "score": null
+        },
+        {
           "model": "opencode/gpt-6.2-sol",
           "score": null
         },
@@ -17308,6 +17348,10 @@
         },
         {
           "model": "opencode-go/kimi-k3.1-pro-fast",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-opus-5-6",
           "score": null
         },
         {
@@ -17992,6 +18036,16 @@
         },
         {
           "model": "claude-opus-5",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-opus-5-6",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-sonnet-5-6",
           "score": null,
           "free": false
         },
@@ -18687,6 +18741,14 @@
         },
         {
           "model": "opencode/gemini-nano-banana-3",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-sonnet-5-6",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-opus-5-6",
           "score": null
         },
         {
@@ -19443,6 +19505,16 @@
           "free": false
         },
         {
+          "model": "claude-opus-5-6",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "decisions-fast",
           "score": null,
           "free": true
@@ -19953,6 +20025,18 @@
         {
           "model": "opencode/muse-ember-1.0",
           "score": 40.0
+        },
+        {
+          "model": "opencode/gemini-nano-banana-3",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-sonnet-5-6",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-opus-5-6",
+          "score": null
         }
       ],
       "free_ranked": [
@@ -20580,9 +20664,24 @@
           "free": true
         },
         {
+          "model": "claude-opus-5-6",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "free",
           "score": null,
           "free": true
+        },
+        {
+          "model": "gemini-nano-banana-3",
+          "score": null,
+          "free": false
         },
         {
           "model": "glyph-cluster",
@@ -21016,6 +21115,14 @@
         },
         {
           "model": "opencode/gemini-nano-banana-3",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-sonnet-5-6",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-opus-5-6",
           "score": null
         },
         {
@@ -21772,6 +21879,16 @@
           "free": false
         },
         {
+          "model": "claude-opus-5-6",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "decisions-fast",
           "score": null,
           "free": true
@@ -22244,6 +22361,10 @@
           "score": null
         },
         {
+          "model": "opencode/claude-sonnet-5-6",
+          "score": null
+        },
+        {
           "model": "opencode/gpt-6.2-sol",
           "score": null
         },
@@ -22257,6 +22378,10 @@
         },
         {
           "model": "opencode-go/kimi-k3.1-pro-fast",
+          "score": null
+        },
+        {
+          "model": "opencode/claude-opus-5-6",
           "score": null
         },
         {
@@ -22945,6 +23070,16 @@
           "free": false
         },
         {
+          "model": "claude-opus-5-6",
+          "score": null,
+          "free": false
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "score": null,
+          "free": false
+        },
+        {
           "model": "decisions-fast",
           "score": null,
           "free": true
@@ -23327,6 +23462,8 @@
     "gpt-6.3-astra": "responses",
     "gemini-helium": "chat",
     "nemotron-3.5-super-vl": "chat",
+    "claude-opus-5-6": "messages",
+    "claude-sonnet-5-6": "messages",
     "google/gemini-2.5-computer-use-preview-10-2025": "custom",
     "openrouter/~google/gemini-hydrogen-latest": "custom",
     "openrouter/~unbiased/pareto-latest": "custom",
@@ -23480,6 +23617,8 @@
     "opencode/gpt-6.3-astra": "/inference/openai/v1",
     "opencode/gemini-helium": "/inference/openai/v1",
     "opencode/nemotron-3.5-super-vl": "/inference/openai/v1",
+    "opencode/claude-opus-5-6": "/inference/anthropic/v1",
+    "opencode/claude-sonnet-5-6": "/inference/anthropic/v1",
     "google/gemini-2.5-computer-use-preview-10-2025": "/inference/custom/conn_01M7CCB3S2V0KJ4Y4RB5RVTJWR",
     "openrouter/~google/gemini-hydrogen-latest": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/~unbiased/pareto-latest": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
