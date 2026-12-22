@@ -242,17 +242,17 @@ describe('virtual provider registration', () => {
       assert.deepEqual(go.variants, EXPECTED_VARIANTS, 'the other anchors offer the levels too');
       assert.deepEqual(small.variants, EXPECTED_VARIANTS, 'auto-small offers the levels too');
       assert.equal(small.enabled, true);
-      assert.equal(small.limit, undefined, 'no hard-coded virtual limit');
+      assert.deepEqual(small.limit, { context: 0, output: 0 }, 'schema-valid unknown limit, never a missing one');
       assert.deepEqual(rosetta.variants, EXPECTED_VARIANTS, 'auto-rosetta offers the levels too');
       assert.equal(rosetta.enabled, true);
-      assert.equal(rosetta.limit, undefined, 'no hard-coded virtual limit');
+      assert.deepEqual(rosetta.limit, { context: 0, output: 0 }, 'schema-valid unknown limit, never a missing one');
       assert.deepEqual(rosetta.api, { id: 'auto-rosetta', type: 'aisdk', package: '@ai-sdk/openai' }, 'auto-rosetta presents as Responses to OpenCode');
       assert.deepEqual(free.time, { released: 0 });
       assert.deepEqual(free.cost, []);
       assert.equal(free.status, 'active');
       assert.equal(free.enabled, true);
-      assert.equal(free.limit, undefined, 'no invented virtual window');
-      assert.equal(go.limit, undefined, 'no invented virtual window');
+      assert.deepEqual(free.limit, { context: 0, output: 0 }, 'no invented window: the unknown box');
+      assert.deepEqual(go.limit, { context: 0, output: 0 }, 'no invented window: the unknown box');
       assert.ok(seen.commandDef, 'command registered');
       assert.equal(seen.commandDef.name, 'modelselect');
     } finally {
@@ -272,6 +272,41 @@ describe('virtual provider registration', () => {
       await seen.context(e1);
       assert.equal(rec().models.size, 14, 'still the fourteen virtual models');
       assert.equal(seen.added.filter((id) => id === 'modelselect').length, 1, 'registered once');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('refines the virtual limit to the picked model window', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, { 'task-types': { review: { go: 'opencode-go/paid-a', free: 'opencode/free-a' } } });
+      fs.writeFileSync(
+        path.join(CACHE(iso.dir), 'provider-catalog-cache.json'),
+        JSON.stringify({
+          fetchedAt: Date.now(),
+          catalog: {
+            models: [
+              { provider: 'opencode', id: 'free-a', context: 111111, output: 4096 },
+              { provider: 'opencode-go', id: 'paid-a', context: 222222, output: 8192 },
+            ],
+          },
+        }),
+      );
+      const seen = await setupV2(iso.dir);
+      const rec = () => seen.catalog.get('modelselect');
+      assert.deepEqual(rec().models.get('auto-free-first').limit, { context: 0, output: 0 }, 'unknown before a pick');
+      await seen.context({ sessionID: 's1', model: { ...FREE }, messages: [], agent: 'review' });
+      assert.deepEqual(
+        rec().models.get('auto-free-first').limit,
+        { context: 111111, output: 4096 },
+        'the picked model window replaces the unknown box',
+      );
+      assert.deepEqual(
+        rec().models.get('auto-go-first').limit,
+        { context: 0, output: 0 },
+        'an anchor without a pick keeps the unknown box',
+      );
     } finally {
       iso.restore();
     }

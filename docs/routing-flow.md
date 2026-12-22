@@ -725,9 +725,12 @@ vendored into the plugin):
    gateway omits both fields;
 3. when neither layer answers: no limit at all (fail open) — the context
    gate is skipped and the status row shows no effective limit. Virtual
-   anchors derive their window from the gateway model list too; there are
-   no hard-coded 2,000,000/128,000 virtual limits, and a gateway catalog
-   miss is recorded in `catalog-miss.json` (`source: gateway-limits`).
+   anchor entries always carry a `limit` (the host schema requires it and
+   compaction reads `limit.input`): the gateway-derived window when
+   published, else the unknown box `{context: 0, output: 0}` refined per
+   turn to the picked model's effective limit. There are no hard-coded
+   2,000,000/128,000 virtual limits, and a gateway catalog miss is recorded
+   in `catalog-miss.json` (`source: gateway-limits`).
 
 The resolved limits are written to the status file as
 `limits: { context, output, source }` (`source` = `gateway|catalog|fallback`

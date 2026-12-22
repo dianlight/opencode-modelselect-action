@@ -365,10 +365,11 @@ function maxPositive(values) {
 /**
  * Virtual `limit` derived from the gateway model list: the max
  * `context_length`/`max_completion_tokens` (or `limit`/flat context/output
- * equivalents) published by the gateway. No invented limit: when the gateway
- * publishes none, both values stay null and the catalog-miss ledger records
- * the gap. `models` excludes the virtual entry itself (pass the filtered
- * list) to keep transform replays idempotent.
+ * equivalents) published by the gateway. No invented window: when the
+ * gateway publishes none, both values stay null and the catalog-miss ledger
+ * records the gap; callers attach the documented unknown box (0/0) because
+ * the host requires a limit on every model. `models` excludes the virtual
+ * entry itself (pass the filtered list) to keep transform replays idempotent.
  */
 function virtualLimitFor(models) {
   const list = Array.isArray(models) ? models : [];
@@ -1469,10 +1470,15 @@ async function setup(ctx) {
       enabled: true,
     };
     // No hard-coded virtual window: take the gateway model list's limits
-    // when published, otherwise leave the entry without an invented limit.
+    // when published. The host requires a `limit` on every model (its wire
+    // schema rejects one without, and compaction reads `limit.input`), so
+    // when the gateway publishes none attach the documented unknown box
+    // (0/0, which the host treats as an unknown window) instead of omitting
+    // the field. `applyVirtualApi` refines it to the pick's effective limit
+    // per turn.
     const virtualLimit = virtualLimitFor(gatewayLimitRows);
     const limit = limitBoxFor(virtualLimit.context, virtualLimit.output);
-    if (Object.keys(limit).length) entry.limit = limit;
+    entry.limit = { context: limit.context ?? 0, output: limit.output ?? 0 };
     if (type === 'decision') {
       entry.settings = { baseURL: SYSTEMONE_BASE };
     }
@@ -2008,14 +2014,23 @@ async function setup(ctx) {
           else delete patched.body;
           changed = true;
         }
-        // Gateway-published virtual window: no hard-coded constant, and no
-        // invented limit when the gateway has no entry.
-        const sameLimit = hasVirtualLimit
-          ? Boolean(patched.limit) && JSON.stringify(patched.limit) === JSON.stringify(wantVirtualLimit)
-          : !patched.limit;
+        // The host requires a `limit` on every model (wire schema + compaction
+        // reads `limit.input`). A gateway-published virtual window keeps
+        // precedence; otherwise refine to the concrete pick's effective limit
+        // (gateway row -> local catalog), and fall back to the documented
+        // unknown box (0/0) when nothing resolves.
+        const pickLimit = pick0 ? effectiveLimitFor(`${pick0.providerID}/${pick0.id}`) : null;
+        const wantLimit = hasVirtualLimit
+          ? { context: wantVirtualLimit.context ?? 0, output: wantVirtualLimit.output ?? 0 }
+          : pickLimit && (pickLimit.context !== null || pickLimit.output !== null)
+            ? { context: pickLimit.context ?? 0, output: pickLimit.output ?? 0 }
+            : { context: 0, output: 0 };
+        const sameLimit =
+          Boolean(patched.limit) &&
+          patched.limit.context === wantLimit.context &&
+          patched.limit.output === wantLimit.output;
         if (!sameLimit) {
-          if (hasVirtualLimit) patched.limit = wantVirtualLimit;
-          else delete patched.limit;
+          patched.limit = wantLimit;
           changed = true;
         }
         return patched;

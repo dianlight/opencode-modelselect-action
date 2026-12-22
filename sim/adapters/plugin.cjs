@@ -136,6 +136,15 @@ function verify(scenario, result) {
   if (e.virtualModelsInclude && !(seen.virtualModels || []).includes(e.virtualModelsInclude)) {
     failures.push(`virtual models missing ${e.virtualModelsInclude}: ${JSON.stringify(seen.virtualModels || [])}`);
   }
+  if (e.virtualModelsHaveLimit) {
+    const limits = seen.virtualModelLimits || {};
+    for (const id of seen.virtualModels || []) {
+      const limit = limits[id];
+      if (!limit || typeof limit.context !== 'number' || typeof limit.output !== 'number') {
+        failures.push(`virtual model ${id} missing the host-required limit: ${JSON.stringify(limit)}`);
+      }
+    }
+  }
   if (e.promptsMin !== undefined && (seen.promptsOut || []).length < e.promptsMin) {
     failures.push(`prompt hooks fired ${(seen.promptsOut || []).length} < ${e.promptsMin}`);
   }

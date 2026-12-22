@@ -11,6 +11,7 @@ module.exports = {
       catalogHas: 'modelselect',
       virtualCount: 14,
       virtualModelsInclude: 'auto-rosetta',
+      virtualModelsHaveLimit: true,
     },
   },
 };

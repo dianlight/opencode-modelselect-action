@@ -176,8 +176,9 @@ the gateway model list publishes `context_length` and
 `max_completion_tokens`, or the labeled `catalog` fallback when the gateway
 omits both fields (or the plugin cannot read the gateway). No hard-coded
 virtual 2M/128k limits remain: when no gateway entry is available the virtual
-anchor carries no invented limit, the gap is recorded in the plugin's
-`catalog-miss.json` ledger, and the status row omits `limits`.
+anchor carries the unknown limit box (0/0, treated as an unknown window by
+the host), the gap is recorded in the plugin's `catalog-miss.json` ledger,
+and the status row omits `limits`.
 
 ## Where the fix text lives
 

@@ -490,6 +490,16 @@ const fakeCtx = {
         added: seen.added,
         catalog: [...providers.keys()],
         virtualModels: virtualRec ? [...virtualRec.models.keys()] : [],
+        virtualModelLimits: virtualRec
+          ? Object.fromEntries(
+              [...virtualRec.models.entries()].map(([id, m]) => [
+                id,
+                m && m.limit && typeof m.limit === 'object'
+                  ? { context: m.limit.context, output: m.limit.output }
+                  : null,
+              ]),
+            )
+          : {},
         promptText: seen.promptText,
         contextModel: seen.contextModel,
         headers: seen.headers,

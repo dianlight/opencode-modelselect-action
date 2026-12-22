@@ -552,11 +552,13 @@ anchor makes that session route on every turn — the picker *is* the switch:
 
 Each virtual `limit` comes from the gateway model list's `context_length`
 and `max_completion_tokens` (or its `limit`/flat equivalents): there is no
-hard-coded virtual window. When the gateway omits both fields, the effective
-limit falls through to the labeled local catalog fallback; when the gateway
-has no entry at all, no invented limit is attached and the gap is recorded
-in `.opencode/.modelselect-cache/catalog-miss.json` (`source:
-gateway-limits`).
+hard-coded virtual window. The host requires a `limit` on every model (its
+wire schema rejects one without, and compaction reads `limit.input`), so
+when the gateway publishes none the anchor carries the unknown box
+(`context: 0, output: 0`, which the host treats as an unknown window), the
+gap is recorded in `.opencode/.modelselect-cache/catalog-miss.json`
+(`source: gateway-limits`), and the per-turn sync refines the entry to the
+picked model's effective limit.
 
 Known first-turn gap: the announce line for a virtual pick starts from
 turn 2 — the prompt hook runs before the context hook marks the session
