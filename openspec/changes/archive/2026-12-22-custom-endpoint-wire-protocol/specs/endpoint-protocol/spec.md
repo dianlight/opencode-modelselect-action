@@ -7,7 +7,7 @@ Separate the wire protocol (how to serialize a request) from the endpoint
 partner (`custom`) models are correctly classified for Rosetta translation
 and proxy passthrough.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Protocol field in model config
 
