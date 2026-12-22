@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-22T04:56:17.850577+00:00",
+  "timestamp": "2026-12-22T12:29:58.133285+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -69,10 +69,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": 90.6
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
         {
@@ -1881,10 +1877,6 @@
           "score": 90.6
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 90.6
-        },
-        {
           "model": "opencode/gpt-6.2-sol",
           "score": 90.6
         },
@@ -2994,10 +2986,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": 70.7
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 70.7
         },
         {
@@ -4142,10 +4130,6 @@
           "score": 56.8
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 56.8
-        },
-        {
           "model": "opencode/gpt-5-codex",
           "score": 56.8
         },
@@ -5160,10 +5144,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": 56.8
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 56.8
         },
         {
@@ -6752,10 +6732,6 @@
           "score": 90.6
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 90.6
-        },
-        {
           "model": "opencode/gpt-6.2-sol",
           "score": 90.6
         },
@@ -7993,10 +7969,6 @@
           "score": 56.8
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 56.8
-        },
-        {
           "model": "opencode/gpt-5-codex",
           "score": 56.8
         },
@@ -8789,10 +8761,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": 90.6
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
         {
@@ -10033,10 +10001,6 @@
           "score": 56.8
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 56.8
-        },
-        {
           "model": "opencode/gpt-5-codex",
           "score": 56.8
         },
@@ -10829,10 +10793,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": 90.6
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
         {
@@ -11849,10 +11809,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": 90.6
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
         {
@@ -14659,10 +14615,6 @@
           "score": null
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": null
-        },
-        {
           "model": "opencode-go/gpt-6-luna",
           "score": null
         },
@@ -15947,10 +15899,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": null
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": null
         },
         {
@@ -17275,10 +17223,6 @@
           "score": null
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": null
-        },
-        {
           "model": "opencode-go/gpt-6-luna",
           "score": null
         },
@@ -18425,10 +18369,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": 90.6
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 90.6
         },
         {
@@ -19939,10 +19879,6 @@
           "score": 56.8
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": 56.8
-        },
-        {
           "model": "opencode/gpt-5-codex",
           "score": 56.8
         },
@@ -20895,10 +20831,6 @@
         },
         {
           "model": "opencode-go/muse-ember-1.1",
-          "score": 70.7
-        },
-        {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
           "score": 70.7
         },
         {
@@ -22305,10 +22237,6 @@
           "score": null
         },
         {
-          "model": "vercel-ai-gateway/meta/muse-ember-1.1",
-          "score": null
-        },
-        {
           "model": "opencode-go/gpt-6-luna",
           "score": null
         },
@@ -23477,8 +23405,7 @@
     "freemodel/gpt-6.1-sol": "custom",
     "freemodel/gpt-6.1-terra": "custom",
     "freemodel/gpt-6.2-sol": "custom",
-    "freemodel/gpt-6.3-astra": "custom",
-    "vercel-ai-gateway/meta/muse-ember-1.1": "custom"
+    "freemodel/gpt-6.3-astra": "custom"
   },
   "endpoint_paths": {
     "opencode/big-pickle": "/inference/openai/v1",
@@ -23632,7 +23559,169 @@
     "freemodel/gpt-6.1-sol": "/inference/custom/conn_01M81RMVM5552KHMN1HAJ1WCMC",
     "freemodel/gpt-6.1-terra": "/inference/custom/conn_01M81RMVM5552KHMN1HAJ1WCMC",
     "freemodel/gpt-6.2-sol": "/inference/custom/conn_01M81RMVM5552KHMN1HAJ1WCMC",
-    "freemodel/gpt-6.3-astra": "/inference/custom/conn_01M81RMVM5552KHMN1HAJ1WCMC",
-    "vercel-ai-gateway/meta/muse-ember-1.1": "/inference/custom/conn_01M8VJN74VX1GQM5DTZAJFBDYY"
+    "freemodel/gpt-6.3-astra": "/inference/custom/conn_01M81RMVM5552KHMN1HAJ1WCMC"
+  },
+  "protocol": {
+    "big-pickle": "chat",
+    "mimo-v2.6-flash-free": "chat",
+    "deepseek-v4.1-flash-free": "chat",
+    "iceman-free": "chat",
+    "nemotron-3.5-super-vl-free": "chat",
+    "jev-1.13-free": "systemone",
+    "nemotron-3.5-lightning-free": "chat",
+    "hy4-flash-free": "chat",
+    "subq-savant-1.4-free": "chat",
+    "muse-ember-1.1-free": "responses",
+    "flint-v1.1-free": "chat",
+    "beam-contributor": "chat",
+    "iceman-contributor-free": "chat",
+    "google/gemma-4-26b-a4b-it": "google",
+    "google/gemma-4-31b-it": "google",
+    "openrouter/baidu/ernie-5.5-flash-preview:free": "chat",
+    "openrouter/cohere/north-mini-code:free": "chat",
+    "openrouter/google/gemma-4-26b-a4b-it:free": "chat",
+    "openrouter/google/gemma-4-31b-it:free": "chat",
+    "openrouter/google/lyria-4": "chat",
+    "openrouter/inclusionai/ling-3.2-flash:free": "chat",
+    "openrouter/liquid/lfm-3-1.7b:free": "chat",
+    "openrouter/meta/muse-ember-1.1:free": "chat",
+    "openrouter/nvidia/nemotron-3-embed-1b:free": "chat",
+    "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "chat",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "chat",
+    "openrouter/nvidia/nemotron-3.5-lightning:free": "chat",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free": "chat",
+    "openrouter/openrouter/free": "chat",
+    "openrouter/particle-ai/particle-1:free": "chat",
+    "openrouter/recursive/flint-v1.0:free": "chat",
+    "openrouter/recursive/flint-v1.1:free": "chat",
+    "openrouter/scaledown/toolcall-fast:free": "chat",
+    "openrouter/scaledown/toolcall:free": "chat",
+    "openrouter/thinkingmachines/inkling-2-small:free": "chat",
+    "openrouter/z-ai/glm-5.3:free": "chat",
+    "openrouter/antdigital/lingdt-decision-fast-1.0:free": "decisions",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "decisions",
+    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "chat",
+    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "chat",
+    "openrouter/parallel/decisions-fast": "decisions",
+    "openrouter/perplexity/pplx-decider-flash-v1.3:free": "decisions",
+    "openrouter/perplexity/pplx-decider-v1.3:free": "decisions",
+    "openrouter/respan/span-01-lite": "decisions",
+    "openrouter/respan/span-01-lite:free": "decisions",
+    "vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free": "chat",
+    "vercel-ai-gateway/recursive/flint-v1.1": "chat",
+    "vercel-ai-gateway/reflection/beam-contributor": "chat",
+    "vercel-ai-gateway/scaledown/toolcall": "chat",
+    "vercel-ai-gateway/stealth/glyph-cluster": "chat",
+    "orcarouter/deepseek/deepseek-v4-flash-free": "chat",
+    "orcarouter/orcarouter/auto": "chat",
+    "orcarouter/orcarouter/free": "chat",
+    "orcarouter/tencent/hy3-free": "chat",
+    "orcarouter/z-ai/glm-5.3-flash-free": "chat",
+    "deepseek-v4.1-flash": "chat",
+    "deepseek-v4-pro": "chat",
+    "glm-5.3": "chat",
+    "grok-4.7": "responses",
+    "glm-5.3-flash": "chat",
+    "gpt-5.6-luna": "responses",
+    "gpt-6-luna": "responses",
+    "claude-haiku-5-5": "messages",
+    "kimi-k3": "chat",
+    "minimax-m3": "chat",
+    "minimax-m3.1-flash": "chat",
+    "qwen3.8-max": "chat",
+    "qwen3.8-flash": "messages",
+    "kimi-k3.1-pro": "chat",
+    "gemini-4-argon": "chat",
+    "hy4": "chat",
+    "jev-1.14": "systemone",
+    "gemini-decision-1": "systemone",
+    "gpt-6-luna-decision": "systemone",
+    "muse-ember-1.1": "responses",
+    "deepseek-v4.1-flash-fast": "chat",
+    "gemini-decision-2": "systemone",
+    "jev-1.16": "systemone",
+    "glm-5.3-fast": "chat",
+    "kimi-k3.1-pro-fast": "chat",
+    "claude-fable-5": "messages",
+    "jev-1.13": "systemone",
+    "claude-fable-5-1": "messages",
+    "claude-haiku-4-5": "messages",
+    "claude-opus-4-5": "messages",
+    "claude-opus-4-6": "messages",
+    "claude-opus-4-7": "messages",
+    "claude-opus-4-8": "messages",
+    "claude-opus-5": "messages",
+    "claude-opus-5-5": "messages",
+    "claude-sonnet-4-6": "messages",
+    "claude-sonnet-5": "messages",
+    "claude-sonnet-5-5": "messages",
+    "gemini-3.5-flash": "chat",
+    "gemini-3.5-flash-lite": "chat",
+    "gemini-3.6-flash": "chat",
+    "gemini-3.7-flash": "chat",
+    "gemini-3.8-flash": "chat",
+    "gpt-5": "responses",
+    "gpt-5-codex": "responses",
+    "gpt-5.1": "responses",
+    "gpt-5.1-codex": "responses",
+    "gpt-5.1-codex-max": "responses",
+    "gpt-5.1-codex-mini": "responses",
+    "gpt-5.2": "responses",
+    "gpt-5.2-codex": "responses",
+    "gpt-5.3-codex": "responses",
+    "gpt-5.3-codex-spark": "responses",
+    "gpt-5.4": "responses",
+    "gpt-5.4-mini": "responses",
+    "gpt-5.4-nano": "responses",
+    "gpt-5.4-pro": "responses",
+    "gpt-5.5": "responses",
+    "gpt-5.5-pro": "responses",
+    "gpt-5.6-sol": "responses",
+    "gpt-6-astra": "responses",
+    "gpt-6-sol": "responses",
+    "gpt-6.1-sol": "responses",
+    "gpt-5.6-terra": "responses",
+    "grok-4.5": "responses",
+    "grok-4.6": "responses",
+    "grok-build-0.1": "responses",
+    "minimax-m2.5": "chat",
+    "minimax-m2.7": "chat",
+    "muse-spark-1.2": "responses",
+    "muse-spark-1.3": "responses",
+    "muse-wonder-1.0": "responses",
+    "mistral-large-4": "chat",
+    "qwen3.5-plus": "messages",
+    "qwen3.6-plus": "messages",
+    "muse-ember-1.0": "responses",
+    "claude-fable-5-2": "messages",
+    "gemini-4-carbon": "chat",
+    "gemini-4-hydrogen": "chat",
+    "gemini-nano-banana-2.1": "chat",
+    "gpt-6.2-sol": "responses",
+    "gpt-6.2-astra": "responses",
+    "gemini-4-neon": "chat",
+    "deepseek-v4.1-flash-ultra-fast": "chat",
+    "amazon-ergo-1.0": "chat",
+    "qwen3.8-omni-flash": "chat",
+    "gemini-nano-banana-3": "chat",
+    "gpt-6.3-astra": "responses",
+    "gemini-helium": "chat",
+    "nemotron-3.5-super-vl": "chat",
+    "claude-opus-5-6": "messages",
+    "claude-sonnet-5-6": "messages",
+    "google/gemini-2.5-computer-use-preview-10-2025": "google",
+    "openrouter/~google/gemini-hydrogen-latest": "chat",
+    "openrouter/~unbiased/pareto-latest": "chat",
+    "openrouter/nace-ai/drex-max": "chat",
+    "openrouter/nace-ai/drex-max-finance": "chat",
+    "openrouter/nace-ai/drex-v1.5": "chat",
+    "openrouter/nace-ai/drex-v2.0": "chat",
+    "freemodel/gpt-6-astra": "chat",
+    "freemodel/gpt-6-luna": "chat",
+    "freemodel/gpt-6-sol": "chat",
+    "freemodel/gpt-6.1-sol": "chat",
+    "freemodel/gpt-6.1-terra": "chat",
+    "freemodel/gpt-6.2-sol": "chat",
+    "freemodel/gpt-6.3-astra": "chat"
   }
 }

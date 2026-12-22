@@ -709,6 +709,36 @@ function endpointFor(config, model) {
   return typeof FALLBACK_ENDPOINTS[id] === 'string' ? FALLBACK_ENDPOINTS[id] : null;
 }
 
+/**
+ * Wire protocol ('chat' | 'responses' | 'messages' | 'google' | 'systemone' |
+ * 'decisions') for a model, from the config's top-level `protocol` map.
+ * Parallel to endpointFor and resolved the same way (provider-scoped key,
+ * then bare id, then normalized basename). `custom` is a ROUTE label, never
+ * a protocol, so Rosetta eligibility must consult this. Defaults to null
+ * (unknown) and is never coerced to `chat`: callers fall back to the
+ * endpoint token with `protocolFor(config, model) ?? endpointFor(...)`.
+ */
+function protocolFor(config, model) {
+  if (!model) return null;
+  const ref = String(model).trim();
+  const id = ref.split('/').pop();
+  const map = config && config.protocol;
+  if (map && typeof map === 'object') {
+    if (typeof map[ref] === 'string') return map[ref];
+    if (typeof map[id] === 'string') return map[id];
+    const normalize = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normId = normalize(id.replace(/:free$/i, ''));
+    if (normId) {
+      for (const [key, val] of Object.entries(map)) {
+        if (typeof val !== 'string') continue;
+        const keyNorm = normalize(String(key).split('/').pop().replace(/:free$/i, ''));
+        if (keyNorm && keyNorm === normId) return val;
+      }
+    }
+  }
+  return null;
+}
+
 /** Provider-relative API base path published with the model's full endpoint URL. */
 function endpointPathFor(config, model) {
   if (!model) return null;
@@ -747,7 +777,26 @@ function endpointPathFor(config, model) {
  */
 const ROUTABLE_ENDPOINTS = new Set(['chat', 'responses', 'messages', 'google', 'custom']);
 function endpointRoutable(config, model) {
-  return ROUTABLE_ENDPOINTS.has(endpointFor(config, model));
+  if (!ROUTABLE_ENDPOINTS.has(endpointFor(config, model))) return false;
+  // `custom` is a route, not a protocol: a custom row is only dispatchable when
+  // its protocol is a chat-side one. `decisions`/`systemone` need their native
+  // endpoint, which the chat dispatch cannot serve.
+  const proto = protocolFor(config, model);
+  if (proto === 'decisions' || proto === 'systemone') return false;
+  return true;
+}
+
+/**
+ * Rosetta eligibility for one ref: the wire protocol (protocolFor) first, the
+ * endpoint token next, and the provider default (`chat`) only when neither
+ * map knows the model. `custom`, `systemone`, `decisions` are excluded.
+ */
+function rosettaTarget(config, model) {
+  const ep = endpointFor(config, model);
+  const declared = protocolFor(config, model);
+  const proto = declared ?? ep ?? 'chat';
+  const ok = rosetta.canTranslateTarget(proto) && proto !== 'systemone' && proto !== 'custom';
+  return { ok, proto, ep, reason: `unsupported protocol (${proto})` };
 }
 
 // Requested-media detection (pure, testable). File entries arrive as
@@ -889,14 +938,12 @@ function refinePickForRoute(entry, tier, model, { config, cacheDir, media, capab
   if (!Array.isArray(ranked) || ranked.length === 0) return model;
   const rosettaOk = (cand) => {
     if (!requireRosetta) return true;
-    const ep = endpointFor(config, cand);
-    const resolved = ep ?? 'chat';
-    return rosetta.canTranslateTarget(resolved) && ep !== 'custom' && ep !== 'systemone';
+    return rosettaTarget(config, cand).ok;
   };
   if (endpointRoutable(config, model) && modelSupportsMedia(model, media, capabilitiesFor) && rosettaOk(model)) return model;
   const reason = !endpointRoutable(config, model)
     ? `endpoint=${endpointFor(config, model) ?? 'unknown'}`
-    : (!rosettaOk(model) ? `rosetta-unsupported-endpoint=${endpointFor(config, model) ?? 'unknown'}` : `media=${(Array.isArray(media) ? media : []).join('+')}`);
+    : (!rosettaOk(model) ? `rosetta-unsupported-protocol=${rosettaTarget(config, model).proto ?? 'unknown'}` : `media=${(Array.isArray(media) ? media : []).join('+')}`);
   for (const row of ranked) {
     const cand = row && typeof row.model === 'string' ? row.model : '';
     if (!cand || cand === model) continue;
@@ -1103,6 +1150,9 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
           contextNeed: tokenBudget || 0,
           maxCost: opts.maxCost,
           providers: Array.isArray(opts.availableProviders) && opts.availableProviders.length > 0 ? opts.availableProviders : null,
+          // Dispatch path this chain feeds: auto-rosetta always presents
+          // Responses; every other anchor dispatches chat through the proxy.
+          protocol: requireRosetta ? 'responses' : 'chat',
         };
         chain = buildV2Chain(v2Args);
         // Remember the args for the report below: the rejected pool is only
@@ -1118,10 +1168,9 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
           const kept = [];
           for (const c of chain) {
             const ref = refKey(c.ref ?? `${c.provider}/${c.model}`);
-            const ep = endpointFor(config, ref);
-            const resolved = ep ?? 'chat';
-            if (rosetta.canTranslateTarget(resolved) && ep !== 'custom' && ep !== 'systemone') kept.push(c);
-            else rosettaExcluded.push({ ref, reason: `unsupported target ${ep ?? 'unknown'}` });
+            const target = rosettaTarget(config, ref);
+            if (target.ok) kept.push(c);
+            else rosettaExcluded.push({ ref, reason: target.reason });
           }
           chain = kept;
           if (chain.length === 0) {
@@ -1170,6 +1219,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
         contextNeed: tokenBudget || 0,
         maxCost: opts.maxCost,
         providers: Array.isArray(opts.availableProviders) && opts.availableProviders.length > 0 ? opts.availableProviders : null,
+        protocol: requireRosetta ? 'responses' : 'chat',
       });
       if (Array.isArray(tried) && tried.length > 0) {
         const done = new Set(tried.map((t) => refKey(t)).filter(Boolean));
@@ -1180,10 +1230,9 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
         const kept = [];
         for (const c of chain) {
           const ref = refKey(c.ref ?? `${c.provider}/${c.model}`);
-          const ep = endpointFor(config, ref);
-          const resolved = ep ?? 'chat';
-          if (rosetta.canTranslateTarget(resolved) && ep !== 'custom' && ep !== 'systemone') kept.push(c);
-          else rosettaExcluded.push({ ref, reason: `unsupported target ${ep ?? 'unknown'}` });
+          const target = rosettaTarget(config, ref);
+          if (target.ok) kept.push(c);
+          else rosettaExcluded.push({ ref, reason: target.reason });
         }
         chain = kept;
         if (chain.length === 0) {
@@ -1246,7 +1295,8 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   const requestedMedia = Array.isArray(media) ? media.filter((m) => typeof m === 'string' && m) : [];
   const isFallback = Boolean(fallbackModel) && refKey(model) === fallbackModel;
   const modelEndpoint = endpointFor(config, model);
-  const needsRosettaRefine = requireRosetta && (!rosetta.canTranslateTarget(modelEndpoint ?? 'chat') || modelEndpoint === 'custom' || modelEndpoint === 'systemone');
+  const modelProtocol = protocolFor(config, model) ?? modelEndpoint ?? 'chat';
+  const needsRosettaRefine = requireRosetta && (!rosetta.canTranslateTarget(modelProtocol) || modelProtocol === 'custom' || modelProtocol === 'systemone');
   if (!isFallback && (requestedMedia.length > 0 || !endpointRoutable(config, model) || needsRosettaRefine)) {
     const refined = refinePickForRoute(entry, tier, model, {
       config,
@@ -1341,7 +1391,7 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
   if (opts.verbose && Array.isArray(exclusions) && exclusions.length > 0) {
     console.log(`[modelselect] unusable models: ${exclusions.map((e) => `${e.ref} (${e.reason || 'unavailable'})`).join(', ')}; using ${model} (endpoint=${endpointFor(config, model) ?? 'unknown'})`);
   }
-  return { model, taskType: key, tier, source, stale: stale ?? false, goOk, think: normalizeThink(entry.think), freeExhausted: freeExhausted || modelLatched, usage, endpoint: endpointFor(config, model), endpointPath: endpointPathFor(config, model), media: requestedMedia, chain: chainRefs, chainAll: chainAllRefs, excluded: reportExclusions ? exclusions : [], cost: pickCost, chainPos, chainLen };
+  return { model, taskType: key, tier, source, stale: stale ?? false, goOk, think: normalizeThink(entry.think), freeExhausted: freeExhausted || modelLatched, usage, endpoint: endpointFor(config, model), endpointPath: endpointPathFor(config, model), protocol: protocolFor(config, model), media: requestedMedia, chain: chainRefs, chainAll: chainAllRefs, excluded: reportExclusions ? exclusions : [], cost: pickCost, chainPos, chainLen };
 }
 
 module.exports = {
@@ -1363,6 +1413,7 @@ module.exports = {
   clearQuotaCache,
   monthlyResetAt,
   endpointFor,
+  protocolFor,
   endpointRoutable,
   detectMediaFromFiles,
   detectMediaFromParts,

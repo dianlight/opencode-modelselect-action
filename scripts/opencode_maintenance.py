@@ -2207,6 +2207,40 @@ def _endpoint_token(url: str | None) -> str | None:
 # `custom` is the Console partner route (/inference/custom/<conn_id>).
 ROUTABLE_TOKENS = frozenset({"chat", "responses", "messages", "google", "custom"})
 
+# Wire protocols the `protocol` map may carry. `custom` is a ROUTE label, not
+# a protocol: partner rows publish the wire format their Console api block
+# names, with `chat` as the OpenAI-compatible default and `decisions` /
+# `systemone` for decision models. Unknown stays None, never `chat`.
+TRANSLATABLE_PROTOCOLS = frozenset({"chat", "responses", "messages", "google"})
+PROTOCOL_TOKENS = TRANSLATABLE_PROTOCOLS | {"systemone", "decisions"}
+ENGINE_PROVIDER_SLUGS = frozenset({"opencode", "opencode-go"})
+
+
+def _protocol_for(
+    token: str | None,
+    provider: str,
+    *,
+    wire: str | None = None,
+    model_types: list[str] | None = None,
+    model_kind: str | None = None,
+) -> str | None:
+    """Wire protocol for one model, separate from its route label.
+
+    `custom` names a route (/inference/custom/<conn_id>), never a protocol:
+    a partner row publishes the wire format its Console api block declares
+    (`wire`), defaults to `chat` when it is OpenAI-compatible, and decision
+    models publish `decisions` (OpenRouter) or `systemone` (engine).
+    """
+    types = {str(t).strip().lower() for t in (model_types or [])}
+    decision = str(model_kind or "").strip().lower() == "decision" or "decision" in types
+    if decision and token in (None, "custom"):
+        return "systemone" if provider in ENGINE_PROVIDER_SLUGS else "decisions"
+    if token == "custom":
+        return wire if wire in TRANSLATABLE_PROTOCOLS else "chat"
+    if token in PROTOCOL_TOKENS:
+        return token
+    return None
+
 # Mirror of the plugin's FALLBACK_ENDPOINTS (plugin/src/shared/select.js)
 # for models whose config entry is missing. Same precedence as the
 # plugin's endpointFor: config `endpoints` map first, then the `claude-`
@@ -2611,6 +2645,28 @@ def generate_model_config(
                 proposed["endpoint_paths"][ref] = chat_base
                 print(f"  i {ref}: google-native route remapped to proxy chat ({chat_base})")
 
+    # Wire protocol per model, separate from the route label: `custom` is a
+    # route, so its protocol comes from the Console api block or the model
+    # type (decision models). Keyed like `endpoints` (bare engine id,
+    # provider-scoped partner ref) so protocolFor resolves the same way.
+    protocols: dict[str, str] = {}
+    for m in (*free_models, *go_models):
+        mid = str(m.get("id") or "")
+        if not mid:
+            continue
+        token = endpoints.get(mid) or _endpoint_token(m.get("endpoint")) or m.get("wire")
+        caps = (capabilities or {}).get(mid) or {}
+        proto = _protocol_for(
+            token,
+            engine_for(mid),
+            wire=m.get("wire"),
+            model_types=caps.get("model_types") or m.get("model_types") or [],
+            model_kind=m.get("type"),
+        )
+        if proto:
+            protocols.setdefault(mid, proto)
+    proposed["protocol"] = protocols
+
     if not MODEL_CONFIG_PATH.exists():
         # No committed config yet: write the computed one so the action has
         # a target to resolve from.
@@ -2624,6 +2680,7 @@ def generate_model_config(
         current_task_types == proposed["task-types"]
         and (current.get("endpoints") or {}) == proposed["endpoints"]
         and (current.get("endpoint_paths") or {}) == proposed["endpoint_paths"]
+        and (current.get("protocol") or {}) == proposed["protocol"]
     ):
         print("  v Central model config unchanged")
         return False

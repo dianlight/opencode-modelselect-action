@@ -395,8 +395,15 @@ function normalizeTargetProtocol(protocol) {
   if (p === 'chat' || p === 'chat-completions' || p === 'openai-compatible') return 'chat';
   if (p === 'messages' || p === 'anthropic') return 'messages';
   if (p === 'google' || p === 'gemini') return 'google';
+  // Known non-translatable wire contracts: they keep their own name so
+  // callers can tell them apart from an unknown token.
+  if (p === 'decisions' || p === 'systemone' || p === 'custom') return p;
   return p;
 }
+
+// Protocols that are passthrough-only: the proxy forwards the request to
+// their native route unchanged instead of translating it.
+const PASSTHROUGH_PROTOCOLS = new Set(['decisions', 'systemone', 'custom']);
 
 function supportedTargetProtocols() {
   return ['chat', 'messages', 'google', 'responses'];
@@ -404,6 +411,7 @@ function supportedTargetProtocols() {
 
 function canTranslateTarget(protocol) {
   const p = normalizeTargetProtocol(protocol);
+  if (PASSTHROUGH_PROTOCOLS.has(p)) return false;
   return p === 'responses' || Object.prototype.hasOwnProperty.call(CONVERTERS, p);
 }
 
@@ -458,6 +466,9 @@ function targetUpstreamPath(protocol, { model, stream } = {}) {
   if (p === 'responses') return '/responses';
   if (p === 'chat') return '/chat/completions';
   if (p === 'messages') return '/messages';
+  // Passthrough-only protocols have no composed path: null tells the proxy to
+  // forward the incoming path unchanged.
+  if (PASSTHROUGH_PROTOCOLS.has(p)) return null;
   if (p === 'google') {
     const m = encodeURIComponent(String(model ?? '').trim());
     const method = stream ? 'streamGenerateContent' : 'generateContent';

@@ -187,13 +187,27 @@ function withinSpend(row, state) {
   return remaining > 0;
 }
 
+// Wire protocols the proxy can serve for a chat/responses dispatch: it
+// either relays them or translates them (Rosetta). `decisions` and
+// `systemone` need their own native route and are never compatible with a
+// proxy chat path; unknown (null) fails open.
+const PROXY_PROTOCOLS = new Set(['chat', 'responses', 'messages', 'google']);
+
+function protocolCompatible(want, have) {
+  const w = String(want ?? '').trim().toLowerCase();
+  const h = String(have ?? '').trim().toLowerCase();
+  if (!w || !h) return true;
+  if (w === h) return true;
+  return PROXY_PROTOCOLS.has(w) && PROXY_PROTOCOLS.has(h);
+}
+
 /**
  * Why a candidate row was rejected, in the same order buildChain gates it.
  * Null when the row is usable. Shared with the v2 registry path and the
  * fallback-explanation summary so the printed reason is exactly the gate
  * that excluded the model.
  */
-function exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes, model_types } = {}) {
+function exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes, model_types, protocol } = {}) {
   if (!isAllowedProvider(row, providers)) return 'provider not allowed';
   const state = providerState(availability, row);
   if (state.unavailable === true || state.available === false) return 'provider unavailable';
@@ -208,6 +222,10 @@ function exclusionReason(row, { availability, providers, maxCost, media, context
     const want = normalizeModelTypes(wantedTypes);
     const have = normalizeModelTypes(row.model_types ?? row.modelTypes);
     if (!want.some((t) => have.includes(t))) return 'model type mismatch';
+  }
+  const haveProtocol = row.protocol ?? row.wireProtocol ?? null;
+  if (protocol && haveProtocol && !protocolCompatible(protocol, haveProtocol)) {
+    return `protocol incompatible (${String(haveProtocol).toLowerCase()})`;
   }
   if (!withinBudget(row, maxCost)) {
     return row.blended_cost === null || row.blended_cost === undefined
@@ -299,6 +317,7 @@ function buildChain({
   providers = null,
   modelTypes = undefined,
   model_types = undefined,
+  protocol = undefined,
 } = {}) {
   const index = indexCatalog(catalog);
   const tier = mode === 'free' ? 'free' : mode === 'go' ? 'go' : 'abs';
@@ -310,7 +329,7 @@ function buildChain({
       if (!row.key || seen.has(row.key)) continue;
       seen.add(row.key);
       const mt = modelTypes !== undefined ? modelTypes : model_types;
-      if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes: mt })) continue;
+      if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes: mt, protocol })) continue;
       candidates.push({
         provider: row.provider,
         model: row.id,
@@ -320,6 +339,7 @@ function buildChain({
         cost: row.blended_cost,
         context: row.context,
         media_in: row.media_in,
+        protocol: row.protocol ?? null,
         score: ranked.score,
       });
     }
@@ -387,6 +407,7 @@ module.exports = {
   withinContext,
   withinBudget,
   withinSpend,
+  protocolCompatible,
   exclusionReason,
   sortRows,
 };

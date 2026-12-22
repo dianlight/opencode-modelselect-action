@@ -12,6 +12,7 @@ const assert = require('node:assert/strict');
 
 const {
   endpointFor,
+  protocolFor,
   endpointPathFor,
   endpointRoutable,
 } = require('../src/shared/select');
@@ -53,5 +54,39 @@ describe('custom partner endpoints', () => {
     assert.equal(isCustomEndpointPath('/inference/custom/conn_abc'), true);
     assert.equal(isCustomEndpointPath('/inference/openai/v1'), false);
     assert.equal(isCustomEndpointPath(null), false);
+  });
+});
+
+describe('protocol resolution (route label vs wire protocol)', () => {
+  const config = {
+    endpoints: {
+      'openrouter/gpt-5.6-luna': 'custom',
+      'openrouter/antdigital/lingdt-decision-fast-1.0:free': 'custom',
+      'opencode/gpt-5.6-luna': 'responses',
+    },
+    protocol: {
+      'openrouter/gpt-5.6-luna': 'chat',
+      'openrouter/antdigital/lingdt-decision-fast-1.0:free': 'decisions',
+      'lingdt-decision-fast-1-0': 'decisions',
+    },
+  };
+
+  it('resolves a protocol by provider-scoped ref', () => {
+    assert.equal(protocolFor(config, 'openrouter/gpt-5.6-luna'), 'chat');
+  });
+
+  it('resolves a protocol by canonical basename', () => {
+    assert.equal(protocolFor(config, 'lingdt-decision-fast-1-0'), 'decisions');
+    assert.equal(protocolFor(config, 'openrouter/antdigital/lingdt-decision-fast-1.0:free'), 'decisions');
+  });
+
+  it('returns null for an unknown model, never a guessed chat', () => {
+    assert.equal(protocolFor(config, 'nobody/unknown-model'), null);
+    assert.equal(protocolFor(null, 'nobody/unknown-model'), null);
+  });
+
+  it('keeps a custom endpoint routable only for chat-side protocols', () => {
+    assert.equal(endpointRoutable(config, 'openrouter/gpt-5.6-luna'), true);
+    assert.equal(endpointRoutable(config, 'openrouter/antdigital/lingdt-decision-fast-1.0:free'), false);
   });
 });

@@ -438,6 +438,15 @@ anchor makes that session route on every turn — the picker *is* the switch:
   (`source` gains `+protocol-failsoft`). The proxy
   preserves the driver's path when forwarding, so protocols keep
   working end to end;
+- the `protocol` map is the wire contract, separate from the `endpoints`
+  route label: `custom` is the Console partner route, never a protocol.
+  Rosetta eligibility uses `protocolFor(...) ?? endpointFor(...)` (the
+  provider-default `chat` only when neither is known), so a partner model
+  that speaks `chat` is translatable while `decisions` / `systemone` and a
+  `custom` route without a declared protocol stay excluded. `/inference/custom`
+  requests are forwarded unchanged, and the routing chain excludes variants
+  whose protocol is incompatible with the dispatch path
+  (`protocol incompatible (<protocol>)`);
 - `modelselect/auto-rosetta` is an OpenAI Responses-facing virtual model
   (`@ai-sdk/openai`, endpoint `responses`). The proxy translates Responses
   requests to the selected upstream protocol and translates responses/stream

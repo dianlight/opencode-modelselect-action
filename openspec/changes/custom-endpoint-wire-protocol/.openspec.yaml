@@ -1,3 +1,6 @@
+schema: spec-driven
+created: 2026-12-21
+
 x-minOpenchamberSdk:
   canary: ">=2.11.0"
   stable: ">=2.11.0"

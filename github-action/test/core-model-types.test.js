@@ -83,6 +83,44 @@ describe('chain v1 model type gate', () => {
   });
 });
 
+describe('protocol gate (route label vs wire protocol)', () => {
+  const REGISTRY = {
+    models: {
+      m: {
+        id: 'm',
+        variants: [
+          { provider: 'p1', model: 'm', protocol: 'decisions' },
+          { provider: 'p2', model: 'm', protocol: 'chat' },
+        ],
+      },
+    },
+  };
+  it('variantRows carries protocol', () => {
+    const rows = variantRows(REGISTRY.models.m);
+    assert.deepEqual(rows.map((r) => r.protocol), ['decisions', 'chat']);
+  });
+  it('excludes a decisions variant from a chat path', () => {
+    const chain = buildV2Chain({ taskEntry: { model: 'm' }, registry: REGISTRY, protocol: 'chat' });
+    assert.deepEqual(chain.map((r) => r.provider), ['p2']);
+  });
+  it('keeps every variant when no dispatch protocol is given', () => {
+    const chain = buildV2Chain({ taskEntry: { model: 'm' }, registry: REGISTRY });
+    assert.deepEqual(chain.map((r) => r.provider), ['p1', 'p2']);
+  });
+  it('exclusionReason names the incompatible protocol', () => {
+    assert.equal(
+      exclusionReason({ provider: 'p', id: 'm', protocol: 'decisions' }, { protocol: 'chat' }),
+      'protocol incompatible (decisions)',
+    );
+  });
+  it('keeps an unknown protocol fail-open', () => {
+    assert.equal(exclusionReason({ provider: 'p', id: 'm' }, { protocol: 'chat' }), null);
+  });
+  it('accepts translatable protocols on the proxy path', () => {
+    assert.equal(exclusionReason({ provider: 'p', id: 'm', protocol: 'messages' }, { protocol: 'chat' }), null);
+  });
+});
+
 describe('virtual id regex', () => {
   const ids = ['auto-tts','auto-speech','auto-embedding','auto-music','auto-decision','auto-router','auto-tool-call','auto-image','auto-video','auto-transcription','auto-rosetta','auto-free-first','auto-go-first','auto-small'];
   for (const id of ids) {

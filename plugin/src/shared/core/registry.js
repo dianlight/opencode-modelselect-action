@@ -159,6 +159,7 @@ function registryModels(registry) {
         output: model.output,
         monthly_usage: model.monthly_usage,
         score: model.score,
+        protocol: model.protocol ?? model.wireProtocol ?? null,
         model_types: model.model_types ?? model.modelTypes,
         modelTypes: model.model_types ?? model.modelTypes,
       });
@@ -233,6 +234,7 @@ function variantRows(entry) {
       score,
       key,
       ref: key,
+      protocol: variant.protocol ?? variant.wireProtocol ?? entry.protocol ?? null,
       model_types: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? entry.model_types ?? entry.modelTypes),
       modelTypes: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? entry.model_types ?? entry.modelTypes),
     };
@@ -324,6 +326,7 @@ function candidateFrom(row) {
     cost: row.cost,
     context: row.context,
     media_in: row.media_in,
+    protocol: row.protocol ?? null,
     score: row.score,
   };
 }
@@ -355,12 +358,13 @@ function buildV2Chain({
   providers = null,
   modelTypes = undefined,
   model_types = undefined,
+  protocol = undefined,
 } = {}) {
   const pooled = poolVariants(taskEntry, registry, modelTypes !== undefined ? modelTypes : model_types);
   if (pooled.length === 0) return [];
   const candidates = [];
   for (const row of pooled) {
-    if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed })) continue;
+    if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed, protocol })) continue;
     candidates.push(candidateFrom(row));
   }
   return rankVariants(candidates, { preference, tier });
@@ -383,6 +387,7 @@ function excludedVariants({
   providers = null,
   modelTypes = undefined,
   model_types = undefined,
+  protocol = undefined,
 } = {}) {
   const pooled = poolVariants(taskEntry, registry, modelTypes !== undefined ? modelTypes : model_types);
   if (pooled.length === 0) return [];
@@ -391,7 +396,7 @@ function excludedVariants({
   const out = [];
   for (const candidate of ranked) {
     const row = byRef.get(candidate.ref);
-    const reason = row && exclusionReason(row, { availability, providers, maxCost, media, contextNeed });
+    const reason = row && exclusionReason(row, { availability, providers, maxCost, media, contextNeed, protocol });
     if (reason) out.push({ ref: candidate.ref, reason });
   }
   return out;

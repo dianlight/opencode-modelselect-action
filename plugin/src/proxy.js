@@ -308,6 +308,10 @@ function isPassthroughPath(pathname) {
   if (p.includes('/images/')) return true;
   if (p.includes('/videos/')) return true;
   if (p.includes('/systemone')) return true;
+  // Console partner route: the custom endpoint speaks its own wire contract,
+  // so the proxy forwards it unchanged instead of applying Responses/chat
+  // translation.
+  if (p.includes('/inference/custom')) return true;
   return false;
 }
 
@@ -1386,7 +1390,12 @@ async function startProxy({
         // wire still converts to Responses.
         const sourceIsChat = Boolean(originalParsedBody) && rosetta.sourceShape(originalParsedBody) === 'chat';
         const identityChat = hostProtocol === 'chat' && targetProtocol === 'chat' && sourceIsChat;
-        const translate = isRosettaRequest && targetProtocol !== 'responses' && !identityChat && !passthrough;
+        // `custom` is a route, not a protocol: a request targeting the Console
+        // partner route is forwarded unchanged (the partner speaks its own
+        // contract). `decisions`/`systemone` are passthrough-only as well.
+        const customRoute = endpoint === 'custom';
+        const protocolPassthrough = targetProtocol === 'decisions' || targetProtocol === 'systemone';
+        const translate = isRosettaRequest && targetProtocol !== 'responses' && !identityChat && !passthrough && !customRoute && !protocolPassthrough;
         // JSON bodies travel as text (they are rewritten); anything else is
         // forwarded as bytes so a decoded binary body is never mangled by a
         // utf8 round-trip.
@@ -1505,14 +1514,17 @@ async function startProxy({
         let targetSearch = inUrl.search;
         if (translate) {
           const tp = rosetta.targetUpstreamPath(targetProtocol, { model, stream: requestStream });
-          // tp may include query (e.g. ?alt=sse) for google streaming
-          const qIdx = tp.indexOf('?');
-          if (qIdx >= 0) {
-            targetPath = tp.slice(0, qIdx);
-            targetSearch = tp.slice(qIdx);
-          } else {
-            targetPath = tp;
-            targetSearch = '';
+          // tp may include query (e.g. ?alt=sse) for google streaming, and is
+          // null for passthrough-only protocols (keep the incoming path).
+          if (tp) {
+            const qIdx = tp.indexOf('?');
+            if (qIdx >= 0) {
+              targetPath = tp.slice(0, qIdx);
+              targetSearch = tp.slice(qIdx);
+            } else {
+              targetPath = tp;
+              targetSearch = '';
+            }
           }
           // Google translation: ensure the base points at the google root
           // (endpointBasePath is usually /inference/google; tp already has /v1beta/...)

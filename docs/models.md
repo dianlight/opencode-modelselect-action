@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-22 04:55 UTC**.
+> Last updated: **2026-12-22 12:29 UTC**.
 > LiveBench data: **351 models scored** (36 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -255,7 +255,6 @@
 | `text-embedding-3-small` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.02 | $0 | $0.015 | — |
 | `veo-3.1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `veo-3.1-fast` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `vercel-ai-gateway/meta/muse-ember-1.1` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.4 | 56.8 | 90.6 | 70.7 | — | $0.07 | $0.35 | $0.14 | 502.9 |
 | `vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
 | `vercel-ai-gateway/recursive/flint-v1.1` | Free | 📋 Fallback | UITest, APITest | 66.0 | 75.0 | 72.0 | 5.0 | 68.0 | Free | Free | Free | — |
 | `vercel-ai-gateway/reflection/beam-contributor` | Free | 📋 Fallback | Triage, Docs | 56.5 | 58.0 | 76.0 | 5.0 | 79.6 | Free | Free | Free | — |

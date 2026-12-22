@@ -635,6 +635,29 @@ auth.json entry is skipped and the request authenticates with the OpenCode
 console credential (`resolveToken`: Zen, then Go); direct upstreams keep
 using the partner entry.
 
+## Endpoint (route) vs wire protocol
+
+`data/model-config.json` carries three parallel maps: `endpoints` (route
+label), `endpoint_paths` (provider-relative base) and `protocol` (wire
+contract: `chat`, `responses`, `messages`, `google`, `systemone` or
+`decisions`). `custom` is the Console partner route
+(`/inference/custom/<conn_id>`), never a protocol. `protocolFor` resolves
+the wire format the same way `endpointFor` resolves the route
+(provider-scoped key → bare id → normalized basename) and defaults to
+`null`, never `chat`.
+
+- Rosetta eligibility uses `protocolFor(...) ?? endpointFor(...)`, with the
+  provider-default `chat` only when neither is known: a `custom` model with
+  `protocol: chat` is translatable, while `decisions`, `systemone`, a
+  `custom` route without a declared protocol, and unknown are excluded with
+  an `unsupported protocol (...)` reason.
+- The routing chain gates variants on protocol
+  (`protocol incompatible (<protocol>)`), so a decisions model never joins
+  a chat/responses dispatch path; `endpointRoutable` likewise rejects
+  `decisions`/`systemone` even on the custom route.
+- `/inference/custom` requests are passthrough: the proxy forwards the body
+  unchanged instead of applying Responses/chat translation.
+
 ## Effective model limits behind routing aliases
 
 A pick row keeps the identity the chain resolved (an alias such as

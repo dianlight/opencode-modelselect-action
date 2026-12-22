@@ -1535,7 +1535,17 @@ var require_chain = __commonJS(function(exports, module) {
       return true;
     return remaining > 0;
   }
-  function exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes, model_types } = {}) {
+  var PROXY_PROTOCOLS = new Set(["chat", "responses", "messages", "google"]);
+  function protocolCompatible(want, have) {
+    const w = String(want ?? "").trim().toLowerCase();
+    const h = String(have ?? "").trim().toLowerCase();
+    if (!w || !h)
+      return true;
+    if (w === h)
+      return true;
+    return PROXY_PROTOCOLS.has(w) && PROXY_PROTOCOLS.has(h);
+  }
+  function exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes, model_types, protocol } = {}) {
     if (!isAllowedProvider(row, providers))
       return "provider not allowed";
     const state = providerState(availability, row);
@@ -1559,6 +1569,10 @@ var require_chain = __commonJS(function(exports, module) {
       const have = normalizeModelTypes(row.model_types ?? row.modelTypes);
       if (!want.some((t) => have.includes(t)))
         return "model type mismatch";
+    }
+    const haveProtocol = row.protocol ?? row.wireProtocol ?? null;
+    if (protocol && haveProtocol && !protocolCompatible(protocol, haveProtocol)) {
+      return `protocol incompatible (${String(haveProtocol).toLowerCase()})`;
     }
     if (!withinBudget(row, maxCost)) {
       return row.blended_cost === null || row.blended_cost === undefined ? "no cost data (maxCost set)" : `over maxCost $${maxCost}`;
@@ -1634,7 +1648,8 @@ var require_chain = __commonJS(function(exports, module) {
     maxCost = null,
     providers = null,
     modelTypes = undefined,
-    model_types = undefined
+    model_types = undefined,
+    protocol = undefined
   } = {}) {
     const index = indexCatalog(catalog);
     const tier = mode === "free" ? "free" : mode === "go" ? "go" : "abs";
@@ -1647,7 +1662,7 @@ var require_chain = __commonJS(function(exports, module) {
           continue;
         seen.add(row.key);
         const mt = modelTypes !== undefined ? modelTypes : model_types;
-        if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes: mt }))
+        if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed, modelTypes: mt, protocol }))
           continue;
         candidates.push({
           provider: row.provider,
@@ -1658,6 +1673,7 @@ var require_chain = __commonJS(function(exports, module) {
           cost: row.blended_cost,
           context: row.context,
           media_in: row.media_in,
+          protocol: row.protocol ?? null,
           score: ranked.score
         });
       }
@@ -1716,6 +1732,7 @@ var require_chain = __commonJS(function(exports, module) {
     withinContext,
     withinBudget,
     withinSpend,
+    protocolCompatible,
     exclusionReason,
     sortRows
   };
@@ -1828,6 +1845,7 @@ var require_registry = __commonJS(function(exports, module) {
           output: model.output,
           monthly_usage: model.monthly_usage,
           score: model.score,
+          protocol: model.protocol ?? model.wireProtocol ?? null,
           model_types: model.model_types ?? model.modelTypes,
           modelTypes: model.model_types ?? model.modelTypes
         });
@@ -1899,6 +1917,7 @@ var require_registry = __commonJS(function(exports, module) {
         score,
         key,
         ref: key,
+        protocol: variant.protocol ?? variant.wireProtocol ?? entry.protocol ?? null,
         model_types: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? entry.model_types ?? entry.modelTypes),
         modelTypes: normalizeModelTypes(variant.model_types ?? variant.modelTypes ?? entry.model_types ?? entry.modelTypes)
       };
@@ -1972,6 +1991,7 @@ var require_registry = __commonJS(function(exports, module) {
       cost: row.cost,
       context: row.context,
       media_in: row.media_in,
+      protocol: row.protocol ?? null,
       score: row.score
     };
   }
@@ -1986,14 +2006,15 @@ var require_registry = __commonJS(function(exports, module) {
     maxCost = null,
     providers = null,
     modelTypes = undefined,
-    model_types = undefined
+    model_types = undefined,
+    protocol = undefined
   } = {}) {
     const pooled = poolVariants(taskEntry, registry, modelTypes !== undefined ? modelTypes : model_types);
     if (pooled.length === 0)
       return [];
     const candidates = [];
     for (const row of pooled) {
-      if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed }))
+      if (exclusionReason(row, { availability, providers, maxCost, media, contextNeed, protocol }))
         continue;
       candidates.push(candidateFrom(row));
     }
@@ -2010,7 +2031,8 @@ var require_registry = __commonJS(function(exports, module) {
     maxCost = null,
     providers = null,
     modelTypes = undefined,
-    model_types = undefined
+    model_types = undefined,
+    protocol = undefined
   } = {}) {
     const pooled = poolVariants(taskEntry, registry, modelTypes !== undefined ? modelTypes : model_types);
     if (pooled.length === 0)
@@ -2020,7 +2042,7 @@ var require_registry = __commonJS(function(exports, module) {
     const out = [];
     for (const candidate of ranked) {
       const row = byRef.get(candidate.ref);
-      const reason = row && exclusionReason(row, { availability, providers, maxCost, media, contextNeed });
+      const reason = row && exclusionReason(row, { availability, providers, maxCost, media, contextNeed, protocol });
       if (reason)
         out.push({ ref: candidate.ref, reason });
     }

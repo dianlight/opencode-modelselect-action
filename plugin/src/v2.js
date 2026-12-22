@@ -108,7 +108,7 @@ const {
   lastAssistantSnippet,
   truncate,
 } = require('./shared/continuation');
-const { normalizeOptions, resolveModel, splitModelRef, endpointFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
+const { normalizeOptions, resolveModel, splitModelRef, endpointFor, protocolFor, endpointPathFor, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
 const { nextCandidate, normalizeRef, hasKey } = require('./shared/core/chain');
 const { decideFailover, decideIntercept, mergeFailureReason } = require('./shared/core/failover');
 const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
@@ -1755,6 +1755,9 @@ async function setup(ctx) {
         const isRosetta = m.id === VIRTUAL_ROSETTA;
         const isNonChat = Boolean(m.type) && m.type !== 'chat';
         const isDecision = m.type === 'decision';
+        // Wire protocol decides the dispatch package/base; `endpoint` is only
+        // the route label (`custom` is a route, never a protocol).
+        const wantedProtocol = wanted ? (wanted.protocol ?? wanted.endpoint ?? null) : null;
         // Live catalog first: a model on a non-default endpoint may
         // carry its own AI SDK package — but only when it is one: some
         // catalog entries carry the host provider id instead
@@ -1769,7 +1772,7 @@ async function setup(ctx) {
               ? '@ai-sdk/openai' // auto-rosetta always presents as Responses to OpenCode
               : (livePkg && livePkg.startsWith('@ai-sdk/'))
                 ? livePkg
-                : (wanted && wanted.endpoint ? ENDPOINT_PACKAGES[wanted.endpoint] : undefined));
+                : (wantedProtocol ? ENDPOINT_PACKAGES[wantedProtocol] : undefined));
         const patched = { ...m };
         if (pkg) {
           // No url: inherits the provider base — the proxy. All
@@ -1808,7 +1811,7 @@ async function setup(ctx) {
         const providerBase = pick0 ? (upstreamFor(pick0.providerID) || {}).baseURL : null;
         const wantBase = isDecision
           ? SYSTEMONE_BASE
-          : (!isRosetta && wanted && wanted.endpoint === 'google' && pick0
+          : (!isRosetta && wantedProtocol === 'google' && pick0
               ? googleRootFor(providerBase, wanted.endpointPath)
               : null);
         const curBase =
@@ -1950,7 +1953,8 @@ async function setup(ctx) {
       }
       let endpoint = typeof pick.endpoint === 'string' ? pick.endpoint : null;
       let endpointPath = typeof pick.endpointPath === 'string' ? pick.endpointPath : null;
-      if (!endpoint || !endpointPath) {
+      let protocol = typeof pick.protocol === 'string' && pick.protocol ? pick.protocol : null;
+      if (!protocol || !endpoint || !endpointPath) {
         const { config } = await loadConfig(opts, cacheDir);
         const ref = `${pick.providerID}/${pick.id}`;
         const bare = String(pick.id).split('/').pop();
@@ -1965,9 +1969,12 @@ async function setup(ctx) {
         if (!endpointPath) {
           endpointPath = endpointPathFor(config, ref);
         }
+        if (!protocol) {
+          protocol = protocolFor(config, ref);
+        }
       }
       if (disposed) return;
-      virtualApiWanted.set(virtualId, { providerID: pick.providerID || null, id: pick.id, endpoint, endpointPath });
+      virtualApiWanted.set(virtualId, { providerID: pick.providerID || null, id: pick.id, endpoint, endpointPath, protocol });
       virtualThinkWanted.set(virtualId, normalizeThink(pick.think));
       if (typeof ctx.provider?.reload === 'function') {
         await ctx.provider.reload();

@@ -34,8 +34,10 @@ never hand-edited.
 #### Scenario: Unknown protocol for legacy config
 
 - **WHEN** a cached config predates the `protocol` field
-- **THEN** `protocolFor` returns `null` and the candidate is excluded from
-  Rosetta paths (not silently treated as `chat`).
+- **THEN** `protocolFor` returns `null`, Rosetta eligibility falls back to
+  the endpoint token, and only a model with no endpoint metadata either is
+  treated as the provider-default `chat`. A `custom` route is never treated
+  as `chat`.
 
 ### Requirement: Protocol resolution
 
@@ -52,9 +54,11 @@ with provider-scoped → bare-id → normalized-basename matching, defaulting to
 
 ### Requirement: Rosetta eligibility consults protocol
 
-The system SHALL use `protocolFor(...) ?? endpoint` for Rosetta eligibility,
-so that a `custom`-route model with `protocol: chat` is translatable, and
-one with `protocol: decisions` or `null` is excluded with a reported reason.
+The system SHALL use `protocolFor(...) ?? endpoint` (with the
+provider-default `chat` only when neither is known) for Rosetta
+eligibility, so that a `custom`-route model with `protocol: chat` is
+translatable, and one with `protocol: decisions` or `null` is excluded with
+a reported reason.
 
 #### Scenario: Chat-capable custom model admitted to Rosetta
 
