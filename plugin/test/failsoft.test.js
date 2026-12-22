@@ -68,7 +68,9 @@ async function setupSession(dir, options = {}, cfg) {
   seedCache(dir, cfg || { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
   const seen = { switches: [] };
   const fakeCtx = {
-    options: { tier: 'free', taskType: 'review', ...options },
+    // Legacy exhaustion assertions expect the error to surface immediately;
+    // the bounded rate-limit wait is tested in rate-limit-retry.test.js.
+    options: { tier: 'free', taskType: 'review', rateLimitRetryBudgetMs: 0, ...options },
     location: { directory: dir },
     session: {
       async hook(name, cb) {

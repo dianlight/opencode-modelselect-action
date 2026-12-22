@@ -360,6 +360,7 @@ describe('status service', () => {
           configRefreshMinutes: 1440,
           decisionThreshold: 0.6,
           decisionTimeoutMs: 10000,
+          rateLimitRetryBudgetMs: 120000,
         },
       });
       assert.equal(res.status, 200);
@@ -371,6 +372,7 @@ describe('status service', () => {
       assert.equal(config.plugins[0], 'some-other-plugin');
       const options = config.plugins[1].options;
       assert.equal(options.historyChars, 3000);
+      assert.equal(options.rateLimitRetryBudgetMs, 120000);
       assert.equal(options.token, 'SUPERSECRET', 'blank draft keeps the stored value');
       assert.equal(options.futureOption.keep, true, 'unknown option preserved');
       assert.equal('maxCost' in options, false, 'no cap removes the key');

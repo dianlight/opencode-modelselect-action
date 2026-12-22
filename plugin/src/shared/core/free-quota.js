@@ -446,11 +446,16 @@ function freeQuotaFresh(entry, now) {
 // - v1 `{ version: 1, at, until, kind, model, detail, updatedAt }`
 //   -> one entry keyed by `model` (or `'*'` when the model is unknown),
 // - v2 `{ version: 2, models: { "<key>": { at, until, kind, ... } } }`.
-// Returns `[{ key, model, at, until, kind, detail, updatedAt }]`; an
-// unusable payload reads as `[]`. Pure (browser-safe), never throws.
+// Returns `[{ key, model, at, until, kind, detail, triggerRef, updatedAt }]`; an
+// unusable payload reads as `[]`. `triggerRef` is the optional concrete ref
+// that tripped a shared rate-limit latch, stored apart from `detail` so it
+// survives message formatting and truncation. Pure (browser-safe), never throws.
 function latchEntries(raw) {
   if (!isObject(raw)) return [];
   const out = [];
+  const triggerRefOf = (e) => typeof e.triggerRef === 'string' && e.triggerRef.trim()
+    ? e.triggerRef.trim()
+    : null;
   if (isObject(raw.models)) {
     const keys = Object.keys(raw.models);
     for (let i = 0; i < keys.length; i++) {
@@ -464,6 +469,7 @@ function latchEntries(raw) {
         until: e.until,
         kind: e.kind,
         detail: e.detail,
+        triggerRef: triggerRefOf(e),
         updatedAt: e.updatedAt,
       });
     }
@@ -478,6 +484,7 @@ function latchEntries(raw) {
       until: raw.until,
       kind: raw.kind,
       detail: raw.detail,
+      triggerRef: triggerRefOf(raw),
       updatedAt: raw.updatedAt,
     });
   }

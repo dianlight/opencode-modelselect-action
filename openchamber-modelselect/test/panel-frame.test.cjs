@@ -394,6 +394,21 @@ describe('panel frame', () => {
     assert.match(textOf(frame.root), /next config reload or restart/i);
   });
 
+  it('edits the rateLimitRetryBudgetMs field in the Plugin tab', async () => {
+    const frame = loadFrame({ fixture, service });
+    await frame.ready();
+
+    assert.equal(fieldInput(frame.root, 'rateLimitRetryBudgetMs').value, '600000', 'default shown');
+    setField(frame.root, 'rateLimitRetryBudgetMs', '120000');
+    findButton(frame.root, 'Save plugin settings').click();
+    await frame.settle();
+
+    const options = readConfigFile(globalConfigPath(fixture)).plugins[1].options;
+    assert.equal(options.rateLimitRetryBudgetMs, 120000);
+    assert.equal('rate-limit-retry-budget-ms' in options, false, 'camelCase written once');
+    assert.equal(fieldInput(frame.root, 'rateLimitRetryBudgetMs').value, '120000');
+  });
+
   it('offers to add the plugin when the global config has no entry', async () => {
     const bare = makeFixture({ pluginConfig: JSON.stringify({ plugins: [] }) });
     const bareService = await startService(bare);

@@ -54,6 +54,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { normalizeRef } = require('./core/chain');
 const {
   FREE_QUOTA_FILE,
   FREE_QUOTA_TTL_MS,
@@ -80,6 +81,7 @@ const {
 } = require('./core/free-quota');
 
 const FREE_QUOTA_BASENAME = path.basename(FREE_QUOTA_FILE);
+const TRIGGER_REF_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.:/-]+$/;
 // Paid/external models have no quota API either: a real limit failure is the
 // only evidence. Keep them out of the chain for the same window as spent
 // quota so a new prompt does not walk the same dead ref again.
@@ -235,14 +237,46 @@ function markFreeQuota(cacheDir, fields = {}, now = Date.now()) {
     for (let i = 0; i < prevEntries.length; i++) {
       const e = prevEntries[i];
       if (e.key === key || !freeQuotaFresh(e, now)) continue;
-      models[e.key] = { at: e.at, until: e.until, kind: e.kind, detail: e.detail, updatedAt: e.updatedAt };
+      models[e.key] = { at: e.at, until: e.until, kind: e.kind, detail: e.detail, ...(e.triggerRef ? { triggerRef: e.triggerRef } : {}), updatedAt: e.updatedAt };
     }
+    const triggerRef = typeof fields.triggerRef === 'string' && TRIGGER_REF_RE.test(fields.triggerRef.trim())
+      ? normalizeRef(fields.triggerRef.trim())
+      : null;
+    if (triggerRef) entry.triggerRef = triggerRef;
     models[key] = entry;
     fs.mkdirSync(String(cacheDir), { recursive: true });
     fs.writeFileSync(freeQuotaFile(cacheDir), JSON.stringify({ version: 2, models }), 'utf8');
     return { version: 2, key, model: key === '*' ? null : key, ...entry };
   } catch {
     return null;
+  }
+}
+
+/**
+ * Remove selected latch keys (and prune expired ones), preserving every other
+ * fresh entry. Used by the rate-limit wait-and-retry path after its bounded
+ * sleep so the trigger ref can actually be dispatched again. Never throws.
+ */
+function clearFreeQuotaKeys(cacheDir, keys, now = Date.now()) {
+  if (!cacheDir) return false;
+  const drop = new Set((Array.isArray(keys) ? keys : [keys]).filter(Boolean).map(String));
+  if (!drop.size) return false;
+  try {
+    const prevEntries = latchEntries(readFreeQuota(cacheDir));
+    const models = {};
+    let removed = false;
+    for (let i = 0; i < prevEntries.length; i++) {
+      const e = prevEntries[i];
+      if (drop.has(e.key)) { removed = true; continue; }
+      if (!freeQuotaFresh(e, now)) continue;
+      models[e.key] = { at: e.at, until: e.until, kind: e.kind, detail: e.detail, ...(e.triggerRef ? { triggerRef: e.triggerRef } : {}), updatedAt: e.updatedAt };
+    }
+    if (!removed) return false;
+    fs.mkdirSync(String(cacheDir), { recursive: true });
+    fs.writeFileSync(freeQuotaFile(cacheDir), JSON.stringify({ version: 2, models }), 'utf8');
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -302,7 +336,9 @@ module.exports = {
   classifyFreeFailure,
   isFreeModelRef,
   isFreeQuotaFresh,
+  normalizeLatchKind,
   markFreeQuota,
+  clearFreeQuotaKeys,
   readFreeQuota,
   readModelTable,
   clearModelTableCache,

@@ -153,6 +153,28 @@ function recordFailedRef(cacheDir, sessionID, ref, reason, { now = Date.now(), t
   return entry;
 }
 
+/**
+ * Drop one ref from a session's failed ledger so a bounded rate-limit wait can
+ * retry the trigger ref. Returns true when an entry was removed. Never throws.
+ */
+function unmarkFailedRef(cacheDir, sessionID, ref, now = Date.now()) {
+  const key = normalizeRef(ref);
+  if (!cacheDir || !sessionID || !key) return false;
+  const file = ledgerFile(cacheDir);
+  const raw = readJson(file);
+  if (!raw) return false;
+  const { sessions } = pruneSessions(raw, now);
+  const sid = String(sessionID);
+  const list = Array.isArray(sessions[sid]) ? sessions[sid] : null;
+  if (!list) return false;
+  const kept = list.filter((e) => e && normalizeRef(e.ref) !== key);
+  if (kept.length === list.length) return false;
+  if (kept.length) sessions[sid] = kept;
+  else delete sessions[sid];
+  writeJson(file, { version: 1, sessions });
+  return true;
+}
+
 module.exports = {
   FAILED_REFS_BASENAME,
   FAILED_REF_TTL_MS,
@@ -162,4 +184,5 @@ module.exports = {
   readFailedRefs,
   readFailedRefKeys,
   recordFailedRef,
+  unmarkFailedRef,
 };

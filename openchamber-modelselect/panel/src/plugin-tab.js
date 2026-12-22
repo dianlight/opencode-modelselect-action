@@ -27,11 +27,13 @@ const DEFAULT_HISTORY_CHARS = 2000;
 const DEFAULT_REFRESH_MINUTES = 1440;
 const DEFAULT_DECISION_THRESHOLD = 0.6;
 const DEFAULT_DECISION_TIMEOUT_MS = 10000;
+const DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS = 600000;
 
 const SELECT_KEYS = ['tier', 'autoPreference', 'taskType', 'defaultTaskType', 'announce', 'openchamber'];
 const SWITCH_KEYS = ['verbose', 'suggestOnly', 'continuation', 'decisionRefine'];
 const TEXT_KEYS = ['configUrl', 'taskTypesUrl', 'decisionEndpoint', 'decisionModel', 'fallbackModel',
-  'agentTaskMap', 'historyChars', 'configRefreshMinutes', 'decisionThreshold', 'decisionTimeoutMs'];
+  'agentTaskMap', 'historyChars', 'configRefreshMinutes', 'decisionThreshold', 'decisionTimeoutMs',
+  'rateLimitRetryBudgetMs'];
 
 /** Option read helper: accept the plugin's camelCase and kebab-case aliases. */
 function optOf(raw, camel, kebab, dflt) {
@@ -122,6 +124,8 @@ function collect(fields) {
     { min: 0, max: 1, required: true, emptyValue: DEFAULT_DECISION_THRESHOLD });
   grab('decisionTimeoutMs', 'decisionTimeoutMs',
     { min: 1, integer: true, required: true, emptyValue: DEFAULT_DECISION_TIMEOUT_MS });
+  grab('rateLimitRetryBudgetMs', 'rateLimitRetryBudgetMs',
+    { min: 0, integer: true, required: true, emptyValue: DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS });
   let map = null;
   try {
     const parsedMap = JSON.parse(trim(out.agentTaskMapText) || '{}');
@@ -338,6 +342,12 @@ export function mountPluginTab(pane, snapshot, ctx) {
       label: 'configRefreshMinutes',
       value: optOf(raw, 'configRefreshMinutes', null, DEFAULT_REFRESH_MINUTES),
       helper: 'Minutes before the model config cache refetches (0 = every time).',
+      mono: true
+    }));
+    fields.rateLimitRetryBudgetMs = mkText(container, withEdit({
+      label: 'rateLimitRetryBudgetMs',
+      value: optOf(raw, 'rateLimitRetryBudgetMs', 'rate-limit-retry-budget-ms', DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS),
+      helper: 'Total ms to wait for rate limits before retrying the trigger ref (0 = off); no early retry.',
       mono: true
     }));
 

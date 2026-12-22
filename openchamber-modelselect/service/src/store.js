@@ -427,6 +427,12 @@ export function buildPluginOptions(base, v) {
   if (v.maxCost == null) delete next.maxCost; // No limit
   else next.maxCost = v.maxCost;
   if (v.fallbackModel) next.fallbackModel = v.fallbackModel; else delete next.fallbackModel;
+  // Only overwrite when the caller supplied it: partial saves keep a manually
+  // configured rate-limit retry budget. The panel always sends a number.
+  if (v.rateLimitRetryBudgetMs !== undefined) {
+    delete next['rate-limit-retry-budget-ms'];
+    next.rateLimitRetryBudgetMs = v.rateLimitRetryBudgetMs;
+  }
   // Write-only secrets: blank draft = keep whatever is stored.
   if (v.tokenDraft) next.token = v.tokenDraft;
   return next;

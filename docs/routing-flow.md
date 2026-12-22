@@ -46,6 +46,8 @@ flowchart TD
   FreeCheck{"Failing side is free?"}:::plugin
   ArmedCheck{"Failover armed and within TTL?"}:::plugin
   Failover(["Force retry; re-resolve past tried refs"]):::plugin
+  RLWait{"Chain exhausted with rate-limit trigger ref?"}:::plugin
+  RLRetry(["Wait ≤ budget, retry trigger ref in expiry order"]):::plugin
   Report(["Emit fallback report to session"]):::plugin
 
   ExtCfg{"Extension routing-sync on?"}:::extension
@@ -69,7 +71,9 @@ flowchart TD
   ProtoCheck -->|No| FreeCheck
   FreeCheck -->|Yes| ArmedCheck
   FreeCheck -->|No| ArmedCheck
-  ArmedCheck -->|Yes| Failover --> Resolve
+  ArmedCheck -->|Yes| Failover --> RLWait
+  RLWait -->|Yes| RLRetry --> Resolve
+  RLWait -->|No| Report
   ArmedCheck -->|No| Report
 
   S -.-> ExtCfg
@@ -83,7 +87,7 @@ flowchart TD
   classDef openchamber fill:#06b6d4,stroke:#0e7490,color:#083344;
 
   class S,Skip,Failsoft,Done opencode;
-  class C1,Restore,Mark,Resolve,LatchCheck,WriteStatus,Stamp,Proxy,OkCheck,Classify,ProtoCheck,FreeCheck,ArmedCheck,Failover,Report plugin;
+  class C1,Restore,Mark,Resolve,LatchCheck,WriteStatus,Stamp,Proxy,OkCheck,Classify,ProtoCheck,FreeCheck,ArmedCheck,Failover,RLWait,RLRetry,Report plugin;
   class ExtCfg,ExtAnswers extension;
   class View,PickAction openchamber;
 ```
@@ -465,6 +469,30 @@ Two details keep that walk cheap and honest:
   <retry|terminal> · <body length>`), which is the evidence needed to confirm
   which limit actually fired. It logs the status, verdict and body length
   only — never a body snippet.
+
+### Bounded wait-and-retry on chain exhaustion
+
+When a chain exhausts with no surviving candidate (session `forceFailoverRetry`
+or the stateless proxy walk), the plugin checks fresh `rate-limit` latches
+before letting the error surface. A shared `'*'` 429 latch stores the concrete
+trigger ref in its `detail` (e.g. `http 429 (orcarouter/deepseek/deepseek-v4-flash-free)`
+or `stateless auto-small 429 (provider/model)`); per-model latches fall back to
+their key. Only those trigger refs are retried — not the whole chain and not
+other free models blocked by the shared latch.
+
+`plugin/src/shared/rate-limit-retry.js` sorts them by latch `until` ascending
+(rate-limit end order), sleeps sequentially until each expiry, and bounds the
+**total** sleep with `rateLimitRetryBudgetMs` (default 10 min — the shared 429
+window; `0` disables; plugin option `rateLimitRetryBudgetMs` /
+`rate-limit-retry-budget-ms`). Each ref's full wait must fit the remaining
+budget: planning stops there instead of truncating a sleep, so no model is
+retried before its rate limit ends. Consumed latch keys are removed from
+`free-quota.json` and the trigger refs from the session's `failed-refs.json`
+ledger so they can actually be dispatched. The session path forces one retry per
+queued ref via `forceFailoverRetry` (remaining refs consumed on subsequent
+`retry` hooks in the same order); the stateless proxy extends its walk with
+those refs and refreshes its walk deadline. At most one wait round per episode
+/ request prevents a still-limited ref from looping.
 
 ### Model unavailable after protocol fail-soft
 

@@ -36,6 +36,7 @@ const zlib = require('node:zlib');
 const { promisify } = require('node:util');
 const { decideFailover } = require('./shared/core/failover');
 const { FREE_RATE_LIMIT_TTL_MS, explicitRefusalCapable } = require('./shared/core/free-quota');
+const { waitAndPlanRateLimitRetries, DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS } = require('./shared/rate-limit-retry');
 const rosetta = require('./shared/rosetta-translate');
 
 const gunzip = promisify(zlib.gunzip);
@@ -1104,6 +1105,8 @@ async function startProxy({
   resolveFallback,
   isVirtualModel,
   onStatelessFailure,
+  cacheDir = '',
+  rateLimitRetryBudgetMs = DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS,
   verbose,
   maxRequestBodyBytes = MAX_BODY_BYTES,
   maxUpstreamBodyBytes = MAX_UPSTREAM_BODY_BYTES,
@@ -1292,7 +1295,53 @@ async function startProxy({
       // Overall bound for one stateless failover walk. The attempt guard
       // (STATELESS_ATTEMPTS_GUARD) keeps its existing meaning; the deadline
       // only stops a walk whose attempts are each slow.
-      const walkDeadline = stateless ? Date.now() + statelessWalkDeadlineMs : 0;
+      let walkDeadline = stateless ? Date.now() + statelessWalkDeadlineMs : 0;
+      let rateLimitRetried = false;
+      // On stateless chain exhaustion, wait out fresh rate-limit windows in
+      // expiry order (bounded by the total sleep budget) and retry ONLY the
+      // concrete trigger refs named in their latch details. One round per
+      // request so a still-limited ref cannot loop forever.
+      const extendStatelessRateLimitRetry = async () => {
+        if (rateLimitRetried || !cacheDir || !(rateLimitRetryBudgetMs > 0) || downstreamAbort.signal.aborted) {
+          return false;
+        }
+        rateLimitRetried = true;
+        const { refs, sleptMs } = await waitAndPlanRateLimitRetries(cacheDir, {
+          budgetMs: rateLimitRetryBudgetMs,
+          signal: downstreamAbort.signal,
+        });
+        if (!refs.length) return false;
+        if (verbose) {
+          console.log(`[modelselect] stateless ${virtualId}: rate-limit wait ${sleptMs}ms → retry ${refs.join(', ')}`);
+        }
+        // The wait consumed real time: give the retried attempts a fresh walk
+        // budget instead of tripping the original deadline immediately.
+        walkDeadline = Date.now() + statelessWalkDeadlineMs;
+        const additions = [];
+        for (const ref of refs) {
+          const idx = tried.indexOf(ref);
+          if (idx >= 0) tried.splice(idx, 1);
+          const existing = statelessChain.find(
+            (c) => c && c.providerID && c.id && `${c.providerID}/${c.id}` === ref,
+          );
+          if (existing) additions.push(existing);
+          else {
+            const slash = ref.indexOf('/');
+            if (slash > 0) {
+              additions.push({ providerID: ref.slice(0, slash), id: ref.slice(slash + 1), endpointPath: null });
+            }
+          }
+        }
+        if (!additions.length) return false;
+        statelessChain = statelessChain.concat(additions);
+        statelessAt = 0;
+        attempts = Math.min(attempts + additions.length, STATELESS_ATTEMPTS_GUARD);
+        return true;
+      };
+      // One outer pass per bounded rate-limit wait: when the inner walk
+      // exhausts, extend it with the trigger refs in expiry order and run the
+      // inner walk again (guarded by `rateLimitRetried`).
+      for (;;) {
       for (let attempt = 0; attempt < attempts; attempt += 1) {
         if (stateless && Date.now() + 25 >= walkDeadline) break;
         if (stateless && reconsultLatch && statelessChain) {
@@ -1903,6 +1952,9 @@ async function startProxy({
         const chatPath = /\/(chat\/completions|responses|messages)\/?$/.test(inUrl.pathname);
         await relayStreaming(res, upstreamRes, wireProtocolFromPath(inUrl.pathname), chatPath && !passthrough);
         return;
+      }
+      if (await extendStatelessRateLimitRetry()) continue;
+      break;
       }
       if (stateless && verbose) {
         console.log(`[modelselect] stateless ${virtualId}: no candidate left (tried ${tried.length})`);

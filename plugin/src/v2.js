@@ -125,6 +125,8 @@ const {
   readFreeQuota,
   readModelTable,
 } = require('./shared/freequota');
+const { unmarkFailedRef } = require('./shared/failed-refs');
+const { waitAndPlanRateLimitRetries, DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS } = require('./shared/rate-limit-retry');
 const { liveAvailability, normalizeInventory } = require('./shared/live-catalog');
 const {
   freshInventoryKeys,
@@ -771,6 +773,8 @@ async function setup(ctx) {
   const protocolRetry = new Map(); // sessionID -> armedAt: one re-synced retry after a protocol mismatch
   const catalogMissRetry = new Map(); // sessionID|ref -> armedAt: one retry after a runtime catalog miss
   const externalSwitchRecon = new Map(); // sessionID -> { restoreAttempted, restored, switched }: host-side model switch reconciliation
+  const rateLimitRetryDone = new Set(); // sessions that already did a bounded rate-limit wait this episode
+  const rateLimitRetryArm = new Map(); // sessionID -> { armed, refs[] }: trigger refs queued in rate-limit end order
 
   const autoReturned = new Set(); // sessions switched back to their auto anchor this turn (status marker)
   const virtualSessions = new Set(); // sessions whose current model is a virtual anchor
@@ -798,6 +802,11 @@ async function setup(ctx) {
   // shared/select.js drops unknown keys; defaults are the exported consts).
   const maxFailoverAttempts = optionNumber(rawOptions, ['maxFailoverAttempts', 'max-failover-attempts'], MAX_FAILOVER_ATTEMPTS);
   const freeRetryTtlMs = optionNumber(rawOptions, ['freeRetryTtlMs', 'free-retry-ttl-ms'], FREE_RETRY_TTL_MS);
+  const rateLimitRetryBudgetMs = optionNumber(
+    rawOptions,
+    ['rateLimitRetryBudgetMs', 'rate-limit-retry-budget-ms'],
+    DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS,
+  );
 
   /** An armed failover older than the retry window belongs to a finished episode. */
   function armIsStale(armed) {
@@ -861,6 +870,8 @@ async function setup(ctx) {
     history.delete(sid);
     failoverArmed.delete(sid);
     failoverAttempts.delete(sid);
+    rateLimitRetryDone.delete(sid);
+    rateLimitRetryArm.delete(sid);
     protocolRetry.delete(sid);
     externalSwitchRecon.delete(sid);
     interceptStatusSignature.delete(sid);
@@ -879,10 +890,11 @@ async function setup(ctx) {
 
   /** Clear all session-keyed state (cleanup). */
   function clearAllSessionState() {
-    for (const map of [prompts, promptFiles, lastMedia, announced, fallbackExplained, failureReasons, history, failoverArmed, failoverAttempts, protocolRetry, catalogMissRetry, interceptStatusSignature, triedRefs, virtualIds, lastVirtualPick, translationBlocked]) {
+    for (const map of [prompts, promptFiles, lastMedia, announced, fallbackExplained, failureReasons, history, failoverArmed, failoverAttempts, protocolRetry, catalogMissRetry, interceptStatusSignature, triedRefs, virtualIds, lastVirtualPick, translationBlocked, rateLimitRetryArm]) {
       map.clear();
     }
     staleContinuation.clear();
+    rateLimitRetryDone.clear();
     autoReturned.clear();
     virtualSessions.clear();
   }
@@ -904,6 +916,19 @@ async function setup(ctx) {
     markTriedInMemory(sessionID, key);
     // No reason here: a classified cause recorded just before must survive.
     recordFailedRef(cacheDir, sessionID, key, null);
+  }
+  /** Allow a previously failed ref to be dispatched again after a rate-limit wait. */
+  function unmarkTried(sessionID, refStr) {
+    if (!sessionID || !refStr) return;
+    const key = normalizeRef(refStr);
+    if (!key) return;
+    const list = triedRefs.get(sessionID);
+    if (Array.isArray(list)) {
+      const kept = list.filter((r) => r !== key);
+      if (kept.length) triedRefs.set(sessionID, kept);
+      else triedRefs.delete(sessionID);
+    }
+    unmarkFailedRef(cacheDir, sessionID, key);
   }
   function reasonsFor(sessionID) {
     const merged = new Map();
@@ -1756,6 +1781,7 @@ async function setup(ctx) {
       detail: shared
         ? `stateless ${virtualId} ${status} (${full})`
         : `stateless ${virtualId} ${status}`,
+      triggerRef: shared ? full : null,
       kind: latchKind,
       ...(typeof ttlMs === 'number' ? { ttlMs } : {}),
     });
@@ -1775,6 +1801,8 @@ async function setup(ctx) {
       resolveFallback: resolveStatelessVirtualPick,
       isVirtualModel: (id) => VIRTUAL_MODELS.includes(String(id ?? '')),
       onStatelessFailure: noteStatelessFailure,
+      cacheDir,
+      rateLimitRetryBudgetMs,
       verbose: opts.verbose,
       // Raw-option pass-through (tests / sim only): the proxy keeps its
       // production defaults unless a host config overrides them explicitly.
@@ -2972,13 +3000,38 @@ async function setup(ctx) {
   }
 
   /**
+   * Chain-exhaustion rate-limit recovery: wait (bounded by
+   * `rateLimitRetryBudgetMs`, default 5 min) for fresh rate-limit latches in
+   * expiry order, clear their keys, and force the first trigger ref in that
+   * order. Remaining refs are queued on `rateLimitRetryArm` and consumed by
+   * subsequent `retry` events. One round per failover episode.
+   */
+  async function maybeRateLimitWaitRetry(event, sessionID, armed) {
+    if (!sessionID || opts.suggestOnly || rateLimitRetryBudgetMs <= 0 || rateLimitRetryDone.has(sessionID)) {
+      return false;
+    }
+    rateLimitRetryDone.add(sessionID);
+    const { refs, sleptMs } = await waitAndPlanRateLimitRetries(cacheDir, {
+      budgetMs: rateLimitRetryBudgetMs,
+    });
+    if (!refs.length) return false;
+    if (opts.verbose) {
+      console.log(`[modelselect] rate-limit wait ${sleptMs}ms → retry ${refs.join(', ')} session=${sessionID}`);
+    }
+    const queued = refs.slice();
+    const first = queued.shift();
+    if (queued.length) rateLimitRetryArm.set(sessionID, { armed, refs: queued });
+    return forceFailoverRetry(event, armed, first);
+  }
+
+  /**
    * Consume a failover arm: re-resolve the chain skipping every ref this
    * session already failed on, prefer a different provider, then the next
    * candidate in configured order, and force one more attempt on that pick.
    * When no candidate survives, leave the decision untouched so the error
    * surfaces — that is the "all limits reached" terminal case.
    */
-  async function forceFailoverRetry(event, armed) {
+  async function forceFailoverRetry(event, armed, forcedRef = '') {
     const sessionID = event.sessionID;
     const autoOrigin = sessionID ? activeAutoOrigin(sessionID) : null;
     // Protocol fail-soft temporarily dispatches on a concrete ref, but a
@@ -2988,6 +3041,9 @@ async function setup(ctx) {
     if (!sessionID || opts.suggestOnly) return;
     const attempts = failoverAttempts.get(sessionID) || 0;
     try {
+      // A bounded rate-limit wait cleared this ref's latch: allow it back into
+      // the chain so the forced dispatch can actually reach it.
+      if (forcedRef) unmarkTried(sessionID, normalizeRef(forcedRef));
       const virtualId = virtualIds.get(sessionID) || (isVirtualRef(event.model) ? event.model.id : null) || autoOrigin?.origin || null;
       // Auto-rosetta can NEVER take the explicit-model (non-virtual) branch:
       // it always re-resolves the pinned upstream THROUGH THE PROXY. Its
@@ -3116,11 +3172,27 @@ async function setup(ctx) {
       const chainAll = Array.isArray(picked.chainAll) ? picked.chainAll : [];
       const excluded = Array.isArray(picked.excluded) ? picked.excluded : [];
       const reportMeta = () => ({ chainAll, excluded, attempted: attempts });
-      if (attempts >= maxFailoverAttempts) {
+      if (forcedRef) {
+        // Dispatch the exact trigger ref whose rate-limit window we waited for,
+        // in rate-limit end order, with its endpoint/protocol metadata.
+        const key = normalizeRef(forcedRef);
+        const chainIdx = chainAll.findIndex((r) => normalizeRef(r) === key);
+        if (chainIdx >= 0) {
+          picked = await resolveWithTried(tried.concat(chainAll.slice(0, chainIdx)));
+          if (normalizeRef(picked.model) !== key) {
+            picked = { ...picked, model: key, endpoint: null, endpointPath: null };
+          }
+        } else {
+          picked = { ...picked, model: key, endpoint: null, endpointPath: null };
+        }
+        chosen = key;
+      }
+      if (!forcedRef && attempts >= maxFailoverAttempts) {
         // Episode cap reached before chain exhaustion: degraded
         // exhaustion report with attempted/remaining counts, no
         // fallbackModel selection and no further walk (archived
         // fluid-failover design). The original error surfaces.
+        if (await maybeRateLimitWaitRetry(event, sessionID, armed)) return;
         const remaining = chainAll.filter((r) => !triedSet.has(normalizeRef(r))).length;
         if (opts.verbose) console.log(`[modelselect] failover cap (${maxFailoverAttempts}) reached session=${sessionID}`);
         await emitFailoverReport(event, sessionID, tried, null, { ...reportMeta(), remaining, degraded: true });
@@ -3154,6 +3226,9 @@ async function setup(ctx) {
           chosen = fallbackModel;
           fallbackUsed = true;
         } else {
+          // Chain exhausted: before surfacing the error, wait out short
+          // rate-limit windows and retry their trigger refs in expiry order.
+          if (await maybeRateLimitWaitRetry(event, sessionID, armed)) return;
           if (opts.verbose) console.log(`[modelselect] failover exhausted (no candidate left) session=${sessionID}`);
           await emitFailoverReport(event, sessionID, tried, null, reportMetaValue);
           return;
@@ -3266,6 +3341,7 @@ async function setup(ctx) {
       kind,
       model: shared ? null : refName || null,
       detail: shared && refName ? `${detail} (${refName})` : detail,
+      triggerRef: shared && refName ? refName : null,
     });
     await syncRoutingNow();
     armFailover(sessionID, ref, kind === 'rate-limit' ? 'rate-limited' : 'exhausted');
@@ -3294,6 +3370,8 @@ async function setup(ctx) {
         failureReasons.delete(event.sessionID);
         failoverAttempts.delete(event.sessionID);
         failoverArmed.delete(event.sessionID);
+        rateLimitRetryDone.delete(event.sessionID);
+        rateLimitRetryArm.delete(event.sessionID);
         interceptStatusSignature.delete(event.sessionID);
         // The retry arms belong to the episode too: a stale arm from the
         // previous prompt must not swallow a fresh miss on this one.
@@ -4077,6 +4155,16 @@ async function setup(ctx) {
       // session already failed on and force one more attempt on the next
       // candidate. Each subsequent failure re-arms, so the cascade walks
       // every available model until one works or all are exhausted.
+      // Trigger refs queued by a bounded rate-limit wait take priority in
+      // expiry order; each consumed ref forces one retry on that exact model.
+      const queuedRateLimit = rateLimitRetryArm.get(event.sessionID);
+      if (queuedRateLimit && queuedRateLimit.refs.length) {
+        const nextRef = queuedRateLimit.refs.shift();
+        if (!queuedRateLimit.refs.length) rateLimitRetryArm.delete(event.sessionID);
+        failoverArmed.delete(event.sessionID);
+        await forceFailoverRetry(event, queuedRateLimit.armed, nextRef);
+        return;
+      }
       const armed = failoverArmed.get(event.sessionID);
       if (armed !== undefined) {
         failoverArmed.delete(event.sessionID);

@@ -341,6 +341,7 @@ var require_free_quota = __commonJS(function(exports, module) {
     if (!isObject(raw))
       return [];
     const out = [];
+    const triggerRefOf = (e) => typeof e.triggerRef === "string" && e.triggerRef.trim() ? e.triggerRef.trim() : null;
     if (isObject(raw.models)) {
       const keys = Object.keys(raw.models);
       for (let i = 0;i < keys.length; i++) {
@@ -355,6 +356,7 @@ var require_free_quota = __commonJS(function(exports, module) {
           until: e.until,
           kind: e.kind,
           detail: e.detail,
+          triggerRef: triggerRefOf(e),
           updatedAt: e.updatedAt
         });
       }
@@ -369,6 +371,7 @@ var require_free_quota = __commonJS(function(exports, module) {
         until: raw.until,
         kind: raw.kind,
         detail: raw.detail,
+        triggerRef: triggerRefOf(raw),
         updatedAt: raw.updatedAt
       });
     }
@@ -5042,6 +5045,10 @@ function buildPluginOptions(base, v) {
     next.fallbackModel = v.fallbackModel;
   else
     delete next.fallbackModel;
+  if (v.rateLimitRetryBudgetMs !== undefined) {
+    delete next["rate-limit-retry-budget-ms"];
+    next.rateLimitRetryBudgetMs = v.rateLimitRetryBudgetMs;
+  }
   if (v.tokenDraft)
     next.token = v.tokenDraft;
   return next;
