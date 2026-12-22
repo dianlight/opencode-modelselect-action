@@ -673,16 +673,18 @@ vendored into the plugin):
 
 1. gateway model list values for the concrete model (`ctx.model.list()`
    entries while the process lives, else the `runtime-inventory.json`
-   snapshot's per-model `context`);
+   snapshot), reading `context_length` and `max_completion_tokens` as well as
+   `limit`/flat `context`/`output` boxes;
 2. the local provider inventory (`data/model-registry-v2.json`, flattened
    into catalog rows by `core/catalog.js`), matched
    through `canonicalModel` so a tier/effort suffix (`:free`, `-high`, …)
-   resolves to the same concrete model;
-3. the documented fallback: no limit at all (fail open) for a concrete
-   pick — the context gate is skipped and the status tooltip shows no
-   effective limit. The virtual anchor itself keeps
-   `FALLBACK_VIRTUAL_LIMIT`, because OpenCode compacts off the session
-   model's window and a small virtual window would compact early.
+   resolves to the same concrete model — the labeled fallback when the
+   gateway omits both fields;
+3. when neither layer answers: no limit at all (fail open) — the context
+   gate is skipped and the status row shows no effective limit. Virtual
+   anchors derive their window from the gateway model list too; there are
+   no hard-coded 2,000,000/128,000 virtual limits, and a gateway catalog
+   miss is recorded in `catalog-miss.json` (`source: gateway-limits`).
 
 The resolved limits are written to the status file as
 `limits: { context, output, source }` (`source` = `gateway|catalog|fallback`

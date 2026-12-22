@@ -283,7 +283,9 @@ function rowsForModel(index, model) {
  *
  * Resolution precedence for the concrete model behind the alias:
  *   1. gateway model list values (`gateway` rows, matched on the concrete
- *      model) — the gateway is where a live deployment answers from,
+ *      model) — the gateway is where a live deployment answers from, reading
+ *      `context_length` and `max_completion_tokens` as well as `limit`/flat
+ *      context/output boxes,
  *   2. the local provider catalog (`index` + `rowsForModel` — alias-aware
  *      via canonicalization, so `provider/modello:free` resolves to the
  *      concrete model it aliases),
@@ -297,8 +299,8 @@ function effectiveLimit({ index, model, gateway = null, fallbackContext = null, 
   const limitOf = (row) => {
     if (!row || typeof row !== 'object') return { context: null, output: null };
     const box = row.limit && typeof row.limit === 'object' ? row.limit : {};
-    const ctx = Number(box.context ?? row.context);
-    const out = Number(box.output ?? row.output);
+    const ctx = Number(box.context ?? row.context ?? row.context_length);
+    const out = Number(box.output ?? row.output ?? row.max_completion_tokens);
     return {
       context: Number.isFinite(ctx) && ctx > 0 ? ctx : null,
       output: Number.isFinite(out) && out > 0 ? out : null,

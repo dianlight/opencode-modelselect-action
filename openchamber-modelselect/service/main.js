@@ -1254,8 +1254,8 @@ var require_catalog = __commonJS(function(exports, module) {
       if (!row || typeof row !== "object")
         return { context: null, output: null };
       const box = row.limit && typeof row.limit === "object" ? row.limit : {};
-      const ctx = Number(box.context ?? row.context);
-      const out = Number(box.output ?? row.output);
+      const ctx = Number(box.context ?? row.context ?? row.context_length);
+      const out = Number(box.output ?? row.output ?? row.max_completion_tokens);
       return {
         context: Number.isFinite(ctx) && ctx > 0 ? ctx : null,
         output: Number.isFinite(out) && out > 0 ? out : null

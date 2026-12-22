@@ -68,13 +68,26 @@ function normalizeInventory(data) {
     const pid = canonicalProviderID(providerID ?? m.providerID ?? m.provider);
     const id = String(m.id ?? m.modelID ?? m.model ?? '').trim();
     if (!pid || !id) return;
+    const box = m.limit && typeof m.limit === 'object' ? m.limit : null;
+    // Gateway model lists expose `context_length` and
+    // `max_completion_tokens`; normalize them alongside `context`/`output`
+    // so the persisted snapshot feeds the runtime's effective-limit lookup.
+    const context = typeof box?.context === 'number' ? box.context
+      : typeof m.context === 'number' ? m.context
+      : typeof m.context_length === 'number' ? m.context_length
+      : null;
+    const output = typeof box?.output === 'number' ? box.output
+      : typeof m.output === 'number' ? m.output
+      : typeof m.max_completion_tokens === 'number' ? m.max_completion_tokens
+      : null;
     models.push({
       providerID: pid,
       id,
       enabled: m.enabled === undefined ? true : Boolean(m.enabled),
       capabilities: m.capabilities && typeof m.capabilities === 'object' ? m.capabilities : null,
       blended_cost: typeof m.blended_cost === 'number' ? m.blended_cost : null,
-      context: typeof m.context === 'number' ? m.context : null,
+      context,
+      output,
     });
   };
   const groups = [];

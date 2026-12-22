@@ -171,6 +171,21 @@ function recordModelMiss(cacheDir, ref, { now = Date.now(), source = '' } = {}) 
   return { key, ...entry };
 }
 
+/** Clear fresh catalog-miss entries for the given refs (used when the gateway
+ * later serves the limits that were initially missing). */
+function clearModelMiss(cacheDir, refs, now = Date.now()) {
+  if (!cacheDir || !Array.isArray(refs) || !refs.length) return;
+  const raw = readJson(missFile(cacheDir));
+  if (!raw || !raw.misses || typeof raw.misses !== 'object' || Array.isArray(raw.misses)) return;
+  const drop = new Set(refs.map((r) => normalizeRef(r)).filter(Boolean));
+  const misses = {};
+  for (const [k, v] of Object.entries(raw.misses)) {
+    if (drop.has(normalizeRef(k))) continue;
+    if (v && Number(v.until) > Number(now)) misses[k] = v;
+  }
+  writeJson(missFile(cacheDir), { version: 1, misses });
+}
+
 module.exports = {
   RUNTIME_INVENTORY_BASENAME,
   RUNTIME_INVENTORY_TTL_MS,
@@ -186,4 +201,5 @@ module.exports = {
   readCatalogMisses,
   modelMissFresh,
   recordModelMiss,
+  clearModelMiss,
 };

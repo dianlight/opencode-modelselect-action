@@ -242,17 +242,17 @@ describe('virtual provider registration', () => {
       assert.deepEqual(go.variants, EXPECTED_VARIANTS, 'the other anchors offer the levels too');
       assert.deepEqual(small.variants, EXPECTED_VARIANTS, 'auto-small offers the levels too');
       assert.equal(small.enabled, true);
-      assert.deepEqual(small.limit, v2.FALLBACK_VIRTUAL_LIMIT);
+      assert.equal(small.limit, undefined, 'no hard-coded virtual limit');
       assert.deepEqual(rosetta.variants, EXPECTED_VARIANTS, 'auto-rosetta offers the levels too');
       assert.equal(rosetta.enabled, true);
-      assert.deepEqual(rosetta.limit, v2.FALLBACK_VIRTUAL_LIMIT);
+      assert.equal(rosetta.limit, undefined, 'no hard-coded virtual limit');
       assert.deepEqual(rosetta.api, { id: 'auto-rosetta', type: 'aisdk', package: '@ai-sdk/openai' }, 'auto-rosetta presents as Responses to OpenCode');
       assert.deepEqual(free.time, { released: 0 });
       assert.deepEqual(free.cost, []);
       assert.equal(free.status, 'active');
       assert.equal(free.enabled, true);
-      assert.deepEqual(free.limit, v2.FALLBACK_VIRTUAL_LIMIT, 'large window, never a small one');
-      assert.deepEqual(go.limit, v2.FALLBACK_VIRTUAL_LIMIT);
+      assert.equal(free.limit, undefined, 'no invented virtual window');
+      assert.equal(go.limit, undefined, 'no invented virtual window');
       assert.ok(seen.commandDef, 'command registered');
       assert.equal(seen.commandDef.name, 'modelselect');
     } finally {
@@ -319,12 +319,17 @@ describe('virtual provider registration', () => {
     }
   });
 
-  it('virtualLimitFor floors small live limits at the large fallback', async () => {
+  it('virtualLimitFor derives gateway limits without inventing a fallback', () => {
     assert.deepEqual(
       v2.virtualLimitFor([{ id: 'big', limit: { context: 5000000, output: 64000 } }]),
-      { context: 5000000, output: v2.FALLBACK_VIRTUAL_LIMIT.output },
+      { context: 5000000, output: 64000 },
     );
-    assert.deepEqual(v2.virtualLimitFor([{ id: 'tiny', limit: { context: 64000, output: 8000 } }]), v2.FALLBACK_VIRTUAL_LIMIT);
+    assert.deepEqual(
+      v2.virtualLimitFor([{ id: 'gw', context_length: 400000, max_completion_tokens: 32000 }]),
+      { context: 400000, output: 32000 },
+    );
+    assert.deepEqual(v2.virtualLimitFor([{ id: 'tiny', limit: { context: 64000, output: 8000 } }]), { context: 64000, output: 8000 });
+    assert.deepEqual(v2.virtualLimitFor([]), { context: null, output: null });
   });
 });
 

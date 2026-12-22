@@ -72,6 +72,18 @@ describe('effectiveLimit', () => {
     assert.deepEqual(hit, { context: 1000, output: 100, source: 'fallback' });
   });
 
+  it('reads gateway context_length and max_completion_tokens', () => {
+    const index = indexCatalog(catalog);
+    const hit = effectiveLimit({
+      index,
+      model: 'opencode/muse-spark-1.3-free',
+      gateway: [{ providerID: 'opencode', id: 'muse-spark-1.3', context_length: 1000000, max_completion_tokens: 64000 }],
+    });
+    assert.equal(hit.source, 'gateway');
+    assert.equal(hit.context, 1000000);
+    assert.equal(hit.output, 64000);
+  });
+
   it('reads limit boxes as well as flat context/output fields', () => {
     const index = indexCatalog({ models: [{ provider: 'p', id: 'm', canonical: 'm', context: 5000 }] });
     const hit = effectiveLimit({

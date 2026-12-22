@@ -547,9 +547,13 @@ anchor makes that session route on every turn — the picker *is* the switch:
   `>=2.3.2`; below the floor, or with an unknown host version, handling is
   unchanged. See `docs/routing-flow.md` (Local proxy request handling).
 
-Each virtual `limit` stays at the large fallback (2M context / 128k
-output): the session stays virtual, so OpenCode compacts off the
-virtual window — a small window would compact early.
+Each virtual `limit` comes from the gateway model list's `context_length`
+and `max_completion_tokens` (or its `limit`/flat equivalents): there is no
+hard-coded virtual window. When the gateway omits both fields, the effective
+limit falls through to the labeled local catalog fallback; when the gateway
+has no entry at all, no invented limit is attached and the gap is recorded
+in `.opencode/.modelselect-cache/catalog-miss.json` (`source:
+gateway-limits`).
 
 Known first-turn gap: the announce line for a virtual pick starts from
 turn 2 — the prompt hook runs before the context hook marks the session

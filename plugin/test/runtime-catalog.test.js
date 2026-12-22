@@ -15,6 +15,7 @@ const {
   writeRuntimeInventory,
   readRuntimeInventory,
   recordModelMiss,
+  clearModelMiss,
   readCatalogMisses,
   modelMissFresh,
 } = require('../src/shared/runtime-catalog');
@@ -145,6 +146,29 @@ test('writeRuntimeInventory canonicalizes ids and refuses empty sources', () => 
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('clearModelMiss drops virtual-anchor misses without touching failover misses', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-clear-'));
+  try {
+    const now = Date.now();
+    recordModelMiss(dir, 'modelselect/auto-rosetta', { now, source: 'gateway-limits' });
+    recordModelMiss(dir, 'opencode/qwen3.8-flash', { now, source: 'http.request' });
+    clearModelMiss(dir, ['modelselect/auto-rosetta', 'modelselect/auto-small'], now);
+    assert.equal(modelMissFresh(dir, 'modelselect/auto-rosetta', now + 1000), false);
+    assert.equal(modelMissFresh(dir, 'opencode/qwen3.8-flash', now + 1000), true);
+    assert.deepEqual(readCatalogMisses(dir, now + 1000).map((e) => e.key), ['opencode/qwen3.8-flash']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('normalizeInventory preserves gateway context_length and max_completion_tokens', () => {
+  const inv = normalizeInventory({
+    models: [{ providerID: 'opencode', id: 'gw-model', enabled: true, context_length: 1000000, max_completion_tokens: 64000 }],
+  });
+  assert.equal(inv.models[0].context, 1000000);
+  assert.equal(inv.models[0].output, 64000);
 });
 
 test('v2 chain keeps a variant the runtime serves under a console-prefixed id', () => {

@@ -168,6 +168,17 @@ States: `plugin-missing` (no readable modelselect entry in the global OpenCode
 config — one short row; the full fix is on the extension card, see below),
 `no-pick` (plugin installed, no routed turn yet).
 
+### Effective model limits
+
+The `limits` part of the used row's tooltip names the concrete model's
+context and completion window plus its source in parentheses: `gateway` when
+the gateway model list publishes `context_length` and
+`max_completion_tokens`, or the labeled `catalog` fallback when the gateway
+omits both fields (or the plugin cannot read the gateway). No hard-coded
+virtual 2M/128k limits remain: when no gateway entry is available the virtual
+anchor carries no invented limit, the gap is recorded in the plugin's
+`catalog-miss.json` ledger, and the status row omits `limits`.
+
 ## Where the fix text lives
 
 The service calls `createServiceHost().needsConfiguration(message)` once per

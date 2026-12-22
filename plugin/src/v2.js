@@ -134,6 +134,7 @@ const {
   readCatalogMisses,
   readRuntimeInventory,
   recordModelMiss,
+  clearModelMiss,
 } = require('./shared/runtime-catalog');
 const { canonicalProviderID, canonicalRef } = require('./shared/provider-slug');
 const { classifyModelMissing, latchEntries, latchKeyApplies, freeQuotaFresh } = require('./shared/core/free-quota');
@@ -349,13 +350,6 @@ const PROTOCOL_RETRY_TTL_MS = 60 * 1000;
 // never moves the session off its virtual anchor.
 const CATALOG_MISS_RETRY_TTL_MS = 5 * 60 * 1000;
 
-// Fallback virtual limits: the session stays on a virtual `auto` anchor, so
-// OpenCode drives its compaction threshold off the virtual
-// `limit.context`. It must stay large (never the smallest pick), otherwise
-// a session compacts early and the compaction request can dispatch the
-// raw `auto` id (`invalid model`). Live maxima win when larger.
-const FALLBACK_VIRTUAL_LIMIT = { context: 2000000, output: 128000 };
-
 /** Max positive finite number in a list, or null when none qualifies. */
 function maxPositive(values) {
   let best = null;
@@ -367,20 +361,36 @@ function maxPositive(values) {
 }
 
 /**
- * Virtual `limit` for a live inventory snapshot: the max live
- * `limit.context`/`limit.output`, floored at the large fallback so a
- * small/empty inventory can never shrink the virtual window. `models`
- * excludes the virtual entry itself (pass the filtered list) to keep
- * transform replays idempotent.
+ * Virtual `limit` derived from the gateway model list: the max
+ * `context_length`/`max_completion_tokens` (or `limit`/flat context/output
+ * equivalents) published by the gateway. No invented limit: when the gateway
+ * publishes none, both values stay null and the catalog-miss ledger records
+ * the gap. `models` excludes the virtual entry itself (pass the filtered
+ * list) to keep transform replays idempotent.
  */
 function virtualLimitFor(models) {
   const list = Array.isArray(models) ? models : [];
-  const liveContext = maxPositive(list.map((m) => m?.limit?.context));
-  const liveOutput = maxPositive(list.map((m) => m?.limit?.output));
-  return {
-    context: Math.max(FALLBACK_VIRTUAL_LIMIT.context, liveContext ?? 0),
-    output: Math.max(FALLBACK_VIRTUAL_LIMIT.output, liveOutput ?? 0),
+  const read = (m) => {
+    const box = m && typeof m === 'object' && m.limit && typeof m.limit === 'object' ? m.limit : m;
+    if (!box || typeof box !== 'object') return { context: null, output: null };
+    return {
+      context: Number(box.context ?? box.context_length),
+      output: Number(box.output ?? box.max_completion_tokens),
+    };
   };
+  const rows = list.map(read);
+  return {
+    context: maxPositive(rows.map((r) => r.context)),
+    output: maxPositive(rows.map((r) => r.output)),
+  };
+}
+
+/** Build a catalog `limit` object from nullable values, omitting nulls. */
+function limitBoxFor(context, output) {
+  const out = {};
+  if (typeof context === 'number' && Number.isFinite(context) && context > 0) out.context = context;
+  if (typeof output === 'number' && Number.isFinite(output) && output > 0) out.output = output;
+  return out;
 }
 
 /**
@@ -1014,14 +1024,15 @@ async function setup(ctx) {
   }
   const availabilityCache = { at: 0, value: null };
   const AVAIL_TTL_MS = 60 * 1000;
-  // Gateway model list values: the live `ctx.model.list()` entries (with
-  // their `limit` boxes), else the persisted runtime inventory snapshot.
-  // First layer of the effective-limit precedence for the concrete model
-  // behind a routing alias (core/catalog.js `effectiveLimit`). Fail-open:
-  // absent rows fall through to the local catalog, then to no limit.
+  // Gateway model list values: the live `ctx.model.list()` entries (carrying
+  // `context_length` / `max_completion_tokens`, or `limit`/flat boxes), else
+  // the persisted runtime inventory snapshot. First layer of the effective-
+  // limit precedence for the concrete model behind a routing alias
+  // (core/catalog.js `effectiveLimit`). Fail-open: absent rows fall through
+  // to the local catalog, then to no invented limit.
   let gatewayLimitRows = [];
   function rememberGatewayLimits(list) {
-    if (!Array.isArray(list) || !list.length) return;
+    if (!Array.isArray(list) || !list.length) return gatewayLimitRows.length;
     const rows = [];
     for (const m of list) {
       if (!m || typeof m !== 'object') continue;
@@ -1029,12 +1040,31 @@ async function setup(ctx) {
       const id = m.id ?? m.modelID;
       if (!providerID || !id) continue;
       const box = m.limit && typeof m.limit === 'object'
-        ? m.limit
-        : (typeof m.context === 'number' ? { context: m.context } : null);
-      if (!box) continue;
+        ? {
+            context: m.limit.context ?? m.context ?? m.context_length,
+            output: m.limit.output ?? m.output ?? m.max_completion_tokens,
+          }
+        : {
+            context: m.context ?? m.context_length,
+            output: m.output ?? m.max_completion_tokens,
+          };
+      if (typeof box.context !== 'number' && typeof box.output !== 'number') continue;
       rows.push({ providerID: String(providerID), id: String(id), limit: box });
     }
-    if (rows.length) gatewayLimitRows = rows;
+    gatewayLimitRows = rows;
+    return rows.length;
+  }
+  // Virtual anchors take their compaction window from the gateway model list
+  // instead of a hard-coded constant. When the gateway serves no entry, the
+  // catalog-miss ledger records the gap and no invented limit is attached.
+  function syncGatewayLimitLedger(nowMs = Date.now()) {
+    const limit = virtualLimitFor(gatewayLimitRows);
+    const refs = VIRTUAL_MODELS.map((id) => `${VIRTUAL_PROVIDER}/${id}`);
+    if (limit.context !== null || limit.output !== null) {
+      clearModelMiss(cacheDir, refs, nowMs);
+    } else if (gatewayLimitRows.length === 0) {
+      for (const ref of refs) recordModelMiss(cacheDir, ref, { now: nowMs, source: 'gateway-limits' });
+    }
   }
   // The effective context/completion limit of a resolved pick: the pick row
   // keeps the alias identity, only the limit values resolve to the concrete
@@ -1134,6 +1164,7 @@ async function setup(ctx) {
       const list = await ctx.model.list();
       if (!Array.isArray(list) || !list.length) return null;
       rememberGatewayLimits(list);
+      if (gatewayLimitRows.length) syncGatewayLimitLedger(nowMs);
       const inv = normalizeInventory({
         models: list.map((m) => ({
           providerID: m && (m.providerID ?? m.provider),
@@ -1145,7 +1176,17 @@ async function setup(ctx) {
               ? m.limit.context
               : m && typeof m.context === 'number'
                 ? m.context
-                : null,
+                : m && typeof m.context_length === 'number'
+                  ? m.context_length
+                  : null,
+          output:
+            m && m.limit && typeof m.limit.output === 'number'
+              ? m.limit.output
+              : m && typeof m.output === 'number'
+                ? m.output
+                : m && typeof m.max_completion_tokens === 'number'
+                  ? m.max_completion_tokens
+                  : null,
         })),
       });
       if (!inv || !inv.models.length) return null;
@@ -1176,8 +1217,10 @@ async function setup(ctx) {
     // In-process snapshot too: HTTP may never answer on this host, and the
     // chain gates read the file either way.
     refreshCtxInventory(Date.now()).then(
-      () => {},
-      () => {},
+      (entry) => {
+        if (!entry) syncGatewayLimitLedger(Date.now());
+      },
+      () => syncGatewayLimitLedger(Date.now()),
     );
   } catch {
     // never break setup
@@ -1351,9 +1394,9 @@ async function setup(ctx) {
   // each request to the provider origin and catalog-published model base,
   // so cross-provider picks need no anchor hop and sessions never leave
   // virtual mode. Registration is
-  // idempotent (remove + add on every replay). The virtual `limit` stays
-  // at the large fallback: OpenCode compacts off the SESSION model's
-  // window, and a small virtual window would compact early. The model
+  // idempotent (remove + add on every replay). The virtual `limit` comes
+  // from the gateway model list (no hard-coded window), and OpenCode
+  // compacts off the session model's window. The model
   // literals mirror @opencode/schema's `Model.Info.default(providerID,
   // id)` — copied here because the package is zero-dependency. Without a
   // provider transform API the rest of the plugin still resolves and
@@ -1381,8 +1424,12 @@ async function setup(ctx) {
       cost: [],
       status: 'active',
       enabled: true,
-      limit: { ...FALLBACK_VIRTUAL_LIMIT },
     };
+    // No hard-coded virtual window: take the gateway model list's limits
+    // when published, otherwise leave the entry without an invented limit.
+    const virtualLimit = virtualLimitFor(gatewayLimitRows);
+    const limit = limitBoxFor(virtualLimit.context, virtualLimit.output);
+    if (Object.keys(limit).length) entry.limit = limit;
     if (type === 'decision') {
       entry.settings = { baseURL: SYSTEMONE_BASE };
     }
@@ -1747,6 +1794,9 @@ async function setup(ctx) {
             ? [...live.models]
             : [];
       let changed = false;
+      const gwVirtual = virtualLimitFor(gatewayLimitRows);
+      const wantVirtualLimit = limitBoxFor(gwVirtual.context, gwVirtual.output);
+      const hasVirtualLimit = Object.keys(wantVirtualLimit).length > 0;
       const next = current.map((m) => {
         if (!m || !VIRTUAL_MODELS.includes(m.id)) return m;
         const wanted = virtualApiWanted.get(m.id) || null;
@@ -1909,6 +1959,16 @@ async function setup(ctx) {
         if (bodyChanged) {
           if (Object.keys(body).length > 0) patched.body = body;
           else delete patched.body;
+          changed = true;
+        }
+        // Gateway-published virtual window: no hard-coded constant, and no
+        // invented limit when the gateway has no entry.
+        const sameLimit = hasVirtualLimit
+          ? Boolean(patched.limit) && JSON.stringify(patched.limit) === JSON.stringify(wantVirtualLimit)
+          : !patched.limit;
+        if (!sameLimit) {
+          if (hasVirtualLimit) patched.limit = wantVirtualLimit;
+          else delete patched.limit;
           changed = true;
         }
         return patched;
@@ -4396,7 +4456,6 @@ module.exports = {
   syntheticProxyInfoFromBody,
   syntheticProxyInfoFromError,
   stampedKindFor,
-  FALLBACK_VIRTUAL_LIMIT,
   FREE_RETRY_TTL_MS,
   MAX_FAILOVER_ATTEMPTS,
   PROTOCOL_RETRY_TTL_MS,
