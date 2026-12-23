@@ -546,3 +546,27 @@ model_scores:
 #    1:1; no HF repo carries a LiveBench-scale eval-results table.
 # No stale fallback entries and no fallback vision mismatches were reported this
 # audit, so none were removed or adjusted.
+# Audit 2026-12-23 (issue #304) — re-checked all 29 models under "Models Missing
+# Score Data" against the same three protocol sources before any edit. No value
+# was inserted for any of them:
+#  * BenchLM "Score Not measured. No independent row exists yet" / "no public
+#    rank" with no computed category aggregate: gemini-decision-2, jev-1-16,
+#    kimi-3-2-flash, ernie-5-5-flash-preview (17 rows: Agentic 10/10 and Coding
+#    3/3 verified but no category rank), ling-3-2-flash, drex-max (6 rows),
+#    drex-v1-5 (6), drex-v2-0 (6), particle-1 (5), pplx-decider-flash-v1-3 (6),
+#    pplx-decider-v1-3 (6), pareto-26-10-preview (3). lingdt-decision-fast-1-0
+#    and drex-max-finance remain "coverage coming soon" (0 rows).
+#  * BenchLM 404 / absent: gemini-2-5-computer-use-preview-10-2025, lyria-4,
+#    nemotron-3-embed-1b, nemotron-3-5-decision-8b, decisions-fast, flint-v1-0,
+#    span-01-lite, toolcall, toolcall-fast, pareto-latest, glyph-cluster and the
+#    openrouter/orcarouter/free aliases. gemini-hydrogen-latest is also absent;
+#    gemini-4-hydrogen gained a BenchLM 78.9 overall (#14/227) on 2026-12-23,
+#    but openrouter/~google/gemini-hydrogen-latest was removed from OpenRouter's
+#    catalog so the alias identity is unconfirmed and no score was mapped.
+#  * AA pages (where present) publish only the 0-100 Intelligence Index plus raw
+#    evals on other scales (different scale, not copied); HF eval-results files
+#    (ERNIE-5.5-Flash-Preview) carry only raw vendor benchmarks (Terminal-Bench
+#    46.5, DeepSWE 71.2) with no LiveBench-scale category row to anchor a
+#    comparable-model discount. Protocol rule 3 forbids copying them 1:1.
+# No stale fallback entries and no fallback vision mismatches were reported this
+# audit, so none were removed or adjusted.
