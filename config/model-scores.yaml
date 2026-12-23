@@ -359,6 +359,18 @@ model_scores:
     overall: 72.4             # unverified single source: BenchLM overall 72.4 (#21/1203); AA Intelligence Index 40, different scale — not copied
     reasoning: 68.6           # unverified single source: BenchLM reasoning category 68.6 (rank #27)
     vision: 40.0              # multimodal per AA page + HF stepfun-ai/Step-5-Preview derivatives (image-text-to-text); no BenchLM multimodal category, bimodal baseline
+  claude-opus-5-6:
+    coding: 89.0              # unverified single source: scaled from claude-opus-5-5 87.5 by BenchLM launch estimate 83.9/82.5
+    instruction_following: 77.3  # unverified single source: scaled from claude-opus-5-5 76.0 by BenchLM launch estimate 83.9/82.5
+    overall: 83.9             # unverified single source: BenchLM launch estimate ~83.9/100 (rank #7-10); AA Intelligence Index 65, different scale — not copied
+    reasoning: 82.0           # unverified single source: scaled from claude-opus-5-5 80.6 by BenchLM launch estimate 83.9/82.5
+    vision: 82.2              # unverified single source: scaled from claude-opus-5-5 80.8; multimodal text+image input per AA page
+  claude-sonnet-5-6:
+    coding: 86.8              # unverified single source: scaled from claude-sonnet-5-5 86.0 by BenchLM launch estimate 78.2/77.5
+    instruction_following: 70.2  # unverified single source: scaled from claude-sonnet-5-5 69.6 by BenchLM launch estimate 78.2/77.5
+    overall: 78.2             # unverified single source: BenchLM launch estimate ~78.2/100 (rank #15-19); AA Intelligence Index 59, different scale — not copied
+    reasoning: 75.7           # unverified single source: scaled from claude-sonnet-5-5 75.0 by BenchLM launch estimate 78.2/77.5
+    vision: 73.3              # unverified single source: scaled from claude-sonnet-5-5 72.6; multimodal text+image input per AA page
 # Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08, 2026-12-09 + 2026-12-12):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
@@ -506,3 +518,31 @@ model_scores:
 # source) exists for any of the 28 models, so every one stays skipped. No stale
 # fallback entries and no fallback vision mismatches were reported this audit,
 # so none were removed or adjusted.
+# Audit 2026-12-23 (issue #301) — re-checked all 31 models under "Models Missing
+# Score Data" against the BenchLM model sitemap/markdown endpoint, Artificial
+# Analysis and the HF model API. Two new Claude models now have a BenchLM
+# LiveBench-scale launch estimate (derived from their 5.5 baseline plus a quarter
+# of the average AA v5.1 / Vals v2.3 index change) and were added above as
+# unverified single sources, with per-field values scaled from their 5.5
+# counterparts and modality confirmed by the AA pages: claude-opus-5-6 (83.9)
+# and claude-sonnet-5-6 (78.2). The other 29 stay skipped:
+#  * BenchLM "Overall Score | Not computed (unranked)" with no computed category
+#    aggregate: gemini-decision-2 (1 of 886), jev-1-16 (1, added to the sitemap
+#    since 2026-12-21), ernie-5-5-flash-preview (24), ling-3-2-flash (4),
+#    drex-max (12), drex-v1-5 (12), drex-v2-0 (13), particle-1 (5),
+#    pplx-decider-flash-v1-3 (7), pplx-decider-v1-3 (7), and kimi-k3.2-flash
+#    (benchlm.ai/models/kimi-3-2-flash, 0 of 886, API still unavailable, no
+#    overall score or rank; AA Intelligence Index 43 is a different scale and
+#    Moonshot launch numbers are vendor raws — not copied).
+#  * BenchLM "Coming soon" (0 of 886): lingdt-decision-fast-1-0,
+#    drex-max-finance.
+#  * BenchLM 404 / absent from sitemap: gemini-2-5-computer-use-preview-10-2025,
+#    lyria-4, nemotron-3-embed-1b, nemotron-3-5-decision-8b, decisions-fast,
+#    flint-v1-0, span-01-lite, toolcall, toolcall-fast, gemini-hydrogen-latest,
+#    pareto-latest, the openrouter/orcarouter free aliases, vercel-ai-gateway
+#    toolcall and glyph-cluster.
+#  * AA pages (where present) publish only the 0-100 Intelligence Index plus
+#    raw evaluations on other scales, which protocol rule 3 forbids copying
+#    1:1; no HF repo carries a LiveBench-scale eval-results table.
+# No stale fallback entries and no fallback vision mismatches were reported this
+# audit, so none were removed or adjusted.
