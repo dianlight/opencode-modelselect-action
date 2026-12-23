@@ -470,6 +470,10 @@
       "tier": "Partner"
     },
     {
+      "model": "openrouter/scaledown/toolcall-fast:free",
+      "tier": "Partner"
+    },
+    {
       "model": "openrouter/thinkingmachines/inkling-2-small:free",
       "tier": "Partner"
     },

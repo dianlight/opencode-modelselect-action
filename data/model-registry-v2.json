@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-22T21:12:50.658085+00:00",
+  "timestamp": "2026-12-23T04:05:54.219853+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1987,23 +1987,6 @@
       "id": "glm-5-3",
       "name": "GLM-5.3",
       "variants": [
-        {
-          "provider": "openrouter",
-          "model": "z-ai/glm-5.3:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 1048576,
-          "media_in": [
-            "text"
-          ],
-          "model_types": [
-            "reasoning",
-            "text",
-            "tool-call"
-          ]
-        },
         {
           "provider": "opencode",
           "model": "glm-5.3",
@@ -5866,22 +5849,21 @@
     },
     "toolcall-fast": {
       "id": "toolcall-fast",
-      "name": "Toolcall Fast (free)",
+      "name": "scaledown/toolcall-fast:free",
       "variants": [
         {
           "provider": "openrouter",
           "model": "scaledown/toolcall-fast:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 100000,
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
           "media_in": [
             "text"
           ],
           "model_types": [
-            "text",
-            "tool-call"
+            "text"
           ]
         }
       ]
