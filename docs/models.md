@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-23 15:23 UTC**.
+> Last updated: **2026-12-23 20:59 UTC**.
 > LiveBench data: **352 models scored** (37 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -230,6 +230,7 @@
 | `openrouter/scaledown/toolcall-fast:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/scaledown/toolcall:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/thinkingmachines/inkling-2-small:free` | Free | ✅ LiveBench v2 | Plan, Review | 65.1 | 69.8 | 87.1 | 65.9 | — | Free | Free | Free | — |
+| `openrouter/z-ai/glm-5.3:free` | Free | ✅ LiveBench | Plan, Review | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | Free | Free | Free | — |
 | `openrouter/~google/gemini-hydrogen-latest` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `openrouter/~unbiased/pareto-latest` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `orcarouter/deepseek/deepseek-v4-flash-free` | Free | ✅ LiveBench | Plan, Review | 66.1 | 50.3 | 73.1 | 46.9 | 69.4 | Free | Free | Free | — |

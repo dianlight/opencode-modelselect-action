@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-23T15:23:45.557940+00:00",
+  "timestamp": "2026-12-23T20:59:44.350534+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -432,6 +432,10 @@
         {
           "model": "vercel-ai-gateway/reflection/beam-contributor",
           "score": 76.0
+        },
+        {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
         },
         {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
@@ -868,7 +872,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -1383,6 +1387,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -1696,7 +1704,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -2267,6 +2275,10 @@
           "score": 76.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
+        },
+        {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
           "score": 73.1
         },
@@ -2701,7 +2713,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -3273,6 +3285,10 @@
           "score": 65.9
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 63.6
+        },
+        {
           "model": "opencode/hy4-flash-free",
           "score": 60.0
         },
@@ -3626,7 +3642,7 @@
         {
           "model": "glm-5-3",
           "score": 63.6,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -4324,6 +4340,10 @@
           "score": 63.4
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -4637,7 +4657,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -5355,6 +5375,10 @@
           "score": 63.4
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -5668,7 +5692,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -6307,6 +6331,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -6620,7 +6648,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -7192,6 +7220,10 @@
           "score": 76.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
+        },
+        {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
           "score": 73.1
         },
@@ -7626,7 +7658,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -8219,6 +8251,10 @@
           "score": 63.4
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -8532,7 +8568,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -9252,6 +9288,10 @@
           "score": 76.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
+        },
+        {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
           "score": 73.1
         },
@@ -9686,7 +9726,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -10279,6 +10319,10 @@
           "score": 63.4
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -10592,7 +10636,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -11312,6 +11356,10 @@
           "score": 76.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
+        },
+        {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
           "score": 73.1
         },
@@ -11746,7 +11794,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -12342,6 +12390,10 @@
           "score": 76.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
+        },
+        {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
           "score": 73.1
         },
@@ -12776,7 +12828,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -13291,6 +13343,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -13604,7 +13660,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -14093,6 +14149,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -14406,7 +14466,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -15027,6 +15087,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -15444,7 +15508,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -16310,6 +16374,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -16727,7 +16795,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -17627,6 +17695,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -18044,7 +18116,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -18968,6 +19040,10 @@
           "score": 76.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 74.0
+        },
+        {
           "model": "orcarouter/deepseek/deepseek-v4-flash-free",
           "score": 73.1
         },
@@ -19486,7 +19562,7 @@
         {
           "model": "glm-5-3",
           "score": 74.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -20211,6 +20287,10 @@
           "score": 63.4
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 62.5
+        },
+        {
           "model": "orcarouter/orcarouter/auto",
           "score": 60.7
         },
@@ -20527,7 +20607,7 @@
         {
           "model": "glm-5-3",
           "score": 62.5,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -21302,6 +21382,10 @@
           "score": 65.9
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 63.6
+        },
+        {
           "model": "opencode/hy4-flash-free",
           "score": 60.0
         },
@@ -21739,7 +21823,7 @@
         {
           "model": "glm-5-3",
           "score": 63.6,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -22625,6 +22709,10 @@
           "score": 65.0
         },
         {
+          "model": "openrouter/z-ai/glm-5.3:free",
+          "score": 65.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
           "score": 62.5
         },
@@ -23042,7 +23130,7 @@
         {
           "model": "glm-5-3",
           "score": 65.0,
-          "free": false
+          "free": true
         },
         {
           "model": "glm-5-3-fast",
@@ -23463,6 +23551,7 @@
     "openrouter/scaledown/toolcall-fast:free": "custom",
     "openrouter/scaledown/toolcall:free": "custom",
     "openrouter/thinkingmachines/inkling-2-small:free": "custom",
+    "openrouter/z-ai/glm-5.3:free": "custom",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "custom",
     "openrouter/nvidia/nemotron-3.5-decision-8b:free": "custom",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "custom",
@@ -23621,6 +23710,7 @@
     "openrouter/scaledown/toolcall-fast:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/scaledown/toolcall:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/thinkingmachines/inkling-2-small:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/z-ai/glm-5.3:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-decision-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
@@ -23777,6 +23867,7 @@
     "openrouter/scaledown/toolcall-fast:free": "chat",
     "openrouter/scaledown/toolcall:free": "chat",
     "openrouter/thinkingmachines/inkling-2-small:free": "chat",
+    "openrouter/z-ai/glm-5.3:free": "chat",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "decisions",
     "openrouter/nvidia/nemotron-3.5-decision-8b:free": "decisions",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "chat",

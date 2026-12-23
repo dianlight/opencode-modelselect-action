@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-23T15:23:33.703035+00:00",
+  "timestamp": "2026-12-23T20:59:33.452915+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -538,7 +538,8 @@
           "context": 1000000,
           "media_in": [
             "text",
-            "image"
+            "image",
+            "pdf"
           ],
           "output": 128000,
           "model_types": [
@@ -649,7 +650,8 @@
           "context": 1000000,
           "media_in": [
             "text",
-            "image"
+            "image",
+            "pdf"
           ],
           "output": 128000,
           "model_types": [
@@ -1989,6 +1991,23 @@
       "id": "glm-5-3",
       "name": "GLM-5.3",
       "variants": [
+        {
+          "provider": "openrouter",
+          "model": "z-ai/glm-5.3:free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1048576,
+          "media_in": [
+            "text"
+          ],
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call"
+          ]
+        },
         {
           "provider": "opencode",
           "model": "glm-5.3",
