@@ -371,6 +371,42 @@ model_scores:
     overall: 78.2             # unverified single source: BenchLM launch estimate ~78.2/100 (rank #15-19); AA Intelligence Index 59, different scale — not copied
     reasoning: 75.7           # unverified single source: scaled from claude-sonnet-5-5 75.0 by BenchLM launch estimate 78.2/77.5
     vision: 73.3              # unverified single source: scaled from claude-sonnet-5-5 72.6; multimodal text+image input per AA page
+  gemini-decision-2:
+    coding: 30.0              # decision-only model (no text/code generation); decision output only
+    instruction_following: 50.0  # schema-guaranteed typed decision output; no IFEval/IFBench rows
+    overall: 78.6             # unverified single source: AA Decision Index v2.1 78.63 (page shows 79, #3/37); BenchLM profile unranked (1 of 886)
+    reasoning: 78.6           # same index; v1 scale matches gemini-decision-1 66.0 and jev-1.14 66.2
+    vision: 40.0              # multimodal text+image+audio+video per AA page + BenchLM spec sheet; bimodal baseline, no vision benchmark
+  jev-1.16:
+    coding: 30.0              # decision-only model (no text/code generation); decision output only
+    instruction_following: 50.0  # schema-guaranteed typed decision output; no IFEval/IFBench rows
+    overall: 73.3             # unverified single source: AA Decision Index v2.1 73.28 (page shows 73, #12/37); BenchLM profile unranked (1 of 886)
+    reasoning: 73.3           # same index; sibling jev-1.14 sits at 66.2
+    vision: 40.0              # multimodal text+image input per AA decision-model page; bimodal baseline (cf. jev-1.14 40.0)
+  nemotron-3.5-decision-8b:
+    coding: 30.0              # decision-only model (no text/code generation); decision output only
+    instruction_following: 50.0  # schema-guaranteed typed decision output; no IFEval/IFBench rows
+    overall: 66.4             # AA Decision Index v2.1 66.39 (page shows 66, #25/37) + NVIDIA HF model card 66 (two agreeing sources); BenchLM unranked
+    reasoning: 66.4           # same index; When2Call 95 / EvalSafe-O*NET-AA 83 component scores per HF card
+    vision: 5.0               # text-only: AA "supports text input" + HF card "Text and JSON decision requests"
+  pplx-decider-flash-v1.3:
+    coding: 30.0              # decision-only model (no text/code generation); decision output only
+    instruction_following: 50.0  # schema-guaranteed typed decision output; no IFEval/IFBench rows
+    overall: 64.1             # unverified single source: AA Decision Index v2.1 64.07 (page shows 64, #28/37); BenchLM unranked (7 rows)
+    reasoning: 64.1           # same index
+    vision: 40.0              # multimodal text+image input per AA page + HF "multimodal" tag; bimodal baseline
+  pplx-decider-v1.3:
+    coding: 30.0              # decision-only model (no text/code generation); decision output only
+    instruction_following: 50.0  # schema-guaranteed typed decision output; no IFEval/IFBench rows
+    overall: 70.4             # unverified single source: AA Decision Index v2.1 70.41 (page shows 70, #18/37); BenchLM unranked (7 rows)
+    reasoning: 70.4           # same index
+    vision: 40.0              # multimodal text+image input per AA page + HF "multimodal" tag; bimodal baseline
+  drex-v2.0:
+    coding: 30.0              # decision-only model (no text/code generation); decision output only
+    instruction_following: 50.0  # schema-guaranteed typed decision output; no IFEval/IFBench rows
+    overall: 61.6             # unverified single source: AA Decision Index v2.1 61.56 (page shows 62, #32/37); BenchLM unranked (13 rows; HF card only has v0.3.1 public 61.25)
+    reasoning: 61.6           # same index
+    vision: 5.0               # text-only: AA "supports text input" + HF tags (no image/multimodal)
 # Missing-score model SKIPPED per Secondary Source Protocol (audits 2026-12-08, 2026-12-09 + 2026-12-12):
 #   seaglass-alpha-free
 # Free-tier stealth reasoning model absent from data/livebench.json. No protocol source
@@ -568,5 +604,35 @@ model_scores:
 #    (ERNIE-5.5-Flash-Preview) carry only raw vendor benchmarks (Terminal-Bench
 #    46.5, DeepSWE 71.2) with no LiveBench-scale category row to anchor a
 #    comparable-model discount. Protocol rule 3 forbids copying them 1:1.
+# No stale fallback entries and no fallback vision mismatches were reported this
+# audit, so none were removed or adjusted.
+# Audit 2026-12-23 (issue #307) — re-checked all 29 models under "Models Missing
+# Score Data" against the BenchLM model sitemap/markdown endpoint, Artificial
+# Analysis and the HF model API before any edit. AA now publishes live Decision
+# Index v2.1 scores on its /decision-models/<slug> pages (same 0-100 scale as
+# the existing gemini-decision-1 66.0 / jev-1.14 66.2 fallbacks), so 6 decision
+# models were added above: gemini-decision-2 (78.6), jev-1.16 (73.3),
+# nemotron-3.5-decision-8b (66.4; AA 66.39 + NVIDIA HF card 66 agree),
+# pplx-decider-flash-v1.3 (64.1), pplx-decider-v1.3 (70.4) and drex-v2.0 (61.6).
+# All six are marked unverified single source except nemotron-3.5-decision-8b,
+# which has two agreeing sources; modality was confirmed by AA pages + HF tags
+# or the BenchLM spec sheet. The remaining 23 stay skipped:
+#  * BenchLM "Not computed (unranked)" / "Coming soon" with no computed
+#    category aggregate: ernie-5-5-flash-preview (24 rows), ling-3-2-flash (4),
+#    drex-max (12), drex-max-finance, drex-v1-5 (12), particle-1 (5),
+#    kimi-3-2-flash (0 of 886), lingdt-decision-fast-1-0. AA publishes only a
+#    0-100 Intelligence Index (43 for kimi-k3-2-flash, 29 for ernie-5-5-flash,
+#    31 for ling-3-2-flash) plus raw evals on other scales — not copied;
+#    drex-max is an unversioned, delisted alias (no confident AA v2.1 mapping).
+#  * BenchLM 404 / absent: gemini-2-5-computer-use-preview-10-2025, lyria-4,
+#    nemotron-3-embed-1b, decisions-fast, flint-v1-0, span-01-lite,
+#    toolcall, toolcall-fast, pareto-latest, glyph-cluster and the
+#    openrouter/orcarouter/free aliases. gemini-hydrogen-latest is also absent;
+#    gemini-4-hydrogen has a BenchLM 78.9 overall (#14/1229) but the dynamic
+#    ~google/gemini-hydrogen-latest alias was removed from OpenRouter's catalog,
+#    so identity is unconfirmed and no score was mapped.
+#  * HF eval-results/cards carry only raw vendor benchmarks (e.g. ERNIE-5.5
+#    Terminal-Bench 46.5 / DeepSWE 71.2; drex-v2.0 v0.3.1 public 61.25) with no
+#    LiveBench-scale category row to anchor a comparable-model discount.
 # No stale fallback entries and no fallback vision mismatches were reported this
 # audit, so none were removed or adjusted.
