@@ -10,7 +10,9 @@
   "scripts": {
     "build": "openchamber-guest-bundle --node service/src/main.js service/main.js && openchamber-guest-bundle panel/src/main.js panel/main.js && openchamber-guest-bundle background/src/main.js background/main.js",
     "check": "node --check service/main.js && node --check panel/main.js && node --check background/main.js && openchamber-guest-check .",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "check:stale": "bun run build && git diff --exit-code -- service/main.js panel/main.js background/main.js",
+    "verify": "bun run check && bun run check:stale"
   },
   "openchamber": {
     "apiVersion": 1,

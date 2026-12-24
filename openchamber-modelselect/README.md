@@ -75,6 +75,7 @@ cd openchamber-modelselect
 bun install
 bun run build   # service/ (Node bundle), panel/ and background/ (IIFE)
 bun run check   # node --check on all three + openchamber-guest-check
+bun run check:stale  # rebuild + fail if committed bundles differ (CI gate)
 bun run test    # node --test test/
 ```
 

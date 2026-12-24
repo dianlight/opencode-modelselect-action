@@ -69,7 +69,7 @@ jobs:
       - name: Run tests
         run: bun run test
 
-      - name: Commit rebuilt bundles if stale
+      - name: Check committed bundles match a fresh build
         working-directory: .
         run: |
           set -euo pipefail
@@ -78,8 +78,6 @@ jobs:
             echo "Committed bundles are up to date."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add $bundles
-          git commit -m "chore: rebuild stale committed extension bundles [skip ci]"
-          git push
+          echo "::error::Committed bundles do not match a fresh build."
+          git --no-pager diff --stat -- $bundles
+          exit 1
