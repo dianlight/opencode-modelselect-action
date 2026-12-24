@@ -13,7 +13,7 @@ run = "python scripts/opencode_maintenance.py"
 description = "Run the OpenCode maintenance script"
 
 [tasks.lint-yaml]
-run = "yamllint .github .github/workflows config"
+run = "yamllint .github .github/workflows config action.yml github-action/action.yml"
 description = "Lint all YAML files"
 
 [tasks.lint-python]
@@ -35,3 +35,11 @@ description = "Vendor core/*.js into github-action and plugin (committed copies)
 [tasks.build-core-check]
 run = "node scripts/build-core.js --check"
 description = "Fail when vendored core copies drift from core/"
+
+[tasks.build-action-shim]
+run = "node scripts/build-action-shim.js"
+description = "Generate root action.yml shim from github-action/action.yml"
+
+[tasks.build-action-shim-check]
+run = "node scripts/build-action-shim.js --check"
+description = "Fail when root action.yml shim drifts from github-action/action.yml"

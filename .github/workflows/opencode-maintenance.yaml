@@ -67,7 +67,7 @@ jobs:
 
       # ── Lint YAML files ───────────────────────────────────────────────────
       - name: Lint YAML files
-        run: yamllint .github .github/workflows config
+        run: yamllint .github .github/workflows config action.yml github-action/action.yml
 
       # ── Lint Python files ──────────────────────────────────────────────────
       - name: Lint Python files
@@ -76,6 +76,10 @@ jobs:
       # ── Vendored shared-core drift check ───────────────────────────────────
       - name: Check vendored core copies
         run: node scripts/build-core.js --check
+
+      # ── Generated root action.yml shim drift check ─────────────────────────
+      - name: Check root action.yml shim
+        run: node scripts/build-action-shim.js --check
 
       # ── Python unit tests (offline, no network) ──────────────────────────
       - name: Run Python unit tests
