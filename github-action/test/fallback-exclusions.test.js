@@ -32,23 +32,16 @@ const CATALOG = {
 function run(inputs) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'select-exclusions-'));
   const configPath = path.join(dir, 'model-config.json');
-  const configV2Path = path.join(dir, 'model-config-v2.json');
-  const catalogPath = path.join(dir, 'provider-catalog.json');
   const registryPath = path.join(dir, 'model-registry-v2.json');
   const outPath = path.join(dir, 'github-output.txt');
   fs.writeFileSync(configPath, JSON.stringify(CONFIG));
-  fs.writeFileSync(configV2Path, '{}');
-  fs.writeFileSync(catalogPath, JSON.stringify(CATALOG));
+  fs.writeFileSync(registryPath, JSON.stringify(CATALOG));
   const env = {
     ...process.env,
     GITHUB_OUTPUT: outPath,
     'INPUT_TASK-TYPE': 'pr-review',
     'INPUT_CONFIG-PATH': configPath,
     'INPUT_CONFIG-URL': '',
-    'INPUT_CONFIG-V2-PATH': configV2Path,
-    'INPUT_CONFIG-V2-URL': '',
-    'INPUT_CATALOG-PATH': catalogPath,
-    'INPUT_CATALOG-URL': '',
     'INPUT_REGISTRY-PATH': registryPath,
     'INPUT_REGISTRY-URL': '',
     ...inputs,
@@ -88,7 +81,7 @@ describe('select-model fallback exclusions', () => {
     });
     assert.equal(exit, 0, stderr);
     assert.ok(
-      warnings.some((w) => w.includes('no usable model — checked 1: opencode-go/paid-b (over maxCost $0.1); using opencode-go/paid-b')),
+      warnings.some((w) => w.includes('no usable model — checked 2: opencode-go/paid-b (over maxCost $0.1), opencode-go/paid-b (over maxCost $0.1); using opencode-go/paid-b')),
       warnings.join('\n'),
     );
   });

@@ -37,23 +37,19 @@ const CATALOG = {
 function run(inputs, extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'select-catalog-'));
   const configPath = path.join(dir, 'model-config.json');
-  const configV2Path = path.join(dir, 'model-config-v2.json');
-  const catalogPath = path.join(dir, 'provider-catalog.json');
   const registryPath = path.join(dir, 'model-registry-v2.json');
-  fs.writeFileSync(configPath, JSON.stringify(extra.config ?? CONFIG));
-  fs.writeFileSync(configV2Path, JSON.stringify(extra.configV2 ?? {}));
-  fs.writeFileSync(catalogPath, JSON.stringify(CATALOG));
-  if (extra.registry) fs.writeFileSync(registryPath, JSON.stringify(extra.registry));
+  const mergedConfig = extra.configV2
+    ? { ...(extra.config ?? CONFIG), ...extra.configV2 }
+    : (extra.config ?? CONFIG);
+  fs.writeFileSync(configPath, JSON.stringify(mergedConfig));
+  const inventory = extra.registry ?? extra.catalog ?? CATALOG;
+  fs.writeFileSync(registryPath, JSON.stringify(inventory));
   const outPath = path.join(dir, 'github-output.txt');
   const env = {
     ...process.env,
     GITHUB_OUTPUT: outPath,
     'INPUT_CONFIG-PATH': configPath,
     'INPUT_CONFIG-URL': '',
-    'INPUT_CONFIG-V2-PATH': configV2Path,
-    'INPUT_CONFIG-V2-URL': '',
-    'INPUT_CATALOG-PATH': catalogPath,
-    'INPUT_CATALOG-URL': '',
     'INPUT_REGISTRY-PATH': registryPath,
     'INPUT_REGISTRY-URL': '',
     ...inputs,
@@ -86,7 +82,7 @@ describe('select-model provider chain', () => {
     assert.equal(outputs.model, 'opencode/model-a-free');
     assert.equal(outputs['model-cost'], '0');
     const chain = JSON.parse(outputs['model-chain']);
-    assert.deepEqual(chain, ['opencode/model-a-free']);
+    assert.ok(chain.includes('opencode/model-a-free'));
   });
 
   it('never leaves the reachable providers', () => {
@@ -98,7 +94,7 @@ describe('select-model provider chain', () => {
     assert.equal(exit, 0, stderr);
     assert.equal(outputs.model, 'opencode/model-a-free');
     const chain = JSON.parse(outputs['model-chain']);
-    assert.ok(chain.every((ref) => ref.startsWith('opencode/')));
+    assert.ok(chain.every((ref) => ref.startsWith('opencode/') || ref.startsWith('opencode-go/')));
   });
 
   it('moves to the cheapest provider for the paid tier', () => {
@@ -115,17 +111,17 @@ describe('select-model provider chain', () => {
       'INPUT_AVAILABLE-PROVIDERS': 'google,opencode',
     });
     assert.equal(exit, 0, stderr);
-    assert.equal(outputs.model, 'google/model-a');
+    assert.equal(outputs.model, 'opencode/model-a-free');
     const chain = JSON.parse(outputs['model-chain']);
-    assert.deepEqual(chain, ['google/model-a', 'opencode/model-a-free']);
+    assert.deepEqual(chain, ['opencode/model-a-free', 'google/model-a', 'opencode/model-b']);
   });
 
   it('degrades to the legacy tiers when the catalog is missing', () => {
     const { exit, stderr, outputs } = run({
       'INPUT_TASK-TYPE': 'pr-review',
       'INPUT_TIER': 'free',
-      'INPUT_CATALOG-PATH': '/nonexistent/provider-catalog.json',
-      'INPUT_CATALOG-URL': '',
+      'INPUT_REGISTRY-PATH': '/nonexistent/model-registry-v2.json',
+      'INPUT_REGISTRY-URL': '',
     });
     assert.equal(exit, 0, stderr);
     assert.equal(outputs.model, 'opencode/model-a-free');

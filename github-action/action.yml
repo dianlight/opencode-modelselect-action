@@ -70,19 +70,6 @@ inputs:
       When the file exists it wins over the remote URL.
     required: false
     default: data/model-config.json
-  config-v2-url:
-    description: >-
-      Deprecated: no separate v2 task file is published; the v2 view is
-      derived from data/model-config.json `ranked` lists. Set only to load
-      a legacy/forked v2 task table explicitly.
-    required: false
-    default: ""
-  config-v2-path:
-    description: >-
-      Deprecated: see config-v2-url. Empty (the default) means derive the
-      v2 view from the model config; a set path wins over config-v2-url.
-    required: false
-    default: ""
   fallback-model:
     description: >-
       Optional escape hatch used only when the task-type has no entry in the
@@ -108,20 +95,6 @@ inputs:
       providers; a catalog model on an unreachable provider is never picked.
     required: false
     default: opencode,opencode-go
-  catalog-url:
-    description: >-
-      Remote URL of the sole provider inventory (the v2 registry file;
-      variants are flattened into catalog rows at runtime). Used only when
-      the local catalog-path is absent.
-    required: false
-    default: https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-registry-v2.json
-  catalog-path:
-    description: >-
-      Local path (relative to GITHUB_WORKSPACE) of the provider inventory.
-      When the file exists it wins over catalog-url. Missing inventory =
-      legacy single-model tiers (no provider expansion, no chain).
-    required: false
-    default: data/model-registry-v2.json
   registry-url:
     description: >-
       Remote URL of the provider-model v2 registry (one entry per model with
