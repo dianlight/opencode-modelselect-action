@@ -31,6 +31,6 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@zenmux/rosetta-ai": "1.0.47"
+    "@zenmux/rosetta-ai": "1.0.49"
   }
 }
