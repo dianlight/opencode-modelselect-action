@@ -94,6 +94,13 @@ describe('preselectModel timeout and cleanup', () => {
     assert.equal(mod.isExecTimeout(new Error('boom'), 1000), false);
     assert.equal(mod.isExecTimeout(null, 1000), false);
   });
+
+  it('isExecTimeout detects Node execFileSync killed/signal timeout shape', () => {
+    const nodeTimeoutErr = { killed: true, signal: 'SIGTERM', code: null, status: null };
+    assert.equal(mod.isExecTimeout(nodeTimeoutErr, 1000), true);
+    assert.equal(mod.isExecTimeout({ killed: true, signal: null }, 1000), true);
+    assert.equal(mod.isExecTimeout({ killed: false, signal: 'SIGKILL' }, 1000), true);
+  });
 });
 
 describe('opencodeMajorVersion timeout', () => {

@@ -51,6 +51,10 @@ const TIMEOUTS = Object.freeze({
 function isExecTimeout(err, timeoutMs) {
   if (!err) return false;
   if (err.code === 'ETIMEDOUT') return true;
+  // Node's child_process.execFileSync on timeout kills the child and throws
+  // an error with killed:true (signal SIGTERM/SIGKILL) instead of a code.
+  if (err.killed === true) return true;
+  if (err.signal === 'SIGTERM' || err.signal === 'SIGKILL') return true;
   const msg = String(err.message || '');
   return /timed out/i.test(msg) || /ETIMEDOUT/.test(msg);
 }
