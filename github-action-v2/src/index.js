@@ -314,6 +314,19 @@ async function resolvedModel() {
 }
 
 /**
+ * Resolve OS-provided symlink aliases in a trusted base directory (such as
+ * macOS /var -> /private/var) before joining fixed relative subpaths. Only the
+ * base is canonicalized: symlinks in the subpath below it are still refused.
+ */
+function canonical(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return p;
+  }
+}
+
+/**
  * Refuse any symlink among the existing components of `filePath`, from the
  * filesystem root downwards. O_NOFOLLOW only covers the final component, so
  * parent and intermediate components need explicit lstat checks. ENOENT (or
@@ -356,7 +369,8 @@ function readJsonConfig(file) {
       return null;
     }
     try {
-      return JSON.parse(fs.readFileSync(fd, 'utf8'));
+      const parsed = JSON.parse(fs.readFileSync(fd, 'utf8'));
+      return parsed === null ? {} : parsed;
     } catch {
       warn(`Existing config ${file} is not plain JSON — leaving it untouched.`);
       return null;
@@ -526,8 +540,8 @@ async function main() {
     fail(`Bundled plugin not found at ${bundled}; pass 'plugin-package' explicitly.`);
   }
 
-  const workspace = process.env.GITHUB_WORKSPACE || process.cwd();
-  const globalConfig = path.join(os.homedir(), '.config', 'opencode', 'opencode.json');
+  const workspace = canonical(process.env.GITHUB_WORKSPACE || process.cwd());
+  const globalConfig = path.join(canonical(os.homedir()), '.config', 'opencode', 'opencode.json');
   const projectConfig = path.join(workspace, '.opencode', 'opencode.json');
   const written = [
     mergeConfig(globalConfig, pluginSource, options, permissions, websearch),
@@ -600,6 +614,7 @@ module.exports = {
   probeModelAccess,
   probeRejection,
   resolvedModel,
+  canonical,
   assertNoSymlinkComponents,
   readJsonConfig,
   writeJsonConfigAtomically,

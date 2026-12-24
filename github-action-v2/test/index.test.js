@@ -13,7 +13,7 @@ const ACTION = path.join(__dirname, '..', 'src', 'index.js');
 // tests build their sandbox under the canonical real path.
 const TMP = fs.realpathSync(os.tmpdir());
 
-function run(inputs, { opencodeExit = 0, probeStatuses } = {}) {
+function run(inputs, { opencodeExit = 0, probeStatuses, home, workspace } = {}) {
   const dir = fs.mkdtempSync(path.join(TMP, 'modelselect-v2-'));
   const binDir = path.join(dir, '.opencode', 'bin');
   fs.mkdirSync(binDir, { recursive: true });
@@ -42,8 +42,8 @@ function run(inputs, { opencodeExit = 0, probeStatuses } = {}) {
   const out = path.join(dir, 'github-output.txt');
   const env = {
     ...process.env,
-    HOME: dir,
-    GITHUB_WORKSPACE: dir,
+    HOME: home || dir,
+    GITHUB_WORKSPACE: workspace || dir,
     GITHUB_OUTPUT: out,
     OPENCODE_ARGS_FILE: argsFile,
     ...inputs,
@@ -301,6 +301,68 @@ describe('opencode + modelselect v2 action', () => {
     assert.equal(r.exit, 1);
     assert.match(r.stderr, /must not contain a newline/);
     assert.equal(r.outputs.model, undefined);
+  });
+
+  it('canonicalizes symlinked base dirs but still refuses symlinks inside the config path', () => {
+    const dir = fs.mkdtempSync(path.join(TMP, 'modelselect-v2-alias-'));
+    const realHome = path.join(dir, 'real-home');
+    const realWorkspace = path.join(dir, 'real-workspace');
+    const varAlias = path.join(dir, 'var'); // simulates macOS /var -> /private/var
+    for (const d of [realHome, realWorkspace, varAlias]) fs.mkdirSync(d);
+    const aliasHome = path.join(varAlias, 'home');
+    const aliasWorkspace = path.join(varAlias, 'workspace');
+    fs.symlinkSync(realHome, aliasHome);
+    fs.symlinkSync(realWorkspace, aliasWorkspace);
+
+    // Mirror the fixture layout the action expects under the canonical HOME.
+    const binDir = path.join(realHome, '.opencode', 'bin');
+    fs.mkdirSync(binDir, { recursive: true });
+    const argsFile = path.join(dir, 'opencode-args.txt');
+    fs.writeFileSync(
+      path.join(binDir, 'opencode'),
+      `#!/bin/sh\nif [ "$1" = "--version" ]; then echo 'opencode 2.3.0'; exit 0; fi\nprintf '%s\\n' "$@" > "$OPENCODE_ARGS_FILE"\nexit 0\n`,
+      { mode: 0o755 },
+    );
+    fs.mkdirSync(path.join(realHome, 'plugin'), { recursive: true });
+    fs.writeFileSync(path.join(realHome, 'plugin', 'index.js'), 'module.exports = {};\n');
+    fs.mkdirSync(path.join(realHome, 'data'), { recursive: true });
+    fs.writeFileSync(
+      path.join(realHome, 'data', 'model-config.json'),
+      JSON.stringify({
+        'task-types': {
+          auto: { go: 'opencode-go/go-model', free: 'opencode/free-model' },
+        },
+      }),
+    );
+    const envExtra = {
+      'INPUT_MODEL': 'opencode/free-model',
+      'INPUT_TIER': 'free',
+      OPENCODE_ARGS_FILE: argsFile,
+    };
+    const configOpts = { home: aliasHome, workspace: aliasWorkspace };
+
+    // Trusted aliases are canonicalized before appending the fixed subpaths.
+    const r = run(envExtra, configOpts);
+    assert.equal(r.exit, 0, r.stderr);
+    const globalConfig = path.join(realHome, '.config', 'opencode', 'opencode.json');
+    const projectConfig = path.join(realWorkspace, '.opencode', 'opencode.json');
+    assert.equal(readConfig(realHome, '.config/opencode/opencode.json').plugins.length, 1);
+    assert.equal(readConfig(realWorkspace, '.opencode/opencode.json').plugins.length, 1);
+    assert.equal(r.outputs['plugin-config'], globalConfig);
+
+    // A symlink *below* the canonical base is still refused, while the other
+    // config succeeds and the sentinel is left untouched.
+    const sentinel = path.join(dir, 'sentinel.json');
+    const original = '{"keep":true}\n';
+    fs.writeFileSync(sentinel, original);
+    fs.unlinkSync(globalConfig);
+    fs.symlinkSync(sentinel, globalConfig);
+    const r2 = run(envExtra, configOpts);
+    assert.equal(r2.exit, 0, r2.stderr);
+    assert.equal(fs.readFileSync(sentinel, 'utf8'), original);
+    assert.equal(fs.lstatSync(globalConfig).isSymbolicLink(), true);
+    assert.equal(readConfig(realWorkspace, '.opencode/opencode.json').plugins.length, 1);
+    assert.equal(r2.outputs['plugin-config'], projectConfig);
   });
 
   it('root action-v2.yml declares the same input set as the canonical action', () => {

@@ -178,6 +178,37 @@ describe('mergeConfig symlink-safe config read/write', () => {
     assert.deepEqual(tempFiles(dir), []);
   });
 
+  it('canonicalizes a symlinked base dir while keeping symlinks inside the subpath refused', () => {
+    const dir = tmp();
+    const realBase = path.join(dir, 'real');
+    const alias = path.join(dir, 'var'); // simulates macOS /var -> /private/var
+    fs.mkdirSync(realBase);
+    fs.symlinkSync(realBase, alias);
+
+    const base = mod.canonical(alias);
+    assert.equal(base, realBase);
+    const config = path.join(base, '.config', 'opencode', 'opencode.json');
+    assert.equal(warnings(() => merge(config)).result, true);
+    assert.equal(JSON.parse(fs.readFileSync(config, 'utf8')).plugins[0].package, PLUGIN);
+
+    const sentinel = path.join(dir, 'sentinel.json');
+    const original = '{"keep":true}\n';
+    fs.writeFileSync(sentinel, original);
+    fs.unlinkSync(config);
+    fs.symlinkSync(sentinel, config);
+    assert.equal(warnings(() => merge(config)).result, false);
+    assert.equal(fs.readFileSync(sentinel, 'utf8'), original);
+  });
+
+  it('treats a literal JSON null config as an empty object', () => {
+    const dir = tmp();
+    const config = path.join(dir, 'opencode.json');
+    fs.writeFileSync(config, 'null\n');
+    assert.deepEqual(mod.readJsonConfig(config), {});
+    assert.equal(merge(config), true);
+    assert.equal(JSON.parse(fs.readFileSync(config, 'utf8')).plugins[0].package, PLUGIN);
+  });
+
   it('preserves partial-success semantics across multiple config paths', () => {
     const dir = tmp();
     const sentinel = path.join(dir, 'sentinel.json');
