@@ -4927,6 +4927,13 @@ async function readJsonFile(file) {
   try {
     return parseJsonLenient(await fsp.readFile(file, "utf8"));
   } catch (e) {
+    if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
+      process.stderr.write("[modelselect] read miss (expected): " + (e.code || "ENOENT") + " " + String(file).slice(-80) + `
+`);
+    } else {
+      process.stderr.write("[modelselect] could not read json file: " + String(e && e.message || e).slice(0, 300) + `
+`);
+    }
     return null;
   }
 }
@@ -5383,6 +5390,13 @@ async function scanStatuses(cacheDir) {
   try {
     names = await fsp.readdir(cacheDir);
   } catch (e) {
+    if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
+      process.stderr.write("[modelselect] status scan miss (expected): " + (e.code || "ENOENT") + `
+`);
+    } else {
+      process.stderr.write("[modelselect] could not scan statuses: " + String(e && e.message || e).slice(0, 300) + `
+`);
+    }
     return [];
   }
   const out = [];
@@ -5397,7 +5411,10 @@ async function scanStatuses(cacheDir) {
       if (Object.prototype.hasOwnProperty.call(data, "jev") && !Object.prototype.hasOwnProperty.call(data, "decision")) {
         try {
           await fsp.unlink(file);
-        } catch (e) {}
+        } catch (e) {
+          process.stderr.write("[modelselect] could not drop stale status file: " + String(e && e.message || e).slice(0, 300) + `
+`);
+        }
         continue;
       }
       const stat = await fsp.stat(file);
@@ -5406,7 +5423,10 @@ async function scanStatuses(cacheDir) {
         data,
         at: typeof data.updatedAt === "number" && Number.isFinite(data.updatedAt) ? data.updatedAt : stat.mtimeMs
       });
-    } catch (e) {}
+    } catch (e) {
+      process.stderr.write("[modelselect] skipping unreadable status file: " + String(e && e.message || e).slice(0, 300) + `
+`);
+    }
   }
   return out;
 }
@@ -5429,6 +5449,13 @@ async function pruneStaleSessionFiles(cacheDir, ttlMs = SESSION_FILE_TTL_MS) {
   try {
     names = await fsp.readdir(cacheDir);
   } catch (e) {
+    if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
+      process.stderr.write("[modelselect] prune miss (expected): " + (e.code || "ENOENT") + `
+`);
+    } else {
+      process.stderr.write("[modelselect] could not prune stale session files: " + String(e && e.message || e).slice(0, 300) + `
+`);
+    }
     return 0;
   }
   const cutoff = Date.now() - ttlMs;
@@ -5444,7 +5471,10 @@ async function pruneStaleSessionFiles(cacheDir, ttlMs = SESSION_FILE_TTL_MS) {
         continue;
       await fsp.unlink(file);
       removed += 1;
-    } catch (e) {}
+    } catch (e) {
+      process.stderr.write("[modelselect] could not prune a session file: " + String(e && e.message || e).slice(0, 300) + `
+`);
+    }
   }
   return removed;
 }
@@ -5599,7 +5629,10 @@ async function rememberProject(directory) {
       data.directories = dirs;
       await writeJsonAtomic(file, data);
     });
-  } catch (e) {}
+  } catch (e) {
+    process.stderr.write("[modelselect] could not remember project: " + String(e && e.message || e).slice(0, 300) + `
+`);
+  }
 }
 async function rememberDirectory(directory) {
   if (!directory || !path.isAbsolute(String(directory)))
@@ -5615,7 +5648,10 @@ async function rememberDirectory(directory) {
       data.directories = dirs;
       await writeJsonAtomic(file, data);
     });
-  } catch (e) {}
+  } catch (e) {
+    process.stderr.write("[modelselect] could not remember directory: " + String(e && e.message || e).slice(0, 300) + `
+`);
+  }
 }
 async function lastProject() {
   const data = await readJsonFile(LAST_PROJECT_FILE);
@@ -5672,6 +5708,8 @@ try {
     serviceHost = createServiceHost({ env: process.env });
   }
 } catch (e) {
+  process.stderr.write("[modelselect] could not create service host: " + messageOf(e, "unknown error") + `
+`);
   serviceHost = null;
 }
 var lastCardState = null;
@@ -5739,7 +5777,10 @@ async function maintain() {
       await pruneStaleSessionFiles(cacheDir);
       const statuses = await listStatuses(cacheDir);
       await touchSessionMap(cacheDir, statuses.map((s) => s.sessionID));
-    } catch (e) {}
+    } catch (e) {
+      process.stderr.write("[modelselect] maintenance pass failed: " + messageOf(e, "unknown error") + `
+`);
+    }
   }
 }
 function tierOf(current) {
@@ -6216,7 +6257,10 @@ function goTokenFromCredentials(credentials) {
       if (clean)
         return clean;
     }
-  } catch (e) {}
+  } catch (e) {
+    process.stderr.write("[modelselect] could not read credentials: " + messageOf(e, "unknown error") + `
+`);
+  }
   return "";
 }
 async function fetchLiveGoMeters(token, usageUrl) {
@@ -6495,12 +6539,18 @@ async function hydrateSeenDirectories() {
   try {
     const persisted = await seenDirectoriesPersisted();
     persisted.forEach((d) => seenDirectories.add(d));
-  } catch (e) {}
+  } catch (e) {
+    process.stderr.write("[modelselect] could not hydrate seen directories: " + messageOf(e, "unknown error") + `
+`);
+  }
   try {
     const last = await lastProject();
     if (last)
       seenDirectories.add(last);
-  } catch (e) {}
+  } catch (e) {
+    process.stderr.write("[modelselect] could not read last project: " + messageOf(e, "unknown error") + `
+`);
+  }
 }
 hydrateSeenDirectories().then(() => {
   server.listen(PORT, "127.0.0.1", () => {

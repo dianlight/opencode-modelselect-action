@@ -61,6 +61,11 @@ export async function readJsonFile(file) {
   try {
     return parseJsonLenient(await fsp.readFile(file, 'utf8'));
   } catch (e) {
+    if (e && (e.code === 'ENOENT' || e.code === 'ENOTDIR')) {
+      process.stderr.write('[modelselect] read miss (expected): ' + (e.code || 'ENOENT') + ' ' + String(file).slice(-80) + '\n');
+    } else {
+      process.stderr.write('[modelselect] could not read json file: ' + String((e && e.message) || e).slice(0, 300) + '\n');
+    }
     return null;
   }
 }
@@ -546,6 +551,11 @@ async function scanStatuses(cacheDir) {
   try {
     names = await fsp.readdir(cacheDir);
   } catch (e) {
+    if (e && (e.code === 'ENOENT' || e.code === 'ENOTDIR')) {
+      process.stderr.write('[modelselect] status scan miss (expected): ' + (e.code || 'ENOENT') + '\n');
+    } else {
+      process.stderr.write('[modelselect] could not scan statuses: ' + String((e && e.message) || e).slice(0, 300) + '\n');
+    }
     return [];
   }
   const out = [];
@@ -558,7 +568,9 @@ async function scanStatuses(cacheDir) {
       // Drop stale status files written by older plugins that used `jev`
       // instead of `decision`; they cannot be interpreted correctly.
       if (Object.prototype.hasOwnProperty.call(data, 'jev') && !Object.prototype.hasOwnProperty.call(data, 'decision')) {
-        try { await fsp.unlink(file); } catch (e) {}
+        try { await fsp.unlink(file); } catch (e) {
+          process.stderr.write('[modelselect] could not drop stale status file: ' + String((e && e.message) || e).slice(0, 300) + '\n');
+        }
         continue;
       }
       const stat = await fsp.stat(file);
@@ -570,7 +582,7 @@ async function scanStatuses(cacheDir) {
           : stat.mtimeMs
       });
     } catch (e) {
-      // unreadable/racing file: not evidence
+      process.stderr.write('[modelselect] skipping unreadable status file: ' + String((e && e.message) || e).slice(0, 300) + '\n');
     }
   }
   return out;
@@ -605,6 +617,11 @@ export async function pruneStaleSessionFiles(cacheDir, ttlMs = SESSION_FILE_TTL_
   try {
     names = await fsp.readdir(cacheDir);
   } catch (e) {
+    if (e && (e.code === 'ENOENT' || e.code === 'ENOTDIR')) {
+      process.stderr.write('[modelselect] prune miss (expected): ' + (e.code || 'ENOENT') + '\n');
+    } else {
+      process.stderr.write('[modelselect] could not prune stale session files: ' + String((e && e.message) || e).slice(0, 300) + '\n');
+    }
     return 0;
   }
   const cutoff = Date.now() - ttlMs;
@@ -622,7 +639,7 @@ export async function pruneStaleSessionFiles(cacheDir, ttlMs = SESSION_FILE_TTL_
       await fsp.unlink(file);
       removed += 1;
     } catch (e) {
-      // unreadable or racing writer: leave it for the next pass
+      process.stderr.write('[modelselect] could not prune a session file: ' + String((e && e.message) || e).slice(0, 300) + '\n');
     }
   }
   return removed;
@@ -845,7 +862,7 @@ export async function rememberProject(directory) {
       await writeJsonAtomic(file, data);
     });
   } catch (e) {
-    // scratch data only: never break a read for it
+    process.stderr.write('[modelselect] could not remember project: ' + String((e && e.message) || e).slice(0, 300) + '\n');
   }
 }
 
@@ -865,7 +882,7 @@ export async function rememberDirectory(directory) {
       await writeJsonAtomic(file, data);
     });
   } catch (e) {
-    // scratch data only: never break a read for it
+    process.stderr.write('[modelselect] could not remember directory: ' + String((e && e.message) || e).slice(0, 300) + '\n');
   }
 }
 

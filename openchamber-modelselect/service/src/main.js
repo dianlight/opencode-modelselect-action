@@ -125,6 +125,7 @@ try {
     serviceHost = createServiceHost({ env: process.env });
   }
 } catch (e) {
+  process.stderr.write('[modelselect] could not create service host: ' + messageOf(e, 'unknown error') + '\n');
   serviceHost = null;
 }
 
@@ -210,7 +211,7 @@ async function maintain() {
       const statuses = await store.listStatuses(cacheDir);
       await touchSessionMap(cacheDir, statuses.map((s) => s.sessionID));
     } catch (e) {
-      // silent: maintenance must never break a read
+      process.stderr.write('[modelselect] maintenance pass failed: ' + messageOf(e, 'unknown error') + '\n');
     }
   }
 }
@@ -810,7 +811,7 @@ function goTokenFromCredentials(credentials) {
       if (clean) return clean;
     }
   } catch (e) {
-    // no usable credential
+    process.stderr.write('[modelselect] could not read credentials: ' + messageOf(e, 'unknown error') + '\n');
   }
   return '';
 }
@@ -1154,13 +1155,13 @@ async function hydrateSeenDirectories() {
     const persisted = await store.seenDirectoriesPersisted();
     persisted.forEach((d) => seenDirectories.add(d));
   } catch (e) {
-    // best effort
+    process.stderr.write('[modelselect] could not hydrate seen directories: ' + messageOf(e, 'unknown error') + '\n');
   }
   try {
     const last = await store.lastProject();
     if (last) seenDirectories.add(last);
   } catch (e) {
-    // best effort
+    process.stderr.write('[modelselect] could not read last project: ' + messageOf(e, 'unknown error') + '\n');
   }
 }
 
