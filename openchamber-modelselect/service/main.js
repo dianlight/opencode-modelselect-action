@@ -6357,11 +6357,7 @@ async function handleSchedule(bodyText) {
   if (!SCHEDULE_IDS.has(run.id)) {
     return { status: 200, body: { ok: true, id: run.id, handled: false } };
   }
-  const persisted = await seenDirectoriesPersisted();
-  persisted.forEach((d) => seenDirectories.add(d));
-  const last = await lastProject();
-  if (last)
-    seenDirectories.add(last);
+  await hydrateSeenDirectories();
   await maintain();
   return { status: 200, body: { ok: true, id: run.id, handled: true } };
 }

@@ -926,10 +926,7 @@ async function handleSchedule(bodyText) {
   }
   // A wake can start the service cold, with no /status request to seed the
   // project set; the plugin's last-project scratch file is the only memory.
-  const persisted = await store.seenDirectoriesPersisted();
-  persisted.forEach((d) => seenDirectories.add(d));
-  const last = await store.lastProject();
-  if (last) seenDirectories.add(last);
+  await hydrateSeenDirectories();
   await maintain();
   return { status: 200, body: { ok: true, id: run.id, handled: true } };
 }
