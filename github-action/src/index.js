@@ -55,6 +55,7 @@ const { buildV2Chain, taskEntryV2, excludedVariants } = require('./shared/core/r
 const { parseGoUsageWindows, goWindowsExhausted, classifyFreeProbe } = require('./shared/core/probe');
 
 const FETCH_TIMEOUT_MS = 15000;
+const MAX_AUTO_POLL_ITERATIONS = 1000;
 const DEFAULT_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage';
 const DEFAULT_PROBE_URL = 'https://opencode.ai/zen/v1/chat/completions';
 const DEFAULT_PROBE_RESPONSES_URL = 'https://opencode.ai/zen/v1/responses';
@@ -220,17 +221,44 @@ function loadLocalConfig(workspace, configPath) {
   return null;
 }
 
+function redactUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.username || u.password) {
+      u.username = '';
+      u.password = '';
+    }
+    // Drop query/fragment which may carry credentials or tokens.
+    u.search = '';
+    u.hash = '';
+    return u.toString();
+  } catch {
+    return String(url).replace(/\/\/[^/@]*@/, '//');
+  }
+}
+
 async function fetchRemoteConfig(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+  const safeUrl = redactUrl(url);
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
       headers: { 'User-Agent': 'opencode-modelselect-action/1.0' },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const reason = `HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`;
+      if (res.status === 404) {
+        notice(`Remote config not found (${reason}) at ${safeUrl}`);
+      } else {
+        warn(`Remote config fetch failed (${reason}) at ${safeUrl}`);
+      }
+      return null;
+    }
     return await res.json();
-  } catch {
+  } catch (err) {
+    const reason = err && err.name ? `${err.name}: ${err.message}` : String(err);
+    warn(`Remote config fetch failed (${reason}) at ${safeUrl}`);
     return null;
   } finally {
     clearTimeout(timer);
@@ -419,6 +447,7 @@ async function resolveAutoTier({
   const order = preference === 'go-first' ? ['go', 'free'] : ['free', 'go'];
   const deadline = Date.now() + maxWaitSec * 1000;
   const reasons = { go: '', free: '' };
+  let iterations = 0;
   // A tier is pickable when it is proven available (Go quota ok, free probe
   // 2xx) or selectable (free session-gate: the key is accepted and the free
   // route exists; free models serve the downstream OpenCode step even while
@@ -426,6 +455,14 @@ async function resolveAutoTier({
   // tier wins without consulting the other.
   const pickable = (r) => r.available || r.selectable;
   for (;;) {
+    if (iterations >= MAX_AUTO_POLL_ITERATIONS) {
+      warn(
+        `tier='auto': poll iteration cap reached (${MAX_AUTO_POLL_ITERATIONS}); ` +
+          'stopping to avoid unbounded polling.',
+      );
+      break;
+    }
+    iterations += 1;
     const authFailed = { go: false, free: false };
     const seen = {};
     for (const t of order) {
