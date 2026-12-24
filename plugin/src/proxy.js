@@ -630,10 +630,10 @@ function sleepAbortable(ms, signal) {
 
 // Honor the upstream's Retry-After without outliving the walk deadline (or
 // the downstream request).
-async function waitForRetryAfter(headers, signal, deadline) {
-  const ms = parseRetryAfter(headers?.['retry-after']);
+async function waitForRetryAfter(headers, signal, deadline, now = Date.now) {
+  const ms = parseRetryAfter(headers?.['retry-after'], now());
   if (!(ms > 0)) return;
-  const remaining = deadline ? deadline - Date.now() : ms;
+  const remaining = deadline ? deadline - now() : ms;
   await sleepAbortable(Math.max(0, Math.min(ms, remaining)), signal);
 }
 
@@ -1092,16 +1092,20 @@ async function startProxy({
   maxUpstreamBodyBytes = MAX_UPSTREAM_BODY_BYTES,
   upstreamAttemptTimeoutMs = UPSTREAM_ATTEMPT_TIMEOUT_MS,
   statelessWalkDeadlineMs = STATELESS_WALK_DEADLINE_MS,
+  statelessAttemptFloorMs = 5000,
   opencodeVersion = '',
+  clock = () => Date.now(),
 } = {}) {
   // virtualId -> the upstream that answered last time. A stateless call
   // (warming, title, compaction) starts from it instead of re-walking the
   // whole ranked chain; a failure falls back to the chain from the start.
   const lastStatelessRef = new Map();
-  // virtualId -> Map(ref, until): candidates abandoned by the attempt timeout
-  // are ordered last for a short window instead of being retried first.
+  // virtualId -> Map(ref, until): candidates abandoned by a transport/timeout
+  // abort are excluded from the primary walk for a short window (they stay in
+  // the deferred tail, never first). Strictly separate from quota/429 latches:
+  // no file, no hours, no rate-limit verdict ever writes here.
   const slowStatelessRef = new Map();
-  const slowRefFresh = (virtualId, ref, now = Date.now()) => {
+  const slowRefFresh = (virtualId, ref, now = clock()) => {
     const refs = slowStatelessRef.get(virtualId);
     const until = refs && refs.get(ref);
     if (!until) return false;
@@ -1111,7 +1115,7 @@ async function startProxy({
     }
     return true;
   };
-  const noteSlowRef = (virtualId, ref, now = Date.now()) => {
+  const noteSlowRef = (virtualId, ref, now = clock()) => {
     if (!virtualId || !ref) return;
     let refs = slowStatelessRef.get(virtualId);
     if (!refs) {
@@ -1119,6 +1123,18 @@ async function startProxy({
       slowStatelessRef.set(virtualId, refs);
     }
     refs.set(ref, now + SLOW_STATELESS_REF_TTL_MS);
+  };
+  // Exclude recently-timed-out refs from the primary walk rather than merely
+  // reordering them: the primary budget is divided over fresh candidates only,
+  // so a hung model cannot eat the host's deadline ahead of healthy ones.
+  const splitBySlow = (virtualId, chain, now = clock()) => {
+    const primary = [];
+    const deferred = [];
+    for (const c of chain) {
+      const ref = c && c.providerID && c.id ? `${c.providerID}/${c.id}` : '';
+      (ref && slowRefFresh(virtualId, ref, now) ? deferred : primary).push(c);
+    }
+    return { primary, deferred };
   };
   // Never log a body snippet: only the status, verdict and body length.
   // Structural details (verdict fields + parsed error type/code) may be
@@ -1253,14 +1269,20 @@ async function startProxy({
         }
       }
       const tried = [];
+      // Refs abandoned by a transport/timeout abort in THIS request. Rate-limit
+      // retry additions must never re-add them.
+      const timedOutThisRequest = new Set();
       let lastFailure = null;
       let lastFailureProtocol = null;
       let lastFailureConverter = null;
       let attempts = stateless ? STATELESS_ATTEMPTS_GUARD : 1;
       // Stateless calls resolve the ranked chain ONCE and walk it in order;
-      // `statelessAt` is the cursor. Legacy resolvers that return a bare pick
-      // (no `chain`) are treated as a one-element chain.
+      // `statelessAt` is the cursor and `statelessPrimaryLen` is the boundary
+      // between fresh (primary) and recently-timed-out (deferred) candidates.
+      // Legacy resolvers that return a bare pick (no `chain`) are treated as a
+      // one-element chain.
       let statelessChain = null;
+      let statelessPrimaryLen = 0;
       let statelessAt = 0;
       let stickyFirst = '';
       // Set when a failure wrote a GLOBAL latch (shared 429 backoff): the
@@ -1275,7 +1297,7 @@ async function startProxy({
       // Overall bound for one stateless failover walk. The attempt guard
       // (STATELESS_ATTEMPTS_GUARD) keeps its existing meaning; the deadline
       // only stops a walk whose attempts are each slow.
-      let walkDeadline = stateless ? Date.now() + statelessWalkDeadlineMs : 0;
+      let walkDeadline = stateless ? clock() + statelessWalkDeadlineMs : 0;
       let rateLimitRetried = false;
       // On stateless chain exhaustion, wait out fresh rate-limit windows in
       // expiry order (bounded by the total sleep budget) and retry ONLY the
@@ -1288,6 +1310,7 @@ async function startProxy({
         rateLimitRetried = true;
         const { refs, sleptMs } = await waitAndPlanRateLimitRetries(cacheDir, {
           budgetMs: rateLimitRetryBudgetMs,
+          now: clock(),
           signal: downstreamAbort.signal,
         });
         if (!refs.length) return false;
@@ -1296,9 +1319,12 @@ async function startProxy({
         }
         // The wait consumed real time: give the retried attempts a fresh walk
         // budget instead of tripping the original deadline immediately.
-        walkDeadline = Date.now() + statelessWalkDeadlineMs;
+        walkDeadline = clock() + statelessWalkDeadlineMs;
         const additions = [];
         for (const ref of refs) {
+          // A ref that timed out in this request is hung, not rate-limited:
+          // never re-add it from the rate-limit trigger list.
+          if (timedOutThisRequest.has(ref)) continue;
           const idx = tried.indexOf(ref);
           if (idx >= 0) tried.splice(idx, 1);
           const existing = statelessChain.find(
@@ -1313,9 +1339,12 @@ async function startProxy({
           }
         }
         if (!additions.length) return false;
-        statelessChain = statelessChain.concat(additions);
+        const rebuilt = statelessChain.concat(additions);
+        const split = splitBySlow(virtualId, rebuilt, clock());
+        statelessChain = split.primary.concat(split.deferred);
+        statelessPrimaryLen = split.primary.length;
         statelessAt = 0;
-        attempts = Math.min(attempts + additions.length, STATELESS_ATTEMPTS_GUARD);
+        attempts = Math.min(statelessChain.length, STATELESS_ATTEMPTS_GUARD);
         return true;
       };
       // One outer pass per bounded rate-limit wait: when the inner walk
@@ -1323,7 +1352,7 @@ async function startProxy({
       // inner walk again (guarded by `rateLimitRetried`).
       for (;;) {
       for (let attempt = 0; attempt < attempts; attempt += 1) {
-        if (stateless && Date.now() + 25 >= walkDeadline) break;
+        if (stateless && clock() + 25 >= walkDeadline) break;
         if (stateless && reconsultLatch && statelessChain) {
           reconsultLatch = false;
           // A global latch just changed availability for the whole chain:
@@ -1340,12 +1369,12 @@ async function startProxy({
               const extra = fresh.filter(
                 (c) => !kept.some((k) => k.providerID === c.providerID && k.id === c.id),
               );
-              statelessChain = kept.concat(extra);
+              const rebuilt = kept.concat(extra);
+              const split = splitBySlow(virtualId, rebuilt, clock());
+              statelessChain = split.primary.concat(split.deferred);
+              statelessPrimaryLen = split.primary.length;
               statelessAt = 0;
-              attempts = Math.min(
-                Math.max(attempts, attempt + 1 + statelessChain.length),
-                STATELESS_ATTEMPTS_GUARD,
-              );
+              attempts = Math.min(statelessChain.length, STATELESS_ATTEMPTS_GUARD);
               if (verbose) {
                 console.log(`[modelselect] stateless ${virtualId}: global latch re-consulted, chain=${statelessChain.length}`);
               }
@@ -1376,25 +1405,22 @@ async function startProxy({
               ? ranked
               : (resolved.providerID && resolved.id ? [resolved] : null);
             if (!statelessChain) break;
-            // The bound comes from the chain itself, capped by the guard.
+            // Exclude recently timed-out refs from the primary walk; they
+            // remain in the deferred tail. The bound comes from the chain
+            // itself, capped by the guard.
+            const split = splitBySlow(virtualId, statelessChain, clock());
+            statelessChain = split.primary.concat(split.deferred);
+            statelessPrimaryLen = split.primary.length;
             attempts = Math.min(statelessChain.length, STATELESS_ATTEMPTS_GUARD);
             statelessAt = 0;
-            // Recently timed-out candidates go last: retrying a hung model
-            // first is what burns the host's whole budget.
-            if (slowStatelessRef.has(virtualId)) {
-              const fast = [];
-              const slow = [];
-              for (const c of statelessChain) {
-                const ref = c && c.providerID && c.id ? `${c.providerID}/${c.id}` : '';
-                (ref && slowRefFresh(virtualId, ref) ? slow : fast).push(c);
-              }
-              statelessChain = fast.concat(slow);
-            }
             // Start from the upstream that answered last time when it is
-            // still in the chain; the first failure drops back to the
-            // original order (the while below starts at index 0).
+            // still in the chain and not recently timed out; the first
+            // failure drops back to the original order (the while below
+            // starts at index 0).
             const last = lastStatelessRef.get(virtualId) || '';
-            stickyFirst = last && statelessChain.some((c) => c && c.providerID && c.id && `${c.providerID}/${c.id}` === last)
+            stickyFirst = last
+              && !slowRefFresh(virtualId, last, clock())
+              && statelessChain.some((c) => c && c.providerID && c.id && `${c.providerID}/${c.id}` === last)
               ? last
               : '';
           }
@@ -1662,10 +1688,22 @@ async function startProxy({
         // Fair-share the remaining walk budget over the candidates still
         // untried: a hung early model must not consume the whole host budget
         // before a healthy later candidate gets a chance to answer.
-        const remainingMs = Math.max(1, walkDeadline - Date.now());
-        const remainingCandidates = statelessChain ? Math.max(1, statelessChain.length - statelessAt) : 1;
+        const remainingMs = Math.max(1, walkDeadline - clock());
+        const inPrimary = statelessAt < statelessPrimaryLen;
+        // Fresh-candidate-only fair share: while walking the primary pass,
+        // deferred (recently-timed-out) candidates do not dilute the budget.
+        const remainingCandidates = statelessChain
+          ? Math.max(1, inPrimary ? statelessPrimaryLen - statelessAt : statelessChain.length - statelessAt)
+          : 1;
+        // The per-attempt ceiling still wins over the floor, so an explicit
+        // low upstreamAttemptTimeoutMs override stays authoritative; with the
+        // production defaults (60s ceiling, 5s floor) this is exactly
+        // max(5000, min(60000, floor(remainingMs / remainingCandidates))).
         const attemptBudgetMs = stateless
-          ? Math.max(1, Math.min(upstreamAttemptTimeoutMs, Math.floor(remainingMs / remainingCandidates)))
+          ? Math.min(
+              upstreamAttemptTimeoutMs,
+              Math.max(statelessAttemptFloorMs, Math.floor(remainingMs / remainingCandidates)),
+            )
           : 0;
         const attemptSignal = abortSignalWithTimeout(downstreamAbort.signal, attemptBudgetMs);
         let upstreamRes;
@@ -1684,7 +1722,11 @@ async function startProxy({
           // A timed-out attempt is a hung candidate, not a transient error:
           // remember it briefly so the next stateless call does not start on
           // it again.
-          if (attemptSignal.aborted) noteSlowRef(virtualId, `${providerID}/${model}`);
+          if (attemptSignal.aborted && !downstreamAbort.signal.aborted) {
+            const ref = `${providerID}/${model}`;
+            noteSlowRef(virtualId, ref, clock());
+            timedOutThisRequest.add(ref);
+          }
           lastFailure = {
             status: 502,
             headers: { 'content-type': 'application/json' },
@@ -1707,7 +1749,11 @@ async function startProxy({
             try {
               collected = await collectUpstream(upstreamRes, maxUpstreamBodyBytes);
             } catch (err) {
-              if (attemptSignal.aborted) noteSlowRef(virtualId, `${providerID}/${model}`);
+              if (attemptSignal.aborted && !downstreamAbort.signal.aborted) {
+                const ref = `${providerID}/${model}`;
+                noteSlowRef(virtualId, ref, clock());
+                timedOutThisRequest.add(ref);
+              }
               lastFailure = {
                 status: 502,
                 headers: { 'content-type': 'application/json' },
@@ -1745,7 +1791,7 @@ async function startProxy({
                   reconsultLatch = verdict.perModel === false;
                 } catch {}
               }
-              await waitForRetryAfter(collected.headers, downstreamAbort.signal, walkDeadline);
+              await waitForRetryAfter(collected.headers, downstreamAbort.signal, walkDeadline, clock);
               if (verbose) {
                 console.log(`[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate (targetProtocol=${targetProtocol}, endpoint=${stampedEndpoint || stampedEndpointPath})`);
               }
@@ -1883,7 +1929,11 @@ async function startProxy({
           try {
             collected = await collectUpstream(upstreamRes, maxUpstreamBodyBytes);
           } catch (err) {
-            if (attemptSignal.aborted) noteSlowRef(virtualId, `${providerID}/${model}`);
+            if (attemptSignal.aborted && !downstreamAbort.signal.aborted) {
+              const ref = `${providerID}/${model}`;
+              noteSlowRef(virtualId, ref, clock());
+              timedOutThisRequest.add(ref);
+            }
             lastFailure = {
               status: 502,
               headers: { 'content-type': 'application/json' },
@@ -1915,7 +1965,7 @@ async function startProxy({
                 // A latch is an optimization; never break the request on it.
               }
             }
-            await waitForRetryAfter(collected.headers, downstreamAbort.signal, walkDeadline);
+            await waitForRetryAfter(collected.headers, downstreamAbort.signal, walkDeadline, clock);
             if (verbose) {
               console.log(
                 `[modelselect] stateless ${virtualId}: ${providerID}/${model} failed (${collected.status}); trying next chain candidate (targetProtocol=${targetProtocol}, endpoint=${stampedEndpoint || stampedEndpointPath})`,

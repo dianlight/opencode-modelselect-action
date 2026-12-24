@@ -858,6 +858,7 @@ describe('abort, timeout and body caps', () => {  it('aborts the upstream fetch 
     });
     const proxy = await startProxyTo(stub, {
       upstreamAttemptTimeoutMs: 50,
+      statelessAttemptFloorMs: 1,
       statelessWalkDeadlineMs: 5000,
       resolveFallback: async () => ({
         chain: [
