@@ -3183,6 +3183,15 @@ async function setup(ctx) {
       );
       const next = nextCandidate(ordered.map((ref) => ({ ref })), tried);
       let chosen = next && normalizeRef(next.ref);
+      // If the reordered/filtered chain yielded no usable pick but the full
+      // chain still has untried candidates (e.g. after a paid-limit latch
+      // narrowed the filtered chain), fall back to the first untried ref
+      // instead of aborting as "no candidate left".
+      if (!chosen) {
+        const fullChain = Array.isArray(picked.chainAll) ? picked.chainAll : [];
+        const untriedRef = fullChain.map((r) => normalizeRef(r)).find((r) => r && !triedSet.has(r));
+        if (untriedRef) chosen = untriedRef;
+      }
       let fallbackUsed = false;
       const chainAll = Array.isArray(picked.chainAll) ? picked.chainAll : [];
       const excluded = Array.isArray(picked.excluded) ? picked.excluded : [];
