@@ -244,6 +244,7 @@ async function fetchRemoteConfig(url) {
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
+      redirect: 'error',
       headers: { 'User-Agent': 'opencode-modelselect-action/1.0' },
     });
     if (!res.ok) {
@@ -308,7 +309,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS)
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...options, signal: ctrl.signal });
+    return await fetch(url, { ...options, signal: ctrl.signal, redirect: 'error' });
   } finally {
     clearTimeout(timer);
   }
@@ -769,16 +770,8 @@ async function main() {
     goModel = entry.go || '';
     freeModel = entry.free || '';
     // Normalized probe metadata (additive; absent in older configs).
-    probeModel =
-      entry['probe-model'] ||
-      entry.probe_model ||
-      entry['probe-model'] ||
-      '';
-    probeEndpoints =
-      entry['probe-endpoints'] ||
-      entry.probe_endpoints ||
-      entry['probe-endpoints'] ||
-      null;
+    probeModel = entry['probe-model'] || entry.probe_model || '';
+    probeEndpoints = entry['probe-endpoints'] || entry.probe_endpoints || null;
   }
   // Top-level normalized maps keyed by the (possibly prefixed) free model.
   if (config && freeModel) {

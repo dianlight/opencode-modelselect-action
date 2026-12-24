@@ -2461,8 +2461,9 @@ def generate_model_config(
         if not _mid:
             continue
         _tok = _endpoint_token(_m.get("endpoint")) or _m.get("wire")
-        probe_models[_mid] = _mid.split("/")[-1]
-        probe_endpoints[_mid] = [_tok] if _tok in ("chat", "responses") else ["chat", "responses"]
+        _ref = _add_model_prefix(_mid, go_ids)
+        probe_models[_ref] = _mid.split("/")[-1]
+        probe_endpoints[_ref] = [_tok] if _tok in ("chat", "responses") else ["chat", "responses"]
     index = catalog_index(catalog)
     refs, canonical = _resolvable_model_sets(index, registry)
     free_ids = [m["id"] for m in free_models]
@@ -2637,12 +2638,13 @@ def generate_model_config(
         if base_path:
             endpoint_paths.setdefault(_add_model_prefix(mid, go_ids), base_path)
         # Bare id the Zen probe API expects (strips the engine/provider prefix).
-        probe_models[mid] = mid.split("/")[-1]
+        _ref = _add_model_prefix(mid, go_ids)
+        probe_models[_ref] = mid.split("/")[-1]
         # Which Zen probe shapes are actually needed for this model.
         if token in ("chat", "responses"):
-            probe_endpoints[mid] = [token]
+            probe_endpoints[_ref] = [token]
         else:
-            probe_endpoints[mid] = ["chat", "responses"]
+            probe_endpoints[_ref] = ["chat", "responses"]
 
     proposed = {
         "timestamp": datetime.now(UTC).isoformat(),
