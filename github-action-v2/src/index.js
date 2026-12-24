@@ -47,7 +47,13 @@ const TIMEOUTS = Object.freeze({
   versionCheck: 10 * 1000,
   install: 10 * 60 * 1000,
   run: 30 * 60 * 1000,
+  probe: 8 * 1000,
+  probeDeadline: 30 * 1000,
 });
+
+// Bounded concurrency for preselection access probes: candidates are probed
+// in chain order with at most PROBE_CONCURRENCY requests in flight.
+const PROBE_CONCURRENCY = 3;
 
 function isExecTimeout(err, timeoutMs) {
   if (!err) return false;
@@ -249,13 +255,28 @@ function preselectModel() {
   return { model: outputs.model, chain };
 }
 
-/** Cheap access check against Zen; keep the exact HTTP gate for the warning. */
-async function probeModelAccess(model, token) {
+/**
+ * Cheap access check against Zen; keep the exact HTTP gate for the warning.
+ * `signal` cancels this probe when a winner is found or the global deadline
+ * expires. A per-probe timeout fails over to the next candidate; a genuine
+ * network error fails open; external cancellation is reported to the caller
+ * so it can stop (fail-closed on global deadline).
+ */
+async function probeModelAccess(model, token, { signal, timeoutMs = TIMEOUTS.probe, fetchImpl = fetch } = {}) {
   if (!token) return { ok: true };
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
+  const onAbort = () => ctrl.abort(signal?.reason ?? 'cancelled');
+  if (signal) {
+    if (signal.aborted) onAbort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort('probe-timeout');
+  }, timeoutMs);
   try {
-    const res = await fetch('https://opencode.ai/zen/v1/chat/completions', {
+    const res = await fetchImpl('https://opencode.ai/zen/v1/chat/completions', {
       method: 'POST',
       signal: ctrl.signal,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -271,13 +292,17 @@ async function probeModelAccess(model, token) {
     if ([401, 402, 403, 404, 429].includes(res.status)) return { ok: false, status: res.status };
     return { ok: true }; // unknown status: fail open, the plugin still gets a chance at failover
   } catch {
+    if (signal?.aborted) return { cancelled: true, reason: signal.reason };
+    if (timedOut) return { ok: false, status: 'timeout' };
     return { ok: true }; // unreachable probe is not evidence of a disabled model
   } finally {
     clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
   }
 }
 
 function probeRejection(result) {
+  if (result?.status === 'timeout') return 'probe timed out';
   const labels = {
     401: 'unauthorized',
     402: 'payment required',
@@ -289,28 +314,117 @@ function probeRejection(result) {
   return `${label} (HTTP ${result?.status ?? '?'})`;
 }
 
-async function resolvedModel() {
+/**
+ * Probe chain candidates in order with a rolling window of at most
+ * `concurrency` in-flight probes. The earliest accessible candidate wins even
+ * if a later one answers faster; on a winner the remaining in-flight probes
+ * are aborted and drained. A global deadline fails closed (`timedOut: true`),
+ * while genuine probe network errors fail open as before.
+ */
+async function resolveModelAccess(chain, token, {
+  concurrency = PROBE_CONCURRENCY,
+  probeTimeoutMs = TIMEOUTS.probe,
+  globalTimeoutMs = TIMEOUTS.probeDeadline,
+  probe = probeModelAccess,
+  warn: report = warn,
+} = {}) {
+  const candidates = Array.from(chain || []);
+  const checked = [];
+  if (candidates.length === 0) return { model: null, checked, timedOut: false };
+  const limit = Math.max(1, Math.floor(concurrency));
+  const cancel = new AbortController();
+  const deadline = setTimeout(() => cancel.abort('deadline'), globalTimeoutMs);
+  const inFlight = new Map();
+  const results = new Map();
+  const waiters = [];
+  const wake = () => {
+    for (const resolve of waiters.splice(0)) resolve();
+  };
+  let launched = 0;
+  let front = 0;
+  let winner = null;
+
+  const runProbe = async (candidate) => {
+    try {
+      return await probe(candidate, token, { signal: cancel.signal, timeoutMs: probeTimeoutMs });
+    } catch (err) {
+      if (cancel.signal.aborted) return { cancelled: true, reason: cancel.signal.reason };
+      return { ok: true }; // unreachable probe is not evidence of a disabled model
+    }
+  };
+  const launch = (idx) => {
+    const entry = runProbe(candidates[idx]).then((result) => {
+      inFlight.delete(idx);
+      results.set(idx, result);
+      wake();
+    });
+    inFlight.set(idx, entry);
+    launched += 1;
+  };
+  const fill = () => {
+    while (launched < candidates.length && inFlight.size < limit) launch(launched);
+  };
+
+  try {
+    fill();
+    while (winner === null && front < candidates.length) {
+      // Consume settled results in strict chain order: a later candidate
+      // cannot win while an earlier one is still unresolved.
+      while (results.has(front)) {
+        const result = results.get(front);
+        results.delete(front);
+        if (result?.cancelled) break; // global deadline or winner aborted the probes
+        if (cancel.signal.reason === 'deadline') break;
+        if (result?.ok) {
+          winner = candidates[front];
+          break;
+        }
+        const reason = probeRejection(result);
+        report(`Model '${candidates[front]}' was rejected by the access probe (${reason}); trying the next chain candidate.`);
+        checked.push({ ref: candidates[front], reason });
+        front += 1;
+      }
+      if (winner !== null || cancel.signal.reason === 'deadline') break;
+      fill();
+      if (front < candidates.length && !results.has(front) && inFlight.size > 0) {
+        await new Promise((resolve) => waiters.push(resolve));
+      } else if (!results.has(front) && inFlight.size === 0) {
+        break;
+      }
+    }
+  } finally {
+    if (winner !== null) cancel.abort('winner');
+    else if (!cancel.signal.aborted) cancel.abort('done');
+    clearTimeout(deadline);
+    // Drain every launched probe before returning so no handles dangle.
+    await Promise.allSettled([...inFlight.values()]);
+  }
+  return {
+    model: winner,
+    checked,
+    timedOut: winner === null && cancel.signal.reason === 'deadline',
+  };
+}
+
+async function resolvedModel(options = {}) {
   const explicit = getInput('model');
   if (explicit) return explicit;
-  const picked = preselectModel();
+  const { preselect = preselectModel, ...probeOptions } = options;
+  const picked = preselect();
   if (!boolInput('probe-model-access')) return picked.model;
   const token = getInput('opencode-token') || process.env.OPENCODE_API_KEY || '';
-  const checked = [];
-  for (const candidate of picked.chain) {
-    const probe = await probeModelAccess(candidate, token);
-    if (probe.ok) return candidate;
-    const reason = probeRejection(probe);
-    warn(`Model '${candidate}' was rejected by the access probe (${reason}); trying the next chain candidate.`);
-    checked.push({ ref: candidate, reason });
+  const resolution = await resolveModelAccess(picked.chain, token, probeOptions);
+  if (resolution.timedOut) {
+    fail(`Model access probe timed out after ${probeOptions.globalTimeoutMs ?? TIMEOUTS.probeDeadline}ms; no model resolved.`);
   }
-  if (checked.length > 0) {
+  if (resolution.checked.length > 0) {
     warn(
-      `No accessible chain candidate — checked ${checked.length}: ` +
-        `${checked.map((c) => `${c.ref} (${c.reason})`).join(', ')}; ` +
+      `No accessible chain candidate — checked ${resolution.checked.length}: ` +
+        `${resolution.checked.map((c) => `${c.ref} (${c.reason})`).join(', ')}; ` +
         `keeping '${picked.model}'.`,
     );
   }
-  return picked.model; // no reachable candidate: keep the original so the error surfaces
+  return resolution.model ?? picked.model; // no reachable candidate: keep the original so the error surfaces
 }
 
 /**
@@ -613,7 +727,9 @@ module.exports = {
   preselectModel,
   probeModelAccess,
   probeRejection,
+  resolveModelAccess,
   resolvedModel,
+  PROBE_CONCURRENCY,
   canonical,
   assertNoSymlinkComponents,
   readJsonConfig,
