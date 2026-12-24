@@ -20,7 +20,8 @@
  * - `POST /session-events` — turn lifecycle events, which the service records
  *   as per-session delivery state, plus the agent's permission requests and
  *   forms, which it answers on the user's behalf (`sessionControl.answers`)
- *   when the `sessionAnswers` switch is on; off, only the ask events are dropped.
+ *   when the `sessionAnswers` switch is on; permission requests go through the
+ *   deny-by-default allowlist in `permissions.js`. Off, only the asks are dropped.
  * - `GET /health` — the host's ready probe.
  * Every request carries `Authorization: Bearer $OPENCHAMBER_SERVICE_TOKEN`.
  *
@@ -61,6 +62,7 @@ import { buildView, pickSummary, TIER_OPTIONS } from './view.js';
 import { computeModelsView, inventoryKeys } from './chain.js';
 import { buildQuotaUsage, goMetersFromUsage } from './quota.js';
 import { computeFormValues, formMessage, knownValues, PAGE_MESSAGE, PERMISSION_MESSAGE } from './answers.js';
+import { createPermissionGate, PERMISSION_CONFIG_FILE } from './permissions.js';
 import * as store from './store.js';
 
 const { syncRouting } = routingShared;
@@ -508,10 +510,50 @@ async function answer(what, call) {
   }
 }
 
+// Deny-by-default permission decisions: one in-memory grant map keyed by
+// session, TTL-bounded and cleared on session deletion/archival.
+const permissionGate = createPermissionGate({ now: () => Date.now() });
+
+/** The permission kind the agent asked about (never its resources/message). */
+function permissionKindOf(event, content) {
+  const reported = event.permission && (event.permission.kind || event.permission.type);
+  if (typeof reported === 'string' && reported.trim()) return reported;
+  return content && content.type === 'permission-asked' && typeof content.action === 'string'
+    ? content.action : '';
+}
+
+/**
+ * Project config overrides the global extension config. Only the three
+ * permission keys are merged; everything else in `modelselect.json` is
+ * irrelevant here.
+ */
+async function readPermissionConfig(directory) {
+  const [project, ext] = await Promise.all([
+    directory ? store.readJsonAt(directory, PERMISSION_CONFIG_FILE) : Promise.resolve(null),
+    store.readExtensionConfig()
+  ]);
+  const merged = (ext && typeof ext === 'object' && !Array.isArray(ext))
+    ? Object.assign({}, ext) : {};
+  if (project && typeof project === 'object' && !Array.isArray(project)) {
+    for (const key of ['sessionPermissionAllowlist', 'safeKinds', 'ttl']) {
+      if (Object.prototype.hasOwnProperty.call(project, key)) merged[key] = project[key];
+    }
+  }
+  return merged;
+}
+
 /** Allow the request once, with a message that says who allowed it. */
-async function answerPermission(event) {
+async function answerPermission(event, content, directory) {
   const requestId = event.permission && event.permission.requestId;
   if (!requestId) return;
+  const decision = await permissionGate.decide({
+    directory,
+    sessionId: event.session && event.session.id,
+    requestId,
+    kind: permissionKindOf(event, content),
+    config: await readPermissionConfig(directory)
+  });
+  if (!decision.allow) return;
   await answer('permission request', () => serviceHost.sessions.answerPermission(
     event.session.id,
     requestId,
@@ -577,6 +619,10 @@ async function handleSessionEvent(bodyText) {
   }
   const event = request.event;
   const directory = event.project ? event.project.directory : null;
+  // Grants never outlive the session they were made for.
+  if (event.type === 'session-deleted' || event.type === 'session-archived') {
+    permissionGate.clearSession(event.session && event.session.id);
+  }
   if (!servesDirectory(directory)) {
     return { status: 200, body: { ok: true } };
   }
@@ -602,7 +648,7 @@ async function handleSessionEvent(bodyText) {
     return { status: 200, body: { ok: true } };
   }
   if (event.type === 'permission-asked') {
-    await answerPermission(event);
+    await answerPermission(event, request.content, directory);
   } else if (event.type === 'question-asked') {
     await answerQuestion(event, request.content, directory);
   }

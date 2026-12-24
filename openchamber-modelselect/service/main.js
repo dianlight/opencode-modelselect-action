@@ -2717,8 +2717,8 @@ __export(exports_store, {
 import http from "node:http";
 var import_routing3 = __toESM(require_routing(), 1);
 var import_free_quota3 = __toESM(require_free_quota(), 1);
-import path2 from "node:path";
-import crypto from "node:crypto";
+import path3 from "node:path";
+import crypto2 from "node:crypto";
 // node_modules/@openchamber/sdk/dist/scrollbar-style.js
 var GUEST_SCROLLING_ATTRIBUTE = "data-oc-scrolling";
 var GUEST_SCROLLBAR_CSS = `
@@ -4897,11 +4897,250 @@ function optionsAllow(field, value) {
   return values.every((v) => field.options.some((o) => o && o.value === v));
 }
 
+// service/src/permissions.js
+import crypto from "node:crypto";
+import fsp from "node:fs/promises";
+import path from "node:path";
+var DEFAULT_TTL_MS = 60 * 1000;
+var MAX_TTL_MS = 24 * 60 * 60 * 1000;
+var PERMISSION_CONFIG_FILE = ".opencode/modelselect-permissions.json";
+var AUDIT_FILE = "permission-audit.jsonl";
+var AUDIT_MAX_LINES = 500;
+var AUDIT_MAX_BYTES = 256 * 1024;
+var BUILTIN_SAFE_KINDS = Object.freeze(["read", "grep", "glob", "list", "todoread"]);
+var LEGACY_WARNING = "[modelselect] warning: sessionAnswers is on without sessionPermissionAllowlist or " + "safeKinds; allowing every permission kind for backward compatibility. Configure " + ".opencode/modelselect-permissions.json to switch to deny-by-default.";
+var CONTROL_CHARS = /[\u0000-\u001f\u007f]+/g;
+var MAX_KIND_LEN = 128;
+function normalizeKind(value) {
+  return String(value == null ? "" : value).replace(CONTROL_CHARS, " ").trim().toLowerCase().replace(/\s+/g, " ").slice(0, MAX_KIND_LEN);
+}
+function redactKind(value) {
+  const kind = normalizeKind(value);
+  if (!kind || kind.length > 64 || /[^a-z0-9_.:/*?-]/.test(kind))
+    return "unknown";
+  return kind;
+}
+function redactId(value) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw)
+    return "none";
+  return crypto.createHash("sha256").update(raw).digest("hex").slice(0, 12);
+}
+function compilePattern(raw) {
+  const pattern = normalizeKind(raw);
+  if (!pattern)
+    return null;
+  let body = "^";
+  for (const ch of pattern) {
+    if (ch === "*")
+      body += ".*";
+    else if (ch === "?")
+      body += ".";
+    else
+      body += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return { pattern, re: new RegExp(body + "$", "i") };
+}
+function compileEntries(entries) {
+  if (!Array.isArray(entries))
+    return [];
+  const out = [];
+  for (const entry of entries) {
+    if (typeof entry === "string") {
+      const rule = compilePattern(entry);
+      if (rule)
+        out.push(Object.assign({ session: null, rule: redactKind(entry) }, rule));
+    } else if (entry && typeof entry === "object") {
+      const raw = entry.kind || entry.pattern;
+      const rule = compilePattern(raw);
+      if (!rule)
+        continue;
+      const session = typeof entry.session === "string" && entry.session.trim() ? entry.session.trim() : null;
+      out.push(Object.assign({ session, rule: redactKind(raw) }, rule));
+    }
+  }
+  return out;
+}
+function parsePermissionConfig(config) {
+  const raw = config && typeof config === "object" && !Array.isArray(config) ? config : {};
+  const hasAllowlist = Array.isArray(raw.sessionPermissionAllowlist);
+  const hasSafeKinds = raw.safeKinds !== undefined && raw.safeKinds !== null;
+  const legacy = !hasAllowlist && !hasSafeKinds;
+  const safeSource = raw.safeKinds === true ? BUILTIN_SAFE_KINDS : Array.isArray(raw.safeKinds) ? raw.safeKinds : [];
+  const ttl = typeof raw.ttl === "number" && Number.isFinite(raw.ttl) && raw.ttl > 0 ? Math.min(Math.floor(raw.ttl), MAX_TTL_MS) : DEFAULT_TTL_MS;
+  return {
+    legacy,
+    ttl,
+    allowlist: compileEntries(raw.sessionPermissionAllowlist),
+    safeKinds: compileEntries(safeSource)
+  };
+}
+async function defaultAppendAudit(file, line, maxLines, maxBytes) {
+  let tmp = null;
+  try {
+    await fsp.mkdir(path.dirname(file), { recursive: true });
+    let text = "";
+    try {
+      text = await fsp.readFile(file, "utf8");
+    } catch (e) {
+      if (!e || e.code !== "ENOENT" && e.code !== "ENOTDIR")
+        throw e;
+    }
+    let lines = text.split(`
+`).filter(Boolean);
+    lines.push(line);
+    if (lines.length > maxLines)
+      lines = lines.slice(-maxLines);
+    let out = lines.join(`
+`) + `
+`;
+    while (Buffer.byteLength(out) > maxBytes && lines.length > 1) {
+      lines.shift();
+      out = lines.join(`
+`) + `
+`;
+    }
+    if (Buffer.byteLength(out) > maxBytes)
+      out = line.slice(0, maxBytes) + `
+`;
+    tmp = file + "." + process.pid + "." + crypto.randomUUID() + ".tmp";
+    await fsp.writeFile(tmp, out, "utf8");
+    await fsp.rename(tmp, file);
+    tmp = null;
+  } catch (e) {
+    process.stderr.write("[modelselect] permission audit write failed: " + String(e && e.message || e).slice(0, 300) + `
+`);
+  } finally {
+    if (tmp) {
+      try {
+        await fsp.unlink(tmp);
+      } catch (e) {}
+    }
+  }
+}
+function createPermissionGate(options = {}) {
+  const now = typeof options.now === "function" ? options.now : Date.now;
+  const warn = typeof options.warn === "function" ? options.warn : (msg) => process.stderr.write(msg + `
+`);
+  const cacheDirOf = typeof options.cacheDirOf === "function" ? options.cacheDirOf : (directory) => path.join(String(directory || ""), ".opencode", ".modelselect-cache");
+  const appendAudit = typeof options.appendAudit === "function" ? options.appendAudit : defaultAppendAudit;
+  const maxLines = Number.isInteger(options.maxLines) && options.maxLines > 0 ? options.maxLines : AUDIT_MAX_LINES;
+  const maxBytes = Number.isInteger(options.maxBytes) && options.maxBytes > 0 ? options.maxBytes : AUDIT_MAX_BYTES;
+  const grants = options.grants instanceof Map ? options.grants : new Map;
+  let warned = false;
+  function prune(at) {
+    for (const [sid, byKind] of grants) {
+      for (const [kind, grant] of byKind) {
+        if (!grant || !(grant.until > at))
+          byKind.delete(kind);
+      }
+      if (byKind.size === 0)
+        grants.delete(sid);
+    }
+  }
+  function activeGrant(sid, kind, requestId, at) {
+    const byKind = grants.get(sid);
+    if (!byKind)
+      return null;
+    const grant = byKind.get(kind);
+    if (!grant || !(grant.until > at))
+      return null;
+    return grant;
+  }
+  function rememberGrant(sid, kind, requestId, at, ttl) {
+    let byKind = grants.get(sid);
+    if (!byKind) {
+      byKind = new Map;
+      grants.set(sid, byKind);
+    }
+    byKind.set(kind, { requestId: String(requestId || ""), at, until: at + ttl });
+  }
+  function matchingRule(rules, kind, sid) {
+    for (const entry of rules) {
+      if (entry.session && entry.session !== sid)
+        continue;
+      if (entry.re.test(kind))
+        return entry.rule;
+    }
+    return null;
+  }
+  async function decide(input) {
+    const at = now();
+    const config = parsePermissionConfig(input && input.config);
+    const sid = String(input && input.sessionId || "");
+    const requestId = String(input && input.requestId || "");
+    const kind = normalizeKind(input && input.kind || "");
+    const safeKind = redactKind(kind);
+    const directory = input && input.directory || "";
+    prune(at);
+    let decision = "deny";
+    let reason = "default-deny";
+    let rule = null;
+    if (config.legacy) {
+      if (!warned) {
+        warned = true;
+        warn(LEGACY_WARNING);
+      }
+      decision = "allow";
+      reason = "legacy-allow-all";
+    } else {
+      const grant = sid ? activeGrant(sid, safeKind, requestId, at) : null;
+      if (grant) {
+        decision = "allow";
+        reason = "grant";
+      } else {
+        rule = matchingRule(config.safeKinds, safeKind, sid);
+        if (rule) {
+          decision = "allow";
+          reason = "safe-kind";
+        } else {
+          rule = matchingRule(config.allowlist, safeKind, sid);
+          if (rule) {
+            decision = "allow";
+            reason = "allowlist";
+          }
+        }
+      }
+    }
+    if (decision === "allow" && sid && safeKind !== "unknown") {
+      rememberGrant(sid, safeKind, requestId, at, config.ttl);
+    }
+    const entry = {
+      v: 1,
+      ts: new Date(at).toISOString(),
+      decision,
+      reason,
+      kind: safeKind,
+      session: redactId(sid),
+      request: redactId(requestId)
+    };
+    if (rule)
+      entry.rule = rule;
+    if (config.legacy)
+      entry.legacy = true;
+    if (directory) {
+      const file = path.join(cacheDirOf(directory), AUDIT_FILE);
+      try {
+        await appendAudit(file, JSON.stringify(entry), maxLines, maxBytes);
+      } catch (e) {
+        process.stderr.write("[modelselect] permission audit failed: " + String(e && e.message || e).slice(0, 300) + `
+`);
+      }
+    }
+    return { allow: decision === "allow", decision, reason, kind: safeKind, rule, legacy: config.legacy };
+  }
+  function clearSession(sessionId) {
+    const sid = String(sessionId || "");
+    return grants.delete(sid);
+  }
+  return { decide, clearSession, prune, grants };
+}
+
 // service/src/store.js
 var import_routing2 = __toESM(require_routing(), 1);
-import fsp from "node:fs/promises";
+import fsp2 from "node:fs/promises";
 import os from "node:os";
-import path from "node:path";
+import path2 from "node:path";
 import { randomUUID } from "node:crypto";
 var { parseJsonLenient } = import_routing2.default;
 var CACHE_REL = ".opencode/.modelselect-cache";
@@ -4924,14 +5163,14 @@ function resolveLogicalPath(directory, logical) {
   if (p === "~")
     return os.homedir();
   if (p.startsWith("~/"))
-    return path.join(os.homedir(), p.slice(2));
-  if (path.isAbsolute(p))
+    return path2.join(os.homedir(), p.slice(2));
+  if (path2.isAbsolute(p))
     return p;
-  return path.join(String(directory || process.cwd()), p);
+  return path2.join(String(directory || process.cwd()), p);
 }
 async function readJsonFile(file) {
   try {
-    return parseJsonLenient(await fsp.readFile(file, "utf8"));
+    return parseJsonLenient(await fsp2.readFile(file, "utf8"));
   } catch (e) {
     if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
       process.stderr.write("[modelselect] read miss (expected): " + (e.code || "ENOENT") + " " + String(file).slice(-80) + `
@@ -4954,7 +5193,7 @@ function globalConfigQueueKey() {
   return resolveLogicalPath(null, PLUGIN_CONFIG_PATH);
 }
 function withFileQueue(file, job) {
-  const key = path.resolve(file);
+  const key = path2.resolve(file);
   const tail = fileQueues.get(key) || Promise.resolve();
   const run = tail.then(job);
   const next = run.then(() => {}, () => {});
@@ -4966,17 +5205,17 @@ function withFileQueue(file, job) {
   return run;
 }
 async function writeJsonAtomic(file, value) {
-  await fsp.mkdir(path.dirname(file), { recursive: true });
+  await fsp2.mkdir(path2.dirname(file), { recursive: true });
   const tmp = tempPathFor(file);
-  await fsp.writeFile(tmp, JSON.stringify(value, null, 2) + `
+  await fsp2.writeFile(tmp, JSON.stringify(value, null, 2) + `
 `);
-  await fsp.rename(tmp, file);
+  await fsp2.rename(tmp, file);
 }
 function writeJsonAt(directory, logical, value) {
   return writeJsonAtomic(resolveLogicalPath(directory, logical), value);
 }
 function cacheDirOf(directory) {
-  return path.join(String(directory), CACHE_REL);
+  return path2.join(String(directory), CACHE_REL);
 }
 function sanitizeSessionID(id) {
   const clean = String(id == null ? "default" : id).replace(/[^A-Za-z0-9-_]/g, "_").slice(0, 128);
@@ -5220,10 +5459,10 @@ function addEntryToJsonc(raw) {
   return raw.slice(0, insertAt) + addition + raw.slice(insertAt);
 }
 async function writeTextAtomic(file, text) {
-  await fsp.mkdir(path.dirname(file), { recursive: true });
+  await fsp2.mkdir(path2.dirname(file), { recursive: true });
   const tmp = tempPathFor(file);
-  await fsp.writeFile(tmp, text);
-  await fsp.rename(tmp, file);
+  await fsp2.writeFile(tmp, text);
+  await fsp2.rename(tmp, file);
 }
 async function readPluginConfig() {
   const rejected = [];
@@ -5231,7 +5470,7 @@ async function readPluginConfig() {
     const file = resolveLogicalPath(null, logical);
     let raw;
     try {
-      raw = await fsp.readFile(file, "utf8");
+      raw = await fsp2.readFile(file, "utf8");
     } catch (e) {
       if (e && (e.code === "ENOENT" || e.code === "ENOTDIR"))
         continue;
@@ -5394,7 +5633,7 @@ var statusScans = new Map;
 async function scanStatuses(cacheDir) {
   let names;
   try {
-    names = await fsp.readdir(cacheDir);
+    names = await fsp2.readdir(cacheDir);
   } catch (e) {
     if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
       process.stderr.write("[modelselect] status scan miss (expected): " + (e.code || "ENOENT") + `
@@ -5409,21 +5648,21 @@ async function scanStatuses(cacheDir) {
   for (const name of names) {
     if (!/^status-.+\.json$/.test(name))
       continue;
-    const file = path.join(cacheDir, name);
+    const file = path2.join(cacheDir, name);
     try {
-      const data = parseJsonLenient(await fsp.readFile(file, "utf8"));
+      const data = parseJsonLenient(await fsp2.readFile(file, "utf8"));
       if (!data || typeof data !== "object" || Array.isArray(data))
         continue;
       if (Object.prototype.hasOwnProperty.call(data, "jev") && !Object.prototype.hasOwnProperty.call(data, "decision")) {
         try {
-          await fsp.unlink(file);
+          await fsp2.unlink(file);
         } catch (e) {
           process.stderr.write("[modelselect] could not drop stale status file: " + String(e && e.message || e).slice(0, 300) + `
 `);
         }
         continue;
       }
-      const stat = await fsp.stat(file);
+      const stat = await fsp2.stat(file);
       out.push({
         sessionID: String(data.sessionID || name.slice("status-".length, -".json".length)),
         data,
@@ -5453,7 +5692,7 @@ var SESSION_FILE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 async function pruneStaleSessionFiles(cacheDir, ttlMs = SESSION_FILE_TTL_MS) {
   let names;
   try {
-    names = await fsp.readdir(cacheDir);
+    names = await fsp2.readdir(cacheDir);
   } catch (e) {
     if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
       process.stderr.write("[modelselect] prune miss (expected): " + (e.code || "ENOENT") + `
@@ -5469,13 +5708,13 @@ async function pruneStaleSessionFiles(cacheDir, ttlMs = SESSION_FILE_TTL_MS) {
   for (const name of names) {
     if (!/^(status|delivery)-.+\.json$/.test(name))
       continue;
-    const file = path.join(cacheDir, name);
+    const file = path2.join(cacheDir, name);
     try {
-      const data = parseJsonLenient(await fsp.readFile(file, "utf8"));
-      const at = data && typeof data === "object" && !Array.isArray(data) && typeof data.updatedAt === "number" && Number.isFinite(data.updatedAt) ? data.updatedAt : (await fsp.stat(file)).mtimeMs;
+      const data = parseJsonLenient(await fsp2.readFile(file, "utf8"));
+      const at = data && typeof data === "object" && !Array.isArray(data) && typeof data.updatedAt === "number" && Number.isFinite(data.updatedAt) ? data.updatedAt : (await fsp2.stat(file)).mtimeMs;
       if (at >= cutoff)
         continue;
-      await fsp.unlink(file);
+      await fsp2.unlink(file);
       removed += 1;
     } catch (e) {
       process.stderr.write("[modelselect] could not prune a session file: " + String(e && e.message || e).slice(0, 300) + `
@@ -5495,12 +5734,12 @@ function newestStatus(statuses) {
 async function readSessionStatus(directory, sessionID) {
   if (!directory || !sessionID)
     return null;
-  const file = path.join(cacheDirOf(directory), "status-" + sanitizeSessionID(sessionID) + ".json");
+  const file = path2.join(cacheDirOf(directory), "status-" + sanitizeSessionID(sessionID) + ".json");
   const data = await readJsonFile(file);
   return data && typeof data === "object" && !Array.isArray(data) ? data : null;
 }
 function sessionDeliveryFile(directory, sessionID) {
-  return path.join(cacheDirOf(directory), "delivery-" + sanitizeSessionID(sessionID) + ".json");
+  return path2.join(cacheDirOf(directory), "delivery-" + sanitizeSessionID(sessionID) + ".json");
 }
 async function readSessionDelivery(directory, sessionID) {
   if (!directory || !sessionID)
@@ -5511,7 +5750,7 @@ async function readSessionDelivery(directory, sessionID) {
 async function readFailedRefs(directory, sessionID, now = Date.now()) {
   if (!directory || !sessionID)
     return [];
-  const data = await readJsonAt(directory, path.join(CACHE_REL, "failed-refs.json"));
+  const data = await readJsonAt(directory, path2.join(CACHE_REL, "failed-refs.json"));
   const sessions = data && typeof data === "object" && data.sessions && typeof data.sessions === "object" ? data.sessions : {};
   const list = Array.isArray(sessions[sessionID]) ? sessions[sessionID] : [];
   return list.filter((entry) => entry && typeof entry.ref === "string" && entry.ref && Number(entry.until) > now).map((entry) => ({
@@ -5532,11 +5771,11 @@ function knownTaskTypes(cfg) {
   return Object.keys(bucket);
 }
 async function readRoutingSync(directory) {
-  const data = await readJsonAt(directory, path.join(CACHE_REL, ROUTING_SYNC_FILE));
+  const data = await readJsonAt(directory, path2.join(CACHE_REL, ROUTING_SYNC_FILE));
   return !(data && data.sync === false);
 }
 function writeRoutingSync(directory, on) {
-  const file = path.join(cacheDirOf(directory), ROUTING_SYNC_FILE);
+  const file = path2.join(cacheDirOf(directory), ROUTING_SYNC_FILE);
   return withFileQueue(file, async () => {
     const current = await readJsonFile(file);
     const next = current && typeof current === "object" && !Array.isArray(current) ? shallowCopy(current) : {};
@@ -5546,7 +5785,7 @@ function writeRoutingSync(directory, on) {
   });
 }
 async function readCatalog(directory) {
-  const data = await readJsonAt(directory, path.join(CACHE_REL, "model-config-cache.json"));
+  const data = await readJsonAt(directory, path2.join(CACHE_REL, "model-config-cache.json"));
   const cfg = data && data.config || data || {};
   const bucket = cfg["task-types"] || cfg.taskTypes || {};
   const types = Object.keys(bucket);
@@ -5563,7 +5802,7 @@ async function readCatalog(directory) {
     });
   });
   if (!costs.length) {
-    const regData = await readJsonAt(directory, path.join(CACHE_REL, "model-registry-v2-cache.json"));
+    const regData = await readJsonAt(directory, path2.join(CACHE_REL, "model-registry-v2-cache.json"));
     const reg = regData && regData.registry || null;
     const models = reg && typeof reg.models === "object" && !Array.isArray(reg.models) ? reg.models : {};
     Object.values(models).forEach((entry) => {
@@ -5584,30 +5823,30 @@ async function readCatalog(directory) {
   return { types, bounds, config: data && data.config || null };
 }
 function readConfigV2(directory) {
-  return readJsonAt(directory, path.join(CACHE_REL, "model-config-v2-cache.json")).then((data) => data && data.config || null);
+  return readJsonAt(directory, path2.join(CACHE_REL, "model-config-v2-cache.json")).then((data) => data && data.config || null);
 }
 function readRegistry(directory) {
-  return readJsonAt(directory, path.join(CACHE_REL, "model-registry-v2-cache.json")).then((data) => data && data.registry || null);
+  return readJsonAt(directory, path2.join(CACHE_REL, "model-registry-v2-cache.json")).then((data) => data && data.registry || null);
 }
 function readLatch(directory) {
-  return readJsonAt(directory, path.join(CACHE_REL, "free-quota.json"));
+  return readJsonAt(directory, path2.join(CACHE_REL, "free-quota.json"));
 }
 function readUsage(directory) {
-  return readJsonAt(directory, path.join(CACHE_REL, "usage-limits.json"));
+  return readJsonAt(directory, path2.join(CACHE_REL, "usage-limits.json"));
 }
 function readExclusionLog(directory) {
-  return readJsonAt(directory, path.join(CACHE_REL, "exclusion-log.json"));
+  return readJsonAt(directory, path2.join(CACHE_REL, "exclusion-log.json"));
 }
 function readRuntimeInventory(directory) {
-  return readJsonAt(directory, path.join(CACHE_REL, "runtime-inventory.json"));
+  return readJsonAt(directory, path2.join(CACHE_REL, "runtime-inventory.json"));
 }
 var LEGACY_STATE_FILE = "last-project.json";
 var PID_STATE_RE = /^last-project-(\d+)\.json$/;
 function stateDir() {
-  return path.join(os.tmpdir(), "openchamber-modelselect");
+  return path2.join(os.tmpdir(), "openchamber-modelselect");
 }
 function stateFile() {
-  return process.env.MODELSELECT_STATE_FILE || path.join(stateDir(), "last-project-" + process.pid + ".json");
+  return process.env.MODELSELECT_STATE_FILE || path2.join(stateDir(), "last-project-" + process.pid + ".json");
 }
 var LAST_PROJECT_FILE = stateFile();
 var SEEN_DIRECTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -5617,7 +5856,7 @@ async function listStateFiles() {
   const dir = stateDir();
   let names;
   try {
-    names = await fsp.readdir(dir);
+    names = await fsp2.readdir(dir);
   } catch (e) {
     if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
       process.stderr.write("[modelselect] state dir miss (expected): " + (e.code || "ENOENT") + `
@@ -5629,7 +5868,7 @@ async function listStateFiles() {
     return [];
   }
   const own = stateFile();
-  const found = names.filter((name) => name === LEGACY_STATE_FILE || PID_STATE_RE.test(name)).map((name) => path.join(dir, name)).filter((file) => file !== own);
+  const found = names.filter((name) => name === LEGACY_STATE_FILE || PID_STATE_RE.test(name)).map((name) => path2.join(dir, name)).filter((file) => file !== own);
   found.sort();
   found.push(own);
   return found;
@@ -5644,7 +5883,7 @@ async function readMergedState(now = Date.now()) {
     if (!data || typeof data !== "object" || Array.isArray(data))
       continue;
     const stamp = typeof data.at === "number" && Number.isFinite(data.at) ? data.at : 0;
-    const dir = typeof data.directory === "string" && path.isAbsolute(data.directory) ? data.directory : null;
+    const dir = typeof data.directory === "string" && path2.isAbsolute(data.directory) ? data.directory : null;
     if (dir && stamp >= at) {
       directory = dir;
       at = stamp;
@@ -5663,7 +5902,7 @@ async function pruneStaleStateFiles(now = Date.now()) {
   const dir = stateDir();
   let names;
   try {
-    names = await fsp.readdir(dir);
+    names = await fsp2.readdir(dir);
   } catch (e) {
     if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
       process.stderr.write("[modelselect] state prune miss (expected): " + (e.code || "ENOENT") + `
@@ -5683,9 +5922,9 @@ async function pruneStaleStateFiles(now = Date.now()) {
     const pid = Number(match[1]);
     if (!Number.isSafeInteger(pid) || pid <= 0 || pid === process.pid)
       continue;
-    const file = path.join(dir, name);
+    const file = path2.join(dir, name);
     try {
-      const stat = await fsp.stat(file);
+      const stat = await fsp2.stat(file);
       let dead = false;
       try {
         process.kill(pid, 0);
@@ -5695,7 +5934,7 @@ async function pruneStaleStateFiles(now = Date.now()) {
       }
       if (!dead && stat.mtimeMs >= cutoff)
         continue;
-      await fsp.unlink(file);
+      await fsp2.unlink(file);
       removed += 1;
     } catch (e) {
       process.stderr.write("[modelselect] could not prune a state file: " + String(e && e.message || e).slice(0, 300) + `
@@ -5714,7 +5953,7 @@ function pruneSeenDirectories(dirs, now) {
       continue;
     if (value < cutoff)
       continue;
-    if (!path.isAbsolute(key))
+    if (!path2.isAbsolute(key))
       continue;
     out[key] = value;
   }
@@ -5742,7 +5981,7 @@ async function rememberProject(directory) {
   }
 }
 async function rememberDirectory(directory) {
-  if (!directory || !path.isAbsolute(String(directory)))
+  if (!directory || !path2.isAbsolute(String(directory)))
     return;
   const file = stateFile();
   try {
@@ -5847,7 +6086,7 @@ async function touchSessionMap(cacheDir, sessionIDs) {
   if (Date.now() - last < SESSION_MAP_TOUCH_MS)
     return;
   mapAt.set(cacheDir, Date.now());
-  const file = path2.join(cacheDir, SESSION_MAP_FILE2);
+  const file = path3.join(cacheDir, SESSION_MAP_FILE2);
   return withFileQueue(file, async () => {
     const stored = await readJsonFile(file);
     const sessions = stored && typeof stored.sessions === "object" && stored.sessions ? stored.sessions : {};
@@ -6000,7 +6239,7 @@ async function readView(directory, sessionID) {
     readRoutingSync(directory),
     readLatch(directory),
     readUsage(directory),
-    readJsonAt(directory, path2.join(CACHE_REL2, "model-config-cache.json")),
+    readJsonAt(directory, path3.join(CACHE_REL2, "model-config-cache.json")),
     readPluginConfig(),
     readSessionDelivery(directory, activeSession),
     readFailedRefs(directory, activeSession, now)
@@ -6108,9 +6347,39 @@ async function answer(what, call) {
     }
   }
 }
-async function answerPermission(event) {
+var permissionGate = createPermissionGate({ now: () => Date.now() });
+function permissionKindOf(event, content) {
+  const reported = event.permission && (event.permission.kind || event.permission.type);
+  if (typeof reported === "string" && reported.trim())
+    return reported;
+  return content && content.type === "permission-asked" && typeof content.action === "string" ? content.action : "";
+}
+async function readPermissionConfig(directory) {
+  const [project, ext] = await Promise.all([
+    directory ? readJsonAt(directory, PERMISSION_CONFIG_FILE) : Promise.resolve(null),
+    readExtensionConfig()
+  ]);
+  const merged = ext && typeof ext === "object" && !Array.isArray(ext) ? Object.assign({}, ext) : {};
+  if (project && typeof project === "object" && !Array.isArray(project)) {
+    for (const key of ["sessionPermissionAllowlist", "safeKinds", "ttl"]) {
+      if (Object.prototype.hasOwnProperty.call(project, key))
+        merged[key] = project[key];
+    }
+  }
+  return merged;
+}
+async function answerPermission(event, content, directory) {
   const requestId = event.permission && event.permission.requestId;
   if (!requestId)
+    return;
+  const decision = await permissionGate.decide({
+    directory,
+    sessionId: event.session && event.session.id,
+    requestId,
+    kind: permissionKindOf(event, content),
+    config: await readPermissionConfig(directory)
+  });
+  if (!decision.allow)
     return;
   await answer("permission request", () => serviceHost.sessions.answerPermission(event.session.id, requestId, { decision: "allow", message: PERMISSION_MESSAGE }));
 }
@@ -6160,6 +6429,9 @@ async function handleSessionEvent(bodyText) {
   }
   const event = request.event;
   const directory = event.project ? event.project.directory : null;
+  if (event.type === "session-deleted" || event.type === "session-archived") {
+    permissionGate.clearSession(event.session && event.session.id);
+  }
   if (!servesDirectory(directory)) {
     return { status: 200, body: { ok: true } };
   }
@@ -6177,7 +6449,7 @@ async function handleSessionEvent(bodyText) {
     return { status: 200, body: { ok: true } };
   }
   if (event.type === "permission-asked") {
-    await answerPermission(event);
+    await answerPermission(event, request.content, directory);
   } else if (event.type === "question-asked") {
     await answerQuestion(event, request.content, directory);
   }
@@ -6195,7 +6467,7 @@ function send(res, status, body) {
 function authorized(req) {
   const given = Buffer.from(String(req.headers.authorization || ""));
   const want = Buffer.from("Bearer " + TOKEN);
-  return given.length === want.length && crypto.timingSafeEqual(given, want);
+  return given.length === want.length && crypto2.timingSafeEqual(given, want);
 }
 function readBody(req, max = BODY_MAX) {
   return new Promise((resolve, reject) => {
@@ -6216,7 +6488,7 @@ function readBody(req, max = BODY_MAX) {
 }
 function projectDirectory(url) {
   const raw = url.searchParams.get("directory");
-  return raw && path2.isAbsolute(raw) ? raw : null;
+  return raw && path3.isAbsolute(raw) ? raw : null;
 }
 function sessionOf(url) {
   const raw = url.searchParams.get("sessionId");
@@ -6468,8 +6740,8 @@ async function handleSchedule(bodyText) {
 async function readWaitLiveState(wait) {
   const args = wait && wait.args && typeof wait.args === "object" ? wait.args : {};
   const state = wait && wait.state && typeof wait.state === "object" ? wait.state : {};
-  const argDir = [args.directory, args.projectDirectory, args.project].map((v) => typeof v === "string" && path2.isAbsolute(v) ? v : null).find(Boolean);
-  const stateDir = typeof state.directory === "string" && path2.isAbsolute(state.directory) ? state.directory : null;
+  const argDir = [args.directory, args.projectDirectory, args.project].map((v) => typeof v === "string" && path3.isAbsolute(v) ? v : null).find(Boolean);
+  const stateDir = typeof state.directory === "string" && path3.isAbsolute(state.directory) ? state.directory : null;
   const directory = argDir || stateDir || await lastProject();
   const [latchData, syncOn] = await Promise.all([
     directory ? readLatch(directory) : Promise.resolve(null),

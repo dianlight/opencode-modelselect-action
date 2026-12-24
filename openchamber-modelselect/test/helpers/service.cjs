@@ -221,6 +221,8 @@ async function startService(fixture, options) {
     }),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  let stderr = '';
+  child.stderr.on('data', (chunk) => { stderr += String(chunk); });
   const port = await waitForPort(child);
   const base = 'http://127.0.0.1:' + port;
   const auth = { Authorization: 'Bearer ' + TOKEN };
@@ -230,6 +232,7 @@ async function startService(fixture, options) {
     child,
     token: TOKEN,
     auth,
+    get stderr() { return stderr; },
     stop() {
       if (child.exitCode === null) child.kill('SIGTERM');
     },
