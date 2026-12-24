@@ -2453,19 +2453,10 @@ def generate_model_config(
     """
     task_map: dict[str, Any] = {}
     blend = cost_blend or DEFAULT_COST_BLEND
-    # Precompute normalized probe metadata (used inside the task loop below).
-    probe_models = {}
-    probe_endpoints = {}
-    for _m in (*free_models, *go_models):
-        _mid = str(_m.get("id") or "")
-        if not _mid:
-            continue
-        _tok = _endpoint_token(_m.get("endpoint")) or _m.get("wire")
-        _ref = _add_model_prefix(_mid, go_ids)
-        probe_models[_ref] = _mid.split("/")[-1]
-        probe_endpoints[_ref] = [_tok] if _tok in ("chat", "responses") else ["chat", "responses"]
     index = catalog_index(catalog)
     refs, canonical = _resolvable_model_sets(index, registry)
+    probe_models = {}
+    probe_endpoints = {}
     free_ids = [m["id"] for m in free_models]
     tier_go_ids = [m["id"] for m in go_models]
 
@@ -2494,6 +2485,17 @@ def generate_model_config(
     excluded = sorted({*free_ids, *tier_go_ids} - routable_ids)
     if excluded:
         print(f"  w Excluding {len(excluded)} unroutable from rankings: {', '.join(excluded)}")
+    # Normalized probe metadata for routable refs only.
+    for _m in (*free_models, *go_models):
+        _mid = str(_m.get("id") or "")
+        if not _mid:
+            continue
+        _tok = _endpoint_token(_m.get("endpoint")) or _m.get("wire")
+        _ref = _add_model_prefix(_mid, go_ids)
+        if _mid not in routable_ids:
+            continue
+        probe_models[_ref] = _mid.split("/")[-1]
+        probe_endpoints[_ref] = [_tok] if _tok in ("chat", "responses") else ["chat", "responses"]
     for tt in task_types:
         name = tt["name"]
         priority = tt.get("priority", "overall")
@@ -2623,10 +2625,8 @@ def generate_model_config(
     # `endpoint_paths` is always keyed by the provider-scoped ref.
     endpoints: dict[str, str] = {}
     endpoint_paths: dict[str, str] = {}
-    # Normalized probe metadata so consumers (the select-model action) do
-    # not have to strip engine prefixes or guess chat vs responses endpoints.
-    probe_models: dict[str, str] = {}
-    probe_endpoints: dict[str, list[str]] = {}
+    # Normalized probe metadata lives in the precomputed `probe_models` /
+    # `probe_endpoints` maps above (routable refs only); do not rebuild here.
     for m in (*free_models, *go_models):
         mid = str(m.get("id") or "")
         if not mid:
@@ -2637,14 +2637,6 @@ def generate_model_config(
         base_path = _endpoint_base_path(m.get("endpoint"))
         if base_path:
             endpoint_paths.setdefault(_add_model_prefix(mid, go_ids), base_path)
-        # Bare id the Zen probe API expects (strips the engine/provider prefix).
-        _ref = _add_model_prefix(mid, go_ids)
-        probe_models[_ref] = mid.split("/")[-1]
-        # Which Zen probe shapes are actually needed for this model.
-        if token in ("chat", "responses"):
-            probe_endpoints[_ref] = [token]
-        else:
-            probe_endpoints[_ref] = ["chat", "responses"]
 
     proposed = {
         "timestamp": datetime.now(UTC).isoformat(),

@@ -33,11 +33,7 @@ module.exports = {
     'INPUT_AVAILABLE-PROVIDERS': 'opencode',
     'INPUT_CONFIG-PATH': '{{root}}/model-config.json',
     'INPUT_CONFIG-URL': '',
-    'INPUT_CONFIG-V2-PATH': '{{root}}/model-config-v2.json',
-    'INPUT_CONFIG-V2-URL': '',
-    'INPUT_CATALOG-PATH': '{{root}}/provider-catalog.json',
-    'INPUT_CATALOG-URL': '',
-    'INPUT_REGISTRY-PATH': '',
+    'INPUT_REGISTRY-PATH': '{{root}}/provider-catalog.json',
     'INPUT_REGISTRY-URL': '',
   },
   expect: {
