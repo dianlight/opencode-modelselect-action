@@ -668,3 +668,39 @@ model_scores:
 #    pareto-latest, glyph-cluster and the openrouter/orcarouter/free aliases.
 # No stale fallback entries and no fallback vision mismatches were reported by
 # this audit, so none were removed or adjusted.
+# Audit 2026-12-24 (issue #311) — re-checked all 24 models under "Models Missing
+# Score Data" against the BenchLM model sitemap, Artificial Analysis and the HF
+# model API (the retired HF Open LLM Leaderboard was not used) before any edit.
+# No LiveBench-scale aggregate from a valid source exists for any of them, so
+# no score was inserted:
+#  * kimi-3-2-flash (Go/Paid): BenchLM now lists 5 of 886 rows but still reads
+#    "Not computed (unranked)" (GDP.pdf 49.0%, AA-MMMU-Pro 82.8%,
+#    AA-Omniscience Accuracy 35.8% — raw/different scale); AA publishes only
+#    the 0-100 Intelligence Index (44) plus raw evals.
+#  * subq-savant-1.5 (Go/Paid): AA Intelligence Index 37.5 (38) plus raw evals
+#    (AA-Briefcase 1605, Terminal-Bench 4.1 47.0%, FrontierCode-AA 2.0 31.9%,
+#    HLE-Diamond 30.6%); subq.ai's launch table cites AA as the sole evaluator.
+#    BenchLM absent from sitemap; HF API search empty. Different scale, not copied.
+#  * BenchLM "Not computed (unranked)" / "Coming soon" with no computed
+#    category aggregate: ernie-5-5-flash-preview (24 rows; HF .eval_results
+#    holds only raw vendor numbers such as Terminal-Bench 46.5 / DeepSWE 71.2),
+#    ling-3-2-flash, drex-max (12), drex-max-finance, drex-v1-5, particle-1 (5),
+#    pareto-26-10-preview (3), lingdt-decision-fast-1-0.
+#  * Alias identity / scale conflicts, so no value was mapped: drex-max
+#    (AA /decision-models/drex-max resolves to Drex Max v1.1 73, while BenchLM's
+#    lifecycle notice says the retired legacy ID is served as Drex Max v2 —
+#    AA 77; delisted from OpenRouter 2026-12-19); drex-v1-5 (AA slug redirects
+#    to "Drex 2.0" 62 although HF nace-ai/drex-v1.5 and nace-ai/drex-v2.0 are
+#    distinct repos with different base models); ~unbiased/pareto-latest
+#    (OpenRouter alias_target = unbiased/pareto-26.10, whose BenchLM preview
+#    has only 3 raw vendor rows); ~google/gemini-hydrogen-latest
+#    (gemini-4-hydrogen now has a BenchLM 79/100 overall, #15/1230, but the
+#    dynamic alias is absent from OpenRouter's /api/v1/models catalog).
+#  * BenchLM 404 / absent from sitemap, with no AA or HF LiveBench-scale score:
+#    gemini-2-5-computer-use-preview-10-2025, lyria-4, nemotron-3-embed-1b,
+#    decisions-fast, flint-v1-0, span-01-lite, toolcall, toolcall-fast,
+#    glyph-cluster (HF stealth-model/glyph-cluster has no eval-results),
+#    openrouter/openrouter/free (OpenRouter "Free Models Router", tokenizer
+#    Router), orcarouter/orcarouter/free and vercel-ai-gateway/scaledown/toolcall.
+# No stale fallback entries and no fallback vision mismatches were reported by
+# this audit, so none were removed or adjusted.
