@@ -62,8 +62,10 @@ Settings → Extensions → install from Folder / ZIP / URL pointing at
   Every answer is for that one request: an "always allow" rule stays a click
   in the app.
 - the **session events** the service subscribes to (`permission-asked` and
-  `question-asked`, with their content) — the permission's detail and the
-  form's fields. Nothing else of the conversation is read.
+  `question-asked`, with their content, plus `session-archived` and
+  `session-deleted` to drop TTL permission grants when a session ends) — the
+  permission's detail and the form's fields. Nothing else of the conversation
+  is read.
 
 Folder installs do not update themselves: reinstall from the same Folder/ZIP/URL
 source to pick up a new version (see Update below).

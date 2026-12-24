@@ -53,7 +53,7 @@
         "answers": true
       },
       "sessionEvents": {
-        "events": ["turn-started", "turn-finished", "turn-failed", "permission-asked", "question-asked"],
+        "events": ["turn-started", "turn-finished", "turn-failed", "permission-asked", "question-asked", "session-archived", "session-deleted"],
         "content": true
       },
       "actions": [

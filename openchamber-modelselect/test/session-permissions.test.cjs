@@ -108,6 +108,13 @@ describe('session permission allowlist', () => {
     host.calls.length = 0;
   });
 
+  it('subscribes to the lifecycle events that clear TTL grants', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    const events = pkg.openchamber.contributes.sessionEvents.events;
+    assert.ok(events.includes('session-deleted'), 'manifest subscribes to session-deleted');
+    assert.ok(events.includes('session-archived'), 'manifest subscribes to session-archived');
+  });
+
   it('denies a kind outside the allowlist and records a redacted denial', async () => {
     const res = await service.post(EVENTS_PATH, {}, permissionEvent('bash', 'perm_deny_1', 'ses_perm', fixture.project));
     assert.equal(res.status, 200);
