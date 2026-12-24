@@ -446,20 +446,32 @@ The walk is bounded by the ranked chain itself, with a 32-attempt runaway
 guard for a resolver that never reports exhaustion; the per-walk deadline
 (110 s by default, below the smallest host generation budget) is the true
 safety bound when attempts are slow. Each attempt gets a fair share of the
-remaining deadline so an early hung candidate cannot spend the whole budget.
+remaining deadline over the **fresh** candidates still untried, with a 5 s
+per-attempt floor (capped by the 60 s per-attempt ceiling), so an early hung
+candidate cannot spend the whole budget or dilute the share of healthy ones.
 An upstream `Retry-After` is honored between candidates, capped by that deadline.
 After a GLOBAL latch (the shared 429 backoff) the proxy re-consults the
 resolver so the rest of the walk sees the updated availability instead of a
 stale chain; that re-resolution is best-effort and fails open to the
 established chain. Session-scoped requests stay at one attempt.
 
-Two details keep that walk cheap and honest:
+Three details keep that walk cheap and honest:
 
 - **Sticky last upstream.** The proxy remembers, per virtual id, the upstream
   that answered the last stateless call. The next call starts from it while it
-  is still in the resolved chain; if it fails, the walk resumes from the chain
-  start (skipping refs already tried in this request). A warming call therefore
-  costs one upstream request while the same model keeps working.
+  is still in the resolved chain and not recently slow; if it fails, the walk
+  resumes from the chain start (skipping refs already tried in this request).
+  A warming call therefore costs one upstream request while the same model
+  keeps working.
+- **Fresh slow-ref exclusion.** A candidate abandoned by an attempt timeout is
+  a hung transport, not a quota failure: no file, no hours, no rate-limit
+  verdict. For two minutes (in-memory TTL, lazily expired) its ref is excluded
+  from the primary walk and kept in a deferred tail after all fresh candidates;
+  when the deadline is exhausted during the primary walk, the deferred tail is
+  never started. The split is re-applied on every chain rebuild (global-latch
+  re-consult and rate-limit retry extension), and `timedOutThisRequest`
+  prevents a rate-limit retry from re-adding a ref that timed out in the same
+  request.
 - **Shared 429 backoff.** A 429 is the account's free-tier limit, not one
   model's quota: it writes ONE global latch (the legacy `'*'` entry) for 10
   minutes, so the whole free side backs off together and recovers together,
@@ -594,17 +606,19 @@ proxy (see above). Its transport contract:
   end does not abort). Every upstream `fetch` receives a signal derived from
   it, so a client abort cancels the in-flight upstream request and body (the
   SSE reader is cancelled, not merely unlocked) instead of leaving it running.
-- **Timeouts.** Stateless attempts are bounded per attempt (60 s) and the whole
+- **Timeouts.** Stateless attempts are bounded per attempt (60 s ceiling, 5 s
+  floor on the fair share of the remaining walk deadline) and the whole
   failover walk by a deadline (110 s, kept below the host's Small Model
   generation budget so the proxy reports its own failure instead of being
   killed); both are named constants and only apply to the buffered stateless
-  path. A candidate abandoned by the attempt timeout is not a quota failure,
-  but it is ordered last for the next two minutes so the same hung model is
-  not retried first on every call. Session traffic streams: it has no
-  proxy-side timeout and is bounded by the host plus the downstream-abort link.
-  The walk keeps its 32-attempt runaway guard semantics (the ranked chain is
-  the real bound); the deadline is the true safety bound, and a `Retry-After`
-  wait between candidates is capped by it.
+  path. A candidate abandoned by the attempt timeout is not a quota failure:
+  for the next two minutes it is excluded from the primary walk and deferred
+  behind the fresh candidates, and that tail is not walked if the deadline
+  runs out (see "Fresh slow-ref exclusion" above). Session traffic streams: it
+  has no proxy-side timeout and is bounded by the host plus the
+  downstream-abort link. The walk keeps its 32-attempt runaway guard semantics
+  (the ranked chain is the real bound); the deadline is the true safety bound,
+  and a `Retry-After` wait between candidates is capped by it.
 - **Response buffering.** Stateless and translated responses are buffered.
   `collectUpstream` enforces a byte cap (50 MB): at the cap it cancels the
   upstream body and the attempt is classified as a failure (next candidate),

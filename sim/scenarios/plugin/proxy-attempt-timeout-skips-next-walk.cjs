@@ -1,9 +1,11 @@
 'use strict';
 
-// A candidate killed by the attempt timeout is hung, not transient: the next
-// stateless call must not start on it again and burn the host budget the same
-// way. The first call times out on slow-1; the second call must therefore
-// forward to slow-2 first (which hangs here) and then live, never slow-1.
+// A candidate killed by the attempt timeout is hung, not transient: for two
+// minutes it is excluded from the primary walk and deferred behind fresh
+// candidates, so the next stateless call must not start on it again and burn
+// the host budget the same way. The first call times out on slow-1; the second
+// call must therefore forward to slow-2 first (which hangs here) and then
+// live, never slow-1.
 const now = Date.now();
 const chain = [
   { model: 'opencode/slow-1', score: 99, blended_cost: 0 },
@@ -22,7 +24,7 @@ const unavailable = JSON.stringify({ error: { message: 'Service Unavailable' } }
 module.exports = {
   id: 'plugin/proxy-attempt-timeout-skips-next-walk',
   component: 'plugin',
-  title: 'a timed-out stateless candidate is ordered last on the next walk',
+  title: 'a timed-out stateless candidate is excluded from the primary walk on the next call',
   seed: {
     files: {
       '.opencode/.modelselect-cache/model-config-cache.json': {
