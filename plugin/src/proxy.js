@@ -38,6 +38,7 @@ const { decideFailover } = require('./shared/core/failover');
 const { FREE_RATE_LIMIT_TTL_MS, explicitRefusalCapable } = require('./shared/core/free-quota');
 const { waitAndPlanRateLimitRetries, DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS } = require('./shared/rate-limit-retry');
 const rosetta = require('./shared/rosetta-translate');
+const { versionAtLeast } = require('./shared/version-check');
 
 const gunzip = promisify(zlib.gunzip);
 const gzip = promisify(zlib.gzip);
@@ -155,27 +156,6 @@ const GZIP_ENCODINGS = new Set(['gzip', 'x-gzip']);
 // slot after rosetta translation. If it cannot be restored, the candidate
 // fails explicitly instead of silently discarding the prefix.
 const CACHE_PREFIX_FLOOR = '2.3.2';
-
-function versionAtLeast(version, floor) {
-  const parse = (value) =>
-    String(value ?? '')
-      .trim()
-      .replace(/^v/i, '')
-      .split('-')[0]
-      .split('.')
-      .slice(0, 3)
-      .map((part) => {
-        const n = Number.parseInt(part, 10);
-        return Number.isFinite(n) ? n : 0;
-      });
-  const actual = parse(version);
-  const minimum = parse(floor);
-  for (let i = 0; i < minimum.length; i += 1) {
-    const have = actual[i] ?? 0;
-    if (have !== minimum[i]) return have > minimum[i];
-  }
-  return true;
-}
 
 function contentText(content) {
   if (typeof content === 'string') return content;

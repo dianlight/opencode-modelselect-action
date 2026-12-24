@@ -143,6 +143,7 @@ const { classifyModelMissing, latchEntries, latchKeyApplies, freeQuotaFresh } = 
 const { readFailedRefs, readFailedRefKeys, recordFailedRef } = require('./shared/failed-refs');
 const { recordExclusion } = require('./shared/exclusion-log');
 const { unscoredRoutableModels } = require('./shared/unscored');
+const { versionAtLeast } = require('./shared/version-check');
 const { startLedger, appendEvent, readLedger, clearLedger, computeDraft, writeDraft, ledgerPath } = require('./shared/recorder-ledger');
 const { buildIssueBody } = require('./shared/recorder-issue');
 
@@ -234,27 +235,6 @@ function isCustomEndpointPath(value) {
 // reaches bundled, external/shared, and standalone servers, so one floor
 // covers every placement.
 const HOOK_RESPONSE_FLOOR = '2.4.4';
-
-function versionAtLeast(version, floor) {
-  const parse = (value) =>
-    String(value ?? '')
-      .trim()
-      .replace(/^v/i, '')
-      .split('-')[0]
-      .split('.')
-      .slice(0, 3)
-      .map((part) => {
-        const n = Number.parseInt(part, 10);
-        return Number.isFinite(n) ? n : 0;
-      });
-  const actual = parse(version);
-  const minimum = parse(floor);
-  for (let i = 0; i < minimum.length; i += 1) {
-    const have = actual[i] ?? 0;
-    if (have !== minimum[i]) return have > minimum[i];
-  }
-  return true;
-}
 
 /** Classify the hook response surface: answer, decline, or unusable. */
 function interceptOutcome(event) {
