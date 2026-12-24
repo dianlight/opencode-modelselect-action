@@ -20,6 +20,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const childProcess = require('node:child_process');
+const crypto = require('node:crypto');
 
 function getInput(name, { fallback = '' } = {}) {
   const key = `INPUT_${name.replace(/ /g, '_').toUpperCase()}`;
@@ -313,21 +314,135 @@ async function resolvedModel() {
 }
 
 /**
- * Merge our plugin entry into an opencode.json without dropping the user's
- * other settings. Existing plugin entries for the same package are replaced.
- * A file that is not valid JSON (e.g. JSONC with comments) is left untouched.
+ * Refuse any symlink among the existing components of `filePath`, from the
+ * filesystem root downwards. O_NOFOLLOW only covers the final component, so
+ * parent and intermediate components need explicit lstat checks. ENOENT (or
+ * ENOTDIR) ends the walk: nothing below a missing/non-directory component can
+ * exist yet.
  */
-function mergeConfig(file, pluginSource, options, permissions, websearch) {
-  let config = {};
-  if (fs.existsSync(file)) {
+function assertNoSymlinkComponents(filePath) {
+  const resolved = path.resolve(filePath);
+  const root = path.parse(resolved).root;
+  let current = root;
+  for (const part of resolved.slice(root.length).split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    let stat;
     try {
-      config = JSON.parse(fs.readFileSync(file, 'utf8'));
+      stat = fs.lstatSync(current);
+    } catch (err) {
+      if (err && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) return;
+      throw err;
+    }
+    if (stat.isSymbolicLink()) {
+      const err = new Error(`Refusing symlink component in config path: ${current}`);
+      err.code = 'ELOOP';
+      throw err;
+    }
+  }
+}
+
+/**
+ * Read a plain-JSON config without following symlinks. Returns `{}` when the
+ * file does not exist, and `null` (after warning) when the path is unsafe, is
+ * not a regular file, or is not valid JSON — the caller then leaves it alone.
+ */
+function readJsonConfig(file) {
+  let fd;
+  try {
+    assertNoSymlinkComponents(file);
+    fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+    if (!fs.fstatSync(fd).isFile()) {
+      warn(`Existing config ${file} is not a regular file — leaving it untouched.`);
+      return null;
+    }
+    try {
+      return JSON.parse(fs.readFileSync(fd, 'utf8'));
     } catch {
       warn(`Existing config ${file} is not plain JSON — leaving it untouched.`);
-      return false;
+      return null;
     }
-    if (!config || typeof config !== 'object' || Array.isArray(config)) config = {};
+  } catch (err) {
+    if (err && err.code === 'ENOENT') return {};
+    warn(`Refusing to read config ${file}: ${err?.message ?? err}`);
+    return null;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        // ignore close errors
+      }
+    }
   }
+}
+
+/**
+ * Write a config atomically via a 0600 temp file in the same directory plus
+ * rename. Re-verifies that no path component is a symlink after mkdirSync
+ * (which follows symlinked parents), and removes the temp file on any failure.
+ */
+function writeJsonConfigAtomically(file, data) {
+  const dir = path.dirname(path.resolve(file));
+  const buf = Buffer.from(data, 'utf8');
+  let temp;
+  let fd;
+  try {
+    assertNoSymlinkComponents(file);
+    fs.mkdirSync(dir, { recursive: true });
+    assertNoSymlinkComponents(file);
+    temp = path.join(
+      dir,
+      `.${path.basename(file)}.tmp-${process.pid}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`,
+    );
+    assertNoSymlinkComponents(temp);
+    fd = fs.openSync(
+      temp,
+      fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW,
+      0o600,
+    );
+    let offset = 0;
+    while (offset < buf.length) {
+      offset += fs.writeSync(fd, buf, offset, buf.length - offset);
+    }
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = undefined;
+    assertNoSymlinkComponents(file);
+    fs.renameSync(temp, file);
+    temp = undefined;
+    return true;
+  } catch (err) {
+    warn(`Refusing to write config ${file}: ${err?.message ?? err}`);
+    return false;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        // ignore close errors
+      }
+    }
+    if (temp) {
+      try {
+        fs.unlinkSync(temp);
+      } catch {
+        // ignore missing/unlinkable temp file
+      }
+    }
+  }
+}
+
+/**
+ * Merge our plugin entry into an opencode.json without dropping the user's
+ * other settings. Existing plugin entries for the same package are replaced.
+ * A symlinked path, or a file that is not valid JSON (e.g. JSONC with
+ * comments), is left untouched.
+ */
+function mergeConfig(file, pluginSource, options, permissions, websearch) {
+  const existing = readJsonConfig(file);
+  if (existing === null) return false;
+  let config = existing;
+  if (!config || typeof config !== 'object' || Array.isArray(config)) config = {};
   const plugins = Array.isArray(config.plugins) ? config.plugins.slice() : [];
   const kept = plugins.filter(
     (p) => !(p && typeof p === 'object' && String(p.package ?? '') === pluginSource),
@@ -343,9 +458,7 @@ function mergeConfig(file, pluginSource, options, permissions, websearch) {
   // cannot answer its provider-selection question, so callers that do not wire
   // a search provider should disable it explicitly.
   if (websearch !== undefined) config.websearch = websearch;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
-  return true;
+  return writeJsonConfigAtomically(file, `${JSON.stringify(config, null, 2)}\n`);
 }
 
 function opencodeMajorVersion(bin) {
@@ -487,6 +600,9 @@ module.exports = {
   probeModelAccess,
   probeRejection,
   resolvedModel,
+  assertNoSymlinkComponents,
+  readJsonConfig,
+  writeJsonConfigAtomically,
   mergeConfig,
   opencodeMajorVersion,
   installOpenCode,

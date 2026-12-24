@@ -8,9 +8,13 @@ const os = require('node:os');
 const path = require('node:path');
 
 const ACTION = path.join(__dirname, '..', 'src', 'index.js');
+// On macOS os.tmpdir() is under /var, which is a symlink to /private/var.
+// The config writer refuses symlink components from the filesystem root, so
+// tests build their sandbox under the canonical real path.
+const TMP = fs.realpathSync(os.tmpdir());
 
 function run(inputs, { opencodeExit = 0, probeStatuses } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-v2-'));
+  const dir = fs.mkdtempSync(path.join(TMP, 'modelselect-v2-'));
   const binDir = path.join(dir, '.opencode', 'bin');
   fs.mkdirSync(binDir, { recursive: true });
   const bin = path.join(binDir, 'opencode');
@@ -219,7 +223,7 @@ describe('opencode + modelselect v2 action', () => {
   });
 
   it('preserves existing permission rules and appends caller rules last', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-v2-perms-'));
+    const dir = fs.mkdtempSync(path.join(TMP, 'modelselect-v2-perms-'));
     const existing = [{ action: 'external_directory', resource: '*', effect: 'ask' }];
     for (const rel of ['.config/opencode/opencode.json', '.opencode/opencode.json']) {
       const p = path.join(dir, rel);
