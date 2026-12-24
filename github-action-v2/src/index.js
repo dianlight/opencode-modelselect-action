@@ -19,7 +19,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const childProcess = require('node:child_process');
 
 function getInput(name, { fallback = '' } = {}) {
   const key = `INPUT_${name.replace(/ /g, '_').toUpperCase()}`;
@@ -37,6 +37,22 @@ function warn(message) {
 
 function notice(message) {
   console.log(`::notice::${message}`);
+}
+
+// Bounded timeouts (ms) for every child process we spawn. Fail-closed: a
+// timeout is reported via fail() and stops the step.
+const TIMEOUTS = Object.freeze({
+  preselect: 60 * 1000,
+  versionCheck: 10 * 1000,
+  install: 10 * 60 * 1000,
+  run: 30 * 60 * 1000,
+});
+
+function isExecTimeout(err, timeoutMs) {
+  if (!err) return false;
+  if (err.code === 'ETIMEDOUT') return true;
+  const msg = String(err.message || '');
+  return /timed out/i.test(msg) || /ETIMEDOUT/.test(msg);
 }
 
 function writeOutputs(outputs) {
@@ -185,17 +201,36 @@ function preselectModel() {
     const value = getInput(input);
     if (value) env[`INPUT_${key}`] = value;
   }
-  try {
-    execFileSync(process.execPath, [selector], { env, stdio: 'inherit' });
-  } catch (err) {
-    fail(`select-model preselection failed: ${err?.message ?? err}`);
-  }
+  let execError = null;
   const outputs = {};
-  if (fs.existsSync(outPath)) {
-    for (const line of fs.readFileSync(outPath, 'utf8').split('\n')) {
-      const at = line.indexOf('=');
-      if (at > 0) outputs[line.slice(0, at)] = line.slice(at + 1);
+  try {
+    try {
+      childProcess.execFileSync(process.execPath, [selector], {
+        env,
+        stdio: 'inherit',
+        timeout: TIMEOUTS.preselect,
+      });
+    } catch (err) {
+      execError = err;
     }
+    if (!execError && fs.existsSync(outPath)) {
+      for (const line of fs.readFileSync(outPath, 'utf8').split('\n')) {
+        const at = line.indexOf('=');
+        if (at > 0) outputs[line.slice(0, at)] = line.slice(at + 1);
+      }
+    }
+  } finally {
+    try {
+      fs.unlinkSync(outPath);
+    } catch {
+      // ignore missing/unlinkable temp file
+    }
+  }
+  if (execError) {
+    if (isExecTimeout(execError, TIMEOUTS.preselect)) {
+      fail(`select-model preselection timed out after ${TIMEOUTS.preselect}ms.`);
+    }
+    fail(`select-model preselection failed: ${execError?.message ?? execError}`);
   }
   if (!outputs.model) fail('select-model preselection returned no model.');
   let chain = [];
@@ -312,7 +347,7 @@ function mergeConfig(file, pluginSource, options, permissions, websearch) {
 function opencodeMajorVersion(bin) {
   let raw = '';
   try {
-    raw = execFileSync(bin, ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    raw = childProcess.execFileSync(bin, ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: TIMEOUTS.versionCheck });
   } catch (err) {
     raw = `${err?.stdout ?? ''}${err?.stderr ?? ''}`;
   }
@@ -330,11 +365,14 @@ function installOpenCode() {
     try {
       // V1's installer (opencode.ai/install) would silently downgrade this
       // binary; only the /v2/ installer ships the V2 CLI and plugin API.
-      execFileSync('bash', [
+      childProcess.execFileSync('bash', [
         '-c',
         'curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path',
-      ], { stdio: 'inherit' });
+      ], { stdio: 'inherit', timeout: TIMEOUTS.install });
     } catch (err) {
+      if (isExecTimeout(err, TIMEOUTS.install)) {
+        fail(`OpenCode 2 installer timed out after ${TIMEOUTS.install}ms.`);
+      }
       fail(`Could not install OpenCode 2: ${err?.message ?? err}`);
     }
     if (!fs.existsSync(bin) || opencodeMajorVersion(bin) !== 2) {
@@ -409,8 +447,11 @@ async function main() {
   notice(`Running opencode run with model '${runModel}' and modelselect plugin '${pluginSource}'.`);
   let exitCode = 0;
   try {
-    execFileSync(bin, runArgs, { env: childEnv, cwd: workspace, stdio: 'inherit' });
+    childProcess.execFileSync(bin, runArgs, { env: childEnv, cwd: workspace, stdio: 'inherit', timeout: TIMEOUTS.run });
   } catch (err) {
+    if (isExecTimeout(err, TIMEOUTS.run)) {
+      fail(`opencode run timed out after ${TIMEOUTS.run}ms.`);
+    }
     exitCode = Number.isInteger(err?.status) ? err.status : 1;
     console.error(`::error::opencode run failed (exit ${exitCode}).`);
   }
@@ -423,4 +464,29 @@ async function main() {
   process.exitCode = exitCode;
 }
 
-main().catch((err) => fail(`Unexpected error: ${err?.message ?? err}`));
+if (require.main === module) {
+  main().catch((err) => fail(`Unexpected error: ${err?.message ?? err}`));
+}
+
+module.exports = {
+  getInput,
+  fail,
+  warn,
+  notice,
+  writeOutputs,
+  setIf,
+  boolInput,
+  numberInput,
+  permissionRules,
+  pluginOptions,
+  preselectModel,
+  probeModelAccess,
+  probeRejection,
+  resolvedModel,
+  mergeConfig,
+  opencodeMajorVersion,
+  installOpenCode,
+  main,
+  TIMEOUTS,
+  isExecTimeout,
+};
