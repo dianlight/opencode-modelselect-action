@@ -668,3 +668,33 @@ model_scores:
 #    pareto-latest, glyph-cluster and the openrouter/orcarouter/free aliases.
 # No stale fallback entries and no fallback vision mismatches were reported by
 # this audit, so none were removed or adjusted.
+# Audit 2026-12-24 (issue #315) — re-checked all 24 models under "Models Missing
+# Score Data" against the BenchLM model sitemap/markdown endpoint, Artificial
+# Analysis and the HF model API before any edit. No LiveBench-scale aggregate
+# from >=2 independent sources exists for any of them, so no value was inserted:
+#  * BenchLM "Not computed (unranked)" / "Coming soon" with no computed
+#    category aggregate: kimi-3-2-flash (0 of 886; AA Intelligence Index 43 in
+#    the 2026-12-21 launch article is a different scale), ernie-5-5-flash-preview
+#    (24 rows; HF .eval_results still only raw vendor numbers such as
+#    Terminal-Bench 46.5 / DeepSWE 71.2; AA Intelligence Index 29),
+#    ling-3-2-flash (AA Intelligence Index 30), drex-max (12), drex-max-finance,
+#    drex-v1-5, particle-1 (5), pareto-26-10-preview (3),
+#    lingdt-decision-fast-1-0.
+#  * Alias identity remains unconfirmed: drex-max (AA /decision-models now lists
+#    drex-max-v1-1 73, drex-max-v1-2 75, drex-max-v2 77 and new drex-max-v2-5 81,
+#    while the unversioned OpenRouter alias was delisted 2026-12-19; HF
+#    nace-ai/drex-max-v1 has no eval-results); ~google/gemini-hydrogen-latest
+#    (gemini-4-hydrogen has a BenchLM 78.8 overall #15/1230 and AA Intelligence
+#    Index 51, but the dynamic alias is absent from OpenRouter's catalog).
+#  * subq-savant-1.5 (Go/Paid) — AA publishes Intelligence Index
+#    37.5 (38) plus raw evals; subq.ai's launch table cites AA as the sole
+#    evaluator, so it is not an independent second source. BenchLM 404 and HF
+#    repo gated (401); no LiveBench-scale value may be copied 1:1.
+#  * BenchLM 404 / absent from sitemap, with no AA or HF LiveBench-scale score:
+#    gemini-2-5-computer-use-preview-10-2025, lyria-4, nemotron-3-embed-1b,
+#    decisions-fast, flint-v1-0, span-01-lite, toolcall, toolcall-fast,
+#    pareto-latest, glyph-cluster (HF stealth-model/glyph-cluster has no
+#    eval-results), openrouter/openrouter/free, orcarouter/orcarouter/free and
+#    vercel-ai-gateway/scaledown/toolcall.
+# No stale fallback entries and no fallback vision mismatches were reported by
+# this audit, so none were removed or adjusted.
