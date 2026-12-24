@@ -34,3 +34,9 @@
 - 2026-12-21: approval gate must require OWNER comment + hash of CURRENT body + list-typed labels + explicit is_pull_request false; a string `labels` value passes substring membership otherwise.
 - 2026-12-21: docs subagents may edit the main checkout despite worktree instructions; verify `git status` in main after each delivery, restore unintended edits, integrate only the worktree commit.
 - 2026-12-21: new workflow `recorder-proposals.yml` is repo-local (documented in .github/sync.yml comments); it only opens/updates a PR, never pushes to main.
+- 2026-12-24: 25-suggestion run across 5 serial lanes: 16 implementations + 8 designs + 1 OpenSpec; all 5 lanes merged cleanly into integration branch `integration/review-suggestions` (main checkout left untouched due to pre-existing dirty sim/report + untracked OpenSpec).
+- 2026-12-24: Fresh integration worktree needs `openchamber-modelselect/node_modules` (openchamber-guest-bundle) AND `plugin/node_modules` (@zenmux/rosetta-ai) installed before `mise run build-core-check` / `npm run sim`; otherwise 32 sim scenarios fail with false regressions.
+- 2026-12-24: Node `execFileSync` timeout throws `{killed:true, signal:'SIGTERM'|'SIGKILL', code:null}` — never `ETIMEDOUT`; detect timeouts via killed/signal as well.
+- 2026-12-24: `fetch` defaults to `redirect:'follow'`; host-allowlist validation must set `redirect:'error'` or tokens can egress on a 302 from an allowlisted host.
+- 2026-12-24: Generated config probe maps must key by published provider-scoped refs and exclude unroutable models, or `pipeline/maintenance-unroutable-defaults` sim fails.
+- 2026-12-24: `scripts/build-core.js --check` rebuilds extension bundles to verify parity and restores committed copies; requires bun deps installed in `openchamber-modelselect/`.
