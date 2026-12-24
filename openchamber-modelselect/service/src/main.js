@@ -925,6 +925,8 @@ async function handleSchedule(bodyText) {
   }
   // A wake can start the service cold, with no /status request to seed the
   // project set; the plugin's last-project scratch file is the only memory.
+  const persisted = await store.seenDirectoriesPersisted();
+  persisted.forEach((d) => seenDirectories.add(d));
   const last = await store.lastProject();
   if (last) seenDirectories.add(last);
   await maintain();
@@ -1147,9 +1149,26 @@ const server = http.createServer((req, res) => {
 
 server.on('error', (err) => fail('cannot start: ' + String((err && err.message) || err)));
 
-server.listen(PORT, '127.0.0.1', () => {
-  // Refreshes are host-driven through /schedule; no timer runs while idle.
-  process.stdout.write('[modelselect] listening on 127.0.0.1:' + server.address().port + '\n');
+async function hydrateSeenDirectories() {
+  try {
+    const persisted = await store.seenDirectoriesPersisted();
+    persisted.forEach((d) => seenDirectories.add(d));
+  } catch (e) {
+    // best effort
+  }
+  try {
+    const last = await store.lastProject();
+    if (last) seenDirectories.add(last);
+  } catch (e) {
+    // best effort
+  }
+}
+
+hydrateSeenDirectories().then(() => {
+  server.listen(PORT, '127.0.0.1', () => {
+    // Refreshes are host-driven through /schedule; no timer runs while idle.
+    process.stdout.write('[modelselect] listening on 127.0.0.1:' + server.address().port + '\n');
+  });
 });
 
 function stop() {

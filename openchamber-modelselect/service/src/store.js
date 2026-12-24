@@ -796,19 +796,74 @@ export function readRuntimeInventory(directory) {
   return readJsonAt(directory, path.join(CACHE_REL, 'runtime-inventory.json'));
 }
 
-// --- last project (quota provider has no directory) --------------------------
-
+// --- last project + served directories (quota provider has no directory) ------
+ 
 // Scratch, not config: the quota call carries no project, so the last one this
 // extension was asked about is remembered here. `MODELSELECT_STATE_FILE` lets
 // tests keep parallel services from sharing it.
+//
+// The same file also persists the set of directories this service has been
+// asked about (the "served" set used by `servesDirectory`), keyed by directory
+// with a last-seen timestamp, so a service restart resumes serving previously
+// seen projects instead of dropping their session events. Stale entries are
+// pruned with a 30-day TTL, matching `SESSION_FILE_TTL_MS` / the session-map
+// TTL in main.js.
 const LAST_PROJECT_FILE = process.env.MODELSELECT_STATE_FILE ||
   path.join(os.tmpdir(), 'openchamber-modelselect', 'last-project.json');
+
+/** TTL for a persisted served directory. 30 days, matching session-file TTL. */
+export const SEEN_DIRECTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function pruneSeenDirectories(dirs, now) {
+  const cutoff = now - SEEN_DIRECTORY_TTL_MS;
+  const out = {};
+  if (!dirs || typeof dirs !== 'object' || Array.isArray(dirs)) return out;
+  for (const [key, value] of Object.entries(dirs)) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    if (value < cutoff) continue;
+    if (!path.isAbsolute(key)) continue;
+    out[key] = value;
+  }
+  return out;
+}
 
 /** Remember the project the section/panel last named (the quota call carries none). */
 export async function rememberProject(directory) {
   if (!directory) return;
+  const file = LAST_PROJECT_FILE;
   try {
-    await writeJsonAtomic(LAST_PROJECT_FILE, { directory: String(directory), at: Date.now() });
+    await withFileQueue(file, async () => {
+      const current = await readJsonFile(file);
+      const data = (current && typeof current === 'object' && !Array.isArray(current))
+        ? current : {};
+      const now = Date.now();
+      data.directory = String(directory);
+      data.at = now;
+      const dirs = pruneSeenDirectories(data.directories, now);
+      dirs[String(directory)] = now;
+      data.directories = dirs;
+      await writeJsonAtomic(file, data);
+    });
+  } catch (e) {
+    // scratch data only: never break a read for it
+  }
+}
+
+/** Persist one served directory (with last-seen timestamp) into the state file. */
+export async function rememberDirectory(directory) {
+  if (!directory || !path.isAbsolute(String(directory))) return;
+  const file = LAST_PROJECT_FILE;
+  try {
+    await withFileQueue(file, async () => {
+      const current = await readJsonFile(file);
+      const data = (current && typeof current === 'object' && !Array.isArray(current))
+        ? current : {};
+      const now = Date.now();
+      const dirs = pruneSeenDirectories(data.directories, now);
+      dirs[String(directory)] = now;
+      data.directories = dirs;
+      await writeJsonAtomic(file, data);
+    });
   } catch (e) {
     // scratch data only: never break a read for it
   }
@@ -818,4 +873,12 @@ export async function lastProject() {
   const data = await readJsonFile(LAST_PROJECT_FILE);
   const dir = data && typeof data.directory === 'string' ? data.directory : null;
   return dir && path.isAbsolute(dir) ? dir : null;
+}
+
+/** Persisted served-directory set, TTL-pruned. Empty on a missing/unreadable file. */
+export async function seenDirectoriesPersisted() {
+  const data = await readJsonFile(LAST_PROJECT_FILE);
+  const now = Date.now();
+  const dirs = pruneSeenDirectories(data && data.directories, now);
+  return Object.keys(dirs);
 }

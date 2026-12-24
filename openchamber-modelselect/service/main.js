@@ -2663,6 +2663,7 @@ __export(exports_store, {
   PLUGIN_CONFIG_PATH: () => PLUGIN_CONFIG_PATH,
   PLUGIN_PACKAGE: () => PLUGIN_PACKAGE,
   ROUTING_SYNC_FILE: () => ROUTING_SYNC_FILE,
+  SEEN_DIRECTORY_TTL_MS: () => SEEN_DIRECTORY_TTL_MS,
   SESSION_MAP_FILE: () => SESSION_MAP_FILE,
   addPluginEntry: () => addPluginEntry,
   buildPluginOptions: () => buildPluginOptions,
@@ -2688,11 +2689,13 @@ __export(exports_store, {
   readSessionDelivery: () => readSessionDelivery,
   readSessionStatus: () => readSessionStatus,
   readUsage: () => readUsage,
+  rememberDirectory: () => rememberDirectory,
   rememberProject: () => rememberProject,
   resolveLogicalPath: () => resolveLogicalPath,
   sanitizeSessionID: () => sanitizeSessionID,
   saveExtensionConfig: () => saveExtensionConfig,
   savePluginOptions: () => savePluginOptions,
+  seenDirectoriesPersisted: () => seenDirectoriesPersisted,
   sessionAnswersEnabled: () => sessionAnswersEnabled,
   sessionDeliveryFile: () => sessionDeliveryFile,
   setPluginOption: () => setPluginOption,
@@ -5563,17 +5566,67 @@ function readRuntimeInventory(directory) {
   return readJsonAt(directory, path.join(CACHE_REL, "runtime-inventory.json"));
 }
 var LAST_PROJECT_FILE = process.env.MODELSELECT_STATE_FILE || path.join(os.tmpdir(), "openchamber-modelselect", "last-project.json");
+var SEEN_DIRECTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+function pruneSeenDirectories(dirs, now) {
+  const cutoff = now - SEEN_DIRECTORY_TTL_MS;
+  const out = {};
+  if (!dirs || typeof dirs !== "object" || Array.isArray(dirs))
+    return out;
+  for (const [key, value] of Object.entries(dirs)) {
+    if (typeof value !== "number" || !Number.isFinite(value))
+      continue;
+    if (value < cutoff)
+      continue;
+    if (!path.isAbsolute(key))
+      continue;
+    out[key] = value;
+  }
+  return out;
+}
 async function rememberProject(directory) {
   if (!directory)
     return;
+  const file = LAST_PROJECT_FILE;
   try {
-    await writeJsonAtomic(LAST_PROJECT_FILE, { directory: String(directory), at: Date.now() });
+    await withFileQueue(file, async () => {
+      const current = await readJsonFile(file);
+      const data = current && typeof current === "object" && !Array.isArray(current) ? current : {};
+      const now = Date.now();
+      data.directory = String(directory);
+      data.at = now;
+      const dirs = pruneSeenDirectories(data.directories, now);
+      dirs[String(directory)] = now;
+      data.directories = dirs;
+      await writeJsonAtomic(file, data);
+    });
+  } catch (e) {}
+}
+async function rememberDirectory(directory) {
+  if (!directory || !path.isAbsolute(String(directory)))
+    return;
+  const file = LAST_PROJECT_FILE;
+  try {
+    await withFileQueue(file, async () => {
+      const current = await readJsonFile(file);
+      const data = current && typeof current === "object" && !Array.isArray(current) ? current : {};
+      const now = Date.now();
+      const dirs = pruneSeenDirectories(data.directories, now);
+      dirs[String(directory)] = now;
+      data.directories = dirs;
+      await writeJsonAtomic(file, data);
+    });
   } catch (e) {}
 }
 async function lastProject() {
   const data = await readJsonFile(LAST_PROJECT_FILE);
   const dir = data && typeof data.directory === "string" ? data.directory : null;
   return dir && path.isAbsolute(dir) ? dir : null;
+}
+async function seenDirectoriesPersisted() {
+  const data = await readJsonFile(LAST_PROJECT_FILE);
+  const now = Date.now();
+  const dirs = pruneSeenDirectories(data && data.directories, now);
+  return Object.keys(dirs);
 }
 
 // service/src/main.js
@@ -6260,6 +6313,8 @@ async function handleSchedule(bodyText) {
   if (!SCHEDULE_IDS.has(run.id)) {
     return { status: 200, body: { ok: true, id: run.id, handled: false } };
   }
+  const persisted = await seenDirectoriesPersisted();
+  persisted.forEach((d) => seenDirectories.add(d));
   const last = await lastProject();
   if (last)
     seenDirectories.add(last);
@@ -6436,9 +6491,22 @@ var server = http.createServer((req, res) => {
   });
 });
 server.on("error", (err) => fail("cannot start: " + String(err && err.message || err)));
-server.listen(PORT, "127.0.0.1", () => {
-  process.stdout.write("[modelselect] listening on 127.0.0.1:" + server.address().port + `
+async function hydrateSeenDirectories() {
+  try {
+    const persisted = await seenDirectoriesPersisted();
+    persisted.forEach((d) => seenDirectories.add(d));
+  } catch (e) {}
+  try {
+    const last = await lastProject();
+    if (last)
+      seenDirectories.add(last);
+  } catch (e) {}
+}
+hydrateSeenDirectories().then(() => {
+  server.listen(PORT, "127.0.0.1", () => {
+    process.stdout.write("[modelselect] listening on 127.0.0.1:" + server.address().port + `
 `);
+  });
 });
 function stop() {
   server.close(() => process.exit(0));
