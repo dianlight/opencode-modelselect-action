@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-24T04:12:44.289560+00:00",
+  "timestamp": "2026-12-24T15:17:47.389822+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1820,6 +1820,7 @@
           "model_types": [
             "image",
             "reasoning",
+            "tool-call",
             "vision"
           ]
         }
@@ -3616,7 +3617,7 @@
     },
     "hy4-flash": {
       "id": "hy4-flash",
-      "name": "Hy4 flash Free",
+      "name": "Hy4.1 flash Free",
       "variants": [
         {
           "provider": "opencode",

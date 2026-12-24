@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-24T04:12:57.659505+00:00",
+  "timestamp": "2026-12-24T15:18:06.805606+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -20205,6 +20205,10 @@
           "score": 40.0
         },
         {
+          "model": "opencode/gemini-nano-banana-2.1",
+          "score": null
+        },
+        {
           "model": "opencode/gemini-nano-banana-3",
           "score": null
         }
@@ -20838,6 +20842,11 @@
           "model": "free",
           "score": null,
           "free": true
+        },
+        {
+          "model": "gemini-nano-banana-2-1",
+          "score": null,
+          "free": false
         },
         {
           "model": "gemini-nano-banana-3",
