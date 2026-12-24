@@ -252,6 +252,38 @@ function indexCatalog(catalog) {
   return index;
 }
 
+// Suffix-match buckets are precomputed per indexed catalog so rowsForModel
+// avoids an O(n) scan of every canonical key on each call. Keyed by the index
+// object in a WeakMap so entries (and the index) can be GC'd; recomputed when
+// the key set changes size (in-place mutation safe).
+const ROWS_FOR_MODEL_BUCKETS = new WeakMap();
+
+function computeRowsForModelBuckets(index) {
+  const keyOrder = [...index.keys()];
+  const keyPos = new Map();
+  const endingIn = new Map();
+  keyOrder.forEach((key, pos) => {
+    keyPos.set(key, pos);
+    for (let i = 0; i < key.length; i++) {
+      if (key.charAt(i) === '-') {
+        const tail = key.slice(i + 1);
+        if (!endingIn.has(tail)) endingIn.set(tail, []);
+        endingIn.get(tail).push(key);
+      }
+    }
+  });
+  return { size: index.size, keyOrder, keyPos, endingIn };
+}
+
+function rowsForModelBuckets(index) {
+  if (!index || !index.size) return null;
+  const cached = ROWS_FOR_MODEL_BUCKETS.get(index);
+  if (cached && cached.size === index.size) return cached;
+  const built = computeRowsForModelBuckets(index);
+  ROWS_FOR_MODEL_BUCKETS.set(index, built);
+  return built;
+}
+
 /** All rows for one model reference (`provider/id` or a bare id). */
 function rowsForModel(index, model) {
   if (!index || !index.size) return [];
@@ -262,13 +294,22 @@ function rowsForModel(index, model) {
   const canonical = canonicalModel(raw);
   if (!canonical) return [];
   if (index.has(canonical)) return index.get(canonical);
-  // Fall back to a canonical match when the id carries extra suffixes
-  // the ranker kept (e.g. a dated snapshot).
-  const out = [];
-  for (const [key, rows] of index) {
-    if (key === canonical || key.endsWith(`-${canonical}`) || canonical.endsWith(`-${key}`)) {
-      out.push(...rows);
+  const info = rowsForModelBuckets(index);
+  if (!info) return [];
+  const matchSet = new Set();
+  const endingKeys = info.endingIn.get(canonical);
+  if (endingKeys) for (const k of endingKeys) matchSet.add(k);
+  for (let i = 0; i < canonical.length; i++) {
+    if (canonical.charAt(i) === '-') {
+      const key = canonical.slice(i + 1);
+      if (index.has(key)) matchSet.add(key);
     }
+  }
+  const ordered = [...matchSet].sort((a, b) => info.keyPos.get(a) - info.keyPos.get(b));
+  const out = [];
+  for (const key of ordered) {
+    const rows = index.get(key);
+    if (rows) out.push(...rows);
   }
   return out;
 }

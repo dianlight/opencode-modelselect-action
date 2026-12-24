@@ -1230,6 +1230,34 @@ var require_catalog = __commonJS(function(exports, module) {
     }
     return index;
   }
+  var ROWS_FOR_MODEL_BUCKETS = new WeakMap;
+  function computeRowsForModelBuckets(index) {
+    const keyOrder = [...index.keys()];
+    const keyPos = new Map;
+    const endingIn = new Map;
+    keyOrder.forEach((key, pos) => {
+      keyPos.set(key, pos);
+      for (let i = 0;i < key.length; i++) {
+        if (key.charAt(i) === "-") {
+          const tail = key.slice(i + 1);
+          if (!endingIn.has(tail))
+            endingIn.set(tail, []);
+          endingIn.get(tail).push(key);
+        }
+      }
+    });
+    return { size: index.size, keyOrder, keyPos, endingIn };
+  }
+  function rowsForModelBuckets(index) {
+    if (!index || !index.size)
+      return null;
+    const cached = ROWS_FOR_MODEL_BUCKETS.get(index);
+    if (cached && cached.size === index.size)
+      return cached;
+    const built = computeRowsForModelBuckets(index);
+    ROWS_FOR_MODEL_BUCKETS.set(index, built);
+    return built;
+  }
   function rowsForModel(index, model) {
     if (!index || !index.size)
       return [];
@@ -1244,11 +1272,27 @@ var require_catalog = __commonJS(function(exports, module) {
       return [];
     if (index.has(canonical))
       return index.get(canonical);
-    const out = [];
-    for (const [key, rows] of index) {
-      if (key === canonical || key.endsWith(`-${canonical}`) || canonical.endsWith(`-${key}`)) {
-        out.push(...rows);
+    const info = rowsForModelBuckets(index);
+    if (!info)
+      return [];
+    const matchSet = new Set;
+    const endingKeys = info.endingIn.get(canonical);
+    if (endingKeys)
+      for (const k of endingKeys)
+        matchSet.add(k);
+    for (let i = 0;i < canonical.length; i++) {
+      if (canonical.charAt(i) === "-") {
+        const key = canonical.slice(i + 1);
+        if (index.has(key))
+          matchSet.add(key);
       }
+    }
+    const ordered = [...matchSet].sort((a, b) => info.keyPos.get(a) - info.keyPos.get(b));
+    const out = [];
+    for (const key of ordered) {
+      const rows = index.get(key);
+      if (rows)
+        out.push(...rows);
     }
     return out;
   }
