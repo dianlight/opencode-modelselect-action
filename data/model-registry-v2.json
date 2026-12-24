@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-24T15:17:47.389822+00:00",
+  "timestamp": "2026-12-24T20:58:32.939566+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1820,7 +1820,6 @@
           "model_types": [
             "image",
             "reasoning",
-            "tool-call",
             "vision"
           ]
         }
@@ -5014,15 +5013,13 @@
           "output_cost": 0.0,
           "context": 1048576,
           "media_in": [
-            "text",
-            "image"
+            "text"
           ],
           "output": 131072,
           "model_types": [
             "reasoning",
             "text",
-            "tool-call",
-            "vision"
+            "tool-call"
           ]
         },
         {
