@@ -1416,6 +1416,46 @@ var require_chain = __commonJS(function(exports, module) {
     return normalizeRef(value);
   }
   var KEYS_IN_CACHE = new WeakMap;
+  function strHash(value) {
+    let h = 0;
+    const s = String(value == null ? "" : value);
+    for (let i = 0;i < s.length; i++) {
+      h = Math.imul(h, 31) + s.charCodeAt(i) >>> 0;
+    }
+    return h;
+  }
+  function listSignature(list) {
+    if (Array.isArray(list)) {
+      let h = list.length >>> 0;
+      for (let i = 0;i < list.length; i++) {
+        const v = list[i];
+        const raw = v && typeof v === "object" && (v.key != null || v.ref != null) ? v.key ?? v.ref : v;
+        const key = refKey(raw);
+        h = Math.imul(h, 31) + (key ? strHash(key) : 1) >>> 0;
+      }
+      return "a:" + list.length + ":" + h;
+    }
+    if (list instanceof Set) {
+      let h = list.size >>> 0;
+      for (const v of list) {
+        const raw = v && typeof v === "object" && (v.key != null || v.ref != null) ? v.key ?? v.ref : v;
+        const key = refKey(raw);
+        h = Math.imul(h, 31) + (key ? strHash(key) : 1) >>> 0;
+      }
+      return "s:" + list.size + ":" + h;
+    }
+    if (list instanceof Map) {
+      let h = list.size >>> 0;
+      for (const [k, v] of list) {
+        const rawK = k && typeof k === "object" && (k.key != null || k.ref != null) ? k.key ?? k.ref : k;
+        const rawV = v && typeof v === "object" && (v.key != null || v.ref != null) ? v.key ?? v.ref : v;
+        h = Math.imul(h, 31) + strHash(refKey(rawK)) >>> 0;
+        h = Math.imul(h, 31) + strHash(refKey(rawV)) >>> 0;
+      }
+      return "m:" + list.size + ":" + h;
+    }
+    return null;
+  }
   function keysInUncached(list) {
     const out = new Set;
     const add = (v) => {
@@ -1445,11 +1485,13 @@ var require_chain = __commonJS(function(exports, module) {
   }
   function keysIn(list) {
     if (list && typeof list === "object") {
+      const sig = listSignature(list);
       const cached = KEYS_IN_CACHE.get(list);
-      if (cached)
-        return cached;
+      if (cached && (sig === null || sig === cached.sig)) {
+        return cached.set;
+      }
       const built = keysInUncached(list);
-      KEYS_IN_CACHE.set(list, built);
+      KEYS_IN_CACHE.set(list, { set: built, sig });
       return built;
     }
     return keysInUncached(list);
@@ -1729,6 +1771,7 @@ var require_chain = __commonJS(function(exports, module) {
     isAllowedProvider,
     providerState,
     hasKey,
+    keysIn,
     latched,
     modelPresent,
     supportsMedia,

@@ -63,10 +63,59 @@ function refKey(value) {
 
 // Normalized key Sets are rebuilt by every membership probe, but the same
 // availability/inventory lists are probed once per candidate row. Cache the
-// Set per list object (WeakMap — entries die with their list). Callers
-// replace these lists wholesale (currentAvailability rebuilds them), never
-// mutate them in place, so a cached Set cannot go stale.
+// Set per list object (WeakMap — entries die with their list).
+//
+// Cache entries carry a content signature (length/size plus a hash of the
+// normalized keys) so that in-place mutation (push/splice/index assignment,
+// Set/Map add/delete) transparently invalidates the cached Set instead of
+// returning stale results. Unchanged lists keep returning the identical
+// cached Set, preserving the performance benefit. Callers may still replace
+// lists wholesale; both paths are safe.
 const KEYS_IN_CACHE = new WeakMap();
+
+function strHash(value) {
+  let h = 0;
+  const s = String(value == null ? '' : value);
+  for (let i = 0; i < s.length; i++) {
+    h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+function listSignature(list) {
+  if (Array.isArray(list)) {
+    let h = list.length >>> 0;
+    for (let i = 0; i < list.length; i++) {
+      const v = list[i];
+      const raw = v && typeof v === 'object' && (v.key != null || v.ref != null) ? (v.key ?? v.ref) : v;
+      const key = refKey(raw);
+      h = (Math.imul(h, 31) + (key ? strHash(key) : 1)) >>> 0;
+    }
+    return 'a:' + list.length + ':' + h;
+  }
+  if (list instanceof Set) {
+    let h = list.size >>> 0;
+    for (const v of list) {
+      const raw = v && typeof v === 'object' && (v.key != null || v.ref != null) ? (v.key ?? v.ref) : v;
+      const key = refKey(raw);
+      h = (Math.imul(h, 31) + (key ? strHash(key) : 1)) >>> 0;
+    }
+    return 's:' + list.size + ':' + h;
+  }
+  if (list instanceof Map) {
+    let h = list.size >>> 0;
+    for (const [k, v] of list) {
+      const rawK = k && typeof k === 'object' && (k.key != null || k.ref != null) ? (k.key ?? k.ref) : k;
+      const rawV = v && typeof v === 'object' && (v.key != null || v.ref != null) ? (v.key ?? v.ref) : v;
+      h = (Math.imul(h, 31) + strHash(refKey(rawK))) >>> 0;
+      h = (Math.imul(h, 31) + strHash(refKey(rawV))) >>> 0;
+    }
+    return 'm:' + list.size + ':' + h;
+  }
+  // No reliable cheap signature for arbitrary objects: fall back to the
+  // original never-invalidate behaviour (replace-only semantics).
+  return null;
+}
 
 function keysInUncached(list) {
   const out = new Set();
@@ -91,10 +140,13 @@ function keysInUncached(list) {
 function keysIn(list) {
   // Only objects can key a WeakMap; primitives are cheap to normalize.
   if (list && typeof list === 'object') {
+    const sig = listSignature(list);
     const cached = KEYS_IN_CACHE.get(list);
-    if (cached) return cached;
+    if (cached && (sig === null || sig === cached.sig)) {
+      return cached.set;
+    }
     const built = keysInUncached(list);
-    KEYS_IN_CACHE.set(list, built);
+    KEYS_IN_CACHE.set(list, { set: built, sig });
     return built;
   }
   return keysInUncached(list);
@@ -401,6 +453,7 @@ module.exports = {
   isAllowedProvider,
   providerState,
   hasKey,
+  keysIn,
   latched,
   modelPresent,
   supportsMedia,

@@ -142,6 +142,7 @@ module.exports = {
   buildChain: chain.buildChain,
   exclusionReason: chain.exclusionReason,
   hasKey: chain.hasKey,
+  keysIn: chain.keysIn,
   isAllowedProvider: chain.isAllowedProvider,
   latched: chain.latched,
   modelPresent: chain.modelPresent,
