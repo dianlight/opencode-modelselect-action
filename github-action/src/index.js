@@ -65,6 +65,16 @@ const DEFAULT_REGISTRY_URL =
   'https://raw.githubusercontent.com/dianlight/opencode-modelselect-action/main/data/model-registry-v2.json';
 const DEFAULT_PROVIDERS = 'opencode,opencode-go';
 
+// Trusted hosts for outbound requests (config-url, registry-url, usage-url,
+// probe-url, probe-responses-url). Extended only via the `allowed-hosts`
+// input or MODELSELECT_ALLOWED_HOSTS env var, with a warning.
+const DEFAULT_ALLOWED_HOSTS = [
+  'raw.githubusercontent.com',
+  'opencode.ai',
+  'localhost',
+  '127.0.0.1',
+];
+
 function getInput(name, { required = false, fallback = '' } = {}) {
   const key = `INPUT_${name.replace(/ /g, '_').toUpperCase()}`;
   const value = (process.env[key] ?? fallback).trim();
@@ -137,6 +147,64 @@ function writeOutputs(outputs) {
     return;
   }
   fs.appendFileSync(target, `${lines.join('\n')}\n`, 'utf8');
+}
+
+function getAllowedHosts() {
+  const input = getInput('allowed-hosts');
+  const env = process.env.MODELSELECT_ALLOWED_HOSTS || '';
+  const extra = `${input},${env}`
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const extended = extra.filter((h) => !DEFAULT_ALLOWED_HOSTS.includes(h));
+  if (extended.length > 0) {
+    warn(`Allowed hosts extended beyond defaults: ${extended.join(', ')}`);
+  }
+  return new Set([...DEFAULT_ALLOWED_HOSTS, ...extra]);
+}
+
+function validateUrl(url, label, allowed) {
+  if (!url) return;
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    fail(`Invalid ${label} URL: ${url}`);
+    return;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    fail(`Disallowed protocol for ${label}: ${u.protocol}`);
+    return;
+  }
+  const host = u.hostname.toLowerCase();
+  if (!allowed.has(host)) {
+    fail(`Disallowed host for ${label}: ${host}`);
+  }
+}
+
+function realPathBestEffort(p) {
+  if (fs.existsSync(p)) {
+    try { return fs.realpathSync(p); } catch { return p; }
+  }
+  const parent = path.dirname(p);
+  if (parent && parent !== p && fs.existsSync(parent)) {
+    try { return path.join(fs.realpathSync(parent), path.basename(p)); } catch { return p; }
+  }
+  return p;
+}
+function confinePath(workspace, inputPath, label) {
+  if (!inputPath) return inputPath;
+  const ws = realPathBestEffort(path.resolve(workspace || process.cwd()));
+  const raw = String(inputPath).trim();
+  const candidate = realPathBestEffort(path.isAbsolute(raw)
+    ? path.resolve(raw)
+    : path.resolve(ws, raw));
+  const inside = (p) => p === ws || p.startsWith(ws + path.sep);
+  if (!inside(candidate)) {
+    fail(`${label} must be within GITHUB_WORKSPACE (got ${candidate}).`);
+    return candidate;
+  }
+  return candidate;
 }
 
 function loadLocalConfig(workspace, configPath) {
@@ -466,9 +534,17 @@ async function main() {
   }
 
   const workspace = process.env.GITHUB_WORKSPACE || process.cwd();
+  const allowedHosts = getAllowedHosts();
+  // Validate all outbound URLs up front (fail closed).
+  validateUrl(configUrl, 'config-url', allowedHosts);
+  validateUrl(usageUrl, 'usage-url', allowedHosts);
+  validateUrl(probeUrl, 'probe-url', allowedHosts);
+  validateUrl(probeResponsesUrl, 'probe-responses-url', allowedHosts);
+  // confine local paths
+  const safeConfigPath = confinePath(workspace, configPath, 'config-path');
   let config = null;
   let source = '';
-  const local = loadLocalConfig(workspace, configPath);
+  const local = loadLocalConfig(workspace, safeConfigPath);
   if (local) {
     config = local.data;
     source = 'local';
@@ -498,7 +574,9 @@ async function main() {
   );
   const registryPath = getInput('registry-path', { fallback: 'data/model-registry-v2.json' });
   const registryUrl = getInput('registry-url', { fallback: DEFAULT_REGISTRY_URL });
-  const loadedRegistry = await loadCatalog(workspace, registryPath, registryUrl, 'provider inventory');
+  validateUrl(registryUrl, 'registry-url', allowedHosts);
+  const safeRegistryPath = confinePath(workspace, registryPath, 'registry-path');
+  const loadedRegistry = await loadCatalog(workspace, safeRegistryPath, registryUrl, 'provider inventory');
   const registry = loadedRegistry ? loadedRegistry.data : null;
   const catalog = registry;
   if (registry) {

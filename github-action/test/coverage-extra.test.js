@@ -32,6 +32,7 @@ function runSync(inputs, { config = FIXTURE, workspace = null, useStdout = false
   // Isolate workspace when requested so local file lookup misses on purpose.
   if (workspace === 'isolated') env.GITHUB_WORKSPACE = dir;
   else if (workspace) env.GITHUB_WORKSPACE = workspace;
+  else if (configPathArg && path.isAbsolute(configPathArg)) env.GITHUB_WORKSPACE = path.dirname(configPathArg);
   else delete env.GITHUB_WORKSPACE;
   // Ensure OPENCODE_API_KEY does not leak between tests unless explicitly set.
   const finalInputs = { ...inputs };
@@ -66,9 +67,14 @@ function runAsync(inputs, { workspace = null } = {}) {
   fs.writeFileSync(configPath, JSON.stringify(FIXTURE));
   const outPath = path.join(dir, 'github-output.txt');
   const env = { ...process.env, GITHUB_OUTPUT: outPath };
-  if (workspace === 'isolated') env.GITHUB_WORKSPACE = dir;
-  else delete env.GITHUB_WORKSPACE;
   const finalInputs = { 'CONFIG-PATH': configPath, ...inputs };
+  if (workspace === 'isolated') env.GITHUB_WORKSPACE = dir;
+  else if (workspace) env.GITHUB_WORKSPACE = workspace;
+  else {
+    const cfg = finalInputs['CONFIG-PATH'] || finalInputs['config-path'];
+    if (typeof cfg === 'string' && path.isAbsolute(cfg)) env.GITHUB_WORKSPACE = path.dirname(cfg);
+    else env.GITHUB_WORKSPACE = dir;
+  }
   for (const [k, v] of Object.entries(finalInputs)) {
     env[`INPUT_${k.replace(/ /g, '_').toUpperCase()}`] = v;
   }
@@ -532,7 +538,7 @@ describe('select-model auto missing config', () => {
         'INPUT_CONFIG-URL': '',
         'INPUT_FALLBACK-MODEL': 'opencode/model-b-free',
       };
-      delete env.GITHUB_WORKSPACE;
+      env.GITHUB_WORKSPACE = path.dirname(cfg);
       const r = await new Promise((resolve) => {
         execFile('node', [ACTION], { env }, (err, _stdout, stderr) => {
           const outputs = {};
@@ -572,7 +578,7 @@ describe('select-model auto missing config', () => {
         'INPUT_CONFIG-PATH': cfg,
         'INPUT_CONFIG-URL': '',
       };
-      delete env.GITHUB_WORKSPACE;
+      env.GITHUB_WORKSPACE = path.dirname(cfg);
       const r = await new Promise((resolve) => {
         execFile('node', [ACTION], { env }, (err, _stdout, stderr) => {
           const outputs = {};

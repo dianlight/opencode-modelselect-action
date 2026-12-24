@@ -48,6 +48,7 @@ function run(inputs, extra = {}) {
   const env = {
     ...process.env,
     GITHUB_OUTPUT: outPath,
+    GITHUB_WORKSPACE: dir,
     'INPUT_CONFIG-PATH': configPath,
     'INPUT_CONFIG-URL': '',
     'INPUT_REGISTRY-PATH': registryPath,
@@ -120,7 +121,7 @@ describe('select-model provider chain', () => {
     const { exit, stderr, outputs } = run({
       'INPUT_TASK-TYPE': 'pr-review',
       'INPUT_TIER': 'free',
-      'INPUT_REGISTRY-PATH': '/nonexistent/model-registry-v2.json',
+      'INPUT_REGISTRY-PATH': 'does/not-exist.json',
       'INPUT_REGISTRY-URL': '',
     });
     assert.equal(exit, 0, stderr);

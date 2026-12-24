@@ -39,6 +39,7 @@ function run(inputs) {
   const env = {
     ...process.env,
     GITHUB_OUTPUT: outPath,
+    GITHUB_WORKSPACE: dir,
     'INPUT_TASK-TYPE': 'pr-review',
     'INPUT_CONFIG-PATH': configPath,
     'INPUT_CONFIG-URL': '',

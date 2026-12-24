@@ -104,6 +104,13 @@ inputs:
       registry. When the file exists it wins over registry-url.
     required: false
     default: data/model-registry-v2.json
+  allowed-hosts:
+    description: >-
+      Comma-separated extra hosts allowed for outbound URLs (config-url,
+      registry-url, usage-url, probe-url, probe-responses-url). Extending
+      beyond the built-in allowlist emits a warning.
+    required: false
+    default: ""
 
 outputs:
   model:

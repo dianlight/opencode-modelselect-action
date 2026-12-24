@@ -22,6 +22,11 @@ function run(inputs, { config = FIXTURE } = {}) {
   fs.writeFileSync(configPath, JSON.stringify(config));
   const outPath = path.join(dir, 'github-output.txt');
   const env = { ...process.env, GITHUB_OUTPUT: outPath };
+  delete env.GITHUB_WORKSPACE;
+  const cp = inputs['CONFIG-PATH'] || inputs['config-path'];
+  if (typeof cp === 'string' && path.isAbsolute(cp)) {
+    env.GITHUB_WORKSPACE = path.dirname(cp);
+  }
   for (const [k, v] of Object.entries(inputs)) {
     env[`INPUT_${k.replace(/ /g, '_').toUpperCase()}`] = v;
   }
@@ -267,7 +272,11 @@ describe('select-model auto tier', () => {
     fs.writeFileSync(configPath, JSON.stringify(config));
     const outPath = path.join(dir, 'github-output.txt');
     const env = { ...process.env, GITHUB_OUTPUT: outPath };
-    for (const [k, v] of Object.entries(inputs)) {
+    const finalInputs = { ...inputs };
+    const cp = finalInputs['CONFIG-PATH'] || finalInputs['config-path'];
+    if (typeof cp === 'string' && path.isAbsolute(cp)) env.GITHUB_WORKSPACE = path.dirname(cp);
+    else env.GITHUB_WORKSPACE = dir;
+    for (const [k, v] of Object.entries(finalInputs)) {
       env[`INPUT_${k.replace(/ /g, '_').toUpperCase()}`] = v;
     }
     return new Promise((resolve) => {
@@ -417,7 +426,7 @@ describe('select-model auto tier', () => {
       req.on('end', () => json(res, 429, { error: { message: 'limited' } }));
     });
     let result;
-    const childEnv = { ...process.env, GITHUB_OUTPUT: outPath };
+    const childEnv = { ...process.env, GITHUB_OUTPUT: outPath, GITHUB_WORKSPACE: dir };
     for (const [k, v] of Object.entries(localInputs(configPath, {
       TIER: 'auto',
       'OPENCODE-TOKEN': 'test-token',
@@ -446,6 +455,7 @@ describe('select-model auto tier', () => {
       probe.server.close();
     }
     fs.rmSync(dir, { recursive: true, force: true });
+    if (result.exit !== 0) console.error('STDERR:', result.stderr);
     assert.equal(result.exit, 0);
     assert.equal(result.outputs['tier-selected'], 'go');
   });
