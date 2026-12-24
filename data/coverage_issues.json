@@ -2,16 +2,8 @@
   "stale_fallback": [],
   "missing_scores": [
     {
-      "model": "gemini-decision-2",
-      "tier": "Go (Paid)"
-    },
-    {
       "model": "google/gemini-2.5-computer-use-preview-10-2025",
       "tier": "Partner"
-    },
-    {
-      "model": "jev-1.16",
-      "tier": "Go (Paid)"
     },
     {
       "model": "kimi-k3.2-flash",
@@ -46,15 +38,7 @@
       "tier": "Partner"
     },
     {
-      "model": "openrouter/nace-ai/drex-v2.0",
-      "tier": "Partner"
-    },
-    {
       "model": "openrouter/nvidia/nemotron-3-embed-1b:free",
-      "tier": "Partner"
-    },
-    {
-      "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
       "tier": "Partner"
     },
     {
@@ -67,14 +51,6 @@
     },
     {
       "model": "openrouter/particle-ai/particle-1:free",
-      "tier": "Partner"
-    },
-    {
-      "model": "openrouter/perplexity/pplx-decider-flash-v1.3:free",
-      "tier": "Partner"
-    },
-    {
-      "model": "openrouter/perplexity/pplx-decider-v1.3:free",
       "tier": "Partner"
     },
     {
@@ -108,6 +84,10 @@
     {
       "model": "orcarouter/orcarouter/free",
       "tier": "Partner"
+    },
+    {
+      "model": "subq-savant-1.5",
+      "tier": "Go (Paid)"
     },
     {
       "model": "vercel-ai-gateway/scaledown/toolcall",

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-23T20:59:33.452915+00:00",
+  "timestamp": "2026-12-24T04:12:44.289560+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1003,7 +1003,8 @@
             "text"
           ]
         }
-      ]
+      ],
+      "score": 61.6
     },
     "drex-max-finance": {
       "id": "drex-max-finance",
@@ -1668,7 +1669,8 @@
             "vision"
           ]
         }
-      ]
+      ],
+      "score": 78.6
     },
     "gemini-embedding-001": {
       "id": "gemini-embedding-001",
@@ -5717,15 +5719,15 @@
     },
     "subq-savant-1-4": {
       "id": "subq-savant-1-4",
-      "name": "SubQ Savant 1.4 Free",
+      "name": "SubQ Savant 1.4",
       "variants": [
         {
-          "provider": "opencode",
-          "model": "subq-savant-1.4-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
+          "provider": "opencode-go",
+          "model": "subq-savant-1.4",
+          "free": false,
+          "cost": 0.2,
+          "input_cost": 0.1,
+          "output_cost": 0.5,
           "context": 4194304,
           "media_in": [
             "text",
@@ -5733,20 +5735,31 @@
             "pdf"
           ],
           "output": 4194304,
+          "monthly_usage": {
+            "go": 30,
+            "go-plus": 120,
+            "go-teams": 35
+          },
           "model_types": [
             "reasoning",
             "text",
             "tool-call",
             "vision"
           ]
-        },
+        }
+      ]
+    },
+    "subq-savant-1-5": {
+      "id": "subq-savant-1-5",
+      "name": "SubQ Savant 1.5",
+      "variants": [
         {
           "provider": "opencode-go",
-          "model": "subq-savant-1.4-free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
+          "model": "subq-savant-1.5",
+          "free": false,
+          "cost": 0.2,
+          "input_cost": 0.1,
+          "output_cost": 0.5,
           "context": 4194304,
           "media_in": [
             "text",
@@ -5754,6 +5767,11 @@
             "pdf"
           ],
           "output": 4194304,
+          "monthly_usage": {
+            "go": 30,
+            "go-plus": 120,
+            "go-teams": 35
+          },
           "model_types": [
             "reasoning",
             "text",

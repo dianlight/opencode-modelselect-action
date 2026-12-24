@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-23 20:59 UTC**.
+> Last updated: **2026-12-24 04:12 UTC**.
 > LiveBench data: **352 models scored** (37 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -102,7 +102,7 @@
 | `gemini-4-hydrogen` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 77.7 | 68.6 | 88.6 | 77.8 | — | $1.5 | $7.5 | $3 | 25.9 |
 | `gemini-4-neon` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 86.9 | 79.0 | 89.6 | 81.7 | — | $3 | $15 | $6 | 14.5 |
 | `gemini-decision-1` | Go (Paid) | 📋 Fallback | Plan, Review | 66.0 | 30.0 | 66.0 | 40.0 | 50.0 | $0.1 | $0 | $0.075 | 880.0 |
-| `gemini-decision-2` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.1 | $0 | $0.075 | — |
+| `gemini-decision-2` | Go (Paid) | 📋 Fallback | Plan, Review | 78.6 | 30.0 | 78.6 | 40.0 | 50.0 | $0.1 | $0 | $0.075 | 1048.0 |
 | `gemini-embedding-001` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | — |
 | `gemini-embedding-2` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.2 | $0 | $0.15 | — |
 | `gemini-helium` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 83.1 | 73.8 | 90.2 | 76.0 | — | $1.5 | $7.5 | $3 | 27.7 |
@@ -165,7 +165,7 @@
 | `jev-1.13` | Go (Paid) | 📋 Fallback | Plan, Review | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | $0.042 | $0 | $0.0315 | 2152.4 |
 | `jev-1.13-free` | Free | 📋 Fallback | Plan, Review | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | Free | Free | Free | — |
 | `jev-1.14` | Go (Paid) | 📋 Fallback | Plan, Review | 66.2 | 30.0 | 66.2 | 40.0 | 50.0 | $0.042 | $0 | $0.0315 | 2101.6 |
-| `jev-1.16` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.021 | $0 | $0.0158 | — |
+| `jev-1.16` | Go (Paid) | 📋 Fallback | Plan, Review | 73.3 | 30.0 | 73.3 | 40.0 | 50.0 | $0.021 | $0 | $0.0158 | 4639.2 |
 | `kimi-k3` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $3 | $15 | $6 | 11.8 |
 | `kimi-k3.1-pro` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $2 | $10 | $4 | 17.6 |
 | `kimi-k3.1-pro-fast` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $4 | $20 | $8 | 8.8 |
@@ -209,11 +209,11 @@
 | `openrouter/nace-ai/drex-max` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `openrouter/nace-ai/drex-max-finance` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `openrouter/nace-ai/drex-v1.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `openrouter/nace-ai/drex-v2.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
+| `openrouter/nace-ai/drex-v2.0` | Go (Paid) | 📋 Fallback | Plan, Review | 61.6 | 30.0 | 61.6 | 5.0 | 50.0 | — | — | — | — |
 | `openrouter/nvidia/nemotron-3-embed-1b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | Free | 📋 Fallback | Plan, Review | 32.9 | 31.9 | 40.0 | 40.0 | 35.7 | Free | Free | Free | — |
 | `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` | Free | ✅ LiveBench | Triage, Docs | 50.7 | 56.5 | 42.9 | 36.5 | 62.5 | Free | Free | Free | — |
-| `openrouter/nvidia/nemotron-3.5-decision-8b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
+| `openrouter/nvidia/nemotron-3.5-decision-8b:free` | Free | 📋 Fallback | Plan, Review | 66.4 | 30.0 | 66.4 | 5.0 | 50.0 | Free | Free | Free | — |
 | `openrouter/nvidia/nemotron-3.5-embed-1b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/nvidia/nemotron-3.5-embed-8b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/nvidia/nemotron-3.5-lightning:free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
@@ -221,8 +221,8 @@
 | `openrouter/openrouter/free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/parallel/decisions-fast` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/particle-ai/particle-1:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/perplexity/pplx-decider-flash-v1.3:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/perplexity/pplx-decider-v1.3:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
+| `openrouter/perplexity/pplx-decider-flash-v1.3:free` | Free | 📋 Fallback | Plan, Review | 64.1 | 30.0 | 64.1 | 40.0 | 50.0 | Free | Free | Free | — |
+| `openrouter/perplexity/pplx-decider-v1.3:free` | Free | 📋 Fallback | Plan, Review | 70.4 | 30.0 | 70.4 | 40.0 | 50.0 | Free | Free | Free | — |
 | `openrouter/recursive/flint-v1.0:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
 | `openrouter/recursive/flint-v1.1:free` | Free | 📋 Fallback | UITest, APITest | 66.0 | 75.0 | 72.0 | 5.0 | 68.0 | Free | Free | Free | — |
 | `openrouter/respan/span-01-lite` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
@@ -251,7 +251,8 @@
 | `seedream-5.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
 | `sonic-3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $65 | — | — | — |
 | `step-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 72.4 | 76.3 | 68.6 | 40.0 | 65.0 | $1 | $2.7 | $1.425 | 50.8 |
-| `subq-savant-1.4-free` | Free | 📋 Fallback | Plan, Review | 65.0 | 72.0 | 85.0 | 45.0 | 65.0 | Free | Free | Free | — |
+| `subq-savant-1.4` | Go (Paid) | 📋 Fallback | Plan, Review | 65.0 | 72.0 | 85.0 | 45.0 | 65.0 | $0.1 | $0.5 | $0.2 | 325.0 |
+| `subq-savant-1.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.1 | $0.5 | $0.2 | — |
 | `text-embedding-3-large` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.13 | $0 | $0.0975 | — |
 | `text-embedding-3-small` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.02 | $0 | $0.015 | — |
 | `veo-3.1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
