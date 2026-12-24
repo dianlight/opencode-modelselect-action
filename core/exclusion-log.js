@@ -69,28 +69,201 @@ function cut(s, max) {
   return t.length <= max ? t : t.slice(0, max - 1) + '…';
 }
 
+const SECRET_HEADER_NAMES = [
+  'authorization',
+  'x-api-key',
+  'api-key',
+  'apikey',
+  'cookie',
+  'set-cookie',
+  'x-auth-token',
+  'x-goog-api-key',
+  'x-amz-security-token',
+  'openrouter-api-key',
+  'anthropic-api-key',
+  'x-anthropic-api-key',
+  'x-access-token',
+  'access-token',
+  'x-api-token',
+  'api-token',
+  'x-secret-key',
+  'secret-key',
+];
+
+const SECRET_JSON_KEYS = new Set([
+  'authorization',
+  'apikey',
+  'accesstoken',
+  'refreshtoken',
+  'token',
+  'secret',
+  'password',
+  'cookie',
+  'setcookie',
+]);
+
+function isSecretHeaderName(name) {
+  const n = String(name == null ? '' : name).toLowerCase();
+  if (!n) return false;
+  if (SECRET_HEADER_NAMES.indexOf(n) !== -1) return true;
+  if (n.indexOf('x-openrouter-') === 0) return true;
+  return false;
+}
+
+function isSecretJsonKey(key) {
+  const n = String(key == null ? '' : key).toLowerCase();
+  if (!n) return false;
+  if (isSecretHeaderName(n)) return true;
+  const norm = n.replace(/[-_]/g, '');
+  return SECRET_JSON_KEYS.has(norm);
+}
+
+function redactTextValue(value) {
+  let s = str(value);
+  for (const [pattern, replacement] of REDACTIONS) s = s.replace(pattern, replacement);
+  return s;
+}
+
+const KEY_ALT = [
+  'api[_-]?key',
+  'apikey',
+  'access[_-]?token',
+  'refresh[_-]?token',
+  'token',
+  'secret',
+  'authorization',
+  'password',
+  'cookie',
+  'set-cookie',
+  'x-api-key',
+  'api-key',
+  'x-auth-token',
+  'x-goog-api-key',
+  'x-amz-security-token',
+  'openrouter-api-key',
+  'anthropic-api-key',
+  'x-anthropic-api-key',
+  'x-access-token',
+  'access-token',
+  'x-api-token',
+  'api-token',
+  'x-secret-key',
+  'secret-key',
+  'x-openrouter-[a-z0-9-]*',
+].join('|');
+
 const REDACTIONS = [
   [/\b(Bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi, '$1 [redacted]'],
   [/\b(?:sk|pk|rk|ak)-[A-Za-z0-9_-]{8,}/g, '[redacted-key]'],
   [
-    /\b((?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|token|secret|authorization|password)\b\s*["']?\s*[:=]\s*["']?)[^\s"',;}]{6,}/gi,
-    '$1[redacted]',
+    new RegExp('(?<![a-z0-9_-])(' + KEY_ALT + ')(\\s*["\']?\\s*[:=]\\s*["\']?)[^\\s"\',;}]{1,}', 'gi'),
+    '$1$2[redacted]',
   ],
 ];
 
+function redactJson(value) {
+  if (Array.isArray(value)) return value.map(redactJson);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (isSecretJsonKey(k)) {
+        out[k] = '[redacted]';
+      } else {
+        out[k] = redactJson(v);
+      }
+    }
+    return out;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (
+      (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+      (trimmed.startsWith('[') && trimmed.endsWith(']'))
+    ) {
+      try {
+        return JSON.stringify(redactJson(JSON.parse(trimmed)));
+      } catch (e) {
+        // fall through
+      }
+    }
+    return redactTextValue(value);
+  }
+  return value;
+}
+
+function redactEmbeddedJson(text) {
+  let result = '';
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    const ch = text[i];
+    if (ch === '{' || ch === '[') {
+      let depth = 0;
+      let j = i;
+      let inStr = false;
+      let escape = false;
+      for (; j < n; j++) {
+        const c = text[j];
+        if (inStr) {
+          if (escape) escape = false;
+          else if (c === '\\') escape = true;
+          else if (c === '"') inStr = false;
+        } else {
+          if (c === '"') inStr = true;
+          else if (c === '{' || c === '[') depth++;
+          else if (c === '}' || c === ']') {
+            depth--;
+            if (depth === 0) {
+              j++;
+              break;
+            }
+          }
+        }
+      }
+      if (depth === 0 && j > i) {
+        const chunk = text.slice(i, j);
+        try {
+          const parsed = JSON.parse(chunk);
+          result += JSON.stringify(redactJson(parsed));
+          i = j;
+          continue;
+        } catch (e) {
+          // not JSON; fall through to copy char
+        }
+      }
+    }
+    result += ch;
+    i++;
+  }
+  return result;
+}
+
 /**
  * Strip credentials from free text before it is persisted or displayed.
- * Deliberately conservative: only recognizable secret shapes and
- * `key: value` pairs, so ordinary error prose survives. Never throws.
+ * Handles HTTP-style headers, inline key=value secrets, bearer tokens, and
+ * JSON (including nested and stringified) bodies. Never throws.
  */
 function redactLog(text) {
   let out = str(text);
   try {
-    for (const [pattern, replacement] of REDACTIONS) out = out.replace(pattern, replacement);
+    if (out.trim() === '') return out;
+    const trimmed = out.trim();
+    if (
+      (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+      (trimmed.startsWith('[') && trimmed.endsWith(']'))
+    ) {
+      try {
+        return JSON.stringify(redactJson(JSON.parse(trimmed)));
+      } catch (e) {
+        // fall through to text handling
+      }
+    }
+    let s = redactEmbeddedJson(out);
+    for (const [pattern, replacement] of REDACTIONS) s = s.replace(pattern, replacement);
+    return s;
   } catch (e) {
     return '';
   }
-  return out;
 }
 
 function normalizeEvent(raw) {

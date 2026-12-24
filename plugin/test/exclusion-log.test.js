@@ -141,6 +141,60 @@ describe('exclusion log (pure)', () => {
     assert.equal(redactLog(null), '');
     assert.equal(exclusionFor(null, null, null), null);
   });
+
+  it('redacts credential headers (case-insensitive)', () => {
+    const headers = [
+      'Authorization: Bearer abcdefghijklmnopqrst',
+      'x-api-key: sk-1234567890abcdef',
+      'api-key: secretvalue123456',
+      'Cookie: sessionid=abc123456789',
+      'Set-Cookie: foo=bar123456789',
+      'X-Auth-Token: tokentokentoken',
+      'X-Goog-Api-Key: googkey12345678',
+      'X-Amz-Security-Token: amztoken12345678',
+      'OpenRouter-Api-Key: orkey12345678',
+      'X-OpenRouter-Foo: orfoo12345678',
+      'Anthropic-Api-Key: anthkey12345678',
+      'X-Anthropic-Api-Key: xanthkey12345678',
+    ].join('\n');
+    const out = redactLog(headers);
+    for (const secret of ['abcdefghijklmnopqrst','sk-1234567890abcdef','secretvalue123456','sessionid=abc123456789','foo=bar123456789','tokentokentoken','googkey12345678','amztoken12345678','orkey12345678','orfoo12345678','anthkey12345678','xanthkey12345678']) {
+      assert.doesNotMatch(out, new RegExp(secret.replace(/[.*+?^${}()|[\]\\]/g, '\\\\$&')));
+    }
+  });
+
+  it('redacts JSON body secret fields including nested and stringified', () => {
+    const payload = {
+      model: 'gpt-4',
+      status: 400,
+      authorization: 'Bearer topsecretvalue123',
+      apiKey: 'ak-1234567890',
+      api_key: 'underscorekey12345',
+      access_token: 'accesssecret12345',
+      refresh_token: 'refreshsecret12345',
+      token: 'plainsecret12345',
+      secret: 'shhhhsecret12345',
+      password: 'p4ssw0rdsecret123',
+      cookie: 'session=abc123456789',
+      nested: { authorization: 'Bearer nestedsecret123', 'x-api-key': 'nestedkey12345678' },
+      body: JSON.stringify({ refresh_token: 'stringifiedsecret123', password: 'stringifiedpw12345' }),
+      message: 'request failed',
+    };
+    const out = redactLog(JSON.stringify(payload));
+    for (const secret of ['topsecretvalue123','ak-1234567890','underscorekey12345','accesssecret12345','refreshsecret12345','plainsecret12345','shhhhsecret12345','p4ssw0rdsecret123','session=abc123456789','nestedsecret123','nestedkey12345678','stringifiedsecret123','stringifiedpw12345']) {
+      assert.doesNotMatch(out, new RegExp(secret.replace(/[.*+?^${}()|[\]\\]/g, '\\\\$&')));
+    }
+    assert.match(out, /gpt-4/);
+    assert.match(out, /request failed/);
+  });
+
+  it('preserves diagnostic fields and 2048 cap', () => {
+    const long = 'x'.repeat(EXCLUSION_BODY_MAX * 2);
+    const raw = recordExclusionEntry(null, { ref: 'opencode/a', body: 'Authorization: Bearer abcdefghijklmnop ' + long, status: 429 }, 5_000_000);
+    const body = exclusionEntries(raw)[0].events[0].body;
+    assert.doesNotMatch(body, /abcdefghijklmnop/);
+    assert.ok(body.length <= EXCLUSION_BODY_MAX);
+  });
 });
 
 describe('exclusion log writer', () => {
