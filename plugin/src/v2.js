@@ -149,7 +149,7 @@ const { buildIssueBody } = require('./shared/recorder-issue');
 
 const { startProxy, HEADER_PROVIDER, HEADER_MODEL, HEADER_ENDPOINT, HEADER_ENDPOINT_PATH, HEADER_PROTOCOL, HEADER_VIRTUAL, safeEndpointBasePath } = require('./proxy');
 const rosetta = require('./shared/rosetta-translate');
-const { resolveToken, authFileCandidates, keyFromEntry } = require('./shared/auth');
+const { resolveToken, authFileCandidates, keyFromEntry, tokenForProvider: sharedTokenForProvider } = require('./shared/auth');
 const { refreshUsageLimits, readUsageLimits } = require('./shared/usage');
 
 const ID = 'modelselect';
@@ -1014,38 +1014,8 @@ async function setup(ctx) {
    * auth.json entry is skipped there (it is still used for direct
    * upstreams). Never throws, never logs.
    */
-  function tokenForProvider(providerID, endpointPath) {
-    try {
-      const explicit = String(rawOptions.token || rawOptions['opencode-token'] || '').trim();
-      if (explicit) return explicit;
-      const fromEnv = String(process.env.OPENCODE_API_KEY ?? '').trim();
-      if (fromEnv) return fromEnv;
-      const customRoute = isCustomEndpointPath(endpointPath);
-      const pid = String(providerID ?? '').trim();
-      if (pid && !customRoute) {
-        const bare = pid.startsWith('console-') ? pid.slice('console-'.length) : pid;
-        // Same console-first preference as `upstreamFor`: the credential
-        // belongs to the runtime entry the request is forwarded to.
-        const ids = [...new Set(bare === pid ? [`console-${pid}`, pid] : [pid, bare])];
-        for (const file of authFileCandidates(process.env)) {
-          let data = null;
-          try {
-            data = JSON.parse(fs.readFileSync(file, 'utf8'));
-          } catch {
-            continue;
-          }
-          if (!data || typeof data !== 'object') continue;
-          for (const id of ids) {
-            const token = keyFromEntry(data[id]);
-            if (token) return token;
-          }
-        }
-      }
-      return resolveToken(rawOptions, process.env).token || '';
-    } catch {
-      return '';
-    }
-  }
+  const tokenForProvider = (providerID, endpointPath) =>
+    sharedTokenForProvider(providerID, endpointPath, rawOptions, process.env);
   const availabilityCache = { at: 0, value: null };
   const AVAIL_TTL_MS = 60 * 1000;
   // Gateway model list values: the live `ctx.model.list()` entries (carrying
