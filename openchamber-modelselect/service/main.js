@@ -2659,6 +2659,7 @@ __export(exports_store, {
   FALLBACK_COST_MAX: () => FALLBACK_COST_MAX,
   FALLBACK_COST_MIN: () => FALLBACK_COST_MIN,
   GLOBAL_CONFIG_PATHS: () => GLOBAL_CONFIG_PATHS,
+  LAST_PROJECT_FILE: () => LAST_PROJECT_FILE,
   MODELSELECT_CONFIG_PATH: () => MODELSELECT_CONFIG_PATH,
   PLUGIN_CONFIG_PATH: () => PLUGIN_CONFIG_PATH,
   PLUGIN_PACKAGE: () => PLUGIN_PACKAGE,
@@ -2671,9 +2672,11 @@ __export(exports_store, {
   findPluginEntry: () => findPluginEntry,
   knownTaskTypes: () => knownTaskTypes,
   lastProject: () => lastProject,
+  listStateFiles: () => listStateFiles,
   listStatuses: () => listStatuses,
   newestStatus: () => newestStatus,
   pruneStaleSessionFiles: () => pruneStaleSessionFiles,
+  pruneStaleStateFiles: () => pruneStaleStateFiles,
   readCatalog: () => readCatalog,
   readConfigV2: () => readConfigV2,
   readExclusionLog: () => readExclusionLog,
@@ -2682,6 +2685,7 @@ __export(exports_store, {
   readJsonAt: () => readJsonAt,
   readJsonFile: () => readJsonFile,
   readLatch: () => readLatch,
+  readMergedState: () => readMergedState,
   readPluginConfig: () => readPluginConfig,
   readRegistry: () => readRegistry,
   readRoutingSync: () => readRoutingSync,
@@ -2699,6 +2703,8 @@ __export(exports_store, {
   sessionAnswersEnabled: () => sessionAnswersEnabled,
   sessionDeliveryFile: () => sessionDeliveryFile,
   setPluginOption: () => setPluginOption,
+  stateDir: () => stateDir,
+  stateFile: () => stateFile,
   storedPluginOptions: () => storedPluginOptions,
   withFileQueue: () => withFileQueue,
   writeJsonAt: () => writeJsonAt,
@@ -5595,8 +5601,109 @@ function readExclusionLog(directory) {
 function readRuntimeInventory(directory) {
   return readJsonAt(directory, path.join(CACHE_REL, "runtime-inventory.json"));
 }
-var LAST_PROJECT_FILE = process.env.MODELSELECT_STATE_FILE || path.join(os.tmpdir(), "openchamber-modelselect", "last-project.json");
+var LEGACY_STATE_FILE = "last-project.json";
+var PID_STATE_RE = /^last-project-(\d+)\.json$/;
+function stateDir() {
+  return path.join(os.tmpdir(), "openchamber-modelselect");
+}
+function stateFile() {
+  return process.env.MODELSELECT_STATE_FILE || path.join(stateDir(), "last-project-" + process.pid + ".json");
+}
+var LAST_PROJECT_FILE = stateFile();
 var SEEN_DIRECTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+async function listStateFiles() {
+  if (process.env.MODELSELECT_STATE_FILE)
+    return [stateFile()];
+  const dir = stateDir();
+  let names;
+  try {
+    names = await fsp.readdir(dir);
+  } catch (e) {
+    if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
+      process.stderr.write("[modelselect] state dir miss (expected): " + (e.code || "ENOENT") + `
+`);
+    } else {
+      process.stderr.write("[modelselect] could not scan state dir: " + String(e && e.message || e).slice(0, 300) + `
+`);
+    }
+    return [];
+  }
+  const own = stateFile();
+  const found = names.filter((name) => name === LEGACY_STATE_FILE || PID_STATE_RE.test(name)).map((name) => path.join(dir, name)).filter((file) => file !== own);
+  found.sort();
+  found.push(own);
+  return found;
+}
+async function readMergedState(now = Date.now()) {
+  const files = await listStateFiles();
+  let directory = null;
+  let at = 0;
+  const dirs = {};
+  for (const file of files) {
+    const data = await readJsonFile(file);
+    if (!data || typeof data !== "object" || Array.isArray(data))
+      continue;
+    const stamp = typeof data.at === "number" && Number.isFinite(data.at) ? data.at : 0;
+    const dir = typeof data.directory === "string" && path.isAbsolute(data.directory) ? data.directory : null;
+    if (dir && stamp >= at) {
+      directory = dir;
+      at = stamp;
+    }
+    const seen = pruneSeenDirectories(data.directories, now);
+    for (const [key, value] of Object.entries(seen)) {
+      if (dirs[key] === undefined || value > dirs[key])
+        dirs[key] = value;
+    }
+  }
+  return { directory, at: directory ? at : 0, directories: dirs };
+}
+async function pruneStaleStateFiles(now = Date.now()) {
+  if (process.env.MODELSELECT_STATE_FILE)
+    return 0;
+  const dir = stateDir();
+  let names;
+  try {
+    names = await fsp.readdir(dir);
+  } catch (e) {
+    if (e && (e.code === "ENOENT" || e.code === "ENOTDIR")) {
+      process.stderr.write("[modelselect] state prune miss (expected): " + (e.code || "ENOENT") + `
+`);
+    } else {
+      process.stderr.write("[modelselect] could not prune state files: " + String(e && e.message || e).slice(0, 300) + `
+`);
+    }
+    return 0;
+  }
+  const cutoff = now - SEEN_DIRECTORY_TTL_MS;
+  let removed = 0;
+  for (const name of names) {
+    const match = PID_STATE_RE.exec(name);
+    if (!match)
+      continue;
+    const pid = Number(match[1]);
+    if (!Number.isSafeInteger(pid) || pid <= 0 || pid === process.pid)
+      continue;
+    const file = path.join(dir, name);
+    try {
+      const stat = await fsp.stat(file);
+      let dead = false;
+      try {
+        process.kill(pid, 0);
+      } catch (e) {
+        if (e && e.code === "ESRCH")
+          dead = true;
+      }
+      if (!dead && stat.mtimeMs >= cutoff)
+        continue;
+      await fsp.unlink(file);
+      removed += 1;
+    } catch (e) {
+      process.stderr.write("[modelselect] could not prune a state file: " + String(e && e.message || e).slice(0, 300) + `
+`);
+    }
+  }
+  return removed;
+}
 function pruneSeenDirectories(dirs, now) {
   const cutoff = now - SEEN_DIRECTORY_TTL_MS;
   const out = {};
@@ -5616,7 +5723,7 @@ function pruneSeenDirectories(dirs, now) {
 async function rememberProject(directory) {
   if (!directory)
     return;
-  const file = LAST_PROJECT_FILE;
+  const file = stateFile();
   try {
     await withFileQueue(file, async () => {
       const current = await readJsonFile(file);
@@ -5637,7 +5744,7 @@ async function rememberProject(directory) {
 async function rememberDirectory(directory) {
   if (!directory || !path.isAbsolute(String(directory)))
     return;
-  const file = LAST_PROJECT_FILE;
+  const file = stateFile();
   try {
     await withFileQueue(file, async () => {
       const current = await readJsonFile(file);
@@ -5654,15 +5761,12 @@ async function rememberDirectory(directory) {
   }
 }
 async function lastProject() {
-  const data = await readJsonFile(LAST_PROJECT_FILE);
-  const dir = data && typeof data.directory === "string" ? data.directory : null;
-  return dir && path.isAbsolute(dir) ? dir : null;
+  const merged = await readMergedState();
+  return merged.directory;
 }
 async function seenDirectoriesPersisted() {
-  const data = await readJsonFile(LAST_PROJECT_FILE);
-  const now = Date.now();
-  const dirs = pruneSeenDirectories(data && data.directories, now);
-  return Object.keys(dirs);
+  const merged = await readMergedState();
+  return Object.keys(merged.directories);
 }
 
 // service/src/main.js
@@ -6532,6 +6636,12 @@ var server = http.createServer((req, res) => {
 });
 server.on("error", (err) => fail("cannot start: " + String(err && err.message || err)));
 async function hydrateSeenDirectories() {
+  try {
+    await pruneStaleStateFiles();
+  } catch (e) {
+    process.stderr.write("[modelselect] could not prune stale state files: " + messageOf(e, "unknown error") + `
+`);
+  }
   try {
     const persisted = await seenDirectoriesPersisted();
     persisted.forEach((d) => seenDirectories.add(d));

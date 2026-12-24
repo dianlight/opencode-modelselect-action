@@ -1149,6 +1149,11 @@ server.on('error', (err) => fail('cannot start: ' + String((err && err.message) 
 
 async function hydrateSeenDirectories() {
   try {
+    await store.pruneStaleStateFiles();
+  } catch (e) {
+    process.stderr.write('[modelselect] could not prune stale state files: ' + messageOf(e, 'unknown error') + '\n');
+  }
+  try {
     const persisted = await store.seenDirectoriesPersisted();
     persisted.forEach((d) => seenDirectories.add(d));
   } catch (e) {

@@ -814,22 +814,142 @@ export function readRuntimeInventory(directory) {
 }
 
 // --- last project + served directories (quota provider has no directory) ------
- 
+
 // Scratch, not config: the quota call carries no project, so the last one this
-// extension was asked about is remembered here. `MODELSELECT_STATE_FILE` lets
-// tests keep parallel services from sharing it.
+// extension was asked about is remembered here. Every service instance writes
+// its own `last-project-<pid>.json` in the shared temp dir; the old
+// `last-project.json` stays readable as a read-only legacy fallback. Reads merge
+// all of them so a cold service inherits the projects other instances served.
+// `MODELSELECT_STATE_FILE` pins one exact file (used by tests) with no scan.
 //
-// The same file also persists the set of directories this service has been
+// The same files also persist the set of directories this service has been
 // asked about (the "served" set used by `servesDirectory`), keyed by directory
 // with a last-seen timestamp, so a service restart resumes serving previously
 // seen projects instead of dropping their session events. Stale entries are
 // pruned with a 30-day TTL, matching `SESSION_FILE_TTL_MS` / the session-map
 // TTL in main.js.
-const LAST_PROJECT_FILE = process.env.MODELSELECT_STATE_FILE ||
-  path.join(os.tmpdir(), 'openchamber-modelselect', 'last-project.json');
+const LEGACY_STATE_FILE = 'last-project.json';
+const PID_STATE_RE = /^last-project-(\d+)\.json$/;
+
+/** Default shared scratch directory. Resolved per call so `TMPDIR` isolation works. */
+export function stateDir() {
+  return path.join(os.tmpdir(), 'openchamber-modelselect');
+}
+
+/** This instance's sole write target: an override, else `last-project-<pid>.json`. */
+export function stateFile() {
+  return process.env.MODELSELECT_STATE_FILE ||
+    path.join(stateDir(), 'last-project-' + process.pid + '.json');
+}
+
+/** Compatibility alias for the initial write target; prefer `stateFile()`. */
+export const LAST_PROJECT_FILE = stateFile();
 
 /** TTL for a persisted served directory. 30 days, matching session-file TTL. */
 export const SEEN_DIRECTORY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * State files to merge: the legacy `last-project.json`, every per-pid file,
+ * and always this instance's own file (last, so it wins `at` ties). With
+ * `MODELSELECT_STATE_FILE` set, only that exact path is used.
+ */
+export async function listStateFiles() {
+  if (process.env.MODELSELECT_STATE_FILE) return [stateFile()];
+  const dir = stateDir();
+  let names;
+  try {
+    names = await fsp.readdir(dir);
+  } catch (e) {
+    if (e && (e.code === 'ENOENT' || e.code === 'ENOTDIR')) {
+      process.stderr.write('[modelselect] state dir miss (expected): ' + (e.code || 'ENOENT') + '\n');
+    } else {
+      process.stderr.write('[modelselect] could not scan state dir: ' + String((e && e.message) || e).slice(0, 300) + '\n');
+    }
+    return [];
+  }
+  const own = stateFile();
+  const found = names
+    .filter((name) => name === LEGACY_STATE_FILE || PID_STATE_RE.test(name))
+    .map((name) => path.join(dir, name))
+    .filter((file) => file !== own);
+  found.sort();
+  found.push(own);
+  return found;
+}
+
+/**
+ * Merge every state file: the `directory` with the highest `at` wins, while
+ * `directories` is the union of all TTL-pruned maps (newest timestamp per key).
+ * A missing or malformed file contributes nothing.
+ */
+export async function readMergedState(now = Date.now()) {
+  const files = await listStateFiles();
+  let directory = null;
+  let at = 0;
+  const dirs = {};
+  for (const file of files) {
+    const data = await readJsonFile(file);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
+    const stamp = typeof data.at === 'number' && Number.isFinite(data.at) ? data.at : 0;
+    const dir = typeof data.directory === 'string' && path.isAbsolute(data.directory)
+      ? data.directory : null;
+    if (dir && stamp >= at) {
+      directory = dir;
+      at = stamp;
+    }
+    const seen = pruneSeenDirectories(data.directories, now);
+    for (const [key, value] of Object.entries(seen)) {
+      if (dirs[key] === undefined || value > dirs[key]) dirs[key] = value;
+    }
+  }
+  return { directory: directory, at: directory ? at : 0, directories: dirs };
+}
+
+/**
+ * Remove per-pid state files whose pid is gone (ESRCH) or whose mtime is older
+ * than the 30-day TTL. The legacy `last-project.json` and an explicit
+ * `MODELSELECT_STATE_FILE` override are never deleted.
+ */
+export async function pruneStaleStateFiles(now = Date.now()) {
+  if (process.env.MODELSELECT_STATE_FILE) return 0;
+  const dir = stateDir();
+  let names;
+  try {
+    names = await fsp.readdir(dir);
+  } catch (e) {
+    if (e && (e.code === 'ENOENT' || e.code === 'ENOTDIR')) {
+      process.stderr.write('[modelselect] state prune miss (expected): ' + (e.code || 'ENOENT') + '\n');
+    } else {
+      process.stderr.write('[modelselect] could not prune state files: ' + String((e && e.message) || e).slice(0, 300) + '\n');
+    }
+    return 0;
+  }
+  const cutoff = now - SEEN_DIRECTORY_TTL_MS;
+  let removed = 0;
+  for (const name of names) {
+    const match = PID_STATE_RE.exec(name);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    if (!Number.isSafeInteger(pid) || pid <= 0 || pid === process.pid) continue;
+    const file = path.join(dir, name);
+    try {
+      const stat = await fsp.stat(file);
+      let dead = false;
+      try {
+        process.kill(pid, 0);
+      } catch (e) {
+        if (e && e.code === 'ESRCH') dead = true;
+        // EPERM means a live process we cannot signal: keep its state.
+      }
+      if (!dead && stat.mtimeMs >= cutoff) continue;
+      await fsp.unlink(file);
+      removed += 1;
+    } catch (e) {
+      process.stderr.write('[modelselect] could not prune a state file: ' + String((e && e.message) || e).slice(0, 300) + '\n');
+    }
+  }
+  return removed;
+}
 
 function pruneSeenDirectories(dirs, now) {
   const cutoff = now - SEEN_DIRECTORY_TTL_MS;
@@ -847,7 +967,7 @@ function pruneSeenDirectories(dirs, now) {
 /** Remember the project the section/panel last named (the quota call carries none). */
 export async function rememberProject(directory) {
   if (!directory) return;
-  const file = LAST_PROJECT_FILE;
+  const file = stateFile();
   try {
     await withFileQueue(file, async () => {
       const current = await readJsonFile(file);
@@ -866,10 +986,10 @@ export async function rememberProject(directory) {
   }
 }
 
-/** Persist one served directory (with last-seen timestamp) into the state file. */
+/** Persist one served directory (with last-seen timestamp) into this instance's state file. */
 export async function rememberDirectory(directory) {
   if (!directory || !path.isAbsolute(String(directory))) return;
-  const file = LAST_PROJECT_FILE;
+  const file = stateFile();
   try {
     await withFileQueue(file, async () => {
       const current = await readJsonFile(file);
@@ -886,16 +1006,14 @@ export async function rememberDirectory(directory) {
   }
 }
 
+/** Last named project across all state files (highest `at` wins), or null. */
 export async function lastProject() {
-  const data = await readJsonFile(LAST_PROJECT_FILE);
-  const dir = data && typeof data.directory === 'string' ? data.directory : null;
-  return dir && path.isAbsolute(dir) ? dir : null;
+  const merged = await readMergedState();
+  return merged.directory;
 }
 
-/** Persisted served-directory set, TTL-pruned. Empty on a missing/unreadable file. */
+/** Persisted served-directory set from all state files, TTL-pruned. */
 export async function seenDirectoriesPersisted() {
-  const data = await readJsonFile(LAST_PROJECT_FILE);
-  const now = Date.now();
-  const dirs = pruneSeenDirectories(data && data.directories, now);
-  return Object.keys(dirs);
+  const merged = await readMergedState();
+  return Object.keys(merged.directories);
 }
