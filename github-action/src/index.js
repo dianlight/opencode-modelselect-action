@@ -389,33 +389,109 @@ async function probeOnce(token, url, body) {
   return { status: res.status, ok: res.ok, text };
 }
 
-async function checkFreeAvailability(token, probeUrl, probeResponsesUrl, freeModel) {
-  // The central config stores engine-prefixed display names
-  // (e.g. `opencode/muse-spark-1.3-contributor-free`) for the OpenCode CLI,
-  // but the Zen API expects the bare model id. Sending the prefixed name
-  // gets a 401 "not supported" even for valid keys.
-  const probeModel = String(freeModel ?? '').trim().split('/').pop();
-  // Free models live on different Zen endpoints per model (chat/completions
-  // vs responses, see the Zen docs endpoint table), so probe both shapes and
-  // keep the best answer.
-  const [chat, responses] = await Promise.all([
-    probeOnce(token, probeUrl, {
-      model: probeModel,
-      messages: [{ role: 'user', content: 'ping' }],
-      max_tokens: 1,
-      stream: false,
-    }),
-    probeOnce(token, probeResponsesUrl, {
-      model: probeModel,
-      input: 'ping',
-      max_output_tokens: 1,
-    }),
-  ]);
-  const ranked = [classifyFreeProbe(chat), classifyFreeProbe(responses)];
-  const reason =
-    ranked[0].reason === ranked[1].reason
-      ? ranked[0].reason
-      : `${ranked[0].reason}; alt: ${ranked[1].reason}`;
+function normalizeProbeTargets(probeEndpointsInput, probeUrl, probeResponsesUrl) {
+  // Returns an array of { url, shape } describing which Zen probes to run.
+  // Accepts the normalized `probe-endpoints` field (array of 'chat'/
+  // 'responses' tokens or URLs) or falls back to probing both shapes.
+  let entries = probeEndpointsInput;
+  if (entries == null) entries = ['chat', 'responses'];
+  if (typeof entries === 'string') {
+    entries = entries.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  if (!Array.isArray(entries) || entries.length === 0) {
+    entries = ['chat', 'responses'];
+  }
+  const out = [];
+  const seen = new Set();
+  for (const e of entries) {
+    const s = String(e).trim();
+    if (!s) continue;
+    let url = null;
+    let shape = 'chat';
+    if (/^https?:\/\//i.test(s)) {
+      url = s;
+      shape = s === probeResponsesUrl ? 'responses' : 'chat';
+      if (s.includes('/responses')) shape = 'responses';
+    } else if (s === 'chat') {
+      url = probeUrl;
+      shape = 'chat';
+    } else if (s === 'responses') {
+      url = probeResponsesUrl;
+      shape = 'responses';
+    } else {
+      // Unknown token: keep historical both-shapes behavior.
+      url = null;
+    }
+    if (url === null) {
+      // Fall back to probing both shapes.
+      for (const sh of ['chat', 'responses']) {
+        const u = sh === 'responses' ? probeResponsesUrl : probeUrl;
+        const key = `${sh}:${u}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ url: u, shape: sh });
+      }
+      continue;
+    }
+    const key = `${shape}:${url}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ url, shape });
+  }
+  if (out.length === 0) {
+    out.push({ url: probeUrl, shape: 'chat' });
+    out.push({ url: probeResponsesUrl, shape: 'responses' });
+  }
+  return out;
+}
+
+async function checkFreeAvailability(
+  token,
+  probeUrl,
+  probeResponsesUrl,
+  freeModel,
+  probeModelInput,
+  probeEndpointsInput,
+) {
+  // Normalized config may supply the bare probe model id and the subset of
+  // Zen endpoints to probe. Fall back to the historical behavior (strip the
+  // engine prefix, probe both chat/completions and responses) when those
+  // fields are absent so older configs keep working.
+  const probeModel = probeModelInput
+    ? String(probeModelInput).trim()
+    : String(freeModel ?? '').trim().split('/').pop();
+
+  // Resolve which probe targets to hit. Each target carries the URL and the
+  // request shape ('chat' or 'responses') to send.
+  const targets = normalizeProbeTargets(
+    probeEndpointsInput,
+    probeUrl,
+    probeResponsesUrl,
+  );
+
+  const results = await Promise.all(
+    targets.map((t) =>
+      probeOnce(
+        token,
+        t.url,
+        t.shape === 'responses'
+          ? { model: probeModel, input: 'ping', max_output_tokens: 1 }
+          : {
+              model: probeModel,
+              messages: [{ role: 'user', content: 'ping' }],
+              max_tokens: 1,
+              stream: false,
+            },
+      ),
+    ),
+  );
+  const ranked = results.map((r) => classifyFreeProbe(r));
+  const reasons = ranked.map((r) => r.reason);
+  const reason = reasons.length === 1
+    ? reasons[0]
+    : reasons.every((r) => r === reasons[0])
+      ? reasons[0]
+      : reasons.join('; alt: ');
   if (ranked.some((r) => r.state === 'available')) {
     return { available: true, selectable: false, authFailed: false, reason };
   }
@@ -440,6 +516,8 @@ async function resolveAutoTier({
   usageUrl,
   probeUrl,
   probeResponsesUrl,
+  probeModel,
+  probeEndpoints,
   preference,
   maxWaitSec,
   pollIntervalSec,
@@ -480,7 +558,14 @@ async function resolveAutoTier({
           reasons.free = 'not configured';
           continue;
         }
-        const r = await checkFreeAvailability(token, probeUrl, probeResponsesUrl, freeModel);
+        const r = await checkFreeAvailability(
+          token,
+          probeUrl,
+          probeResponsesUrl,
+          freeModel,
+          probeModel,
+          probeEndpoints,
+        );
         reasons.free = r.reason;
         if (r.authFailed) authFailed.free = true;
         seen.free = r;
@@ -668,6 +753,8 @@ async function main() {
   let goModel = '';
   let freeModel = '';
   let entry = null;
+  let probeModel = '';
+  let probeEndpoints = null;
   if (key) {
     entry = table[key];
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
@@ -681,6 +768,26 @@ async function main() {
     }
     goModel = entry.go || '';
     freeModel = entry.free || '';
+    // Normalized probe metadata (additive; absent in older configs).
+    probeModel =
+      entry['probe-model'] ||
+      entry.probe_model ||
+      entry['probe-model'] ||
+      '';
+    probeEndpoints =
+      entry['probe-endpoints'] ||
+      entry.probe_endpoints ||
+      entry['probe-endpoints'] ||
+      null;
+  }
+  // Top-level normalized maps keyed by the (possibly prefixed) free model.
+  if (config && freeModel) {
+    const topProbeModel =
+      (config['probe-model'] || config.probe_model || {})[freeModel];
+    if (topProbeModel && !probeModel) probeModel = topProbeModel;
+    const topProbeEndpoints =
+      (config['probe-endpoints'] || config.probe_endpoints || {})[freeModel];
+    if (topProbeEndpoints && !probeEndpoints) probeEndpoints = topProbeEndpoints;
   }
 
   let tierSelected = tier;
@@ -724,6 +831,8 @@ async function main() {
         usageUrl,
         probeUrl,
         probeResponsesUrl,
+        probeModel,
+        probeEndpoints,
         preference,
         maxWaitSec,
         pollIntervalSec,

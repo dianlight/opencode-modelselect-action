@@ -2453,6 +2453,16 @@ def generate_model_config(
     """
     task_map: dict[str, Any] = {}
     blend = cost_blend or DEFAULT_COST_BLEND
+    # Precompute normalized probe metadata (used inside the task loop below).
+    probe_models = {}
+    probe_endpoints = {}
+    for _m in (*free_models, *go_models):
+        _mid = str(_m.get("id") or "")
+        if not _mid:
+            continue
+        _tok = _endpoint_token(_m.get("endpoint")) or _m.get("wire")
+        probe_models[_mid] = _mid.split("/")[-1]
+        probe_endpoints[_mid] = [_tok] if _tok in ("chat", "responses") else ["chat", "responses"]
     index = catalog_index(catalog)
     refs, canonical = _resolvable_model_sets(index, registry)
     free_ids = [m["id"] for m in free_models]
@@ -2562,11 +2572,19 @@ def generate_model_config(
         agent = str(tt.get("agent", "") or "").strip()
         if agent:
             meta["agent"] = agent
+        # Normalized probe metadata for this task's free model (when present),
+        # so the select-model action need not strip prefixes or guess endpoints.
+        _probe_model = probe_models.get(free_ref) if free_ref else None
+        _probe_endpoints = probe_endpoints.get(free_ref) if free_ref else None
         task_map[name] = {
             **meta,
             "model_types": [str(x) for x in (tt.get("model_types") or [])],
             "go": go_ref,
             "free": free_ref,
+            "probe-model": _probe_model,
+            "probe_model": _probe_model,
+            "probe-endpoints": _probe_endpoints,
+            "probe_endpoints": _probe_endpoints,
             # Reasoning-effort hint (default|minimal|low|medium|high|xhigh)
             # for the plugin status file and the OpenChamber Work Status
             # view. Invalid or missing values publish as null (rendered
@@ -2604,6 +2622,10 @@ def generate_model_config(
     # `endpoint_paths` is always keyed by the provider-scoped ref.
     endpoints: dict[str, str] = {}
     endpoint_paths: dict[str, str] = {}
+    # Normalized probe metadata so consumers (the select-model action) do
+    # not have to strip engine prefixes or guess chat vs responses endpoints.
+    probe_models: dict[str, str] = {}
+    probe_endpoints: dict[str, list[str]] = {}
     for m in (*free_models, *go_models):
         mid = str(m.get("id") or "")
         if not mid:
@@ -2614,6 +2636,13 @@ def generate_model_config(
         base_path = _endpoint_base_path(m.get("endpoint"))
         if base_path:
             endpoint_paths.setdefault(_add_model_prefix(mid, go_ids), base_path)
+        # Bare id the Zen probe API expects (strips the engine/provider prefix).
+        probe_models[mid] = mid.split("/")[-1]
+        # Which Zen probe shapes are actually needed for this model.
+        if token in ("chat", "responses"):
+            probe_endpoints[mid] = [token]
+        else:
+            probe_endpoints[mid] = ["chat", "responses"]
 
     proposed = {
         "timestamp": datetime.now(UTC).isoformat(),
@@ -2631,6 +2660,14 @@ def generate_model_config(
         # same bare model id may be published on different paths by Zen and
         # Go, so unlike `endpoints` this map is keyed by provider/model.
         "endpoint_paths": endpoint_paths,
+        # Normalized probe model id (bare, no engine prefix) per model ref,
+        # so consumers need not strip prefixes themselves.
+        "probe-model": probe_models,
+        "probe_model": probe_models,
+        # Normalized probe endpoint shapes per model ref (subset of
+        # {chat, responses}); avoids probing both shapes for every model.
+        "probe-endpoints": probe_endpoints,
+        "probe_endpoints": probe_endpoints,
     }
     # Remap google-native rows to the translating chat route (see above).
     for ref in list(proposed["endpoint_paths"]):
@@ -2681,6 +2718,8 @@ def generate_model_config(
         and (current.get("endpoints") or {}) == proposed["endpoints"]
         and (current.get("endpoint_paths") or {}) == proposed["endpoint_paths"]
         and (current.get("protocol") or {}) == proposed["protocol"]
+        and (current.get("probe-model") or current.get("probe_model") or {}) == proposed["probe-model"]
+        and (current.get("probe-endpoints") or current.get("probe_endpoints") or {}) == proposed["probe-endpoints"]
     ):
         print("  v Central model config unchanged")
         return False
