@@ -636,3 +636,35 @@ model_scores:
 #    LiveBench-scale category row to anchor a comparable-model discount.
 # No stale fallback entries and no fallback vision mismatches were reported this
 # audit, so none were removed or adjusted.
+# Audit 2026-12-24 (issue #309) — re-checked all 24 models under "Models Missing
+# Score Data" against the BenchLM model sitemap/markdown endpoint, Artificial
+# Analysis and the HF model API before any edit. No LiveBench-scale aggregate
+# from a valid source exists for any of them, so no value was inserted:
+#  * New model: subq-savant-1.5 (Go/Paid) — AA publishes an Intelligence Index
+#    37.5 (38) plus raw evals (AA-Briefcase 1605, Terminal-Bench 4.1 47.0%,
+#    FrontierCode-AA 2.0 31.9%, HLE-Diamond 30.6%); subq.ai's 1.5 launch table
+#    explicitly states all benchmarks were run by AA, so it is not an
+#    independent second source. BenchLM 404 / absent from the model sitemap; HF
+#    repo gated (401). AA's index and raw evals are different scales and were
+#    not copied 1:1, so no LiveBench-scale value from >=2 sources exists.
+#  * BenchLM "Not computed (unranked)" / "Coming soon" with no computed
+#    category aggregate: kimi-3-2-flash (0 of 886), ernie-5-5-flash-preview
+#    (24 rows; HF .eval_results holds only raw vendor numbers), ling-3-2-flash,
+#    drex-max (12), drex-max-finance, drex-v1-5, particle-1 (5),
+#    pareto-26-10-preview (3; alias ~unbiased/pareto-latest),
+#    lingdt-decision-fast-1-0. AA publishes only the 0-100 Intelligence Index
+#    (44 for kimi-k3-2-flash, 29 for ernie-5-5-flash, 30 for ling-3-2-flash)
+#    plus raw evals — different scale, not copied.
+#  * drex-max identity remains unconfirmed: AA now lists drex-max-v1-1 (73),
+#    drex-max-v1-2 (75) and drex-max-v2 (77) on /decision-models, while the
+#    HF card for nace-ai/drex-max-v1 cites the older 18-model Decision Index
+#    (64); the unversioned OpenRouter alias was delisted 2026-12-19, so no
+#    version can be confidently mapped and no score was inserted.
+#  * BenchLM 404 / absent: gemini-2-5-computer-use-preview-10-2025, lyria-4,
+#    nemotron-3-embed-1b, decisions-fast, flint-v1-0, span-01-lite,
+#    toolcall, toolcall-fast, gemini-hydrogen-latest (gemini-4-hydrogen has a
+#    BenchLM 78.9 overall, but the ~google/gemini-hydrogen-latest alias was
+#    removed from OpenRouter's catalog so identity is unconfirmed),
+#    pareto-latest, glyph-cluster and the openrouter/orcarouter/free aliases.
+# No stale fallback entries and no fallback vision mismatches were reported by
+# this audit, so none were removed or adjusted.
