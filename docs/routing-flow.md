@@ -1,7 +1,8 @@
 # Plugin/Extension Routing Flow Schemas
 
-Canonical flow documentation for sessions that select `modelselect/auto-free-first`,
-`modelselect/auto-go-first`, or `modelselect/auto-rosetta`. Keep this file synchronized
+Canonical flow documentation for sessions that select `modelselect/auto-rosetta`
+(or specialized `modelselect/auto-*` anchors; legacy `auto-free-first` and
+`auto-go-first` are still documented below). Keep this file synchronized
 with any change to the routing, failover, protocol handling, translation, or ownership
 behavior described here.
 

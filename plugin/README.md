@@ -259,7 +259,7 @@ best-effort per-session status file next to the caches — it never throws:
   "taskType": "review",
   "tier": "free",
   "model": "opencode/muse-spark-free", // "provider/id"
-  "anchor": "modelselect/auto-free-first", // virtual auto-* ref routed through this turn | null
+  "anchor": "modelselect/auto-rosetta", // virtual auto-* ref routed through this turn | null
   "decision": "pinned",    // off | pinned | <choice>@<conf> | kept:<reason>
   "goOk": null,           // quota probe: true | false | null (no probe ran)
   "think": "high",        // task-type reasoning effort: default | minimal | low | medium | high | xhigh | null
@@ -357,7 +357,7 @@ session. Detection only feeds that status line — per-turn routing always
 keys off the session's actual model, and the virtual model below
 registers in every host.
 
-## Virtual provider `modelselect` (`auto-free-first` + `auto-go-first` + `auto-small` + `auto-rosetta` + specialized model-type anchors)
+## Virtual provider `modelselect` (`auto-rosetta` + `auto-small` + specialized `auto-*` anchors; legacy `auto-free-first` / `auto-go-first` deprecated)
 
 > **Deprecated:** `modelselect/auto-free-first` and `modelselect/auto-go-first` are deprecated. Migrate to `modelselect/auto-rosetta` (inherits the configured preference) or a specialized anchor. They remain selectable during the deprecation period and emit a console warning when used.
 

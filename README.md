@@ -37,7 +37,7 @@ OpenCode sessions and in CI. Update the config once; every component picks it up
 
 - OpenCode **v2** (plugin is v2-only).
 - GitHub Action pinned to a SHA or `@v1` tag.
-- Node 20+ for local development.
+- Node 20+ for local development; **Node 22+** for `modelselect/auto-rosetta` translation.
 
 ## Quick start
 
@@ -65,8 +65,15 @@ OpenCode sessions and in CI. Update the config once; every component picks it up
 
 ### Modelselect Plugin
 
-Install in OpenCode v2, then pick `modelselect/auto-go-first` or
-`modelselect/auto-free-first`. See [plugin README](./plugin/README.md).
+Install in OpenCode v2, then pick `modelselect/auto-rosetta` — it inherits the
+configured free/go preference, translates to the selected upstream protocol
+(`chat`, `responses`, `messages`, `google`) and walks the task chain with
+failover. Specialized anchors are also available for non-chat models
+(`modelselect/auto-small`, `auto-decision`, `auto-router`, `auto-tool-call`,
+`auto-embedding`, `auto-image`, `auto-video`, `auto-speech`, `auto-tts`,
+`auto-transcription`, `auto-music`). `auto-free-first` and `auto-go-first`
+are deprecated; see the [plugin README](./plugin/README.md) and
+[routing flow](./docs/routing-flow.md) for migration details.
 
 ### OpenChamber Extension
 

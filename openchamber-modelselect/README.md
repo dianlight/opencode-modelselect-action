@@ -131,7 +131,7 @@ rows stay icon-free. Rows, in order:
   tooltip) while the plugin runs in trial mode;
 - `Think` (non-auto) — effective effort (`High`, `Low (manual, task High)`);
 - `Jev`, `Source` (non-auto);
-- chain rows (`auto-free-first` (deprecated), `auto-go-first` (deprecated), `auto-rosetta`, and the
+- chain rows (`auto-rosetta`, `auto-small`, and the
   specialized `auto-tts`, `auto-speech`, `auto-embedding`, `auto-music`,
   `auto-decision`, `auto-router`, `auto-tool-call`, `auto-image`,
   `auto-video`, `auto-transcription` sessions) —
