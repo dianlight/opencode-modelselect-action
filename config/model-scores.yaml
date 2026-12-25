@@ -5,12 +5,6 @@ model_scores:
     overall: 67.3             # LiveBench Global 67.3 (SWEN.AI / LiveBench 08-24)
     reasoning: 89.9           # GPQA Diamond 89.9 (Artificial Analysis, max effort)
     vision: 5.0               # text-only, no vision encoder
-  claude-haiku-5-5:
-    coding: 91.4             # LiveBench v2 coding 91.4 (same model, LiveBench variant row `claude-haiku-5.5`); BenchLM vendor raws FrontierCode 46.4 / SciCode 55.0 discounted
-    instruction_following: 75.0  # estimate: no IFBench/IFEval row for Haiku 5.5; Claude-line IF precedent (claude-3-7-sonnet 75.6, gemini-3.5-flash 77.6)
-    overall: 75.6             # LiveBench v2 overall 75.6 (variant row `claude-haiku-5.5`); BenchLM aggregate 67.23 (#26/959) is lower
-    reasoning: 82.4           # LiveBench v2 reasoning 82.4; BenchLM AA-LCR 82.7 and ARC-AGI-1 89.0 support
-    vision: 60.0              # multimodal text+image input (AA model page + BenchLM multimodal suite); bimodal baseline ~40+, ParseBench 57.4 / Chartography 46.4; not copied from v2 design 83.1
   fledge-alpha-free:
     coding: 68.0              # 61/61 executable code checks vs LongCat 59/61 (Echeve) + 15/15 bug-fix battery vs Big Pickle 12/15 (Soares); longcat-2.0-class, discounted for tiny single-harness samples
     instruction_following: 55.0  # no IF data; conservative estimate for stealth model (cf. omen-alpha 62, ling-3.0-flash-free 50)
@@ -233,24 +227,6 @@ model_scores:
     overall: 78.6             # unverified single source: BenchLM overall 78.6 (AA Intelligence Index 50, different scale — not copied)
     reasoning: 74.9           # unverified single source: BenchLM reasoning category 74.9
     vision: 76.1              # unverified single source: BenchLM multimodal category 76.1; multimodal per AA page (text+image)
-  claude-fable-5-2:
-    coding: 92.4              # unverified single source: BenchLM coding category 92.4 (Anthropic Fable 5.2 launch snapshot)
-    instruction_following: 87.7  # unverified single source: BenchLM inst.-following category 87.7
-    overall: 93.3             # unverified single source: BenchLM overall 93.3 (AA Intelligence Index 65, different scale — not copied)
-    reasoning: 93.7           # unverified single source: BenchLM reasoning category 93.7
-    vision: 87.6              # unverified single source: BenchLM multimodal category 87.6; multimodal per AA page (text+image+video)
-  claude-opus-5-5:
-    coding: 87.5              # unverified single source: BenchLM coding category 87.5 (Anthropic Opus 5.5 system-card snapshot)
-    instruction_following: 76.0  # unverified single source: BenchLM inst.-following category 76
-    overall: 82.4             # unverified single source: BenchLM overall 82.4 (AA Intelligence Index 59, different scale — not copied)
-    reasoning: 80.6           # unverified single source: BenchLM reasoning category 80.6
-    vision: 80.8              # unverified single source: BenchLM multimodal category 80.8; multimodal per AA page (text+image+video)
-  claude-sonnet-5-5:
-    coding: 86.0              # unverified single source: BenchLM coding category 86
-    instruction_following: 69.6  # unverified single source: BenchLM inst.-following category 69.6
-    overall: 77.4             # unverified single source: BenchLM overall 77.4 (AA Intelligence Index 55, different scale — not copied)
-    reasoning: 75.0           # unverified single source: BenchLM reasoning category 75
-    vision: 72.6              # unverified single source: BenchLM multimodal category 72.6; multimodal per AA page (text+image+video)
   gpt-6-sol:
     coding: 75.2              # unverified single source: BenchLM coding category 75.2 (OpenAI launch rows); covers both gpt-6-sol and freemodel/gpt-6-sol ids
     instruction_following: 68.3  # unverified single source: BenchLM inst.-following category 68.3
@@ -359,18 +335,6 @@ model_scores:
     overall: 72.4             # unverified single source: BenchLM overall 72.4 (#21/1203); AA Intelligence Index 40, different scale — not copied
     reasoning: 68.6           # unverified single source: BenchLM reasoning category 68.6 (rank #27)
     vision: 40.0              # multimodal per AA page + HF stepfun-ai/Step-5-Preview derivatives (image-text-to-text); no BenchLM multimodal category, bimodal baseline
-  claude-opus-5-6:
-    coding: 89.0              # unverified single source: scaled from claude-opus-5-5 87.5 by BenchLM launch estimate 83.9/82.5
-    instruction_following: 77.3  # unverified single source: scaled from claude-opus-5-5 76.0 by BenchLM launch estimate 83.9/82.5
-    overall: 83.9             # unverified single source: BenchLM launch estimate ~83.9/100 (rank #7-10); AA Intelligence Index 65, different scale — not copied
-    reasoning: 82.0           # unverified single source: scaled from claude-opus-5-5 80.6 by BenchLM launch estimate 83.9/82.5
-    vision: 82.2              # unverified single source: scaled from claude-opus-5-5 80.8; multimodal text+image input per AA page
-  claude-sonnet-5-6:
-    coding: 86.8              # unverified single source: scaled from claude-sonnet-5-5 86.0 by BenchLM launch estimate 78.2/77.5
-    instruction_following: 70.2  # unverified single source: scaled from claude-sonnet-5-5 69.6 by BenchLM launch estimate 78.2/77.5
-    overall: 78.2             # unverified single source: BenchLM launch estimate ~78.2/100 (rank #15-19); AA Intelligence Index 59, different scale — not copied
-    reasoning: 75.7           # unverified single source: scaled from claude-sonnet-5-5 75.0 by BenchLM launch estimate 78.2/77.5
-    vision: 73.3              # unverified single source: scaled from claude-sonnet-5-5 72.6; multimodal text+image input per AA page
   gemini-decision-2:
     coding: 30.0              # decision-only model (no text/code generation); decision output only
     instruction_following: 50.0  # schema-guaranteed typed decision output; no IFEval/IFBench rows
@@ -698,3 +662,31 @@ model_scores:
 #    vercel-ai-gateway/scaledown/toolcall.
 # No stale fallback entries and no fallback vision mismatches were reported by
 # this audit, so none were removed or adjusted.
+# Audit 2026-12-25 (issue #318) — re-checked all 22 models under "Models Missing
+# Score Data" against the BenchLM model sitemap/markdown endpoint, Artificial
+# Analysis (model + decision-model pages) and the HF model API before any edit.
+# No LiveBench-scale aggregate from >=2 independent sources exists for any of
+# them, so no score was inserted:
+#  * BenchLM "Not computed (unranked)" / "Coming soon" with no computed category
+#    aggregate: kimi-3-2-flash (5 of 886 rows: AA-MMMU-Pro 82.8, GDP.pdf 49.0,
+#    AA-Omniscience 35.8; AA Intelligence Index 44 is a different scale),
+#    ernie-5-5-flash-preview (24 rows; HF .eval_results holds only raw vendor
+#    numbers such as Terminal-Bench 4.0 46.5 / DeepSWE 71.2; AA index 29),
+#    ling-3-2-flash (4 rows; AA Intelligence Index 30 vs 32.7 on BenchLM),
+#    drex-max (12), drex-max-finance, drex-v1-5 (12), particle-1 (5),
+#    pareto-26-10-preview (3), lingdt-decision-fast-1-0.
+#  * AA /decision-models resolves drex-max to Drex Max v1.1 (73) and
+#    drex-v1-5 to Drex 2.0 (62), neither a confident mapping for the delisted
+#    unversioned OpenRouter aliases; the other decision ids have no AA page.
+#  * subq-savant-1.5 (Go/Paid) — AA Intelligence Index 38 (37.5) plus raw
+#    evals; BenchLM absent from the model sitemap, HF repo gated (401).
+#  * BenchLM 404 / absent from sitemap, with no AA or HF LiveBench-scale score:
+#    gemini-2-5-computer-use-preview-10-2025, lyria-4, nemotron-3-embed-1b,
+#    decisions-fast, flint-v1-0, span-01-lite, toolcall, toolcall-fast,
+#    pareto-latest, glyph-cluster and the openrouter/vercel-ai-gateway aliases
+#    (gemini-4-hydrogen has a BenchLM 78.8 overall, but the dynamic
+#    ~google/gemini-hydrogen-latest alias was removed from OpenRouter's catalog).
+# 12 stale fallback entries (6 YAML keys: claude-haiku-5-5, claude-fable-5-2,
+# claude-opus-5-5, claude-sonnet-5-5, claude-opus-5-6, claude-sonnet-5-6;
+# each also covers its -free variant) were removed now that LiveBench v2 rows
+# exist. No fallback vision mismatches were reported this audit.
