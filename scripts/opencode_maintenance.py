@@ -2878,7 +2878,6 @@ def _canonical_model_base(model_name: str) -> str:
     name = model_name.strip().lower()
     if "/" in name and not name.startswith("http"):
         name = name.rsplit("/", 1)[-1]
-    name = _fold_version_dots(name)
     changed = True
     while changed:
         changed = False

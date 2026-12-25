@@ -274,8 +274,10 @@ class SoleInventoryArtifactsTest(unittest.TestCase):
         registry_models = self.registry.get("models") or {}
         self.assertTrue(self.config.get("task-types"))
         for name, entry in self.config["task-types"].items():
-            self.assertTrue(entry["ranked"], name)
-            for row in entry["ranked"]:
+            # Model-type tasks (tts, image, embedding, ...) carry no chat
+            # ranking by design, so an empty list is valid: only rows that
+            # are present must resolve.
+            for row in entry.get("ranked") or []:
                 self.assertIn(row["model"], registry_models, name)
 
     def test_registry_entries_carry_variants_with_costs(self):

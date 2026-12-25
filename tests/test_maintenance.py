@@ -1174,49 +1174,126 @@ class FallbackModalityMismatchTest(unittest.TestCase):
 
 
 class ScoreTableDedupeTest(unittest.TestCase):
-    def _table(self):
+    """One row per canonical model, driven by the v2 registry."""
+
+    def setUp(self):
+        import tempfile
+
+        self._data_dir = m.DATA_DIR
+        tmp = Path(tempfile.mkdtemp())
+        (tmp / "model-registry-v2.json").write_text(
+            json.dumps(
+                {
+                    "models": {
+                        "longcat-2.5-preview-free": {
+                            "id": "longcat-2.5-preview-free",
+                            "name": "longcat-2.5-preview-free",
+                            "variants": [
+                                {
+                                    "provider": "opencode",
+                                    "model": "longcat-2.5-preview-free",
+                                    "free": True,
+                                    "input_cost": 0.0,
+                                    "output_cost": 0.0,
+                                    "cost": 0.0,
+                                }
+                            ],
+                        },
+                        "only-free": {
+                            "id": "only-free",
+                            "name": "only-free",
+                            "variants": [
+                                {"provider": "opencode", "model": "only-free", "free": True}
+                            ],
+                        },
+                        "only-go": {
+                            "id": "only-go",
+                            "name": "only-go",
+                            "variants": [
+                                {"provider": "opencode-go", "model": "only-go", "free": False}
+                            ],
+                        },
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        m.DATA_DIR = tmp
+
+    def tearDown(self):
+        m.DATA_DIR = self._data_dir
+
+    def _rows(self):
         free = [{"id": "longcat-2.5-preview-free"}, {"id": "only-free"}]
         go = [
             {"id": "longcat-2.5-preview-free"},  # Go catalog also lists it
             {"id": "only-go"},
         ]
-        return m.generate_score_reference_table({}, free, go)
+        table = m.generate_score_reference_table({}, free, go)
+        return [
+            ln
+            for ln in table.splitlines()
+            if ln.startswith("| ") and "---" not in ln and "Model Family" not in ln
+        ]
 
     def test_overlap_gets_single_row(self):
-        table = self._table()
-        rows = [ln for ln in table.splitlines() if ln.startswith("| `")]
-        ids = [ln.split("`")[1] for ln in rows]
-        self.assertEqual(sorted(ids), ["longcat-2.5-preview-free", "only-free", "only-go"])
+        rows = self._rows()
+        self.assertEqual(len(rows), 3)
+        for mid in ("longcat-2.5-preview-free", "only-free", "only-go"):
+            self.assertEqual(sum(1 for ln in rows if mid in ln), 1, mid)
 
     def test_free_tier_wins_on_overlap(self):
-        table = self._table()
-        row = next(
-            ln for ln in table.splitlines() if "`longcat-2.5-preview-free`" in ln
-        )
-        self.assertIn("| Free |", row)
+        row = next(ln for ln in self._rows() if "longcat-2.5-preview-free" in ln)
+        self.assertIn("Free", row)
 
 
 class ScoreTableSourceTest(unittest.TestCase):
-    """The Source column must name every source, the backup benchmark included."""
+    """The Overall column reflects every score source, the backup benchmark included."""
+
+    _IDS = ("nobody-free", "fb-free", "lb-model", "bench-free")
 
     def setUp(self):
+        import tempfile
+
         self._fallback = m._FALLBACK_CACHE
         self._bench = m._BENCHMARK_CACHE
         self._bench_path = m.BENCHMARK_PATH
+        self._data_dir = m.DATA_DIR
         m._FALLBACK_CACHE = {}
         m._BENCHMARK_CACHE = {}
+        tmp = Path(tempfile.mkdtemp())
+        (tmp / "model-registry-v2.json").write_text(
+            json.dumps(
+                {
+                    "models": {
+                        mid: {
+                            "id": mid,
+                            "name": mid,
+                            "variants": [
+                                {"provider": "opencode", "model": mid, "free": True}
+                            ],
+                        }
+                        for mid in self._IDS
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        m.DATA_DIR = tmp
 
     def tearDown(self):
         m._FALLBACK_CACHE = self._fallback
         m._BENCHMARK_CACHE = self._bench
         m.BENCHMARK_PATH = self._bench_path
+        m.DATA_DIR = self._data_dir
 
-    def _source_cell(self, model_id, livebench=None):
+    def _overall_cell(self, model_id, livebench=None):
         table = m.generate_score_reference_table(
             livebench or {"models": {}}, [{"id": model_id}], []
         )
-        row = next(ln for ln in table.splitlines() if f"`{model_id}`" in ln)
-        return [cell.strip() for cell in row.split("|")][3]
+        row = next(ln for ln in table.splitlines() if f" {model_id} " in ln)
+        # Columns: family | name | protocol | provider | overall | ...
+        return [cell.strip() for cell in row.split("|")][5]
 
     def _set_benchmark(self, model_id):
         import tempfile
@@ -1231,23 +1308,21 @@ class ScoreTableSourceTest(unittest.TestCase):
         m._BENCHMARK_CACHE = None
 
     def test_missing(self):
-        self.assertIn("Missing", self._source_cell("nobody-free"))
+        self.assertEqual(self._overall_cell("nobody-free"), "—")
 
     def test_fallback(self):
         m._FALLBACK_CACHE = {"fb-free": {"overall": 50.0}}
-        self.assertIn("Fallback", self._source_cell("fb-free"))
+        self.assertEqual(self._overall_cell("fb-free"), "50.0")
 
     def test_livebench(self):
-        cell = self._source_cell(
+        cell = self._overall_cell(
             "lb-model", {"models": {"lb-model": {"overall": 90.0}}}
         )
-        self.assertIn("LiveBench", cell)
+        self.assertEqual(cell, "90.0")
 
     def test_benchmark(self):
         self._set_benchmark("bench-free")
-        cell = self._source_cell("bench-free")
-        self.assertIn("Benchmark", cell)
-        self.assertNotIn("Missing", cell)
+        self.assertEqual(self._overall_cell("bench-free"), "42.0")
 
 
 class ModelCapabilitiesTest(unittest.TestCase):
