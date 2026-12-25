@@ -72,6 +72,13 @@ MODEL_SCHEMA_VERSION = 2
 # Valid reasoning-effort values published as `task-types.<name>.think`
 # (mirrored by plugin/src/shared/select.js `normalizeThink`).
 _THINK_LEVELS = ("default", "minimal", "low", "medium", "high", "xhigh")
+# Virtual router/meta models (catalog or partner rows) that are not real
+# answerers: never rank, score or benchmark them; document them separately.
+META_MODELS = frozenset({
+    "free", "auto", "free-model-router",
+    "openrouter/free", "orcarouter/free", "orcarouter/auto",
+})
+_META_BASE_NAMES = frozenset({"free", "auto", "free-model-router"})
 
 # --- Constants ---
 ZEN_URL = "https://opencode.ai/zen/v1/models"
@@ -1754,6 +1761,8 @@ def _task_ranked(
         if score is not None and not isinstance(score, (int, float)):
             continue
         canonical = index["by_ref"].get(model) or _canonical_catalog_key(model)
+        if _is_meta_model(canonical):
+            continue
         if canonical not in best or (score is not None and (best[canonical] is None or score > best[canonical])):
             best[canonical] = (float(score) if score is not None else None)
     ranked = []
@@ -2357,6 +2366,8 @@ def _rank_models_for_config(
     w_in, w_out = cost_blend
     ranked = []
     for mid in model_ids:
+        if _is_meta_model(mid):
+            continue
         if routable is not None and mid not in routable:
             continue
         # compatibility filter
@@ -2366,6 +2377,8 @@ def _rank_models_for_config(
             if mts and not (set(mts) & set(task_model_types)):
                 continue
         prio = _model_priority(tt, mid, livebench) if tt else priority
+        if get_model_score(mid, livebench, "overall") is None:
+            continue
         score = get_model_score(mid, livebench, prio)
         if score is None and not allow_null_scores:
             continue
@@ -2503,7 +2516,7 @@ def generate_model_config(
         # Never publish hard-coded hint ids: they are unscored in this run and
         # are a common source of "not in runtime inventory" cascades.
         task_model_types = tt.get("model_types") or []
-        allow_unscored = name in TYPED_TASK_NAMES
+        allow_unscored = False
         best_free, best_go = get_best_models_for_task(
             name, free_models, go_models, livebench, task_types,
             price_lookup, blend, threshold_pct, allow_defaults=False,
@@ -2736,12 +2749,44 @@ def _lb_models(livebench: object) -> dict[str, dict[str, float]]:
     return {k: v for k, v in livebench.items() if not k.startswith("_")}
 
 
+def _fold_version_dots(name: str) -> str:
+    """Fold version dots to dashes (canonical registry ids use `1-0`, LiveBench `1.0`)."""
+    return str(name or "").replace(".", "-")
+
+
+# Canonical registry ids that LiveBench publishes under a shorter/brandless
+# name. Keys and values are dot-folded, lowercased canonical bases.
+_LIVE_BENCH_ID_ALIASES: dict[str, str] = {
+    "amazon-ergo-1-0": "ergo-1-0",
+}
+
+
+def _is_meta_model(model_name: str) -> bool:
+    """True for virtual router/meta models that must never be scored or ranked."""
+    raw = str(model_name or "").strip().lower()
+    base = raw.rsplit("/", 1)[-1]
+    return raw in META_MODELS or base in _META_BASE_NAMES
+
+
+def _alias_lookup_keys(name: str) -> tuple[str, ...]:
+    """Alias targets for a normalised/canonical model key (empty when none)."""
+    alias = _LIVE_BENCH_ID_ALIASES.get(name)
+    return (alias,) if alias else ()
+
+
+def _alias_source_keys(name: str) -> tuple[str, ...]:
+    """Canonical ids that resolve to a given LiveBench key."""
+    return tuple(k for k, v in _LIVE_BENCH_ID_ALIASES.items() if v == name)
+
+
 def _normalise_model_for_lookup(model_name: str) -> str:
     """Normalise a model name for LiveBench lookup.
 
     Strips the provider prefix (e.g. `opencode/`, `opencode-go/`) and the `-free`
     suffix that OpenCode uses for free-tier variants but LiveBench doesn't include.
-    Also normalises case and trims whitespace.
+    Folds version dots to dashes so canonical registry ids (`amazon-ergo-1-0`,
+    `muse-spark-1-3`) match LiveBench's dotted spellings (`ergo-1.0`,
+    `muse-spark-1.3`). Also normalises case and trims whitespace.
     """
     name = model_name.strip().lower()
     # Strip provider prefix (e.g. opencode/deepseek-v4-flash -> deepseek-v4-flash)
@@ -2749,7 +2794,7 @@ def _normalise_model_for_lookup(model_name: str) -> str:
         name = name.rsplit("/", 1)[-1]
     # Strip -free suffix (OpenCode free version indicator, not part of model name)
     name = name.removesuffix("-free")
-    return name
+    return _fold_version_dots(name)
 
 
 # Variant suffixes that denote the same underlying model under a different
@@ -2811,6 +2856,7 @@ def _canonical_model_base(model_name: str) -> str:
     name = model_name.strip().lower()
     if "/" in name and not name.startswith("http"):
         name = name.rsplit("/", 1)[-1]
+    name = _fold_version_dots(name)
     changed = True
     while changed:
         changed = False
@@ -2887,20 +2933,28 @@ def _get_model_score_and_source(
 ) -> tuple[float | None, str] | None:
     """Like get_model_score but returns (score, source) where source is
     'livebench-v2', 'livebench', 'fallback', or 'benchmark'."""
+    if _is_meta_model(model_name):
+        return None
     models = _lb_models(livebench)
-    target = _normalise_model_for_lookup(model_name)
-    target_base = _canonical_model_base(model_name)
+    targets = list(dict.fromkeys(
+        [_normalise_model_for_lookup(model_name)]
+        + list(_alias_lookup_keys(_normalise_model_for_lookup(model_name)))
+    ))
+    bases = list(dict.fromkeys(
+        [_canonical_model_base(model_name)]
+        + list(_alias_lookup_keys(_canonical_model_base(model_name)))
+    ))
 
     # 1. Try LiveBench data
     for k, v in models.items():
-        if _normalise_model_for_lookup(k) == target:
+        if _normalise_model_for_lookup(k) in targets:
             return _lb_get_subscore(v, subscore)
     # Canonical base match: `muse-spark-1.3-contributor` (catalog) and
-    # `muse-spark-1.3-xhigh` (LiveBench) both reduce to `muse-spark-1.3`.
+    # `muse-spark-1.3-xhigh` (LiveBench) both reduce to `muse-spark-1-3`.
     # When several LiveBench rows share a base, prefer the highest subscore.
     best: tuple[float | None, str] | None = None
     for k, v in models.items():
-        if _canonical_model_base(k) == target_base and target_base:
+        if _canonical_model_base(k) in bases and bases:
             score, src = _lb_get_subscore(v, subscore)
             if best is None or (
                 score is not None
@@ -2911,7 +2965,7 @@ def _get_model_score_and_source(
         return best
     for k, v in models.items():
         k_norm = _normalise_model_for_lookup(k)
-        if target and (target in k_norm or k_norm in target):
+        if any(t and (t in k_norm or k_norm in t) for t in targets):
             return _lb_get_subscore(v, subscore)
 
     # 2. Try static fallback config
@@ -2920,11 +2974,11 @@ def _get_model_score_and_source(
     if name_lc in fallback:
         return (fallback[name_lc].get(subscore), "fallback")
     for name, scores in fallback.items():
-        if _normalise_model_for_lookup(name) == target:
+        if _normalise_model_for_lookup(name) in targets:
             return (scores.get(subscore), "fallback")
     for name, scores in fallback.items():
         k_norm = _normalise_model_for_lookup(name)
-        if target and (target in k_norm or k_norm in target):
+        if any(t and (t in k_norm or k_norm in t) for t in targets):
             return (scores.get(subscore), "fallback")
 
     # 3. Try backup benchmark cache (coarse Pass/Fail-derived estimates)
@@ -2932,7 +2986,7 @@ def _get_model_score_and_source(
     bmodels = benchmark.get("models", {}) if isinstance(benchmark, dict) else {}
     if not isinstance(bmodels, dict):
         bmodels = {}
-    for key in (name_lc, target, target_base):
+    for key in (name_lc, *targets, *bases):
         entry = bmodels.get(key)
         if isinstance(entry, dict):
             scores = entry.get("scores")
@@ -2945,9 +2999,9 @@ def _get_model_score_and_source(
         if not isinstance(scores, dict) or scores.get(subscore) is None:
             continue
         k_norm = _normalise_model_for_lookup(name)
-        if k_norm == target or _canonical_model_base(name) == target_base:
+        if k_norm in targets or _canonical_model_base(name) in bases:
             return (scores.get(subscore), "benchmark")
-        if target and (target in k_norm or k_norm in target):
+        if any(t and (t in k_norm or k_norm in t) for t in targets):
             return (scores.get(subscore), "benchmark")
     return None
 
@@ -3308,12 +3362,16 @@ def get_best_models_for_task(
         go_ids = [m for m in go_ids if _compatible(m, go_models)]
 
     if allow_unscored is None:
-        allow_unscored = task_type in TYPED_TASK_NAMES
+        allow_unscored = False
 
     # Score all models (per-model priority: v2 models use priority_v2)
     scored = []
     for model_id in free_ids + go_ids:
+        if _is_meta_model(model_id):
+            continue
         priority = _model_priority(tt, model_id, livebench)
+        if get_model_score(model_id, livebench, "overall") is None:
+            continue
         score = get_model_score(model_id, livebench, priority)
         if score is None and not allow_unscored:
             continue
@@ -3562,8 +3620,9 @@ def detect_coverage_issues(
     # normal form and canonical base so variant spellings match).
     lb_set = set()
     for k in lb_models:
-        lb_set.add(_normalise_model_for_lookup(k))
-        lb_set.add(_canonical_model_base(k))
+        for k_norm in (_normalise_model_for_lookup(k), _canonical_model_base(k)):
+            lb_set.add(k_norm)
+            lb_set.update(_alias_source_keys(k_norm))
 
     # Check fallback entries that are now in LiveBench
     for name in fallback:
@@ -3596,7 +3655,7 @@ def detect_coverage_issues(
         return "Free" if model_id in free_ids else "Go (Paid)"
 
     for model_id in sorted(all_ids):
-        if model_id in NO_BENCHMARK_MODELS:
+        if _is_meta_model(model_id) or model_id in NO_BENCHMARK_MODELS:
             continue
         if catalog.get(model_id, {}).get("type") in NON_AGENTIC_TYPES:
             continue
@@ -3948,119 +4007,173 @@ def generate_score_reference_table(
     price_lookup: dict[str, dict[str, Any]] | None = None,
     cost_blend: tuple[float, float] | None = None,
 ) -> str:
-    """Generate the detailed score reference table with source indicators.
+    """Generate the canonical score reference table from the v2 registry.
 
-    Adds a "Best For" column that shows which task type each model is
-    best suited for, based on its highest-scoring subscore relative to
-    task_type priorities. Uses emoji badges for visual distinction.
-    Adds In/Out/Blended $/1M cost columns plus score-per-$ value (overall
-    score divided by blended cost; "—" for free/unknown costs).
+    Rows are ordered by family and canonical model id. Scores come from
+    LiveBench via the dot/hyphen- and alias-normalised lookup; costs come
+    from the registry's non-free variants; Task Chains map each canonical
+    id to its ``task#position`` entries in model-config.json.
     """
-    _ = zen_models  # kept for API compatibility
-    free_ids = {m["id"] for m in free_models}
-    # The Go catalog also lists free-tier models: dedupe so each model gets
-    # one row, Free tier winning on overlap.
-    all_model_ids = sorted(
-        set([m["id"] for m in free_models] + [m["id"] for m in go_models])
-    )
+    _ = zen_models, task_types  # kept for API compatibility
+    registry_path = DATA_DIR / "model-registry-v2.json"
+    try:
+        registry_models = (load_json(registry_path).get("models") or {})
+    except (OSError, ValueError, TypeError):
+        registry_models = {}
+    if registry_models:
+        all_model_ids = sorted(
+            [m for m in registry_models if not _is_meta_model(m)],
+            key=lambda x: (x.split("-")[0], x),
+        )
+    else:
+        all_model_ids = sorted(
+            set([m["id"] for m in free_models] + [m["id"] for m in go_models]),
+            key=lambda x: (x.split("/")[-1].split("-")[0], x),
+        )
     w_in, w_out = cost_blend or DEFAULT_COST_BLEND
 
-    # Build a reverse map: model -> list of task types it's best suited for.
-    # For each model, find the top 2 task types whose priority subscore the
-    # model scores highest on, so the "Best For" column shows top 2.
-    best_for_map = {}
-    if task_types:
-        for model_id in all_model_ids:
-            task_scores = []
-            for tt in task_types:
-                priority = _model_priority(tt, model_id, livebench)
-                score = get_model_score(model_id, livebench, priority)
-                if score is not None:
-                    task_scores.append((tt["name"], score))
-            # Sort by score descending and take top 2
-            task_scores.sort(key=lambda x: x[1], reverse=True)
-            top_tasks = [t[0] for t in task_scores[:2]]
-            if top_tasks:
-                best_for_map[model_id] = top_tasks
-
-    # Short labels for task types in badges
-    TASK_BADGES = {
-        "plan": "Plan",
-        "generic": "Generic",
-        "code": "Code",
-        "issue-triage": "Triage",
-        "review": "Review",
-        "ui-design": "Design",
-        "ui-testing": "UITest",
-        "api-testing": "APITest",
-        "docs": "Docs",
-        "debug": "Debug",
-        "mechanical-engineer": "MechEng",
-        "refactor": "Refactor",
-        "security": "Security",
-        "small-model": "Small",
-    }
+    # Build chain-position map: model -> list of "task#pos" where it appears
+    # in model-config.json ranked chains.
+    chain_map: dict[str, list[str]] = {}
+    protocol_map: dict[str, str] = {}
+    try:
+        cfg = load_json(MODEL_CONFIG_PATH)
+        for tt_name, entry in (cfg.get("task-types") or {}).items():
+            for pos, item in enumerate(entry.get("ranked") or [], 1):
+                mid = item.get("model") if isinstance(item, dict) else item
+                if mid:
+                    chain_map.setdefault(mid, []).append(f"{tt_name}#{pos}")
+        protocol_map = cfg.get("protocol") or {}
+    except (OSError, ValueError, TypeError):
+        chain_map = {}
+        protocol_map = {}
 
     lines = [
         "",
         "### LiveBench Score Reference",
         "",
-        f"> Token costs ($/1M, blended {w_in:.0%} in / {w_out:.0%} out). Value = Overall ÷ Blended $/1M (higher = better value).",
-        "> Value shows `—` when it cannot be computed: Free models cost $0",
-        "> (value would be infinite), and paid models with unknown pricing",
-        "> (`—` in the cost columns) have no divisor.",
+        f"> Token costs ($/1M, blended {w_in:.0%} in / {w_out:.0%} out). `—` means unknown.",
+        "> Scores use dot/hyphen- and alias-normalised canonical ids from `data/model-registry-v2.json`.",
         "",
-        "| Model | Tier | Source | Best For | Overall | Coding | Reasoning | Vision | Instruction Following | In $/1M | Out $/1M | Blended $/1M | Value |",
-        "|-------|------|--------|----------|---------|--------|-----------|--------|----------------------|---------|----------|--------------|-------|",
+        (
+            "| Model Family | Model Name | Protocol | Provider | Overall | Coding | Reasoning | Vision | "
+            "Instruction Following | Task Chains | In $/1M | Out $/1M | Blended $/1M | Costs by provider |"
+        ),
+        (
+            "|-------------|------------|----------|----------|---------|--------|-----------|--------|"
+            "----------------------|-----------|---------|----------|--------------|-------------------|"
+        ),
     ]
 
     for model_id in all_model_ids:
-        tier = "Free" if model_id in free_ids else "Go (Paid)"
-        source = get_model_source(model_id, livebench)
-        if source == "livebench-v2":
-            src_icon = "\u2705 LiveBench v2"
-        elif source == "livebench":
-            src_icon = "\u2705 LiveBench"
-        elif source == "fallback":
-            src_icon = "\U0001f4cb Fallback"
-        elif source == "benchmark":
-            src_icon = "\U0001f9ea Benchmark"
+        reg = registry_models.get(model_id, {}) or {}
+        variants = reg.get("variants") or []
+        tier = "Free" if any(v.get("free") for v in variants) else "Paid"
+        providers_list = ", ".join(sorted({v.get("provider") for v in variants if v.get("provider")}))
+        # Prefer a paid variant's cost so a free tier doesn't mask the price.
+        v = next((v for v in variants if v.get("cost") is not None and not v.get("free")), None)
+        if v is None:
+            v = next((v for v in variants if v.get("cost") is not None), None)
+        if v is not None:
+            cost = {"input": v.get("input_cost"), "output": v.get("output_cost"), "blended": v.get("cost")}
         else:
-            src_icon = "\u274c Missing"
-
-        # Best-for badges
-        tasks = best_for_map.get(model_id, [])
-        if tasks:
-            badges = ", ".join(TASK_BADGES.get(t) or t for t in tasks)
-            best_for_cell = badges
+            cost = get_model_cost(model_id, price_lookup, w_in, w_out)
+        in_c = f"${cost['input']:g}" if cost["input"] is not None else "—"
+        if cost["input"] == 0.0 and cost["output"] == 0.0:
+            in_c = out_c = blend_c = "Free"
         else:
-            best_for_cell = "\u2014"
+            out_c = f"${cost['output']:g}" if cost["output"] is not None else "—"
+            blend_c = f"${cost['blended']:g}" if cost["blended"] else "—"
 
         ov = get_model_score(model_id, livebench, "overall")
         cd = get_model_score(model_id, livebench, "coding")
         re_s = get_model_score(model_id, livebench, "reasoning")
         vs = get_model_score(model_id, livebench, "vision")
         if_ = get_model_score(model_id, livebench, "instruction_following")
-        cost = get_model_cost(model_id, price_lookup, w_in, w_out)
-        in_c = f"${cost['input']:g}" if cost["input"] is not None else "—"
-        if cost["input"] == 0.0 and cost["output"] == 0.0:
-            in_c = out_c = blend_c = "Free"
-            value_c = "—"
+        family = model_id.split("-")[0]
+        raw_name = reg.get("name") or model_id
+        if "/" in raw_name or ":" in raw_name:
+            base = raw_name.split("/")[-1].split(":")[0]
+            display_name = " ".join(w.capitalize() for w in base.replace("-", " ").split())
         else:
-            out_c = f"${cost['output']:g}" if cost["output"] is not None else "—"
-            blend_c = f"${cost['blended']:g}" if cost["blended"] else "—"
-            value_c = (
-                f"{round(ov / cost['blended'], 1)}"
-                if ov is not None and cost["blended"]
-                else "—"
-            )
+            display_name = raw_name
+        source_provider = providers_list or ("opencode" if tier == "Free" else "opencode-go")
+        protocol = protocol_map.get(model_id) or "chat"
+        # Per-provider cost breakdown (Free or $in/$out ($blend)).
+        prov_costs = []
+        for v in sorted(variants, key=lambda x: str(x.get("provider") or "")):
+            p = v.get("provider") or "—"
+            ic = v.get("input_cost")
+            oc = v.get("output_cost")
+            bc = v.get("cost")
+            if ic == 0.0 and oc == 0.0:
+                prov_costs.append(f"{p}: Free")
+            else:
+                in_s = f"${ic:g}" if ic is not None else "—"
+                out_s = f"${oc:g}" if oc is not None else "—"
+                blend_s = f"${bc:g}" if bc else "—"
+                prov_costs.append(f"{p}: {in_s}/{out_s} ({blend_s})")
+        costs_by_provider = ", ".join(prov_costs) if prov_costs else "—"
         lines.append(
-            f"| `{model_id}` | {tier} | {src_icon} | {best_for_cell} | "
+            f"| {family} | {display_name} | {protocol} | {source_provider} | "
             + f"{ov if ov is not None else '—'} | {cd if cd is not None else '—'} | "
             + f"{re_s if re_s is not None else '—'} | {vs if vs is not None else '—'} | "
-            + f"{if_ if if_ is not None else '—'} | "
-            + f"{in_c} | {out_c} | {blend_c} | {value_c} |"
+            + f"{if_ if if_ is not None else '—'} | {', '.join(chain_map.get(model_id, [])) or '—'} | "
+            + f"{in_c} | {out_c} | {blend_c} | {costs_by_provider} |"
         )
+
+    # Separate table for virtual/meta router models: published in the registry
+    # for runtime dispatch, but never ranked, scored or benchmarked.
+    meta_rows: list[tuple[str, str, str, str, bool, Any, Any, Any]] = []
+    seen_meta: set[tuple[str, str]] = set()
+    for mid, entry in sorted(registry_models.items()):
+        if not _is_meta_model(mid):
+            continue
+        entry = entry or {}
+        for v in entry.get("variants") or []:
+            provider = str(v.get("provider") or "—")
+            ref = str(v.get("model") or mid)
+            if (provider, ref) in seen_meta:
+                continue
+            seen_meta.add((provider, ref))
+            meta_rows.append((
+                mid, entry.get("name") or mid, provider, ref, bool(v.get("free")),
+                v.get("input_cost"), v.get("output_cost"), v.get("cost"),
+            ))
+    for row in [*free_models, *go_models]:
+        ref = str(row.get("id") or "")
+        if not _is_meta_model(ref):
+            continue
+        provider = str(row.get("provider") or "—")
+        if (provider, ref) in seen_meta:
+            continue
+        seen_meta.add((provider, ref))
+        canonical = _canonical_catalog_key(ref)
+        meta_rows.append((
+            canonical, canonical, provider, ref,
+            bool(row.get("free") or row.get("class") == "free"),
+            row.get("input_cost"), row.get("output_cost"), row.get("blended_cost"),
+        ))
+    if meta_rows:
+        lines.extend([
+            "",
+            "### Virtual / Meta Router Models",
+            "",
+            "> Routing anchors and free-model routers — excluded from rankings and benchmarks.",
+            "",
+            "| Canonical Id | Name | Provider | Variant Ref | Free | In $/1M | Out $/1M | Blended $/1M |",
+            "|--------------|------|----------|-------------|------|---------|----------|--------------|",
+        ])
+        for mid, name, provider, ref, free, ic, oc, bc in sorted(meta_rows, key=lambda r: (r[0], r[2], r[3])):
+            in_c = f"${ic:g}" if ic is not None else "—"
+            out_c = f"${oc:g}" if oc is not None else "—"
+            blend_c = "Free" if bc == 0 else (f"${bc:g}" if bc is not None else "—")
+            if ic == 0.0 and oc == 0.0:
+                in_c = out_c = blend_c = "Free"
+            lines.append(
+                f"| {mid} | {name} | {provider} | {ref} | "
+                + f"{'yes' if free else 'no'} | {in_c} | {out_c} | {blend_c} |"
+            )
 
     return "\n".join(lines)
 

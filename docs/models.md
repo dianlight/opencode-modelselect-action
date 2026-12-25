@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-24 20:58 UTC**.
+> Last updated: **2026-12-25 02:47 UTC**.
 > LiveBench data: **352 models scored** (37 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -22,13 +22,13 @@
 | `issue-triage` (Issue Triage) | Triage, label, categorize, route issues | `opencode/mimo-v2.6-flash-free` (72.0, Free) | `opencode/beam-contributor` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 | `review` (Review) | Review PRs, pull requests, diffs | `opencode/muse-ember-1.1-free` (90.6, Free) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `ui-design` (UI Design) | UI design, components, layouts, mockups | `opencode/deepseek-v4.1-flash-free` (80.2, Free) | `opencode/deepseek-v4.1-flash-free` (80.2, Free) | 🏆 `opencode-go/gpt-6.2-astra` (91.0, $8/$40) |
-| `ui-testing` (UI Testing) | Playwright, Cypress, E2E, frontend tests | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
-| `api-testing` (API Testing) | API testing, integration tests, OpenAPI, Postman | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
+| `ui-testing` (UI Testing) | Playwright, Cypress, E2E, frontend tests | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-sonnet-5-6` (88.1, $2/$10) |
+| `api-testing` (API Testing) | API testing, integration tests, OpenAPI, Postman | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-sonnet-5-6` (88.1, $2/$10) |
 | `docs` (Docs) | Documentation, READMEs, changelogs, docstrings | `opencode/mimo-v2.6-flash-free` (72.0, Free) | `opencode/beam-contributor` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 | `debug` (Debug) | Debugging, reproductions, crash and exception triage | `opencode/muse-ember-1.1-free` (90.6, Free) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
-| `refactor` (Refactor) | Refactoring, cleanup, tech-debt reduction | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
+| `refactor` (Refactor) | Refactoring, cleanup, tech-debt reduction | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-sonnet-5-6` (88.1, $2/$10) |
 | `security` (Security) | Security review, vulnerabilities, hardening | `opencode/muse-ember-1.1-free` (90.6, Free) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
-| `code` (Code) | Code generation, implementation, features | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
+| `code` (Code) | Code generation, implementation, features | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-sonnet-5-6` (88.1, $2/$10) |
 | `mechanical-engineer` (Mechanical Engineer) | Mechanical engineering, calculations, CAD, thermodynamics, materials | `opencode/muse-ember-1.1-free` (90.6, Free) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `web-search` (Web Search) | Ricerche approfondite sul web, sintesi multi-fonte | `opencode/muse-ember-1.1-free` (90.6, Free) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `generic` (Generic) | General Q&A, explanations, analysis, everything else | `opencode/mimo-v2.6-flash-free` (72.0, Free) | `opencode/beam-contributor` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
@@ -39,7 +39,7 @@
 | `music` (Music) | Music generation, audio composition | `opencode/mimo-v2.6-flash-free` (72.0, Free) | `opencode/beam-contributor` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
 | `decision` (Decision) | Decision and classification routing | `opencode/muse-ember-1.1-free` (90.6, Free) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
 | `router` (Router) | Model routing, dispatch, orchestration | `opencode/muse-ember-1.1-free` (90.6, Free) | `opencode/muse-ember-1.1-free` (90.6, Free) | 🏆 `opencode-go/muse-ember-1.1-free` (90.6, Free) |
-| `tool-call` (Tool Call) | Tool calling, function calling, agent tool use | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-haiku-5-5` (91.4, $0.1/$0.5) |
+| `tool-call` (Tool Call) | Tool calling, function calling, agent tool use | `opencode/flint-v1.1-free` (75.0, Free) | `opencode/flint-v1.1-free` (75.0, Free) | 🏆 `opencode-go/claude-sonnet-5-6` (88.1, $2/$10) |
 | `image` (Image) | Image generation and editing | `opencode/deepseek-v4.1-flash-free` (80.2, Free) | `opencode/deepseek-v4.1-flash-free` (80.2, Free) | 🏆 `opencode-go/gpt-6.2-astra` (91.0, $8/$40) |
 | `video` (Video) | Video generation and editing | `opencode/deepseek-v4.1-flash-free` (80.2, Free) | `opencode/deepseek-v4.1-flash-free` (80.2, Free) | 🏆 `opencode-go/gpt-6.2-astra` (91.0, $8/$40) |
 | `transcription` (Transcription) | Audio transcription, speech-to-text | `opencode/mimo-v2.6-flash-free` (72.0, Free) | `opencode/beam-contributor` (79.6, Free) | 🏆 `opencode-go/longcat-2.5` (86.0, $0.3/$1.2) |
@@ -47,225 +47,206 @@
 
 ### LiveBench Score Reference
 
-> Token costs ($/1M, blended 75% in / 25% out). Value = Overall ÷ Blended $/1M (higher = better value).
-> Value shows `—` when it cannot be computed: Free models cost $0
-> (value would be infinite), and paid models with unknown pricing
-> (`—` in the cost columns) have no divisor.
+> Token costs ($/1M, blended 75% in / 25% out). `—` means unknown.
+> Scores use dot/hyphen- and alias-normalised canonical ids from `data/model-registry-v2.json`.
 
-| Model | Tier | Source | Best For | Overall | Coding | Reasoning | Vision | Instruction Following | In $/1M | Out $/1M | Blended $/1M | Value |
-|-------|------|--------|----------|---------|--------|-----------|--------|----------------------|---------|----------|--------------|-------|
-| `amazon-ergo-1.0` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 61.6 | 65.6 | 87.7 | 72.9 | — | $1.1 | $3.3 | $1.65 | 37.3 |
-| `beam-contributor` | Free | 📋 Fallback | Triage, Docs | 56.5 | 58.0 | 76.0 | 5.0 | 79.6 | Free | Free | Free | — |
-| `bge-m3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | — |
-| `big-pickle` | Free | 📋 Fallback | UITest, APITest | 61.5 | 67.0 | 61.5 | 8.0 | 60.0 | Free | Free | Free | — |
-| `claude-fable-5` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.7 | 61.6 | 86.7 | 73.5 | 67.8 | $10 | $50 | $20 | 3.8 |
-| `claude-fable-5-1` | Go (Paid) | 📋 Fallback | UITest, APITest | 78.6 | 81.0 | 74.9 | 76.1 | 73.3 | $10 | $50 | $20 | 3.9 |
-| `claude-fable-5-2` | Go (Paid) | 📋 Fallback | Plan, Review | 93.3 | 92.4 | 93.7 | 87.6 | 87.7 | $8 | $40 | $16 | 5.8 |
-| `claude-haiku-4-5` | Go (Paid) | ✅ LiveBench | UITest, APITest | 43.0 | 48.9 | 41.9 | 37.8 | 41.1 | $1 | $5 | $2 | 21.5 |
-| `claude-haiku-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 75.6 | 91.4 | 82.4 | 60.0 | 75.0 | $0.1 | $0.5 | $0.2 | 378.0 |
-| `claude-opus-4-5` | Go (Paid) | ✅ LiveBench | UITest, APITest | 57.0 | 69.4 | 54.9 | 62.3 | 50.6 | $5 | $25 | $10 | 5.7 |
-| `claude-opus-4-6` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.1 | 60.7 | 84.9 | 66.5 | 70.7 | $5 | $25 | $10 | 7.5 |
-| `claude-opus-4-7` | Go (Paid) | ✅ LiveBench | Plan, Review | 74.7 | 70.3 | 83.6 | 60.3 | 64.7 | $5 | $25 | $10 | 7.5 |
-| `claude-opus-4-8` | Go (Paid) | ✅ LiveBench | Plan, Review | 77.7 | 66.6 | 88.3 | 64.9 | 69.9 | $5 | $25 | $10 | 7.8 |
-| `claude-opus-5` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 83.8 | 79.3 | 92.2 | 84.5 | — | $5 | $25 | $10 | 8.4 |
-| `claude-opus-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 82.4 | 87.5 | 80.6 | 80.8 | 76.0 | $4 | $20 | $8 | 10.3 |
-| `claude-opus-5-6` | Go (Paid) | 📋 Fallback | UITest, APITest | 83.9 | 89.0 | 82.0 | 82.2 | 77.3 | $4 | $20 | $8 | 10.5 |
-| `claude-sonnet-4-6` | Go (Paid) | ✅ LiveBench | Plan, Review | 73.4 | 57.3 | 85.6 | 57.0 | 67.2 | $3 | $15 | $6 | 12.2 |
-| `claude-sonnet-5` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.5 | 62.9 | 87.0 | 53.4 | 68.5 | $2 | $10 | $4 | 18.9 |
-| `claude-sonnet-5-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 77.4 | 86.0 | 75.0 | 72.6 | 69.6 | $2 | $10 | $4 | 19.4 |
-| `claude-sonnet-5-6` | Go (Paid) | 📋 Fallback | UITest, APITest | 78.2 | 86.8 | 75.7 | 73.3 | 70.2 | $2 | $10 | $4 | 19.6 |
-| `codestral-embed` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | — |
-| `cohere-embed-v5-fast` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.08 | $0 | $0.06 | — |
-| `cohere-embed-v5-pro` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.12 | $0 | $0.09 | — |
-| `deepseek-v4-pro` | Go (Paid) | ✅ LiveBench | Plan, Review | 72.6 | 53.6 | 83.9 | 56.4 | 70.3 | $0.66 | $1.98 | $0.99 | 73.3 |
-| `deepseek-v4.1-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 71.1 | 64.1 | 89.1 | 80.2 | — | $0.15 | $0.6 | $0.2625 | 270.9 |
-| `deepseek-v4.1-flash-fast` | Go (Paid) | 📋 Fallback | Plan, Review | 65.9 | 77.0 | 87.0 | 55.0 | 80.0 | $0.3 | $1.2 | $0.525 | 125.5 |
-| `deepseek-v4.1-flash-free` | Free | ✅ LiveBench v2 | Plan, Review | 71.1 | 64.1 | 89.1 | 80.2 | — | Free | Free | Free | — |
-| `deepseek-v4.1-flash-ultra-fast` | Go (Paid) | 📋 Fallback | Plan, Review | 65.9 | 77.0 | 87.0 | 55.0 | 80.0 | $1.2 | $4.8 | $2.1 | 31.4 |
-| `flint-v1.1-free` | Free | 📋 Fallback | UITest, APITest | 66.0 | 75.0 | 72.0 | 5.0 | 68.0 | Free | Free | Free | — |
-| `freemodel/gpt-6-astra` | Go (Paid) | 📋 Fallback | Plan, Review | 83.7 | 82.5 | 87.7 | 79.5 | 78.7 | — | — | — | — |
-| `freemodel/gpt-6-luna` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 61.8 | 58.1 | 81.8 | 76.1 | — | — | — | — | — |
-| `freemodel/gpt-6-sol` | Go (Paid) | 📋 Fallback | UITest, APITest | 73.8 | 75.2 | 73.3 | 73.1 | 68.3 | — | — | — | — |
-| `freemodel/gpt-6.1-sol` | Go (Paid) | 📋 Fallback | Plan, Review | 81.1 | 80.9 | 82.7 | 77.0 | 74.1 | — | — | — | — |
-| `freemodel/gpt-6.1-terra` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 79.6 | 77.7 | 88.7 | 81.0 | — | — | — | — | — |
-| `freemodel/gpt-6.2-sol` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 82.2 | 77.8 | 90.6 | 83.8 | — | — | — | — | — |
-| `freemodel/gpt-6.3-astra` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 86.3 | 88.6 | 90.1 | 84.8 | — | — | — | — | — |
-| `gemini-3.5-flash` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.4 | 60.7 | 81.6 | 67.8 | 77.6 | $1.5 | $9 | $3.375 | 22.3 |
-| `gemini-3.5-flash-lite` | Go (Paid) | 📋 Fallback | Plan, Review | 48.1 | 46.0 | 48.3 | 46.2 | 47.5 | $0.3 | $2.5 | $0.85 | 56.6 |
-| `gemini-3.6-flash` | Go (Paid) | 📋 Fallback | Design, image | 61.8 | 58.0 | 60.9 | 64.0 | 58.5 | $0.75 | $3.75 | $1.5 | 41.2 |
-| `gemini-3.7-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 66.7 | 65.0 | 67.1 | 65.6 | 62.5 | $0.75 | $3.75 | $1.5 | 44.5 |
-| `gemini-3.8-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | $0.75 | $3.75 | $1.5 | 45.3 |
-| `gemini-3.8-flash-lite-tts` | Go (Paid) | 📋 Fallback | Plan, Review | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | $0.5 | — | — | — |
-| `gemini-3.8-flash-tts` | Go (Paid) | 📋 Fallback | Plan, Review | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | $0.5 | — | — | — |
-| `gemini-4-argon` | Go (Paid) | 📋 Fallback | UITest, APITest | 79.4 | 79.4 | 77.6 | 74.0 | 74.3 | $4 | $20 | $8 | 9.9 |
-| `gemini-4-carbon` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 83.6 | 83.3 | 90.6 | 80.8 | — | $4 | $20 | $8 | 10.4 |
-| `gemini-4-hydrogen` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 77.7 | 68.6 | 88.6 | 77.8 | — | $1.5 | $7.5 | $3 | 25.9 |
-| `gemini-4-neon` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 86.9 | 79.0 | 89.6 | 81.7 | — | $3 | $15 | $6 | 14.5 |
-| `gemini-decision-1` | Go (Paid) | 📋 Fallback | Plan, Review | 66.0 | 30.0 | 66.0 | 40.0 | 50.0 | $0.1 | $0 | $0.075 | 880.0 |
-| `gemini-decision-2` | Go (Paid) | 📋 Fallback | Plan, Review | 78.6 | 30.0 | 78.6 | 40.0 | 50.0 | $0.1 | $0 | $0.075 | 1048.0 |
-| `gemini-embedding-001` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | — |
-| `gemini-embedding-2` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.2 | $0 | $0.15 | — |
-| `gemini-helium` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 83.1 | 73.8 | 90.2 | 76.0 | — | $1.5 | $7.5 | $3 | 27.7 |
-| `gemini-nano-banana-2.1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.5 | $7.5 | $3 | — |
-| `gemini-nano-banana-3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.5 | $7.5 | $3 | — |
-| `gemini-omni-1.2-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.5 | $9 | $3.375 | — |
-| `gemini-transcribe-1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $1.25 | $7.5 | $2.8125 | — |
-| `glm-5.3` | Go (Paid) | ✅ LiveBench | Plan, Review | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | $1.4 | $4.4 | $2.15 | 32.0 |
-| `glm-5.3-fast` | Go (Paid) | ✅ LiveBench | Plan, Review | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | $2.8 | $8.8 | $4.3 | 16.0 |
-| `glm-5.3-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 63.6 | 63.4 | 77.6 | 73.7 | — | $0.15 | $0.5 | $0.2375 | 267.8 |
-| `glm-5.4` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 69.3 | 60.4 | 85.2 | 75.8 | — | $1.4 | $4.4 | $2.15 | 32.2 |
-| `google/gemini-2.5-computer-use-preview-10-2025` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `google/gemma-4-26b-a4b-it` | Free | 📋 Fallback | Design, image | 37.6 | 33.1 | 35.8 | 40.0 | 34.6 | Free | Free | Free | — |
-| `google/gemma-4-31b-it` | Free | ✅ LiveBench | Triage, Docs | 62.4 | 48.1 | 65.2 | 47.5 | 71.6 | Free | Free | Free | — |
-| `gpt-5` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | $1.07 | $8.5 | $2.9275 | 26.9 |
-| `gpt-5-codex` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.5 | 56.8 | 96.1 | 54.0 | 80.1 | $1.07 | $8.5 | $2.9275 | 26.8 |
-| `gpt-5.1` | Go (Paid) | ✅ LiveBench | Plan, Review | 72.6 | 62.3 | 80.4 | 60.4 | 69.9 | $1.07 | $8.5 | $2.9275 | 24.8 |
-| `gpt-5.1-codex` | Go (Paid) | ✅ LiveBench | Plan, Review | 69.3 | 60.7 | 77.1 | 41.9 | 66.8 | $1.07 | $8.5 | $2.9275 | 23.7 |
-| `gpt-5.1-codex-max` | Go (Paid) | ✅ LiveBench | Plan, Review | 72.4 | 66.6 | 77.0 | 58.2 | 71.1 | $1.25 | $10 | $3.4375 | 21.1 |
-| `gpt-5.1-codex-mini` | Go (Paid) | ✅ LiveBench | Plan, Review | 60.8 | 52.0 | 66.3 | 30.0 | 63.1 | $0.25 | $2 | $0.6875 | 88.4 |
-| `gpt-5.2` | Go (Paid) | ✅ LiveBench | Plan, Review | 75.2 | 60.6 | 86.1 | 58.4 | 70.1 | $1.75 | $14 | $4.8125 | 15.6 |
-| `gpt-5.2-codex` | Go (Paid) | ✅ LiveBench | Plan, Review | 74.0 | 63.1 | 82.8 | 56.0 | 70.1 | $1.75 | $14 | $4.8125 | 15.4 |
-| `gpt-5.3-codex` | Go (Paid) | ✅ LiveBench | Plan, Review | 73.2 | 71.0 | 79.3 | 64.3 | 74.0 | $1.75 | $14 | $4.8125 | 15.2 |
-| `gpt-5.3-codex-spark` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | $1.75 | $14 | $4.8125 | 16.4 |
-| `gpt-5.4` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.8 | 63.3 | 89.6 | 66.0 | 74.1 | $2.5 | $15 | $5.625 | 14.0 |
-| `gpt-5.4-mini` | Go (Paid) | ✅ LiveBench | UITest, APITest | 33.9 | 40.1 | 28.8 | 30.6 | 38.6 | $0.75 | $4.5 | $1.6875 | 20.1 |
-| `gpt-5.4-nano` | Go (Paid) | ✅ LiveBench | UITest, APITest | 29.9 | 41.0 | 23.4 | 14.4 | 35.2 | $0.2 | $1.25 | $0.4625 | 64.6 |
-| `gpt-5.4-pro` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | $30 | $180 | $67.5 | 1.2 |
-| `gpt-5.5` | Go (Paid) | ✅ LiveBench | Plan, Review | 72.1 | 56.1 | 78.6 | 70.7 | 73.8 | $5 | $30 | $11.25 | 6.4 |
-| `gpt-5.5-pro` | Go (Paid) | ✅ LiveBench | Plan, Review | 72.1 | 56.1 | 78.6 | 70.7 | 73.8 | $30 | $180 | $67.5 | 1.1 |
-| `gpt-5.6-luna` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | $0.2 | $1.2 | $0.45 | 175.1 |
-| `gpt-5.6-sol` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | $4 | $20 | $8 | 9.8 |
-| `gpt-5.6-terra` | Go (Paid) | ✅ LiveBench | Plan, Review | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | $2 | $12 | $4.5 | 17.5 |
-| `gpt-6-astra` | Go (Paid) | 📋 Fallback | Plan, Review | 83.7 | 82.5 | 87.7 | 79.5 | 78.7 | $10 | $50 | $20 | 4.2 |
-| `gpt-6-luna` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 61.8 | 58.1 | 81.8 | 76.1 | — | $0.1 | $0.5 | $0.2 | 309.0 |
-| `gpt-6-luna-decision` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 61.8 | 58.1 | 81.8 | 76.1 | — | $0.1 | $0 | $0.075 | 824.0 |
-| `gpt-6-sol` | Go (Paid) | 📋 Fallback | UITest, APITest | 73.8 | 75.2 | 73.3 | 73.1 | 68.3 | $2 | $10 | $4 | 18.4 |
-| `gpt-6.1-sol` | Go (Paid) | 📋 Fallback | Plan, Review | 81.1 | 80.9 | 82.7 | 77.0 | 74.1 | $2 | $10 | $4 | 20.3 |
-| `gpt-6.2-astra` | Go (Paid) | 📋 Fallback | Plan, Review | 91.4 | 90.3 | 92.7 | 91.0 | 83.0 | $8 | $40 | $16 | 5.7 |
-| `gpt-6.2-sol` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 82.2 | 77.8 | 90.6 | 83.8 | — | $2 | $10 | $4 | 20.6 |
-| `gpt-6.3-astra` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 86.3 | 88.6 | 90.1 | 84.8 | — | $8 | $40 | $16 | 5.4 |
-| `gpt-image-2.5-sunburst` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $8 | $30 | $13.5 | — |
-| `gpt-live-1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `gpt-live-1.1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `gpt-transcribe` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `grok-4.5` | Go (Paid) | 📋 Fallback | Design, image | 60.5 | 60.7 | 59.9 | 62.7 | 57.8 | $2 | $6 | $3 | 20.2 |
-| `grok-4.6` | Go (Paid) | 📋 Fallback | UITest, APITest | 65.4 | 67.6 | 62.9 | 67.3 | 61.8 | $2 | $6 | $3 | 21.8 |
-| `grok-4.7` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 67.1 | 50.3 | 82.7 | 75.4 | — | $2 | $6 | $3 | 22.4 |
-| `grok-build-0.1` | Go (Paid) | ✅ LiveBench | Plan, Review | 68.6 | 53.6 | 76.0 | 53.4 | 70.2 | $1 | $2 | $1.25 | 54.9 |
-| `grok-imagine-image-2.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `grok-imagine-video-1.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `grok-imagine-video-1.5-lite` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `grok-voice-transcribe-2.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `grok-voice-tts-1.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $15 | — | — | — |
-| `hy4` | Go (Paid) | 📋 Fallback | Plan, Review | 79.2 | 68.9 | 85.0 | 84.0 | 78.0 | $0.834 | $2.501 | $1.2508 | 63.3 |
-| `hy4-flash` | Go (Paid) | 📋 Fallback | Design, image | 52.0 | 52.0 | 58.0 | 60.0 | 58.0 | $0.07 | $0.281 | $0.1228 | 423.5 |
-| `hy4-flash-free` | Free | 📋 Fallback | Design, image | 52.0 | 52.0 | 58.0 | 60.0 | 58.0 | Free | Free | Free | — |
-| `iceman-contributor-free` | Free | 📋 Fallback | Triage, Docs | 19.0 | 30.0 | 25.0 | 5.0 | 35.0 | Free | Free | Free | — |
-| `iceman-free` | Free | 📋 Fallback | Triage, Docs | 19.0 | 30.0 | 25.0 | 5.0 | 35.0 | Free | Free | Free | — |
-| `jev-1.13` | Go (Paid) | 📋 Fallback | Plan, Review | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | $0.042 | $0 | $0.0315 | 2152.4 |
-| `jev-1.13-free` | Free | 📋 Fallback | Plan, Review | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | Free | Free | Free | — |
-| `jev-1.14` | Go (Paid) | 📋 Fallback | Plan, Review | 66.2 | 30.0 | 66.2 | 40.0 | 50.0 | $0.042 | $0 | $0.0315 | 2101.6 |
-| `jev-1.16` | Go (Paid) | 📋 Fallback | Plan, Review | 73.3 | 30.0 | 73.3 | 40.0 | 50.0 | $0.021 | $0 | $0.0158 | 4639.2 |
-| `kimi-k3` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $3 | $15 | $6 | 11.8 |
-| `kimi-k3.1-pro` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $2 | $10 | $4 | 17.6 |
-| `kimi-k3.1-pro-fast` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.6 | 51.0 | 91.1 | 76.3 | — | $4 | $20 | $8 | 8.8 |
-| `kimi-k3.2-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.3 | $1.2 | $0.525 | — |
-| `kokoro-82m` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.99 | — | — | — |
-| `longcat-2.5` | Go (Paid) | 📋 Fallback | Triage, Docs | 55.0 | 66.0 | 84.0 | 40.0 | 86.0 | $0.3 | $1.2 | $0.525 | 104.8 |
-| `mimo-v2.6-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 64.0 | 75.0 | 84.0 | 40.0 | 76.0 | $0.14 | $0.28 | $0.175 | 365.7 |
-| `mimo-v2.6-flash-free` | Free | 📋 Fallback | Plan, Review | 60.0 | 71.0 | 80.0 | 38.0 | 72.0 | Free | Free | Free | — |
-| `mimo-v2.6-pro` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 66.6 | 42.0 | 79.6 | 73.5 | — | $0.435 | $0.87 | $0.5437 | 122.5 |
-| `minimax-h3-highspeed` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `minimax-h3-image` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $2.3 | $3.8 | $2.675 | — |
-| `minimax-h3-lite` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `minimax-h3-video` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `minimax-m2.5` | Go (Paid) | ✅ LiveBench | Plan, Review | 60.3 | 59.3 | 62.3 | 31.3 | 62.2 | $0.3 | $1.2 | $0.525 | 114.9 |
-| `minimax-m2.7` | Go (Paid) | ✅ LiveBench | Plan, Review | 65.0 | 52.0 | 72.4 | 34.0 | 67.4 | $0.3 | $1.2 | $0.525 | 123.8 |
-| `minimax-m3` | Go (Paid) | ✅ LiveBench | Plan, Review | 67.5 | 51.7 | 76.7 | 50.2 | 66.9 | $0.3 | $1.2 | $0.525 | 128.6 |
-| `minimax-m3.1-flash` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 66.1 | 53.7 | 82.9 | 71.6 | — | $0.15 | $0.6 | $0.2625 | 251.8 |
-| `minimax-m4` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 72.7 | 60.2 | 85.8 | 78.0 | — | $0.8 | $3.1 | $1.375 | 52.9 |
-| `mistral-embed` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.1 | $0 | $0.075 | — |
-| `mistral-large-4` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 60.0 | 56.0 | 85.2 | 80.1 | — | $0.68 | $2.09 | $1.0325 | 58.1 |
-| `muse-ember-1.0` | Go (Paid) | 📋 Fallback | Plan, Review | 59.9 | 40.0 | 60.0 | 40.0 | 59.6 | $0.1 | $0.5 | $0.2 | 299.5 |
-| `muse-ember-1.1` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 70.4 | 56.8 | 90.6 | 70.7 | — | $0.07 | $0.35 | $0.14 | 502.9 |
-| `muse-ember-1.1-free` | Free | ✅ LiveBench v2 | Plan, Review | 70.4 | 56.8 | 90.6 | 70.7 | — | Free | Free | Free | — |
-| `muse-image-2.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `muse-spark-1.2` | Go (Paid) | 📋 Fallback | Plan, Review | 66.0 | 59.3 | 83.0 | 55.0 | 74.0 | $1.25 | $4.25 | $2 | 33.0 |
-| `muse-spark-1.3` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 67.2 | 64.0 | 89.7 | 75.6 | — | $1.25 | $4.25 | $2 | 33.6 |
-| `muse-video-2.0` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `muse-wonder-1.0` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 71.4 | 56.9 | 90.6 | 71.3 | — | $4 | $20 | $8 | 8.9 |
-| `nemotron-3.5-lightning-free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
-| `nemotron-3.5-super-vl` | Go (Paid) | 📋 Fallback | Plan, Review | 51.5 | 65.5 | 78.8 | 55.0 | 71.0 | $0.15 | $0.5 | $0.2375 | 216.8 |
-| `nemotron-3.5-super-vl-free` | Free | 📋 Fallback | Plan, Review | 51.5 | 65.5 | 78.8 | 55.0 | 71.0 | Free | Free | Free | — |
-| `openrouter/antdigital/lingdt-decision-fast-1.0:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/baidu/ernie-5.5-flash-preview:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/cohere/north-mini-code:free` | Free | 📋 Fallback | Triage, Docs | 32.0 | 35.0 | 38.0 | 5.0 | 40.0 | Free | Free | Free | — |
-| `openrouter/google/gemma-4-26b-a4b-it:free` | Free | 📋 Fallback | Design, image | 37.6 | 33.1 | 35.8 | 40.0 | 34.6 | Free | Free | Free | — |
-| `openrouter/google/gemma-4-31b-it:free` | Free | ✅ LiveBench | Triage, Docs | 62.4 | 48.1 | 65.2 | 47.5 | 71.6 | Free | Free | Free | — |
-| `openrouter/google/lyria-4` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/inclusionai/ling-3.2-flash:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/liquid/lfm-3-1.7b:free` | Free | 📋 Fallback | Plan, Review | 33.1 | 25.4 | 40.0 | 5.0 | 34.1 | Free | Free | Free | — |
-| `openrouter/meta/muse-ember-1.1:free` | Free | ✅ LiveBench v2 | Plan, Review | 70.4 | 56.8 | 90.6 | 70.7 | — | Free | Free | Free | — |
-| `openrouter/nace-ai/drex-max` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `openrouter/nace-ai/drex-max-finance` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `openrouter/nace-ai/drex-v1.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `openrouter/nace-ai/drex-v2.0` | Go (Paid) | 📋 Fallback | Plan, Review | 61.6 | 30.0 | 61.6 | 5.0 | 50.0 | — | — | — | — |
-| `openrouter/nvidia/nemotron-3-embed-1b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | Free | 📋 Fallback | Plan, Review | 32.9 | 31.9 | 40.0 | 40.0 | 35.7 | Free | Free | Free | — |
-| `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free` | Free | ✅ LiveBench | Triage, Docs | 50.7 | 56.5 | 42.9 | 36.5 | 62.5 | Free | Free | Free | — |
-| `openrouter/nvidia/nemotron-3.5-decision-8b:free` | Free | 📋 Fallback | Plan, Review | 66.4 | 30.0 | 66.4 | 5.0 | 50.0 | Free | Free | Free | — |
-| `openrouter/nvidia/nemotron-3.5-embed-1b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/nvidia/nemotron-3.5-embed-8b:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/nvidia/nemotron-3.5-lightning:free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
-| `openrouter/nvidia/nemotron-3.5-super-vl:free` | Free | 📋 Fallback | Plan, Review | 51.5 | 65.5 | 78.8 | 55.0 | 71.0 | Free | Free | Free | — |
-| `openrouter/openrouter/free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/parallel/decisions-fast` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/particle-ai/particle-1:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/perplexity/pplx-decider-flash-v1.3:free` | Free | 📋 Fallback | Plan, Review | 64.1 | 30.0 | 64.1 | 40.0 | 50.0 | Free | Free | Free | — |
-| `openrouter/perplexity/pplx-decider-v1.3:free` | Free | 📋 Fallback | Plan, Review | 70.4 | 30.0 | 70.4 | 40.0 | 50.0 | Free | Free | Free | — |
-| `openrouter/recursive/flint-v1.0:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/recursive/flint-v1.1:free` | Free | 📋 Fallback | UITest, APITest | 66.0 | 75.0 | 72.0 | 5.0 | 68.0 | Free | Free | Free | — |
-| `openrouter/respan/span-01-lite` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/respan/span-01-lite:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/scaledown/toolcall-fast:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/scaledown/toolcall:free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `openrouter/thinkingmachines/inkling-2-small:free` | Free | ✅ LiveBench v2 | Plan, Review | 65.1 | 69.8 | 87.1 | 65.9 | — | Free | Free | Free | — |
-| `openrouter/z-ai/glm-5.3:free` | Free | ✅ LiveBench | Plan, Review | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | Free | Free | Free | — |
-| `openrouter/~google/gemini-hydrogen-latest` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `openrouter/~unbiased/pareto-latest` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `orcarouter/deepseek/deepseek-v4-flash-free` | Free | ✅ LiveBench | Plan, Review | 66.1 | 50.3 | 73.1 | 46.9 | 69.4 | Free | Free | Free | — |
-| `orcarouter/orcarouter/auto` | Free | ✅ LiveBench | Plan, Review | 75.1 | 60.7 | 84.9 | 66.5 | 70.7 | Free | Free | Free | — |
-| `orcarouter/orcarouter/free` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `orcarouter/tencent/hy3-free` | Free | 📋 Fallback | Plan, Review | 54.0 | 55.0 | 60.0 | 8.0 | 58.0 | Free | Free | Free | — |
-| `orcarouter/z-ai/glm-5.3-flash-free` | Free | ✅ LiveBench v2 | Plan, Review | 63.6 | 63.4 | 77.6 | 73.7 | — | Free | Free | Free | — |
-| `qwen3-embedding-8b` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | — |
-| `qwen3.5-plus` | Go (Paid) | 📋 Fallback | Plan, Review | 58.0 | 52.0 | 62.0 | 42.0 | 60.0 | $0.2 | $1.2 | $0.45 | 128.9 |
-| `qwen3.6-plus` | Go (Paid) | ✅ LiveBench | Plan, Review | 69.0 | 56.1 | 77.0 | 52.5 | 67.7 | $0.5 | $3 | $1.125 | 61.3 |
-| `qwen3.7-plus` | Go (Paid) | 📋 Fallback | Plan, Triage | 66.0 | 62.0 | 72.0 | 62.0 | 72.0 | $0.4 | $1.6 | $0.7 | 94.3 |
-| `qwen3.8-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 62.9 | 59.0 | 86.0 | 60.0 | 81.3 | $0.15 | $0.47 | $0.23 | 273.5 |
-| `qwen3.8-max` | Go (Paid) | 📋 Fallback | UITest, APITest | 65.3 | 67.4 | 64.1 | 65.7 | 60.8 | $2 | $6 | $3 | 21.8 |
-| `qwen3.8-omni-flash` | Go (Paid) | 📋 Fallback | Plan, Review | 59.0 | 60.8 | 82.0 | 64.9 | 55.5 | $0.113 | $0.382 | $0.1803 | 327.2 |
-| `qwen4-max` | Go (Paid) | ✅ LiveBench v2 | Plan, Review | 73.4 | 47.1 | 92.2 | 79.4 | — | $1.5 | $4.5 | $2.25 | 32.6 |
-| `seedance-2.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `seedance-2.5-flash` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `seedream-5.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `sonic-3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $65 | — | — | — |
-| `step-5` | Go (Paid) | 📋 Fallback | UITest, APITest | 72.4 | 76.3 | 68.6 | 40.0 | 65.0 | $1 | $2.7 | $1.425 | 50.8 |
-| `subq-savant-1.4` | Go (Paid) | 📋 Fallback | Plan, Review | 65.0 | 72.0 | 85.0 | 45.0 | 65.0 | $0.1 | $0.5 | $0.2 | 325.0 |
-| `subq-savant-1.5` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.1 | $0.5 | $0.2 | — |
-| `text-embedding-3-large` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.13 | $0 | $0.0975 | — |
-| `text-embedding-3-small` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.02 | $0 | $0.015 | — |
-| `veo-3.1` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `veo-3.1-fast` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free` | Free | 📋 Fallback | Triage, Docs | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | Free | Free | Free | — |
-| `vercel-ai-gateway/recursive/flint-v1.1` | Free | 📋 Fallback | UITest, APITest | 66.0 | 75.0 | 72.0 | 5.0 | 68.0 | Free | Free | Free | — |
-| `vercel-ai-gateway/reflection/beam-contributor` | Free | 📋 Fallback | Triage, Docs | 56.5 | 58.0 | 76.0 | 5.0 | 79.6 | Free | Free | Free | — |
-| `vercel-ai-gateway/scaledown/toolcall` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `vercel-ai-gateway/stealth/glyph-cluster` | Free | ❌ Missing | — | — | — | — | — | — | Free | Free | Free | — |
-| `voxtral-mini-transcribe-3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `voxtral-small-transcribe-3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `voxtral-tts-3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $13 | — | — | — |
-| `voyage-4` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.06 | $0 | $0.045 | — |
-| `voyage-code-4` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | $0.12 | $0 | $0.09 | — |
-| `whisper-large-v3` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
-| `whisper-large-v3-turbo` | Go (Paid) | ❌ Missing | — | — | — | — | — | — | — | — | — | — |
+| Model Family | Model Name | Protocol | Provider | Overall | Coding | Reasoning | Vision | Instruction Following | Task Chains | In $/1M | Out $/1M | Blended $/1M | Costs by provider |
+|-------------|------------|----------|----------|---------|--------|-----------|--------|----------------------|-----------|---------|----------|--------------|-------------------|
+| amazon | Amazon Ergo 1.0 | chat | opencode | 61.6 | 65.6 | 87.7 | 72.9 | — | plan#31, review#31, ui-design#32, ui-testing#35, api-testing#35, debug#31, refactor#35, security#31, code#35, mechanical-engineer#31, web-search#31, tool-call#34 | $1.1 | $3.3 | $1.65 | opencode: $1.1/$3.3 ($1.65) |
+| beam | Beam Contributor | chat | opencode-go, vercel-ai-gateway | 56.5 | 58.0 | 76.0 | 5.0 | 79.6 | plan#66, issue-triage#12, review#66, ui-design#96, ui-testing#65, api-testing#65, docs#12, debug#66, refactor#65, security#66, code#65, mechanical-engineer#66, web-search#66, generic#12, small-model#12, tool-call#64 | Free | Free | Free | opencode-go: Free, vercel-ai-gateway: Free |
+| bge | BGE M3 | chat | opencode | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | opencode: $0.01/$0 ($0.0075) |
+| big | Big Pickle | chat | opencode | 61.5 | 67.0 | 61.5 | 8.0 | 60.0 | plan#85, issue-triage#56, review#85, ui-design#94, ui-testing#32, api-testing#32, docs#56, debug#85, refactor#32, security#85, code#32, mechanical-engineer#85, web-search#85, generic#56, small-model#56, tool-call#31 | Free | Free | Free | opencode: Free |
+| claude | Claude Fable 5 | messages | opencode | 75.7 | 61.6 | 86.7 | 73.5 | 67.8 | plan#37, issue-triage#41, review#37, ui-design#30, ui-testing#49, api-testing#49, docs#41, debug#37, refactor#49, security#37, code#49, mechanical-engineer#37, web-search#37, generic#41, small-model#41, tool-call#48 | $10 | $50 | $20 | opencode: $10/$50 ($20) |
+| claude | Claude Fable 5.1 | messages | opencode | 78.6 | 81.0 | 74.9 | 76.1 | 73.3 | plan#68, issue-triage#23, review#68, ui-design#23, ui-testing#7, api-testing#7, docs#23, debug#68, refactor#7, security#68, code#7, mechanical-engineer#68, web-search#68, generic#23, small-model#23, tool-call#7 | $10 | $50 | $20 | opencode: $10/$50 ($20) |
+| claude | Claude Fable 5.2 | messages | opencode | 85.8 | 79.2 | 88.8 | 86.5 | — | plan#27, review#27, ui-design#2, ui-testing#12, api-testing#12, debug#27, refactor#12, security#27, code#12, mechanical-engineer#27, web-search#27, tool-call#12 | $8 | $40 | $16 | opencode: $8/$40 ($16) |
+| claude | Claude Haiku 4.5 | messages | opencode | 43.0 | 48.9 | 41.9 | 37.8 | 41.1 | plan#95, issue-triage#67, review#95, ui-design#87, ui-testing#90, api-testing#90, docs#67, debug#95, refactor#90, security#95, code#90, mechanical-engineer#95, web-search#95, generic#67, small-model#67, tool-call#87 | $1 | $5 | $2 | opencode: $1/$5 ($2) |
+| claude | Claude Haiku 5.5 | messages | opencode, opencode-go | 69.4 | 68.8 | 82.4 | 79.7 | — | plan#51, review#51, ui-design#16, ui-testing#27, api-testing#27, debug#51, refactor#27, security#51, code#27, mechanical-engineer#51, web-search#51, tool-call#26 | $0.1 | $0.5 | $0.2 | opencode: $0.1/$0.5 ($0.2), opencode-go: $0.1/$0.5 ($0.2) |
+| claude | Claude Opus 4.5 | messages | opencode | 57.0 | 69.4 | 54.9 | 62.3 | 50.6 | plan#92, issue-triage#64, review#92, ui-design#53, ui-testing#25, api-testing#25, docs#64, debug#92, refactor#25, security#92, code#25, mechanical-engineer#92, web-search#92, generic#64, small-model#64, tool-call#24 | $5 | $25 | $10 | opencode: $5/$25 ($10) |
+| claude | Claude Opus 4.6 | messages | opencode | 75.1 | 60.7 | 84.9 | 66.5 | 70.7 | plan#43, issue-triage#30, review#43, ui-design#40, ui-testing#51, api-testing#51, docs#30, debug#43, refactor#51, security#43, code#51, mechanical-engineer#43, web-search#43, generic#30, small-model#30, tool-call#50 | $5 | $25 | $10 | opencode: $5/$25 ($10) |
+| claude | Claude Opus 4.7 | messages | opencode | 74.7 | 70.3 | 83.6 | 60.3 | 64.7 | plan#45, issue-triage#49, review#45, ui-design#56, ui-testing#23, api-testing#23, docs#49, debug#45, refactor#23, security#45, code#23, mechanical-engineer#45, web-search#45, generic#49, small-model#49, tool-call#23 | $5 | $25 | $10 | opencode: $5/$25 ($10) |
+| claude | Claude Opus 4.8 | messages | opencode | 77.7 | 66.6 | 88.3 | 64.9 | 69.9 | plan#30, issue-triage#35, review#30, ui-design#46, ui-testing#33, api-testing#33, docs#35, debug#30, refactor#33, security#30, code#33, mechanical-engineer#30, web-search#30, generic#35, small-model#35, tool-call#32 | $5 | $25 | $10 | opencode: $5/$25 ($10) |
+| claude | Claude Opus 5 | messages | opencode | 83.8 | 79.3 | 92.2 | 84.5 | — | plan#9, review#9, ui-design#5, ui-testing#10, api-testing#10, debug#9, refactor#10, security#9, code#10, mechanical-engineer#9, web-search#9, tool-call#10 | $5 | $25 | $10 | opencode: $5/$25 ($10) |
+| claude | Claude Opus 5.5 | messages | opencode | 83.8 | 79.3 | 92.2 | 84.5 | — | plan#10, review#10, ui-design#6, ui-testing#11, api-testing#11, debug#10, refactor#11, security#10, code#11, mechanical-engineer#10, web-search#10, tool-call#11 | $4 | $20 | $8 | opencode: $4/$20 ($8) |
+| claude | Claude Opus 5.6 | messages | opencode | 88.6 | 88.5 | 92.1 | 83.8 | — | plan#11, review#11, ui-design#8, ui-testing#3, api-testing#3, debug#11, refactor#3, security#11, code#3, mechanical-engineer#11, web-search#11, tool-call#3 | $4 | $20 | $8 | opencode: $4/$20 ($8) |
+| claude | Claude Sonnet 4.6 | messages | opencode | 73.4 | 57.3 | 85.6 | 57.0 | 67.2 | plan#40, issue-triage#44, review#40, ui-design#61, ui-testing#67, api-testing#67, docs#44, debug#40, refactor#67, security#40, code#67, mechanical-engineer#40, web-search#40, generic#44, small-model#44, tool-call#66 | $3 | $15 | $6 | opencode: $3/$15 ($6) |
+| claude | Claude Sonnet 5 | messages | opencode | 75.5 | 62.9 | 87.0 | 53.4 | 68.5 | plan#34, issue-triage#38, review#34, ui-design#75, ui-testing#44, api-testing#44, docs#38, debug#34, refactor#44, security#34, code#44, mechanical-engineer#34, web-search#34, generic#38, small-model#38, tool-call#43 | $2 | $10 | $4 | opencode: $2/$10 ($4) |
+| claude | Claude Sonnet 5.5 | messages | opencode | 77.3 | 68.7 | 91.6 | 81.3 | — | plan#12, review#12, ui-design#11, ui-testing#28, api-testing#28, debug#12, refactor#28, security#12, code#28, mechanical-engineer#12, web-search#12, tool-call#27 | $2 | $10 | $4 | opencode: $2/$10 ($4) |
+| claude | Claude Sonnet 5.6 | messages | opencode | 83.3 | 88.1 | 89.2 | 84.9 | — | plan#25, review#25, ui-design#3, ui-testing#4, api-testing#4, debug#25, refactor#4, security#25, code#4, mechanical-engineer#25, web-search#25, tool-call#4 | $2 | $10 | $4 | opencode: $2/$10 ($4) |
+| codestral | Codestral Embed | chat | opencode | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | opencode: $0.15/$0 ($0.1125) |
+| cohere | Embed 5 Fast | chat | opencode | — | — | — | — | — | — | $0.08 | $0 | $0.06 | opencode: $0.08/$0 ($0.06) |
+| cohere | Embed 5 Pro | chat | opencode | — | — | — | — | — | — | $0.12 | $0 | $0.09 | opencode: $0.12/$0 ($0.09) |
+| decisions | Decisions Fast | chat | openrouter | — | — | — | — | — | — | Free | Free | Free | openrouter: Free |
+| deepseek | DeepSeek V4.1 Flash 1214 | chat | opencode, opencode-go | 71.1 | 64.1 | 89.1 | 80.2 | — | plan#26, review#26, ui-design#14, ui-testing#39, api-testing#39, debug#26, refactor#39, security#26, code#39, mechanical-engineer#26, web-search#26, tool-call#38 | $0.15 | $0.6 | $0.2625 | opencode: Free, opencode: $0.15/$0.6 ($0.2625), opencode-go: $0.15/$0.6 ($0.2625) |
+| deepseek | DeepSeek V4.1 Flash 1214 Fast | chat | opencode, opencode-go | 65.9 | 77.0 | 87.0 | 55.0 | 80.0 | plan#35, issue-triage#10, review#35, ui-design#70, ui-testing#16, api-testing#16, docs#10, debug#35, refactor#16, security#35, code#16, mechanical-engineer#35, web-search#35, generic#10, small-model#10, tool-call#16 | $0.3 | $1.2 | $0.525 | opencode: $0.3/$1.2 ($0.525), opencode-go: $0.3/$1.2 ($0.525) |
+| deepseek | DeepSeek V4.1 Flash 1214 Ultra Fast | chat | opencode | 65.9 | 77.0 | 87.0 | 55.0 | 80.0 | plan#36, issue-triage#11, review#36, ui-design#71, ui-testing#17, api-testing#17, docs#11, debug#36, refactor#17, security#36, code#17, mechanical-engineer#36, web-search#36, generic#11, small-model#11, tool-call#17 | $1.2 | $4.8 | $2.1 | opencode: $1.2/$4.8 ($2.1) |
+| deepseek | Deepseek V4 Flash Free | chat | orcarouter | 66.1 | 50.3 | 73.1 | 46.9 | 69.4 | plan#72, issue-triage#37, review#72, ui-design#80, ui-testing#88, api-testing#88, docs#37, debug#72, refactor#88, security#72, code#88, mechanical-engineer#72, web-search#72, generic#37, small-model#37 | — | — | — | orcarouter: —/— (—) |
+| deepseek | DeepSeek V4 Pro | chat | opencode, opencode-go | 72.6 | 53.6 | 83.9 | 56.4 | 70.3 | plan#44, issue-triage#31, review#44, ui-design#68, ui-testing#78, api-testing#78, docs#31, debug#44, refactor#78, security#44, code#78, mechanical-engineer#44, web-search#44, generic#31, small-model#31, tool-call#76 | $0.66 | $1.98 | $0.99 | opencode: $0.66/$1.98 ($0.99), opencode-go: $0.66/$1.98 ($0.99) |
+| drex | Drex Max | chat | openrouter | 61.6 | 30.0 | 61.6 | 5.0 | 50.0 | — | — | — | — | openrouter: —/— (—) |
+| drex | Drex Max Finance | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| drex | Drex V1.5 | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| drex | Drex V2.0 | chat | openrouter | 61.6 | 30.0 | 61.6 | 5.0 | 50.0 | plan#84, issue-triage#65, review#84, ui-design#97, ui-testing#100, api-testing#100, docs#65, debug#84, refactor#100, security#84, code#100, mechanical-engineer#84, web-search#84, generic#65, small-model#65 | — | — | — | openrouter: —/— (—) |
+| ernie | Ernie 5.5 Flash Preview | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| flint | Flint V1.0 | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| flint | Flint 1.1 Free | chat | opencode, openrouter, vercel-ai-gateway | 66.0 | 75.0 | 72.0 | 5.0 | 68.0 | plan#74, issue-triage#40, review#74, ui-design#98, ui-testing#19, api-testing#19, docs#40, debug#74, refactor#19, security#74, code#19, mechanical-engineer#74, web-search#74, generic#40, small-model#40, tool-call#19 | Free | Free | Free | opencode: Free, openrouter: Free, vercel-ai-gateway: Free |
+| gemini | gemini-2.5-computer-use-preview-10-2025 | chat | google | — | — | — | — | — | — | — | — | — | google: —/— (—) |
+| gemini | Gemini 3.5 Flash | chat | opencode | 75.4 | 60.7 | 81.6 | 67.8 | 77.6 | plan#54, issue-triage#15, review#54, ui-design#38, ui-testing#52, api-testing#52, docs#15, debug#54, refactor#52, security#54, code#52, mechanical-engineer#54, web-search#54, generic#15, small-model#15, tool-call#51 | $1.5 | $9 | $3.375 | opencode: $1.5/$9 ($3.375) |
+| gemini | Gemini 3.5 Flash Lite | chat | opencode | 48.1 | 46.0 | 48.3 | 46.2 | 47.5 | plan#93, issue-triage#66, review#93, ui-design#81, ui-testing#92, api-testing#92, docs#66, debug#93, refactor#92, security#93, code#92, mechanical-engineer#93, web-search#93, generic#66, small-model#66, tool-call#89 | $0.3 | $2.5 | $0.85 | opencode: $0.3/$2.5 ($0.85) |
+| gemini | Gemini 3.6 Flash | chat | opencode | 61.8 | 58.0 | 60.9 | 64.0 | 58.5 | plan#86, issue-triage#59, review#86, ui-design#49, ui-testing#66, api-testing#66, docs#59, debug#86, refactor#66, security#86, code#66, mechanical-engineer#86, web-search#86, generic#59, small-model#59, tool-call#65 | $0.75 | $3.75 | $1.5 | opencode: $0.75/$3.75 ($1.5) |
+| gemini | Gemini 3.7 Flash | chat | opencode | 66.7 | 65.0 | 67.1 | 65.6 | 62.5 | plan#77, issue-triage#51, review#77, ui-design#45, ui-testing#38, api-testing#38, docs#51, debug#77, refactor#38, security#77, code#38, mechanical-engineer#77, web-search#77, generic#51, small-model#51, tool-call#37 | $0.75 | $3.75 | $1.5 | opencode: $0.75/$3.75 ($1.5) |
+| gemini | Gemini 3.8 Flash | chat | opencode | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | plan#76, issue-triage#46, review#76, ui-design#42, ui-testing#37, api-testing#37, docs#46, debug#76, refactor#37, security#76, code#37, mechanical-engineer#76, web-search#76, generic#46, small-model#46, tool-call#36 | $0.75 | $3.75 | $1.5 | opencode: $0.75/$3.75 ($1.5) |
+| gemini | Gemini 3.8 Flash Lite TTS | chat | opencode | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | — | — | — | — | opencode: $0.5/— (—) |
+| gemini | Gemini 3.8 Flash TTS | chat | opencode | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | — | — | — | — | opencode: $0.5/— (—) |
+| gemini | Gemini 4 Argon | chat | opencode, opencode-go | 79.4 | 79.4 | 77.6 | 74.0 | 74.3 | plan#61, issue-triage#16, review#61, ui-design#28, ui-testing#9, api-testing#9, docs#16, debug#61, refactor#9, security#61, code#9, mechanical-engineer#61, web-search#61, generic#16, small-model#16, tool-call#9 | $4 | $20 | $8 | opencode: $4/$20 ($8), opencode-go: $4/$20 ($8) |
+| gemini | Gemini 4 Carbon | chat | opencode | 83.6 | 83.3 | 90.6 | 80.8 | — | plan#16, review#16, ui-design#13, ui-testing#5, api-testing#5, debug#16, refactor#5, security#16, code#5, mechanical-engineer#16, web-search#16, tool-call#5 | $4 | $20 | $8 | opencode: $4/$20 ($8) |
+| gemini | Gemini 4 Hydrogen | chat | opencode | 77.7 | 68.6 | 88.6 | 77.8 | — | plan#29, review#29, ui-design#18, ui-testing#29, api-testing#29, debug#29, refactor#29, security#29, code#29, mechanical-engineer#29, web-search#29, tool-call#28 | $1.5 | $7.5 | $3 | opencode: $1.5/$7.5 ($3) |
+| gemini | Gemini 4 Neon | chat | opencode | 86.9 | 79.0 | 89.6 | 81.7 | — | plan#23, review#23, ui-design#10, ui-testing#13, api-testing#13, debug#23, refactor#13, security#23, code#13, mechanical-engineer#23, web-search#23, tool-call#13 | $3 | $15 | $6 | opencode: $3/$15 ($6) |
+| gemini | Gemini Decision 1 | systemone | opencode, opencode-go | 66.0 | 30.0 | 66.0 | 40.0 | 50.0 | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) |
+| gemini | Gemini Decision 2 | systemone | opencode, opencode-go | 78.6 | 30.0 | 78.6 | 40.0 | 50.0 | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) |
+| gemini | Gemini Embedding 001 | chat | opencode | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | opencode: $0.15/$0 ($0.1125) |
+| gemini | Gemini Embedding 2 | chat | opencode, opencode-go | — | — | — | — | — | — | $0.2 | $0 | $0.15 | opencode: $0.2/$0 ($0.15), opencode-go: $0.2/$0 ($0.15) |
+| gemini | Gemini Helium | chat | opencode | 83.1 | 73.8 | 90.2 | 76.0 | — | plan#20, review#20, ui-design#25, ui-testing#20, api-testing#20, debug#20, refactor#20, security#20, code#20, mechanical-engineer#20, web-search#20, tool-call#20 | $1.5 | $7.5 | $3 | opencode: $1.5/$7.5 ($3) |
+| gemini | Gemini Hydrogen Latest | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| gemini | Nano Banana 2.1 | chat | opencode | — | — | — | — | — | — | $1.5 | $7.5 | $3 | opencode: $1.5/$7.5 ($3) |
+| gemini | Nano Banana 3 | chat | opencode | — | — | — | — | — | — | $1.5 | $7.5 | $3 | opencode: $1.5/$7.5 ($3) |
+| gemini | Gemini Omni 1.2 Flash | chat | opencode | — | — | — | — | — | — | $1.5 | $9 | $3.375 | opencode: $1.5/$9 ($3.375) |
+| gemini | Gemini Transcribe 1 | chat | opencode | — | — | — | — | — | — | $1.25 | $7.5 | $2.8125 | opencode: $1.25/$7.5 ($2.8125) |
+| gemma | Gemma 4 26B A4B IT | chat | google, openrouter | 37.6 | 33.1 | 35.8 | 40.0 | 34.6 | plan#99, issue-triage#73, review#99, ui-design#83, ui-testing#98, api-testing#98, docs#73, debug#99, refactor#98, security#99, code#98, mechanical-engineer#99, web-search#99, generic#73, small-model#73, tool-call#94 | Free | Free | Free | google: Free, openrouter: Free |
+| gemma | Gemma 4 31B IT | chat | google, openrouter | 62.4 | 48.1 | 65.2 | 47.5 | 71.6 | plan#79, issue-triage#27, review#79, ui-design#79, ui-testing#91, api-testing#91, docs#27, debug#79, refactor#91, security#79, code#91, mechanical-engineer#79, web-search#79, generic#27, small-model#27, tool-call#88 | Free | Free | Free | google: Free, openrouter: Free |
+| glm | GLM-5.3 | chat | opencode, opencode-go, openrouter | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | plan#69, issue-triage#47, review#69, ui-design#50, ui-testing#45, api-testing#45, docs#47, debug#69, refactor#45, security#69, code#45, mechanical-engineer#69, web-search#69, generic#47, small-model#47, tool-call#44 | $1.4 | $4.4 | $2.15 | opencode: $1.4/$4.4 ($2.15), opencode-go: $1.4/$4.4 ($2.15), openrouter: Free |
+| glm | GLM-5.3 Fast | chat | opencode, opencode-go | 68.7 | 62.5 | 74.0 | 63.6 | 65.0 | plan#70, issue-triage#48, review#70, ui-design#51, ui-testing#46, api-testing#46, docs#48, debug#70, refactor#46, security#70, code#46, mechanical-engineer#70, web-search#70, generic#48, small-model#48, tool-call#45 | $2.8 | $8.8 | $4.3 | opencode: $2.8/$8.8 ($4.3), opencode-go: $2.8/$8.8 ($4.3) |
+| glm | GLM-5.3-Flash | chat | opencode, opencode-go, orcarouter | 63.6 | 63.4 | 77.6 | 73.7 | — | plan#62, review#62, ui-design#29, ui-testing#41, api-testing#41, debug#62, refactor#41, security#62, code#41, mechanical-engineer#62, web-search#62, tool-call#40 | $0.15 | $0.5 | $0.2375 | opencode: $0.15/$0.5 ($0.2375), opencode-go: $0.15/$0.5 ($0.2375), orcarouter: Free |
+| glm | GLM-5.4 | chat | opencode-go | 69.3 | 60.4 | 85.2 | 75.8 | — | — | $1.4 | $4.4 | $2.15 | opencode-go: $1.4/$4.4 ($2.15) |
+| glyph | Glyph Cluster | chat | vercel-ai-gateway | — | — | — | — | — | — | Free | Free | Free | vercel-ai-gateway: Free |
+| gpt | GPT-5 | responses | opencode | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#2, issue-triage#2, review#2, ui-design#62, ui-testing#55, api-testing#55, docs#2, debug#2, refactor#55, security#2, code#55, mechanical-engineer#2, web-search#2, generic#2, small-model#2, tool-call#54 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) |
+| gpt | GPT-5.1 | chat | opencode | 72.6 | 62.3 | 80.4 | 60.4 | 69.9 | plan#55, issue-triage#36, review#55, ui-design#55, ui-testing#47, api-testing#47, docs#36, debug#55, refactor#47, security#55, code#47, mechanical-engineer#55, web-search#55, generic#36, small-model#36, tool-call#46 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) |
+| gpt | GPT-5.1 Codex | chat | opencode | 69.3 | 60.7 | 77.1 | 41.9 | 66.8 | plan#63, issue-triage#28, review#63, ui-design#60, ui-testing#34, api-testing#34, docs#28, debug#63, refactor#34, security#63, code#34, mechanical-engineer#63, web-search#63, generic#28, small-model#28, tool-call#33 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275), opencode: $1.25/$10 ($3.4375) |
+| gpt | GPT-5.1 Codex Mini | chat | opencode | 60.8 | 52.0 | 66.3 | 30.0 | 63.1 | plan#78, issue-triage#50, review#78, ui-design#92, ui-testing#80, api-testing#80, docs#50, debug#78, refactor#80, security#78, code#80, mechanical-engineer#78, web-search#78, generic#50, small-model#50, tool-call#78 | $0.25 | $2 | $0.6875 | opencode: $0.25/$2 ($0.6875) |
+| gpt | GPT-5.2 | chat | opencode | 75.2 | 60.6 | 86.1 | 58.4 | 70.1 | plan#38, issue-triage#33, review#38, ui-design#59, ui-testing#54, api-testing#54, docs#33, debug#38, refactor#54, security#38, code#54, mechanical-engineer#38, web-search#38, generic#33, small-model#33, tool-call#53 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) |
+| gpt | GPT-5.2 Codex | chat | opencode | 74.0 | 63.1 | 82.8 | 56.0 | 70.1 | plan#48, issue-triage#34, review#48, ui-design#69, ui-testing#43, api-testing#43, docs#34, debug#48, refactor#43, security#48, code#43, mechanical-engineer#48, web-search#48, generic#34, small-model#34, tool-call#42 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) |
+| gpt | GPT-5.3 Codex | chat | opencode | 73.2 | 71.0 | 79.3 | 64.3 | 74.0 | plan#57, issue-triage#19, review#57, ui-design#48, ui-testing#21, api-testing#21, docs#19, debug#57, refactor#21, security#57, code#21, mechanical-engineer#57, web-search#57, generic#19, small-model#19, tool-call#21 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) |
+| gpt | GPT-5.3 Codex Spark | chat | opencode | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#3, issue-triage#3, review#3, ui-design#63, ui-testing#56, api-testing#56, docs#3, debug#3, refactor#56, security#3, code#56, mechanical-engineer#3, web-search#3, generic#3, small-model#3, tool-call#55 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) |
+| gpt | GPT-5.4 | chat | opencode | 78.8 | 63.3 | 89.6 | 66.0 | 74.1 | plan#24, issue-triage#17, review#24, ui-design#41, ui-testing#42, api-testing#42, docs#17, debug#24, refactor#42, security#24, code#42, mechanical-engineer#24, web-search#24, generic#17, small-model#17, tool-call#41 | $2.5 | $15 | $5.625 | opencode: $2.5/$15 ($5.625) |
+| gpt | GPT-5.4 Mini | chat | opencode | 33.9 | 40.1 | 28.8 | 30.6 | 38.6 | plan#100, issue-triage#69, review#100, ui-design#91, ui-testing#94, api-testing#94, docs#69, debug#100, refactor#94, security#100, code#94, mechanical-engineer#100, web-search#100, generic#69, small-model#69, tool-call#91 | $0.75 | $4.5 | $1.6875 | opencode: $0.75/$4.5 ($1.6875) |
+| gpt | GPT-5.4 Nano | chat | opencode | 29.9 | 41.0 | 23.4 | 14.4 | 35.2 | plan#102, issue-triage#71, review#102, ui-design#93, ui-testing#93, api-testing#93, docs#71, debug#102, refactor#93, security#102, code#93, mechanical-engineer#102, web-search#102, generic#71, small-model#71, tool-call#90 | $0.2 | $1.25 | $0.4625 | opencode: $0.2/$1.25 ($0.4625) |
+| gpt | GPT-5.4 Pro | chat | opencode | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#4, issue-triage#4, review#4, ui-design#64, ui-testing#57, api-testing#57, docs#4, debug#4, refactor#57, security#4, code#57, mechanical-engineer#4, web-search#4, generic#4, small-model#4, tool-call#56 | $30 | $180 | $67.5 | opencode: $30/$180 ($67.5) |
+| gpt | GPT-5.5 | chat | opencode | 72.1 | 56.1 | 78.6 | 70.7 | 73.8 | plan#59, issue-triage#21, review#59, ui-design#35, ui-testing#72, api-testing#72, docs#21, debug#59, refactor#72, security#59, code#72, mechanical-engineer#59, web-search#59, generic#21, small-model#21, tool-call#71 | $5 | $30 | $11.25 | opencode: $5/$30 ($11.25) |
+| gpt | GPT-5.5 Pro | chat | opencode | 72.1 | 56.1 | 78.6 | 70.7 | 73.8 | plan#60, issue-triage#22, review#60, ui-design#36, ui-testing#73, api-testing#73, docs#22, debug#60, refactor#73, security#60, code#73, mechanical-engineer#60, web-search#60, generic#22, small-model#22, tool-call#72 | $30 | $180 | $67.5 | opencode: $30/$180 ($67.5) |
+| gpt | GPT-5.6 Luna | chat | opencode, opencode-go | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#5, issue-triage#5, review#5, ui-design#65, ui-testing#58, api-testing#58, docs#5, debug#5, refactor#58, security#5, code#58, mechanical-engineer#5, web-search#5, generic#5, small-model#5, tool-call#57 | $0.2 | $1.2 | $0.45 | opencode: $0.2/$1.2 ($0.45), opencode-go: $0.2/$1.2 ($0.45) |
+| gpt | GPT-5.6 Sol | chat | opencode | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#6, issue-triage#6, review#6, ui-design#66, ui-testing#59, api-testing#59, docs#6, debug#6, refactor#59, security#6, code#59, mechanical-engineer#6, web-search#6, generic#6, small-model#6, tool-call#58 | $4 | $20 | $8 | opencode: $4/$20 ($8) |
+| gpt | GPT-5.6 Terra | chat | opencode | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#7, issue-triage#7, review#7, ui-design#67, ui-testing#60, api-testing#60, docs#7, debug#7, refactor#60, security#7, code#60, mechanical-engineer#7, web-search#7, generic#7, small-model#7, tool-call#59 | $2 | $12 | $4.5 | opencode: $2/$12 ($4.5) |
+| gpt | GPT-5 Codex | responses | opencode | 78.5 | 56.8 | 96.1 | 54.0 | 80.1 | plan#1, issue-triage#9, review#1, ui-design#74, ui-testing#69, api-testing#69, docs#9, debug#1, refactor#69, security#1, code#69, mechanical-engineer#1, web-search#1, generic#9, small-model#9, tool-call#68 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) |
+| gpt | gpt-6.1-sol | chat | freemodel, opencode | 81.1 | 80.9 | 82.7 | 77.0 | 74.1 | plan#49, issue-triage#18, review#49, ui-design#19, ui-testing#8, api-testing#8, docs#18, debug#49, refactor#8, security#49, code#8, mechanical-engineer#49, web-search#49, generic#18, small-model#18, tool-call#8 | $2 | $10 | $4 | freemodel: —/— (—), opencode: $2/$10 ($4) |
+| gpt | gpt-6.1-terra | chat | freemodel | 79.6 | 77.7 | 88.7 | 81.0 | — | plan#28, review#28, ui-design#12, ui-testing#15, api-testing#15, debug#28, refactor#15, security#28, code#15, mechanical-engineer#28, web-search#28, tool-call#15 | — | — | — | freemodel: —/— (—) |
+| gpt | GPT-6.2 Astra | chat | opencode | 91.4 | 90.3 | 92.7 | 91.0 | 83.0 | plan#8, issue-triage#1, review#8, ui-design#1, ui-testing#1, api-testing#1, docs#1, debug#8, refactor#1, security#8, code#1, mechanical-engineer#8, web-search#8, generic#1, small-model#1, tool-call#1 | $8 | $40 | $16 | opencode: $8/$40 ($16) |
+| gpt | gpt-6.2-sol | chat | freemodel, opencode | 82.2 | 77.8 | 90.6 | 83.8 | — | plan#17, review#17, ui-design#9, ui-testing#14, api-testing#14, debug#17, refactor#14, security#17, code#14, mechanical-engineer#17, web-search#17, tool-call#14 | $2 | $10 | $4 | freemodel: —/— (—), opencode: $2/$10 ($4) |
+| gpt | gpt-6.3-astra | chat | freemodel, opencode | 86.3 | 88.6 | 90.1 | 84.8 | — | plan#21, review#21, ui-design#4, ui-testing#2, api-testing#2, debug#21, refactor#2, security#21, code#2, mechanical-engineer#21, web-search#21, tool-call#2 | $8 | $40 | $16 | freemodel: —/— (—), opencode: $8/$40 ($16) |
+| gpt | GPT-6 Astra | responses | freemodel, opencode | 83.7 | 82.5 | 87.7 | 79.5 | 78.7 | plan#32, issue-triage#13, review#32, ui-design#17, ui-testing#6, api-testing#6, docs#13, debug#32, refactor#6, security#32, code#6, mechanical-engineer#32, web-search#32, generic#13, small-model#13, tool-call#6 | $10 | $50 | $20 | freemodel: —/— (—), opencode: $10/$50 ($20) |
+| gpt | GPT-6 Luna | responses | freemodel, opencode, opencode-go | 61.8 | 58.1 | 81.8 | 76.1 | — | plan#53, review#53, ui-design#24, ui-testing#64, api-testing#64, debug#53, refactor#64, security#53, code#64, mechanical-engineer#53, web-search#53, tool-call#63 | $0.1 | $0.5 | $0.2 | freemodel: —/— (—), opencode: $0.1/$0.5 ($0.2), opencode-go: $0.1/$0.5 ($0.2) |
+| gpt | GPT-6 Luna Decision | systemone | opencode, opencode-go | 61.8 | 58.1 | 81.8 | 76.1 | — | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) |
+| gpt | GPT-6 Sol | responses | freemodel, opencode | 73.8 | 75.2 | 73.3 | 73.1 | 68.3 | plan#71, issue-triage#39, review#71, ui-design#31, ui-testing#18, api-testing#18, docs#39, debug#71, refactor#18, security#71, code#18, mechanical-engineer#71, web-search#71, generic#39, small-model#39, tool-call#18 | $2 | $10 | $4 | freemodel: —/— (—), opencode: $2/$10 ($4) |
+| gpt | GPT Image 2.5 Sunburst | chat | opencode | — | — | — | — | — | — | $8 | $30 | $13.5 | opencode: $8/$30 ($13.5) |
+| gpt | GPT-Live 1 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| gpt | GPT-Live 1.1 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| gpt | GPT-Transcribe | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| grok | Grok 4.5 | chat | opencode | 60.5 | 60.7 | 59.9 | 62.7 | 57.8 | plan#89, issue-triage#62, review#89, ui-design#52, ui-testing#53, api-testing#53, docs#62, debug#89, refactor#53, security#89, code#53, mechanical-engineer#89, web-search#89, generic#62, small-model#62, tool-call#52 | $2 | $6 | $3 | opencode: $2/$6 ($3) |
+| grok | Grok 4.6 | chat | opencode | 65.4 | 67.6 | 62.9 | 67.3 | 61.8 | plan#81, issue-triage#54, review#81, ui-design#39, ui-testing#30, api-testing#30, docs#54, debug#81, refactor#30, security#81, code#30, mechanical-engineer#81, web-search#81, generic#54, small-model#54, tool-call#29 | $2 | $6 | $3 | opencode: $2/$6 ($3) |
+| grok | Grok 4.7 | chat | opencode, opencode-go | 67.1 | 50.3 | 82.7 | 75.4 | — | plan#50, review#50, ui-design#27, ui-testing#89, api-testing#89, debug#50, refactor#89, security#50, code#89, mechanical-engineer#50, web-search#50, tool-call#86 | $2 | $6 | $3 | opencode: $2/$6 ($3), opencode-go: $2/$6 ($3) |
+| grok | Grok Build 0.1 | chat | opencode | 68.6 | 53.6 | 76.0 | 53.4 | 70.2 | plan#67, issue-triage#32, review#67, ui-design#76, ui-testing#79, api-testing#79, docs#32, debug#67, refactor#79, security#67, code#79, mechanical-engineer#67, web-search#67, generic#32, small-model#32, tool-call#77 | $1 | $2 | $1.25 | opencode: $1/$2 ($1.25) |
+| grok | Grok Imagine Image 2.0 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| grok | Grok Imagine Video 1.5 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| grok | Grok Imagine Video 1.5 Lite | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| grok | Grok Voice Transcribe 2.0 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| grok | Grok Voice TTS 1.0 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: $15/— (—) |
+| hy3 | Hy3 Free | chat | orcarouter | 54.0 | 55.0 | 60.0 | 8.0 | 58.0 | plan#87, issue-triage#60, review#87, ui-design#95, ui-testing#76, api-testing#76, docs#60, debug#87, refactor#76, security#87, code#76, mechanical-engineer#87, web-search#87, generic#60, small-model#60 | — | — | — | orcarouter: —/— (—) |
+| hy4 | Hy4 | chat | opencode, opencode-go | 79.2 | 68.9 | 85.0 | 84.0 | 78.0 | plan#42, issue-triage#14, review#42, ui-design#7, ui-testing#26, api-testing#26, docs#14, debug#42, refactor#26, security#42, code#26, mechanical-engineer#42, web-search#42, generic#14, small-model#14, tool-call#25 | $0.834 | $2.501 | $1.2508 | opencode: $0.834/$2.501 ($1.2508), opencode-go: $0.834/$2.501 ($1.2508) |
+| hy4 | Hy4.1 flash Free | chat | opencode, opencode-go | 52.0 | 52.0 | 58.0 | 60.0 | 58.0 | plan#90, issue-triage#61, review#90, ui-design#57, ui-testing#81, api-testing#81, docs#61, debug#90, refactor#81, security#90, code#81, mechanical-engineer#90, web-search#90, generic#61, small-model#61, tool-call#79 | $0.07 | $0.281 | $0.1228 | opencode: Free, opencode-go: $0.07/$0.281 ($0.1228) |
+| iceman | Iceman Free | chat | opencode, opencode-go | 19.0 | 30.0 | 25.0 | 5.0 | 35.0 | plan#101, issue-triage#72, review#101, ui-design#99, ui-testing#101, api-testing#101, docs#72, debug#101, refactor#101, security#101, code#101, mechanical-engineer#101, web-search#101, generic#72, small-model#72, tool-call#96 | Free | Free | Free | opencode: Free, opencode-go: Free |
+| inkling | Inkling 2 Small | chat | openrouter | 65.1 | 69.8 | 87.1 | 65.9 | — | plan#33, review#33, ui-design#43, ui-testing#24, api-testing#24, debug#33, refactor#24, security#33, code#24, mechanical-engineer#33, web-search#33 | — | — | — | openrouter: —/— (—) |
+| jev | Jev 1.13 | chat | opencode | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | — | $0.042 | $0 | $0.0315 | opencode: Free, opencode: $0.042/$0 ($0.0315) |
+| jev | Jev 1.14 | chat | opencode, opencode-go | 66.2 | 30.0 | 66.2 | 40.0 | 50.0 | — | $0.042 | $0 | $0.0315 | opencode: $0.042/$0 ($0.0315), opencode-go: $0.042/$0 ($0.0315) |
+| jev | Jev 1.16 | chat | opencode, opencode-go | 73.3 | 30.0 | 73.3 | 40.0 | 50.0 | — | $0.021 | $0 | $0.0158 | opencode: $0.021/$0 ($0.0158), opencode-go: $0.021/$0 ($0.0158) |
+| kimi | Kimi K3 | chat | opencode, opencode-go | 70.6 | 51.0 | 91.1 | 76.3 | — | plan#13, review#13, ui-design#20, ui-testing#85, api-testing#85, debug#13, refactor#85, security#13, code#85, mechanical-engineer#13, web-search#13, tool-call#83 | $3 | $15 | $6 | opencode: $3/$15 ($6), opencode-go: $3/$15 ($6) |
+| kimi | Kimi K3.1 Pro | chat | opencode, opencode-go | 70.6 | 51.0 | 91.1 | 76.3 | — | plan#14, review#14, ui-design#21, ui-testing#86, api-testing#86, debug#14, refactor#86, security#14, code#86, mechanical-engineer#14, web-search#14, tool-call#84 | $2 | $10 | $4 | opencode: $2/$10 ($4), opencode-go: $2/$10 ($4) |
+| kimi | Kimi K3.1 Pro Fast | chat | opencode, opencode-go | 70.6 | 51.0 | 91.1 | 76.3 | — | plan#15, review#15, ui-design#22, ui-testing#87, api-testing#87, debug#15, refactor#87, security#15, code#87, mechanical-engineer#15, web-search#15, tool-call#85 | $4 | $20 | $8 | opencode: $4/$20 ($8), opencode-go: $4/$20 ($8) |
+| kimi | Kimi K3.2 Flash | chat | opencode-go | — | — | — | — | — | — | $0.3 | $1.2 | $0.525 | opencode-go: $0.3/$1.2 ($0.525) |
+| kokoro | Kokoro 82M | chat | opencode | — | — | — | — | — | — | $0.99 | — | — | opencode: $0.99/— (—) |
+| lfm | LFM3-1.7B (free) | chat | openrouter | 33.1 | 25.4 | 40.0 | 5.0 | 34.1 | plan#96, issue-triage#74, review#96, ui-design#100, ui-testing#102, api-testing#102, docs#74, debug#96, refactor#102, security#96, code#102, mechanical-engineer#96, web-search#96, generic#74, small-model#74, tool-call#97 | Free | Free | Free | openrouter: Free |
+| ling | Ling 3.2 Flash | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| lingdt | LingDT Decision Fast 1.0 (free) | chat | openrouter | — | — | — | — | — | — | Free | Free | Free | openrouter: Free |
+| longcat | LongCat-2.5 | chat | opencode-go | 55.0 | 66.0 | 84.0 | 40.0 | 86.0 | — | $0.3 | $1.2 | $0.525 | opencode-go: $0.3/$1.2 ($0.525) |
+| lyria | Lyria 4 | chat | openrouter | — | — | — | — | — | — | Free | Free | Free | openrouter: Free |
+| mimo | MiMo-V2.6-Flash Free | chat | opencode, opencode-go | 64.0 | 75.0 | 84.0 | 40.0 | 76.0 | plan#56, issue-triage#24, review#56, ui-design#86, ui-testing#22, api-testing#22, docs#24, debug#56, refactor#22, security#56, code#22, mechanical-engineer#56, web-search#56, generic#24, small-model#24, tool-call#22 | $0.14 | $0.28 | $0.175 | opencode: Free, opencode-go: $0.14/$0.28 ($0.175) |
+| mimo | MiMo-V2.6-Pro | chat | opencode-go | 66.6 | 42.0 | 79.6 | 73.5 | — | — | $0.435 | $0.87 | $0.5437 | opencode-go: $0.435/$0.87 ($0.5437) |
+| minimax | MiniMax H3 Highspeed | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| minimax | MiniMax H3 Image | chat | opencode | — | — | — | — | — | — | $2.3 | $3.8 | $2.675 | opencode: $2.3/$3.8 ($2.675) |
+| minimax | MiniMax H3 Lite | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| minimax | MiniMax H3 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| minimax | MiniMax-M2.5 | chat | opencode | 60.3 | 59.3 | 62.3 | 31.3 | 62.2 | plan#82, issue-triage#53, review#82, ui-design#90, ui-testing#61, api-testing#61, docs#53, debug#82, refactor#61, security#82, code#61, mechanical-engineer#82, web-search#82, generic#53, small-model#53, tool-call#60 | $0.3 | $1.2 | $0.525 | opencode: $0.3/$1.2 ($0.525) |
+| minimax | MiniMax-M2.7 | chat | opencode | 65.0 | 52.0 | 72.4 | 34.0 | 67.4 | plan#73, issue-triage#43, review#73, ui-design#89, ui-testing#82, api-testing#82, docs#43, debug#73, refactor#82, security#73, code#82, mechanical-engineer#73, web-search#73, generic#43, small-model#43, tool-call#80 | $0.3 | $1.2 | $0.525 | opencode: $0.3/$1.2 ($0.525) |
+| minimax | MiniMax-M3 | chat | opencode, opencode-go | 67.5 | 51.7 | 76.7 | 50.2 | 66.9 | plan#65, issue-triage#45, review#65, ui-design#78, ui-testing#84, api-testing#84, docs#45, debug#65, refactor#84, security#65, code#84, mechanical-engineer#65, web-search#65, generic#45, small-model#45, tool-call#82 | $0.3 | $1.2 | $0.525 | opencode: $0.3/$1.2 ($0.525), opencode-go: $0.3/$1.2 ($0.525) |
+| minimax | MiniMax M3.1 Flash | chat | opencode, opencode-go | 66.1 | 53.7 | 82.9 | 71.6 | — | plan#47, review#47, ui-design#33, ui-testing#77, api-testing#77, debug#47, refactor#77, security#47, code#77, mechanical-engineer#47, web-search#47, tool-call#75 | $0.15 | $0.6 | $0.2625 | opencode: $0.15/$0.6 ($0.2625), opencode-go: $0.15/$0.6 ($0.2625) |
+| minimax | MiniMax M4 | chat | opencode-go | 72.7 | 60.2 | 85.8 | 78.0 | — | — | $0.8 | $3.1 | $1.375 | opencode-go: $0.8/$3.1 ($1.375) |
+| mistral | Mistral Embed | chat | opencode | — | — | — | — | — | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075) |
+| mistral | Mistral Large 4 | chat | opencode | 60.0 | 56.0 | 85.2 | 80.1 | — | plan#41, review#41, ui-design#15, ui-testing#75, api-testing#75, debug#41, refactor#75, security#41, code#75, mechanical-engineer#41, web-search#41, tool-call#74 | $0.68 | $2.09 | $1.0325 | opencode: $0.68/$2.09 ($1.0325) |
+| muse | Muse Ember 1.0 | chat | opencode | 59.9 | 40.0 | 60.0 | 40.0 | 59.6 | plan#88, issue-triage#58, review#88, ui-design#84, ui-testing#95, api-testing#95, docs#58, debug#88, refactor#95, security#88, code#95, mechanical-engineer#88, web-search#88, generic#58, small-model#58, tool-call#92 | $0.1 | $0.5 | $0.2 | opencode: $0.1/$0.5 ($0.2) |
+| muse | Muse Ember 1.1 | chat | opencode, opencode-go, openrouter | 70.4 | 56.8 | 90.6 | 70.7 | — | plan#18, review#18, ui-design#37, ui-testing#70, api-testing#70, debug#18, refactor#70, security#18, code#70, mechanical-engineer#18, web-search#18, tool-call#69 | $0.07 | $0.35 | $0.14 | opencode: Free, opencode: $0.07/$0.35 ($0.14), opencode-go: $0.07/$0.35 ($0.14), openrouter: —/— (—) |
+| muse | Muse Image 2 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| muse | Muse Spark 1.2 | chat | opencode | 66.0 | 59.3 | 83.0 | 55.0 | 74.0 | plan#46, issue-triage#20, review#46, ui-design#72, ui-testing#62, api-testing#62, docs#20, debug#46, refactor#62, security#46, code#62, mechanical-engineer#46, web-search#46, generic#20, small-model#20, tool-call#61 | $1.25 | $4.25 | $2 | opencode: $1.25/$4.25 ($2) |
+| muse | Muse Spark 1.3 | chat | opencode | 67.2 | 64.0 | 89.7 | 75.6 | — | plan#22, review#22, ui-design#26, ui-testing#40, api-testing#40, debug#22, refactor#40, security#22, code#40, mechanical-engineer#22, web-search#22, tool-call#39 | $1.25 | $4.25 | $2 | opencode: $1.25/$4.25 ($2) |
+| muse | Muse Video 2 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| muse | Muse Wonder | chat | opencode | 71.4 | 56.9 | 90.6 | 71.3 | — | plan#19, review#19, ui-design#34, ui-testing#68, api-testing#68, debug#19, refactor#68, security#19, code#68, mechanical-engineer#19, web-search#19, tool-call#67 | $4 | $20 | $8 | opencode: $4/$20 ($8) |
+| nemotron | Nemotron 3.5 Decision 8B (free) | chat | openrouter | 66.4 | 30.0 | 66.4 | 5.0 | 50.0 | decision#2 | Free | Free | Free | openrouter: Free |
+| nemotron | Nemotron 3.5 Embed 1B (free) | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: $0/— (—) |
+| nemotron | Nemotron 3.5 Embed 8B (free) | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: $0/— (—) |
+| nemotron | Nemotron 3.5 Lightning Free | chat | opencode, openrouter, vercel-ai-gateway | 45.0 | 36.2 | 58.0 | 5.0 | 72.0 | plan#91, issue-triage#25, review#91, ui-design#101, ui-testing#96, api-testing#96, docs#25, debug#91, refactor#96, security#91, code#96, mechanical-engineer#91, web-search#91, generic#25, small-model#25, tool-call#93 | Free | Free | Free | opencode: Free, openrouter: Free, vercel-ai-gateway: Free |
+| nemotron | Nemotron 3.5 Super VL | chat | opencode, openrouter | 51.5 | 65.5 | 78.8 | 55.0 | 71.0 | plan#58, issue-triage#29, review#58, ui-design#73, ui-testing#36, api-testing#36, docs#29, debug#58, refactor#36, security#58, code#36, mechanical-engineer#58, web-search#58, generic#29, small-model#29, tool-call#35 | $0.15 | $0.5 | $0.2375 | opencode: Free, opencode: $0.15/$0.5 ($0.2375), openrouter: Free |
+| nemotron | Nemotron 3 Embed 1b | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| nemotron | Nemotron 3 Nano Omni (free) | chat | openrouter | 32.9 | 31.9 | 40.0 | 40.0 | 35.7 | plan#97, issue-triage#70, review#97, ui-design#85, ui-testing#99, api-testing#99, docs#70, debug#97, refactor#99, security#97, code#99, mechanical-engineer#97, web-search#97, generic#70, small-model#70, tool-call#95 | Free | Free | Free | openrouter: Free |
+| nemotron | Nemotron 3 Ultra (free) | chat | openrouter | 50.7 | 56.5 | 42.9 | 36.5 | 62.5 | plan#94, issue-triage#52, review#94, ui-design#88, ui-testing#71, api-testing#71, docs#52, debug#94, refactor#71, security#94, code#71, mechanical-engineer#94, web-search#94, generic#52, small-model#52, tool-call#70 | Free | Free | Free | openrouter: Free |
+| north | North Mini Code | chat | openrouter | 32.0 | 35.0 | 38.0 | 5.0 | 40.0 | plan#98, issue-triage#68, review#98, ui-design#102, ui-testing#97, api-testing#97, docs#68, debug#98, refactor#97, security#98, code#97, mechanical-engineer#98, web-search#98, generic#68, small-model#68 | — | — | — | openrouter: —/— (—) |
+| pareto | Pareto Latest | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| particle | Particle-1 (free) | chat | openrouter | — | — | — | — | — | — | Free | Free | Free | openrouter: Free |
+| pplx | Decider Flash V1.3 (free) | chat | openrouter | 64.1 | 30.0 | 64.1 | 40.0 | 50.0 | decision#3 | Free | Free | Free | openrouter: Free |
+| pplx | Decider V1.3 (free) | chat | openrouter | 70.4 | 30.0 | 70.4 | 40.0 | 50.0 | decision#1 | Free | Free | Free | openrouter: Free |
+| qwen3 | Qwen3.5 Plus | chat | opencode | 58.0 | 52.0 | 62.0 | 42.0 | 60.0 | plan#83, issue-triage#57, review#83, ui-design#82, ui-testing#83, api-testing#83, docs#57, debug#83, refactor#83, security#83, code#83, mechanical-engineer#83, web-search#83, generic#57, small-model#57, tool-call#81 | $0.2 | $1.2 | $0.45 | opencode: $0.2/$1.2 ($0.45) |
+| qwen3 | Qwen3.6 Plus | chat | opencode | 69.0 | 56.1 | 77.0 | 52.5 | 67.7 | plan#64, issue-triage#42, review#64, ui-design#77, ui-testing#74, api-testing#74, docs#42, debug#64, refactor#74, security#64, code#74, mechanical-engineer#64, web-search#64, generic#42, small-model#42, tool-call#73 | $0.5 | $3 | $1.125 | opencode: $0.5/$3 ($1.125) |
+| qwen3 | Qwen3.7 Plus | chat | opencode-go | 66.0 | 62.0 | 72.0 | 62.0 | 72.0 | plan#75, issue-triage#26, review#75, ui-design#54, ui-testing#48, api-testing#48, docs#26, debug#75, refactor#48, security#75, code#48, mechanical-engineer#75, web-search#75, generic#26, small-model#26, tool-call#47 | $0.4 | $1.6 | $0.7 | opencode-go: $0.4/$1.6 ($0.7) |
+| qwen3 | Qwen3.8 Max | chat | opencode, opencode-go | 62.9 | 59.0 | 86.0 | 60.0 | 81.3 | plan#80, issue-triage#55, review#80, ui-design#44, ui-testing#31, api-testing#31, docs#55, debug#80, refactor#31, security#80, code#31, mechanical-engineer#80, web-search#80, generic#55, small-model#55, tool-call#30 | $2 | $6 | $3 | opencode: $2/$6 ($3), opencode-go: $2/$6 ($3) |
+| qwen3 | Qwen3.8 Flash | chat | opencode, opencode-go | 62.9 | 59.0 | 86.0 | 60.0 | 81.3 | plan#39, issue-triage#8, review#39, ui-design#58, ui-testing#63, api-testing#63, docs#8, debug#39, refactor#63, security#39, code#63, mechanical-engineer#39, web-search#39, generic#8, small-model#8, tool-call#62 | $0.15 | $0.47 | $0.23 | opencode: $0.15/$0.47 ($0.23), opencode-go: $0.15/$0.47 ($0.23) |
+| qwen3 | Qwen3.8 Omni Flash | chat | opencode | 59.0 | 60.8 | 82.0 | 64.9 | 55.5 | plan#52, issue-triage#63, review#52, ui-design#47, ui-testing#50, api-testing#50, docs#63, debug#52, refactor#50, security#52, code#50, mechanical-engineer#52, web-search#52, generic#63, small-model#63, tool-call#49 | $0.113 | $0.382 | $0.1803 | opencode: $0.113/$0.382 ($0.1803) |
+| qwen3 | Qwen3 Embedding 8B | chat | opencode, opencode-go | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | opencode: $0.01/$0 ($0.0075), opencode-go: $0.01/$0 ($0.0075) |
+| qwen4 | Qwen4 Max | chat | opencode-go | 73.4 | 47.1 | 92.2 | 79.4 | — | — | $1.5 | $4.5 | $2.25 | opencode-go: $1.5/$4.5 ($2.25) |
+| seedance | Seedance 2.5 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| seedance | Seedance 2.5 Flash | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| seedream | Seedream 5.5 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| sonic | Sonic 3 | chat | opencode | — | — | — | — | — | — | $65 | — | — | opencode: $65/— (—) |
+| span | Span-01 Lite | chat | openrouter | — | — | — | — | — | — | Free | Free | Free | openrouter: Free, openrouter: Free |
+| step | Step 5 | chat | opencode-go | 72.4 | 76.3 | 68.6 | 40.0 | 65.0 | — | $1 | $2.7 | $1.425 | opencode-go: $1/$2.7 ($1.425) |
+| subq | SubQ Savant 1.4 | chat | opencode-go | 65.0 | 72.0 | 85.0 | 45.0 | 65.0 | — | $0.1 | $0.5 | $0.2 | opencode-go: $0.1/$0.5 ($0.2) |
+| subq | SubQ Savant 1.5 | chat | opencode-go | — | — | — | — | — | — | $0.1 | $0.5 | $0.2 | opencode-go: $0.1/$0.5 ($0.2) |
+| text | text-embedding-3-large | chat | opencode | — | — | — | — | — | — | $0.13 | $0 | $0.0975 | opencode: $0.13/$0 ($0.0975) |
+| text | text-embedding-3-small | chat | opencode, opencode-go | — | — | — | — | — | — | $0.02 | $0 | $0.015 | opencode: $0.02/$0 ($0.015), opencode-go: $0.02/$0 ($0.015) |
+| toolcall | Toolcall (free) | chat | openrouter, vercel-ai-gateway | — | — | — | — | — | — | Free | Free | Free | openrouter: Free, vercel-ai-gateway: Free |
+| toolcall | Toolcall Fast | chat | openrouter | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) |
+| veo | Veo 3.1 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| veo | Veo 3.1 Fast | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| voxtral | Voxtral Mini Transcribe 3 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| voxtral | Voxtral Small Transcribe 3 | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| voxtral | Voxtral TTS 3 | chat | opencode | — | — | — | — | — | — | $13 | — | — | opencode: $13/— (—) |
+| voyage | voyage-4 | chat | opencode | — | — | — | — | — | — | $0.06 | $0 | $0.045 | opencode: $0.06/$0 ($0.045) |
+| voyage | voyage-code-4 | chat | opencode | — | — | — | — | — | — | $0.12 | $0 | $0.09 | opencode: $0.12/$0 ($0.09) |
+| whisper | Whisper 3 Large | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+| whisper | Whisper Large v3 Turbo | chat | opencode | — | — | — | — | — | — | — | — | — | opencode: —/— (—) |
+
+### Virtual / Meta Router Models
+
+> Routing anchors and free-model routers — excluded from rankings and benchmarks.
+
+| Canonical Id | Name | Provider | Variant Ref | Free | In $/1M | Out $/1M | Blended $/1M |
+|--------------|------|----------|-------------|------|---------|----------|--------------|
+| auto | OrcaRouter Auto | orcarouter | orcarouter/auto | yes | Free | Free | Free |
+| auto | auto | orcarouter | orcarouter/orcarouter/auto | yes | — | — | — |
+| free | Free Models Router | openrouter | openrouter/free | yes | Free | Free | Free |
+| free | free | openrouter | openrouter/openrouter/free | yes | — | — | — |
+| free | Free Models Router | orcarouter | orcarouter/free | yes | Free | Free | Free |
+| free | free | orcarouter | orcarouter/orcarouter/free | yes | — | — | — |

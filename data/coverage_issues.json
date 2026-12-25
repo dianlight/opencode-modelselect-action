@@ -1,5 +1,162 @@
 {
-  "stale_fallback": [],
+  "stale_fallback": [
+    {
+      "model": "claude-haiku-5-5",
+      "livebench_scores": {
+        "long_agentic": 47.9,
+        "reasoning": 82.4,
+        "coding": 68.8,
+        "browser": 69.5,
+        "data_analysis": 53.1,
+        "research": 84.3,
+        "design": 79.7,
+        "overall": 69.4
+      }
+    },
+    {
+      "model": "claude-haiku-5-5-free",
+      "livebench_scores": {
+        "long_agentic": 47.9,
+        "reasoning": 82.4,
+        "coding": 68.8,
+        "browser": 69.5,
+        "data_analysis": 53.1,
+        "research": 84.3,
+        "design": 79.7,
+        "overall": 69.4
+      }
+    },
+    {
+      "model": "claude-fable-5-2",
+      "livebench_scores": {
+        "long_agentic": 82.9,
+        "reasoning": 88.8,
+        "coding": 79.2,
+        "browser": 86.9,
+        "data_analysis": 81.5,
+        "research": 94.5,
+        "design": 86.5,
+        "overall": 85.8
+      }
+    },
+    {
+      "model": "claude-fable-5-2-free",
+      "livebench_scores": {
+        "long_agentic": 82.9,
+        "reasoning": 88.8,
+        "coding": 79.2,
+        "browser": 86.9,
+        "data_analysis": 81.5,
+        "research": 94.5,
+        "design": 86.5,
+        "overall": 85.8
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "livebench_scores": {
+        "long_agentic": 72.8,
+        "reasoning": 92.2,
+        "coding": 79.3,
+        "browser": 88.4,
+        "data_analysis": 80.3,
+        "research": 88.9,
+        "design": 84.5,
+        "overall": 83.8
+      }
+    },
+    {
+      "model": "claude-opus-5-5-free",
+      "livebench_scores": {
+        "long_agentic": 72.8,
+        "reasoning": 92.2,
+        "coding": 79.3,
+        "browser": 88.4,
+        "data_analysis": 80.3,
+        "research": 88.9,
+        "design": 84.5,
+        "overall": 83.8
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "livebench_scores": {
+        "long_agentic": 62.5,
+        "reasoning": 91.6,
+        "coding": 68.7,
+        "browser": 89.3,
+        "data_analysis": 59.5,
+        "research": 88.0,
+        "design": 81.3,
+        "overall": 77.3
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5-free",
+      "livebench_scores": {
+        "long_agentic": 62.5,
+        "reasoning": 91.6,
+        "coding": 68.7,
+        "browser": 89.3,
+        "data_analysis": 59.5,
+        "research": 88.0,
+        "design": 81.3,
+        "overall": 77.3
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "livebench_scores": {
+        "long_agentic": 80.0,
+        "reasoning": 92.1,
+        "coding": 88.5,
+        "browser": 97.4,
+        "data_analysis": 84.9,
+        "research": 93.4,
+        "design": 83.8,
+        "overall": 88.6
+      }
+    },
+    {
+      "model": "claude-opus-5-6-free",
+      "livebench_scores": {
+        "long_agentic": 80.0,
+        "reasoning": 92.1,
+        "coding": 88.5,
+        "browser": 97.4,
+        "data_analysis": 84.9,
+        "research": 93.4,
+        "design": 83.8,
+        "overall": 88.6
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "livebench_scores": {
+        "long_agentic": 75.5,
+        "reasoning": 89.2,
+        "coding": 88.1,
+        "browser": 83.3,
+        "data_analysis": 75.7,
+        "research": 86.3,
+        "design": 84.9,
+        "overall": 83.3
+      }
+    },
+    {
+      "model": "claude-sonnet-5-6-free",
+      "livebench_scores": {
+        "long_agentic": 75.5,
+        "reasoning": 89.2,
+        "coding": 88.1,
+        "browser": 83.3,
+        "data_analysis": 75.7,
+        "research": 86.3,
+        "design": 84.9,
+        "overall": 83.3
+      }
+    }
+  ],
   "missing_scores": [
     {
       "model": "google/gemini-2.5-computer-use-preview-10-2025",
@@ -42,10 +199,6 @@
       "tier": "Partner"
     },
     {
-      "model": "openrouter/openrouter/free",
-      "tier": "Partner"
-    },
-    {
       "model": "openrouter/parallel/decisions-fast",
       "tier": "Partner"
     },
@@ -79,10 +232,6 @@
     },
     {
       "model": "openrouter/~unbiased/pareto-latest",
-      "tier": "Partner"
-    },
-    {
-      "model": "orcarouter/orcarouter/free",
       "tier": "Partner"
     },
     {
