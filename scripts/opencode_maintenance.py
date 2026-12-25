@@ -1910,6 +1910,17 @@ def fetch_opencode_models() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
             if info.get("free"):
                 free_by_pricing.add(m["id"])
         endpoint = _endpoint_url_for(endpoints, m["id"])
+        if not endpoint:
+            api = m.get("api") or {}
+            proto = m.get("recommended_api")
+            base_url = (api.get(proto) or {}).get("base_url") if isinstance(api.get(proto), dict) else None
+            suffix = {
+                "chat-completions": "/chat/completions",
+                "responses": "/responses",
+                "messages": "/messages",
+            }.get(str(proto or ""))
+            if base_url and suffix:
+                endpoint = str(base_url).rstrip("/") + suffix
         if endpoint:
             m["endpoint"] = endpoint
 
@@ -1931,6 +1942,17 @@ def fetch_opencode_models() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
         if info:
             m["pricing"] = info
         endpoint = _endpoint_url_for(go_endpoints, m["id"]) or _endpoint_url_for(endpoints, m["id"])
+        if not endpoint:
+            api = m.get("api") or {}
+            proto = m.get("recommended_api")
+            base_url = (api.get(proto) or {}).get("base_url") if isinstance(api.get(proto), dict) else None
+            suffix = {
+                "chat-completions": "/chat/completions",
+                "responses": "/responses",
+                "messages": "/messages",
+            }.get(str(proto or ""))
+            if base_url and suffix:
+                endpoint = str(base_url).rstrip("/") + suffix
         if endpoint:
             m["endpoint"] = endpoint
     save_json(

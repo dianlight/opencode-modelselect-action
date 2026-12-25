@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-25T02:47:36.296440+00:00",
+  "timestamp": "2026-12-25T03:24:13.204478+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -54,6 +54,10 @@
         {
           "model": "opencode/gpt-6.2-astra",
           "score": 92.7
+        },
+        {
+          "model": "opencode-go/qwen4-max",
+          "score": 92.2
         },
         {
           "model": "opencode/claude-opus-5-5",
@@ -188,6 +192,10 @@
           "score": 86.0
         },
         {
+          "model": "opencode-go/minimax-m4",
+          "score": 85.8
+        },
+        {
           "model": "opencode/claude-sonnet-4-6",
           "score": 85.6
         },
@@ -196,12 +204,28 @@
           "score": 85.2
         },
         {
+          "model": "opencode-go/glm-5.4",
+          "score": 85.2
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 85.0
+        },
+        {
           "model": "opencode-go/hy4",
           "score": 85.0
         },
         {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 84.0
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 84.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
@@ -258,6 +282,10 @@
         {
           "model": "opencode/gpt-5.1",
           "score": 80.4
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 79.6
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -336,6 +364,10 @@
           "score": 69.4
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 68.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 67.1
         },
@@ -374,6 +406,10 @@
         {
           "model": "opencode/grok-4.5",
           "score": 59.9
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/claude-opus-4-5",
@@ -574,6 +610,11 @@
           "free": false
         },
         {
+          "model": "qwen4",
+          "score": 92.2,
+          "free": false
+        },
+        {
           "model": "claude-opus-5-6",
           "score": 92.1,
           "free": false
@@ -719,8 +760,18 @@
           "free": false
         },
         {
+          "model": "minimax-m4",
+          "score": 85.8,
+          "free": false
+        },
+        {
           "model": "claude-sonnet-4-6",
           "score": 85.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 85.2,
           "free": false
         },
         {
@@ -734,9 +785,24 @@
           "free": false
         },
         {
+          "model": "subq-savant-1-4",
+          "score": 85.0,
+          "free": false
+        },
+        {
           "model": "claude-opus-4-6",
           "score": 84.9,
           "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 84.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-flash",
+          "score": 84.0,
+          "free": true
         },
         {
           "model": "deepseek-v4-pro",
@@ -799,9 +865,9 @@
           "free": false
         },
         {
-          "model": "mimo-v2-6-flash",
-          "score": 80.0,
-          "free": true
+          "model": "mimo-v2-6-pro",
+          "score": 79.6,
+          "free": false
         },
         {
           "model": "gpt-5-3-codex",
@@ -901,6 +967,11 @@
         {
           "model": "gemini-3-8-flash",
           "score": 69.4,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 68.6,
           "free": false
         },
         {
@@ -1056,6 +1127,10 @@
       "think": "low",
       "go_ranked": [
         {
+          "model": "opencode-go/longcat-2.5",
+          "score": 86.0
+        },
+        {
           "model": "opencode/gpt-6.2-astra",
           "score": 83.0
         },
@@ -1114,6 +1189,10 @@
         {
           "model": "opencode/gemini-3.5-flash",
           "score": 77.6
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 76.0
         },
         {
           "model": "opencode-go/gemini-4-argon",
@@ -1232,6 +1311,14 @@
           "score": 65.7
         },
         {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 65.0
+        },
+        {
+          "model": "opencode-go/step-5",
+          "score": 65.0
+        },
+        {
           "model": "opencode-go/glm-5.3",
           "score": 65.0
         },
@@ -1274,6 +1361,10 @@
         {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.5
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/grok-4.5",
@@ -1416,6 +1507,11 @@
       ],
       "ranked": [
         {
+          "model": "longcat-2-5",
+          "score": 86.0,
+          "free": false
+        },
+        {
           "model": "gpt-6-2-astra",
           "score": 83.0,
           "free": false
@@ -1491,6 +1587,11 @@
           "free": false
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 76.0,
+          "free": true
+        },
+        {
           "model": "gemini-4-argon",
           "score": 74.3,
           "free": false
@@ -1529,11 +1630,6 @@
           "model": "claude-fable-5-1",
           "score": 73.3,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 72.0,
-          "free": true
         },
         {
           "model": "nemotron-3-5-lightning",
@@ -1652,6 +1748,16 @@
         },
         {
           "model": "glm-5-3-fast",
+          "score": 65.0,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 65.0,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
           "score": 65.0,
           "free": false
         },
@@ -1841,6 +1947,10 @@
           "score": 92.7
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 92.2
+        },
+        {
           "model": "opencode/claude-opus-5-5",
           "score": 92.2
         },
@@ -1973,6 +2083,10 @@
           "score": 86.0
         },
         {
+          "model": "opencode-go/minimax-m4",
+          "score": 85.8
+        },
+        {
           "model": "opencode/claude-sonnet-4-6",
           "score": 85.6
         },
@@ -1981,12 +2095,28 @@
           "score": 85.2
         },
         {
+          "model": "opencode-go/glm-5.4",
+          "score": 85.2
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 85.0
+        },
+        {
           "model": "opencode-go/hy4",
           "score": 85.0
         },
         {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 84.0
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 84.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
@@ -2043,6 +2173,10 @@
         {
           "model": "opencode/gpt-5.1",
           "score": 80.4
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 79.6
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -2121,6 +2255,10 @@
           "score": 69.4
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 68.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 67.1
         },
@@ -2159,6 +2297,10 @@
         {
           "model": "opencode/grok-4.5",
           "score": 59.9
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/claude-opus-4-5",
@@ -2359,6 +2501,11 @@
           "free": false
         },
         {
+          "model": "qwen4",
+          "score": 92.2,
+          "free": false
+        },
+        {
           "model": "claude-opus-5-6",
           "score": 92.1,
           "free": false
@@ -2504,8 +2651,18 @@
           "free": false
         },
         {
+          "model": "minimax-m4",
+          "score": 85.8,
+          "free": false
+        },
+        {
           "model": "claude-sonnet-4-6",
           "score": 85.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 85.2,
           "free": false
         },
         {
@@ -2519,9 +2676,24 @@
           "free": false
         },
         {
+          "model": "subq-savant-1-4",
+          "score": 85.0,
+          "free": false
+        },
+        {
           "model": "claude-opus-4-6",
           "score": 84.9,
           "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 84.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-flash",
+          "score": 84.0,
+          "free": true
         },
         {
           "model": "deepseek-v4-pro",
@@ -2584,9 +2756,9 @@
           "free": false
         },
         {
-          "model": "mimo-v2-6-flash",
-          "score": 80.0,
-          "free": true
+          "model": "mimo-v2-6-pro",
+          "score": 79.6,
+          "free": false
         },
         {
           "model": "gpt-5-3-codex",
@@ -2686,6 +2858,11 @@
         {
           "model": "gemini-3-8-flash",
           "score": 69.4,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 68.6,
           "free": false
         },
         {
@@ -2922,6 +3099,14 @@
           "score": 79.5
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 79.4
+        },
+        {
+          "model": "opencode-go/minimax-m4",
+          "score": 78.0
+        },
+        {
           "model": "opencode/gemini-4-hydrogen",
           "score": 77.8
         },
@@ -2962,6 +3147,10 @@
           "score": 76.0
         },
         {
+          "model": "opencode-go/glm-5.4",
+          "score": 75.8
+        },
+        {
           "model": "opencode/muse-spark-1.3",
           "score": 75.6
         },
@@ -2976,6 +3165,10 @@
         {
           "model": "opencode-go/glm-5.3-flash",
           "score": 73.7
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 73.5
         },
         {
           "model": "opencode/claude-fable-5",
@@ -3086,6 +3279,10 @@
           "score": 60.3
         },
         {
+          "model": "opencode-go/hy4-flash",
+          "score": 60.0
+        },
+        {
           "model": "opencode-go/qwen3.8-flash",
           "score": 60.0
         },
@@ -3174,6 +3371,10 @@
           "score": 46.2
         },
         {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 45.0
+        },
+        {
           "model": "opencode/qwen3.5-plus",
           "score": 42.0
         },
@@ -3182,7 +3383,19 @@
           "score": 41.9
         },
         {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 40.0
+        },
+        {
           "model": "opencode/muse-ember-1.0",
+          "score": 40.0
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 40.0
+        },
+        {
+          "model": "opencode-go/step-5",
           "score": 40.0
         },
         {
@@ -3427,6 +3640,16 @@
           "free": false
         },
         {
+          "model": "qwen4",
+          "score": 79.4,
+          "free": false
+        },
+        {
+          "model": "minimax-m4",
+          "score": 78.0,
+          "free": false
+        },
+        {
           "model": "gemini-4-hydrogen",
           "score": 77.8,
           "free": false
@@ -3467,6 +3690,11 @@
           "free": false
         },
         {
+          "model": "glm-5-4",
+          "score": 75.8,
+          "free": false
+        },
+        {
           "model": "muse-spark-1-3",
           "score": 75.6,
           "free": false
@@ -3488,6 +3716,11 @@
         },
         {
           "model": "claude-fable-5",
+          "score": 73.5,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-pro",
           "score": 73.5,
           "free": false
         },
@@ -3747,12 +3980,27 @@
           "free": false
         },
         {
+          "model": "subq-savant-1-4",
+          "score": 45.0,
+          "free": false
+        },
+        {
           "model": "qwen3-5-plus",
           "score": 42.0,
           "free": false
         },
         {
           "model": "gemma-4-26b-a4b-it",
+          "score": 40.0,
+          "free": true
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 40.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-flash",
           "score": 40.0,
           "free": true
         },
@@ -3767,9 +4015,9 @@
           "free": true
         },
         {
-          "model": "mimo-v2-6-flash",
-          "score": 38.0,
-          "free": true
+          "model": "step-5",
+          "score": 40.0,
+          "free": false
         },
         {
           "model": "claude-haiku-4-5",
@@ -3960,6 +4208,10 @@
           "score": 77.0
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 76.3
+        },
+        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -3968,8 +4220,16 @@
           "score": 75.2
         },
         {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 75.0
+        },
+        {
           "model": "opencode/gemini-helium",
           "score": 73.8
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 72.0
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -4014,6 +4274,10 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 66.6
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 66.0
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -4098,6 +4362,14 @@
         {
           "model": "opencode/gpt-5.2",
           "score": 60.6
+        },
+        {
+          "model": "opencode-go/glm-5.4",
+          "score": 60.4
+        },
+        {
+          "model": "opencode-go/minimax-m4",
+          "score": 60.2
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
@@ -4192,6 +4464,10 @@
           "score": 53.6
         },
         {
+          "model": "opencode-go/hy4-flash",
+          "score": 52.0
+        },
+        {
           "model": "opencode/qwen3.5-plus",
           "score": 52.0
         },
@@ -4228,8 +4504,16 @@
           "score": 48.9
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 47.1
+        },
+        {
           "model": "opencode/gemini-3.5-flash-lite",
           "score": 46.0
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 42.0
         },
         {
           "model": "opencode/gpt-5.4-nano",
@@ -4461,6 +4745,11 @@
           "free": false
         },
         {
+          "model": "step-5",
+          "score": 76.3,
+          "free": false
+        },
+        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -4471,19 +4760,24 @@
           "free": true
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 75.0,
+          "free": true
+        },
+        {
           "model": "gemini-helium",
           "score": 73.8,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
+          "score": 72.0,
           "free": false
         },
         {
           "model": "gpt-5-3-codex",
           "score": 71.0,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 71.0,
-          "free": true
         },
         {
           "model": "claude-opus-4-7",
@@ -4543,6 +4837,11 @@
         {
           "model": "gpt-5-1-codex",
           "score": 66.6,
+          "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 66.0,
           "free": false
         },
         {
@@ -4643,6 +4942,16 @@
         {
           "model": "gpt-5-2",
           "score": 60.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 60.4,
+          "free": false
+        },
+        {
+          "model": "minimax-m4",
+          "score": 60.2,
           "free": false
         },
         {
@@ -4831,8 +5140,18 @@
           "free": true
         },
         {
+          "model": "qwen4",
+          "score": 47.1,
+          "free": false
+        },
+        {
           "model": "gemini-3-5-flash-lite",
           "score": 46.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-pro",
+          "score": 42.0,
           "free": false
         },
         {
@@ -4994,6 +5313,10 @@
           "score": 77.0
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 76.3
+        },
+        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -5002,8 +5325,16 @@
           "score": 75.2
         },
         {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 75.0
+        },
+        {
           "model": "opencode/gemini-helium",
           "score": 73.8
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 72.0
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -5048,6 +5379,10 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 66.6
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 66.0
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -5132,6 +5467,14 @@
         {
           "model": "opencode/gpt-5.2",
           "score": 60.6
+        },
+        {
+          "model": "opencode-go/glm-5.4",
+          "score": 60.4
+        },
+        {
+          "model": "opencode-go/minimax-m4",
+          "score": 60.2
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
@@ -5226,6 +5569,10 @@
           "score": 53.6
         },
         {
+          "model": "opencode-go/hy4-flash",
+          "score": 52.0
+        },
+        {
           "model": "opencode/qwen3.5-plus",
           "score": 52.0
         },
@@ -5262,8 +5609,16 @@
           "score": 48.9
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 47.1
+        },
+        {
           "model": "opencode/gemini-3.5-flash-lite",
           "score": 46.0
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 42.0
         },
         {
           "model": "opencode/gpt-5.4-nano",
@@ -5495,6 +5850,11 @@
           "free": false
         },
         {
+          "model": "step-5",
+          "score": 76.3,
+          "free": false
+        },
+        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -5505,19 +5865,24 @@
           "free": true
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 75.0,
+          "free": true
+        },
+        {
           "model": "gemini-helium",
           "score": 73.8,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
+          "score": 72.0,
           "free": false
         },
         {
           "model": "gpt-5-3-codex",
           "score": 71.0,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 71.0,
-          "free": true
         },
         {
           "model": "claude-opus-4-7",
@@ -5577,6 +5942,11 @@
         {
           "model": "gpt-5-1-codex",
           "score": 66.6,
+          "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 66.0,
           "free": false
         },
         {
@@ -5677,6 +6047,16 @@
         {
           "model": "gpt-5-2",
           "score": 60.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 60.4,
+          "free": false
+        },
+        {
+          "model": "minimax-m4",
+          "score": 60.2,
           "free": false
         },
         {
@@ -5865,8 +6245,18 @@
           "free": true
         },
         {
+          "model": "qwen4",
+          "score": 47.1,
+          "free": false
+        },
+        {
           "model": "gemini-3-5-flash-lite",
           "score": 46.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-pro",
+          "score": 42.0,
           "free": false
         },
         {
@@ -5941,6 +6331,10 @@
       "think": "low",
       "go_ranked": [
         {
+          "model": "opencode-go/longcat-2.5",
+          "score": 86.0
+        },
+        {
           "model": "opencode/gpt-6.2-astra",
           "score": 83.0
         },
@@ -5999,6 +6393,10 @@
         {
           "model": "opencode/gemini-3.5-flash",
           "score": 77.6
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 76.0
         },
         {
           "model": "opencode-go/gemini-4-argon",
@@ -6117,6 +6515,14 @@
           "score": 65.7
         },
         {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 65.0
+        },
+        {
+          "model": "opencode-go/step-5",
+          "score": 65.0
+        },
+        {
           "model": "opencode-go/glm-5.3",
           "score": 65.0
         },
@@ -6159,6 +6565,10 @@
         {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.5
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/grok-4.5",
@@ -6301,6 +6711,11 @@
       ],
       "ranked": [
         {
+          "model": "longcat-2-5",
+          "score": 86.0,
+          "free": false
+        },
+        {
           "model": "gpt-6-2-astra",
           "score": 83.0,
           "free": false
@@ -6376,6 +6791,11 @@
           "free": false
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 76.0,
+          "free": true
+        },
+        {
           "model": "gemini-4-argon",
           "score": 74.3,
           "free": false
@@ -6414,11 +6834,6 @@
           "model": "claude-fable-5-1",
           "score": 73.3,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 72.0,
-          "free": true
         },
         {
           "model": "nemotron-3-5-lightning",
@@ -6537,6 +6952,16 @@
         },
         {
           "model": "glm-5-3-fast",
+          "score": 65.0,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 65.0,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
           "score": 65.0,
           "free": false
         },
@@ -6727,6 +7152,10 @@
           "score": 92.7
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 92.2
+        },
+        {
           "model": "opencode/claude-opus-5-5",
           "score": 92.2
         },
@@ -6859,6 +7288,10 @@
           "score": 86.0
         },
         {
+          "model": "opencode-go/minimax-m4",
+          "score": 85.8
+        },
+        {
           "model": "opencode/claude-sonnet-4-6",
           "score": 85.6
         },
@@ -6867,12 +7300,28 @@
           "score": 85.2
         },
         {
+          "model": "opencode-go/glm-5.4",
+          "score": 85.2
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 85.0
+        },
+        {
           "model": "opencode-go/hy4",
           "score": 85.0
         },
         {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 84.0
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 84.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
@@ -6929,6 +7378,10 @@
         {
           "model": "opencode/gpt-5.1",
           "score": 80.4
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 79.6
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -7007,6 +7460,10 @@
           "score": 69.4
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 68.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 67.1
         },
@@ -7045,6 +7502,10 @@
         {
           "model": "opencode/grok-4.5",
           "score": 59.9
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/claude-opus-4-5",
@@ -7245,6 +7706,11 @@
           "free": false
         },
         {
+          "model": "qwen4",
+          "score": 92.2,
+          "free": false
+        },
+        {
           "model": "claude-opus-5-6",
           "score": 92.1,
           "free": false
@@ -7390,8 +7856,18 @@
           "free": false
         },
         {
+          "model": "minimax-m4",
+          "score": 85.8,
+          "free": false
+        },
+        {
           "model": "claude-sonnet-4-6",
           "score": 85.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 85.2,
           "free": false
         },
         {
@@ -7405,9 +7881,24 @@
           "free": false
         },
         {
+          "model": "subq-savant-1-4",
+          "score": 85.0,
+          "free": false
+        },
+        {
           "model": "claude-opus-4-6",
           "score": 84.9,
           "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 84.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-flash",
+          "score": 84.0,
+          "free": true
         },
         {
           "model": "deepseek-v4-pro",
@@ -7470,9 +7961,9 @@
           "free": false
         },
         {
-          "model": "mimo-v2-6-flash",
-          "score": 80.0,
-          "free": true
+          "model": "mimo-v2-6-pro",
+          "score": 79.6,
+          "free": false
         },
         {
           "model": "gpt-5-3-codex",
@@ -7572,6 +8063,11 @@
         {
           "model": "gemini-3-8-flash",
           "score": 69.4,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 68.6,
           "free": false
         },
         {
@@ -7813,6 +8309,10 @@
           "score": 77.0
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 76.3
+        },
+        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -7821,8 +8321,16 @@
           "score": 75.2
         },
         {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 75.0
+        },
+        {
           "model": "opencode/gemini-helium",
           "score": 73.8
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 72.0
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -7867,6 +8375,10 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 66.6
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 66.0
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -7951,6 +8463,14 @@
         {
           "model": "opencode/gpt-5.2",
           "score": 60.6
+        },
+        {
+          "model": "opencode-go/glm-5.4",
+          "score": 60.4
+        },
+        {
+          "model": "opencode-go/minimax-m4",
+          "score": 60.2
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
@@ -8045,6 +8565,10 @@
           "score": 53.6
         },
         {
+          "model": "opencode-go/hy4-flash",
+          "score": 52.0
+        },
+        {
           "model": "opencode/qwen3.5-plus",
           "score": 52.0
         },
@@ -8081,8 +8605,16 @@
           "score": 48.9
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 47.1
+        },
+        {
           "model": "opencode/gemini-3.5-flash-lite",
           "score": 46.0
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 42.0
         },
         {
           "model": "opencode/gpt-5.4-nano",
@@ -8314,6 +8846,11 @@
           "free": false
         },
         {
+          "model": "step-5",
+          "score": 76.3,
+          "free": false
+        },
+        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -8324,19 +8861,24 @@
           "free": true
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 75.0,
+          "free": true
+        },
+        {
           "model": "gemini-helium",
           "score": 73.8,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
+          "score": 72.0,
           "free": false
         },
         {
           "model": "gpt-5-3-codex",
           "score": 71.0,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 71.0,
-          "free": true
         },
         {
           "model": "claude-opus-4-7",
@@ -8396,6 +8938,11 @@
         {
           "model": "gpt-5-1-codex",
           "score": 66.6,
+          "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 66.0,
           "free": false
         },
         {
@@ -8496,6 +9043,16 @@
         {
           "model": "gpt-5-2",
           "score": 60.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 60.4,
+          "free": false
+        },
+        {
+          "model": "minimax-m4",
+          "score": 60.2,
           "free": false
         },
         {
@@ -8684,8 +9241,18 @@
           "free": true
         },
         {
+          "model": "qwen4",
+          "score": 47.1,
+          "free": false
+        },
+        {
           "model": "gemini-3-5-flash-lite",
           "score": 46.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-pro",
+          "score": 42.0,
           "free": false
         },
         {
@@ -8791,6 +9358,10 @@
         {
           "model": "opencode/gpt-6.2-astra",
           "score": 92.7
+        },
+        {
+          "model": "opencode-go/qwen4-max",
+          "score": 92.2
         },
         {
           "model": "opencode/claude-opus-5-5",
@@ -8925,6 +9496,10 @@
           "score": 86.0
         },
         {
+          "model": "opencode-go/minimax-m4",
+          "score": 85.8
+        },
+        {
           "model": "opencode/claude-sonnet-4-6",
           "score": 85.6
         },
@@ -8933,12 +9508,28 @@
           "score": 85.2
         },
         {
+          "model": "opencode-go/glm-5.4",
+          "score": 85.2
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 85.0
+        },
+        {
           "model": "opencode-go/hy4",
           "score": 85.0
         },
         {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 84.0
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 84.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
@@ -8995,6 +9586,10 @@
         {
           "model": "opencode/gpt-5.1",
           "score": 80.4
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 79.6
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -9073,6 +9668,10 @@
           "score": 69.4
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 68.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 67.1
         },
@@ -9111,6 +9710,10 @@
         {
           "model": "opencode/grok-4.5",
           "score": 59.9
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/claude-opus-4-5",
@@ -9311,6 +9914,11 @@
           "free": false
         },
         {
+          "model": "qwen4",
+          "score": 92.2,
+          "free": false
+        },
+        {
           "model": "claude-opus-5-6",
           "score": 92.1,
           "free": false
@@ -9456,8 +10064,18 @@
           "free": false
         },
         {
+          "model": "minimax-m4",
+          "score": 85.8,
+          "free": false
+        },
+        {
           "model": "claude-sonnet-4-6",
           "score": 85.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 85.2,
           "free": false
         },
         {
@@ -9471,9 +10089,24 @@
           "free": false
         },
         {
+          "model": "subq-savant-1-4",
+          "score": 85.0,
+          "free": false
+        },
+        {
           "model": "claude-opus-4-6",
           "score": 84.9,
           "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 84.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-flash",
+          "score": 84.0,
+          "free": true
         },
         {
           "model": "deepseek-v4-pro",
@@ -9536,9 +10169,9 @@
           "free": false
         },
         {
-          "model": "mimo-v2-6-flash",
-          "score": 80.0,
-          "free": true
+          "model": "mimo-v2-6-pro",
+          "score": 79.6,
+          "free": false
         },
         {
           "model": "gpt-5-3-codex",
@@ -9638,6 +10271,11 @@
         {
           "model": "gemini-3-8-flash",
           "score": 69.4,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 68.6,
           "free": false
         },
         {
@@ -9879,6 +10517,10 @@
           "score": 77.0
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 76.3
+        },
+        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -9887,8 +10529,16 @@
           "score": 75.2
         },
         {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 75.0
+        },
+        {
           "model": "opencode/gemini-helium",
           "score": 73.8
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 72.0
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -9933,6 +10583,10 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 66.6
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 66.0
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -10017,6 +10671,14 @@
         {
           "model": "opencode/gpt-5.2",
           "score": 60.6
+        },
+        {
+          "model": "opencode-go/glm-5.4",
+          "score": 60.4
+        },
+        {
+          "model": "opencode-go/minimax-m4",
+          "score": 60.2
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
@@ -10111,6 +10773,10 @@
           "score": 53.6
         },
         {
+          "model": "opencode-go/hy4-flash",
+          "score": 52.0
+        },
+        {
           "model": "opencode/qwen3.5-plus",
           "score": 52.0
         },
@@ -10147,8 +10813,16 @@
           "score": 48.9
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 47.1
+        },
+        {
           "model": "opencode/gemini-3.5-flash-lite",
           "score": 46.0
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 42.0
         },
         {
           "model": "opencode/gpt-5.4-nano",
@@ -10380,6 +11054,11 @@
           "free": false
         },
         {
+          "model": "step-5",
+          "score": 76.3,
+          "free": false
+        },
+        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -10390,19 +11069,24 @@
           "free": true
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 75.0,
+          "free": true
+        },
+        {
           "model": "gemini-helium",
           "score": 73.8,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
+          "score": 72.0,
           "free": false
         },
         {
           "model": "gpt-5-3-codex",
           "score": 71.0,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 71.0,
-          "free": true
         },
         {
           "model": "claude-opus-4-7",
@@ -10462,6 +11146,11 @@
         {
           "model": "gpt-5-1-codex",
           "score": 66.6,
+          "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 66.0,
           "free": false
         },
         {
@@ -10562,6 +11251,16 @@
         {
           "model": "gpt-5-2",
           "score": 60.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 60.4,
+          "free": false
+        },
+        {
+          "model": "minimax-m4",
+          "score": 60.2,
           "free": false
         },
         {
@@ -10750,8 +11449,18 @@
           "free": true
         },
         {
+          "model": "qwen4",
+          "score": 47.1,
+          "free": false
+        },
+        {
           "model": "gemini-3-5-flash-lite",
           "score": 46.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-pro",
+          "score": 42.0,
           "free": false
         },
         {
@@ -10857,6 +11566,10 @@
         {
           "model": "opencode/gpt-6.2-astra",
           "score": 92.7
+        },
+        {
+          "model": "opencode-go/qwen4-max",
+          "score": 92.2
         },
         {
           "model": "opencode/claude-opus-5-5",
@@ -10991,6 +11704,10 @@
           "score": 86.0
         },
         {
+          "model": "opencode-go/minimax-m4",
+          "score": 85.8
+        },
+        {
           "model": "opencode/claude-sonnet-4-6",
           "score": 85.6
         },
@@ -10999,12 +11716,28 @@
           "score": 85.2
         },
         {
+          "model": "opencode-go/glm-5.4",
+          "score": 85.2
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 85.0
+        },
+        {
           "model": "opencode-go/hy4",
           "score": 85.0
         },
         {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 84.0
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 84.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
@@ -11061,6 +11794,10 @@
         {
           "model": "opencode/gpt-5.1",
           "score": 80.4
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 79.6
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -11139,6 +11876,10 @@
           "score": 69.4
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 68.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 67.1
         },
@@ -11177,6 +11918,10 @@
         {
           "model": "opencode/grok-4.5",
           "score": 59.9
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/claude-opus-4-5",
@@ -11377,6 +12122,11 @@
           "free": false
         },
         {
+          "model": "qwen4",
+          "score": 92.2,
+          "free": false
+        },
+        {
           "model": "claude-opus-5-6",
           "score": 92.1,
           "free": false
@@ -11522,8 +12272,18 @@
           "free": false
         },
         {
+          "model": "minimax-m4",
+          "score": 85.8,
+          "free": false
+        },
+        {
           "model": "claude-sonnet-4-6",
           "score": 85.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 85.2,
           "free": false
         },
         {
@@ -11537,9 +12297,24 @@
           "free": false
         },
         {
+          "model": "subq-savant-1-4",
+          "score": 85.0,
+          "free": false
+        },
+        {
           "model": "claude-opus-4-6",
           "score": 84.9,
           "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 84.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-flash",
+          "score": 84.0,
+          "free": true
         },
         {
           "model": "deepseek-v4-pro",
@@ -11602,9 +12377,9 @@
           "free": false
         },
         {
-          "model": "mimo-v2-6-flash",
-          "score": 80.0,
-          "free": true
+          "model": "mimo-v2-6-pro",
+          "score": 79.6,
+          "free": false
         },
         {
           "model": "gpt-5-3-codex",
@@ -11704,6 +12479,11 @@
         {
           "model": "gemini-3-8-flash",
           "score": 69.4,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 68.6,
           "free": false
         },
         {
@@ -11892,6 +12672,10 @@
           "score": 92.7
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 92.2
+        },
+        {
           "model": "opencode/claude-opus-5-5",
           "score": 92.2
         },
@@ -12024,6 +12808,10 @@
           "score": 86.0
         },
         {
+          "model": "opencode-go/minimax-m4",
+          "score": 85.8
+        },
+        {
           "model": "opencode/claude-sonnet-4-6",
           "score": 85.6
         },
@@ -12032,12 +12820,28 @@
           "score": 85.2
         },
         {
+          "model": "opencode-go/glm-5.4",
+          "score": 85.2
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 85.0
+        },
+        {
           "model": "opencode-go/hy4",
           "score": 85.0
         },
         {
           "model": "opencode/claude-opus-4-6",
           "score": 84.9
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 84.0
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 84.0
         },
         {
           "model": "opencode-go/deepseek-v4-pro",
@@ -12094,6 +12898,10 @@
         {
           "model": "opencode/gpt-5.1",
           "score": 80.4
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 79.6
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -12172,6 +12980,10 @@
           "score": 69.4
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 68.6
+        },
+        {
           "model": "opencode/gemini-3.7-flash",
           "score": 67.1
         },
@@ -12210,6 +13022,10 @@
         {
           "model": "opencode/grok-4.5",
           "score": 59.9
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/claude-opus-4-5",
@@ -12410,6 +13226,11 @@
           "free": false
         },
         {
+          "model": "qwen4",
+          "score": 92.2,
+          "free": false
+        },
+        {
           "model": "claude-opus-5-6",
           "score": 92.1,
           "free": false
@@ -12555,8 +13376,18 @@
           "free": false
         },
         {
+          "model": "minimax-m4",
+          "score": 85.8,
+          "free": false
+        },
+        {
           "model": "claude-sonnet-4-6",
           "score": 85.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 85.2,
           "free": false
         },
         {
@@ -12570,9 +13401,24 @@
           "free": false
         },
         {
+          "model": "subq-savant-1-4",
+          "score": 85.0,
+          "free": false
+        },
+        {
           "model": "claude-opus-4-6",
           "score": 84.9,
           "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 84.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-flash",
+          "score": 84.0,
+          "free": true
         },
         {
           "model": "deepseek-v4-pro",
@@ -12635,9 +13481,9 @@
           "free": false
         },
         {
-          "model": "mimo-v2-6-flash",
-          "score": 80.0,
-          "free": true
+          "model": "mimo-v2-6-pro",
+          "score": 79.6,
+          "free": false
         },
         {
           "model": "gpt-5-3-codex",
@@ -12737,6 +13583,11 @@
         {
           "model": "gemini-3-8-flash",
           "score": 69.4,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 68.6,
           "free": false
         },
         {
@@ -12892,6 +13743,10 @@
       "think": "default",
       "go_ranked": [
         {
+          "model": "opencode-go/longcat-2.5",
+          "score": 86.0
+        },
+        {
           "model": "opencode/gpt-6.2-astra",
           "score": 83.0
         },
@@ -12950,6 +13805,10 @@
         {
           "model": "opencode/gemini-3.5-flash",
           "score": 77.6
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 76.0
         },
         {
           "model": "opencode-go/gemini-4-argon",
@@ -13068,6 +13927,14 @@
           "score": 65.7
         },
         {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 65.0
+        },
+        {
+          "model": "opencode-go/step-5",
+          "score": 65.0
+        },
+        {
           "model": "opencode-go/glm-5.3",
           "score": 65.0
         },
@@ -13110,6 +13977,10 @@
         {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.5
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/grok-4.5",
@@ -13252,6 +14123,11 @@
       ],
       "ranked": [
         {
+          "model": "longcat-2-5",
+          "score": 86.0,
+          "free": false
+        },
+        {
           "model": "gpt-6-2-astra",
           "score": 83.0,
           "free": false
@@ -13327,6 +14203,11 @@
           "free": false
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 76.0,
+          "free": true
+        },
+        {
           "model": "gemini-4-argon",
           "score": 74.3,
           "free": false
@@ -13365,11 +14246,6 @@
           "model": "claude-fable-5-1",
           "score": 73.3,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 72.0,
-          "free": true
         },
         {
           "model": "nemotron-3-5-lightning",
@@ -13488,6 +14364,16 @@
         },
         {
           "model": "glm-5-3-fast",
+          "score": 65.0,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 65.0,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
           "score": 65.0,
           "free": false
         },
@@ -13643,6 +14529,10 @@
       "think": "minimal",
       "go_ranked": [
         {
+          "model": "opencode-go/longcat-2.5",
+          "score": 86.0
+        },
+        {
           "model": "opencode/gpt-6.2-astra",
           "score": 83.0
         },
@@ -13701,6 +14591,10 @@
         {
           "model": "opencode/gemini-3.5-flash",
           "score": 77.6
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 76.0
         },
         {
           "model": "opencode-go/gemini-4-argon",
@@ -13819,6 +14713,14 @@
           "score": 65.7
         },
         {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 65.0
+        },
+        {
+          "model": "opencode-go/step-5",
+          "score": 65.0
+        },
+        {
           "model": "opencode-go/glm-5.3",
           "score": 65.0
         },
@@ -13861,6 +14763,10 @@
         {
           "model": "opencode/gemini-3.6-flash",
           "score": 58.5
+        },
+        {
+          "model": "opencode-go/hy4-flash",
+          "score": 58.0
         },
         {
           "model": "opencode/grok-4.5",
@@ -14003,6 +14909,11 @@
       ],
       "ranked": [
         {
+          "model": "longcat-2-5",
+          "score": 86.0,
+          "free": false
+        },
+        {
           "model": "gpt-6-2-astra",
           "score": 83.0,
           "free": false
@@ -14078,6 +14989,11 @@
           "free": false
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 76.0,
+          "free": true
+        },
+        {
           "model": "gemini-4-argon",
           "score": 74.3,
           "free": false
@@ -14116,11 +15032,6 @@
           "model": "claude-fable-5-1",
           "score": 73.3,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 72.0,
-          "free": true
         },
         {
           "model": "nemotron-3-5-lightning",
@@ -14239,6 +15150,16 @@
         },
         {
           "model": "glm-5-3-fast",
+          "score": 65.0,
+          "free": false
+        },
+        {
+          "model": "step-5",
+          "score": 65.0,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
           "score": 65.0,
           "free": false
         },
@@ -14639,6 +15560,10 @@
           "score": 77.0
         },
         {
+          "model": "opencode-go/step-5",
+          "score": 76.3
+        },
+        {
           "model": "opencode/gpt-6-sol",
           "score": 75.2
         },
@@ -14647,8 +15572,16 @@
           "score": 75.2
         },
         {
+          "model": "opencode-go/mimo-v2.6-flash",
+          "score": 75.0
+        },
+        {
           "model": "opencode/gemini-helium",
           "score": 73.8
+        },
+        {
+          "model": "opencode-go/subq-savant-1.4",
+          "score": 72.0
         },
         {
           "model": "opencode/gpt-5.3-codex",
@@ -14693,6 +15626,10 @@
         {
           "model": "opencode/claude-opus-4-8",
           "score": 66.6
+        },
+        {
+          "model": "opencode-go/longcat-2.5",
+          "score": 66.0
         },
         {
           "model": "opencode/amazon-ergo-1.0",
@@ -14777,6 +15714,14 @@
         {
           "model": "opencode/gpt-5.2",
           "score": 60.6
+        },
+        {
+          "model": "opencode-go/glm-5.4",
+          "score": 60.4
+        },
+        {
+          "model": "opencode-go/minimax-m4",
+          "score": 60.2
         },
         {
           "model": "opencode-go/gpt-5.6-luna",
@@ -14871,6 +15816,10 @@
           "score": 53.6
         },
         {
+          "model": "opencode-go/hy4-flash",
+          "score": 52.0
+        },
+        {
           "model": "opencode/qwen3.5-plus",
           "score": 52.0
         },
@@ -14907,8 +15856,16 @@
           "score": 48.9
         },
         {
+          "model": "opencode-go/qwen4-max",
+          "score": 47.1
+        },
+        {
           "model": "opencode/gemini-3.5-flash-lite",
           "score": 46.0
+        },
+        {
+          "model": "opencode-go/mimo-v2.6-pro",
+          "score": 42.0
         },
         {
           "model": "opencode/gpt-5.4-nano",
@@ -15116,6 +16073,11 @@
           "free": false
         },
         {
+          "model": "step-5",
+          "score": 76.3,
+          "free": false
+        },
+        {
           "model": "gpt-6-sol",
           "score": 75.2,
           "free": false
@@ -15126,19 +16088,24 @@
           "free": true
         },
         {
+          "model": "mimo-v2-6-flash",
+          "score": 75.0,
+          "free": true
+        },
+        {
           "model": "gemini-helium",
           "score": 73.8,
+          "free": false
+        },
+        {
+          "model": "subq-savant-1-4",
+          "score": 72.0,
           "free": false
         },
         {
           "model": "gpt-5-3-codex",
           "score": 71.0,
           "free": false
-        },
-        {
-          "model": "mimo-v2-6-flash",
-          "score": 71.0,
-          "free": true
         },
         {
           "model": "claude-opus-4-7",
@@ -15193,6 +16160,11 @@
         {
           "model": "gpt-5-1-codex",
           "score": 66.6,
+          "free": false
+        },
+        {
+          "model": "longcat-2-5",
+          "score": 66.0,
           "free": false
         },
         {
@@ -15293,6 +16265,16 @@
         {
           "model": "gpt-5-2",
           "score": 60.6,
+          "free": false
+        },
+        {
+          "model": "glm-5-4",
+          "score": 60.4,
+          "free": false
+        },
+        {
+          "model": "minimax-m4",
+          "score": 60.2,
           "free": false
         },
         {
@@ -15471,8 +16453,18 @@
           "free": true
         },
         {
+          "model": "qwen4",
+          "score": 47.1,
+          "free": false
+        },
+        {
           "model": "gemini-3-5-flash-lite",
           "score": 46.0,
+          "free": false
+        },
+        {
+          "model": "mimo-v2-6-pro",
+          "score": 42.0,
           "free": false
         },
         {
@@ -15648,21 +16640,33 @@
     "gpt-6-luna": "responses",
     "claude-haiku-5-5": "messages",
     "kimi-k3": "chat",
+    "mimo-v2.6-flash": "chat",
+    "mimo-v2.6-pro": "chat",
     "minimax-m3": "chat",
     "minimax-m3.1-flash": "chat",
     "qwen3.8-max": "chat",
     "qwen3.8-flash": "messages",
+    "qwen3.7-plus": "messages",
     "kimi-k3.1-pro": "chat",
     "gemini-4-argon": "chat",
     "hy4": "chat",
+    "qwen4-max": "messages",
+    "longcat-2.5": "chat",
+    "step-5": "chat",
     "jev-1.14": "systemone",
     "gemini-decision-1": "systemone",
     "gpt-6-luna-decision": "systemone",
+    "hy4-flash": "chat",
+    "glm-5.4": "chat",
+    "minimax-m4": "chat",
     "muse-ember-1.1": "responses",
     "deepseek-v4.1-flash-fast": "chat",
     "jev-1.16": "systemone",
     "glm-5.3-fast": "chat",
     "kimi-k3.1-pro-fast": "chat",
+    "kimi-k3.2-flash": "chat",
+    "subq-savant-1.4": "responses",
+    "subq-savant-1.5": "responses",
     "claude-fable-5": "messages",
     "jev-1.13": "systemone",
     "claude-fable-5-1": "messages",
@@ -15806,17 +16810,29 @@
     "opencode-go/gpt-6-luna": "/inference/openai/v1",
     "opencode-go/claude-haiku-5-5": "/inference/anthropic/v1",
     "opencode-go/kimi-k3": "/inference/openai/v1",
+    "opencode-go/mimo-v2.6-flash": "/inference/go/openai/v1",
+    "opencode-go/mimo-v2.6-pro": "/inference/go/openai/v1",
     "opencode-go/minimax-m3": "/inference/openai/v1",
     "opencode-go/minimax-m3.1-flash": "/inference/openai/v1",
     "opencode-go/qwen3.8-max": "/inference/openai/v1",
     "opencode-go/qwen3.8-flash": "/inference/anthropic/v1",
+    "opencode-go/qwen3.7-plus": "/inference/go/anthropic/v1",
     "opencode-go/kimi-k3.1-pro": "/inference/openai/v1",
     "opencode-go/gemini-4-argon": "/inference/go/openai/v1",
     "opencode-go/hy4": "/inference/openai/v1",
+    "opencode-go/qwen4-max": "/inference/go/anthropic/v1",
+    "opencode-go/longcat-2.5": "/inference/go/openai/v1",
+    "opencode-go/step-5": "/inference/go/openai/v1",
+    "opencode-go/hy4-flash": "/inference/go/openai/v1",
+    "opencode-go/glm-5.4": "/inference/go/openai/v1",
+    "opencode-go/minimax-m4": "/inference/go/openai/v1",
     "opencode-go/muse-ember-1.1": "/inference/openai/v1",
     "opencode-go/deepseek-v4.1-flash-fast": "/inference/openai/v1",
     "opencode-go/glm-5.3-fast": "/inference/openai/v1",
     "opencode-go/kimi-k3.1-pro-fast": "/inference/openai/v1",
+    "opencode-go/kimi-k3.2-flash": "/inference/go/openai/v1",
+    "opencode-go/subq-savant-1.4": "/inference/go/openai/v1",
+    "opencode-go/subq-savant-1.5": "/inference/go/openai/v1",
     "opencode/claude-fable-5": "/inference/anthropic/v1",
     "opencode/claude-fable-5-1": "/inference/anthropic/v1",
     "opencode/claude-haiku-4-5": "/inference/anthropic/v1",
@@ -15961,6 +16977,8 @@
     "opencode-go/gpt-6-luna": "gpt-6-luna",
     "opencode-go/claude-haiku-5-5": "claude-haiku-5-5",
     "opencode-go/kimi-k3": "kimi-k3",
+    "opencode-go/mimo-v2.6-flash": "mimo-v2.6-flash",
+    "opencode-go/mimo-v2.6-pro": "mimo-v2.6-pro",
     "opencode-go/minimax-m3": "minimax-m3",
     "opencode-go/minimax-m3.1-flash": "minimax-m3.1-flash",
     "opencode-go/qwen3.8-max": "qwen3.8-max",
@@ -15969,10 +16987,19 @@
     "opencode-go/kimi-k3.1-pro": "kimi-k3.1-pro",
     "opencode-go/gemini-4-argon": "gemini-4-argon",
     "opencode-go/hy4": "hy4",
+    "opencode-go/qwen4-max": "qwen4-max",
+    "opencode-go/longcat-2.5": "longcat-2.5",
+    "opencode-go/step-5": "step-5",
+    "opencode-go/hy4-flash": "hy4-flash",
+    "opencode-go/glm-5.4": "glm-5.4",
+    "opencode-go/minimax-m4": "minimax-m4",
     "opencode-go/muse-ember-1.1": "muse-ember-1.1",
     "opencode-go/deepseek-v4.1-flash-fast": "deepseek-v4.1-flash-fast",
     "opencode-go/glm-5.3-fast": "glm-5.3-fast",
     "opencode-go/kimi-k3.1-pro-fast": "kimi-k3.1-pro-fast",
+    "opencode-go/kimi-k3.2-flash": "kimi-k3.2-flash",
+    "opencode-go/subq-savant-1.4": "subq-savant-1.4",
+    "opencode-go/subq-savant-1.5": "subq-savant-1.5",
     "opencode/claude-fable-5": "claude-fable-5",
     "opencode/claude-fable-5-1": "claude-fable-5-1",
     "opencode/claude-haiku-4-5": "claude-haiku-4-5",
@@ -16117,6 +17144,8 @@
     "opencode-go/gpt-6-luna": "gpt-6-luna",
     "opencode-go/claude-haiku-5-5": "claude-haiku-5-5",
     "opencode-go/kimi-k3": "kimi-k3",
+    "opencode-go/mimo-v2.6-flash": "mimo-v2.6-flash",
+    "opencode-go/mimo-v2.6-pro": "mimo-v2.6-pro",
     "opencode-go/minimax-m3": "minimax-m3",
     "opencode-go/minimax-m3.1-flash": "minimax-m3.1-flash",
     "opencode-go/qwen3.8-max": "qwen3.8-max",
@@ -16125,10 +17154,19 @@
     "opencode-go/kimi-k3.1-pro": "kimi-k3.1-pro",
     "opencode-go/gemini-4-argon": "gemini-4-argon",
     "opencode-go/hy4": "hy4",
+    "opencode-go/qwen4-max": "qwen4-max",
+    "opencode-go/longcat-2.5": "longcat-2.5",
+    "opencode-go/step-5": "step-5",
+    "opencode-go/hy4-flash": "hy4-flash",
+    "opencode-go/glm-5.4": "glm-5.4",
+    "opencode-go/minimax-m4": "minimax-m4",
     "opencode-go/muse-ember-1.1": "muse-ember-1.1",
     "opencode-go/deepseek-v4.1-flash-fast": "deepseek-v4.1-flash-fast",
     "opencode-go/glm-5.3-fast": "glm-5.3-fast",
     "opencode-go/kimi-k3.1-pro-fast": "kimi-k3.1-pro-fast",
+    "opencode-go/kimi-k3.2-flash": "kimi-k3.2-flash",
+    "opencode-go/subq-savant-1.4": "subq-savant-1.4",
+    "opencode-go/subq-savant-1.5": "subq-savant-1.5",
     "opencode/claude-fable-5": "claude-fable-5",
     "opencode/claude-fable-5-1": "claude-fable-5-1",
     "opencode/claude-haiku-4-5": "claude-haiku-4-5",
@@ -16440,6 +17478,12 @@
     "opencode-go/kimi-k3": [
       "chat"
     ],
+    "opencode-go/mimo-v2.6-flash": [
+      "chat"
+    ],
+    "opencode-go/mimo-v2.6-pro": [
+      "chat"
+    ],
     "opencode-go/minimax-m3": [
       "chat"
     ],
@@ -16467,6 +17511,25 @@
     "opencode-go/hy4": [
       "chat"
     ],
+    "opencode-go/qwen4-max": [
+      "chat",
+      "responses"
+    ],
+    "opencode-go/longcat-2.5": [
+      "chat"
+    ],
+    "opencode-go/step-5": [
+      "chat"
+    ],
+    "opencode-go/hy4-flash": [
+      "chat"
+    ],
+    "opencode-go/glm-5.4": [
+      "chat"
+    ],
+    "opencode-go/minimax-m4": [
+      "chat"
+    ],
     "opencode-go/muse-ember-1.1": [
       "responses"
     ],
@@ -16478,6 +17541,15 @@
     ],
     "opencode-go/kimi-k3.1-pro-fast": [
       "chat"
+    ],
+    "opencode-go/kimi-k3.2-flash": [
+      "chat"
+    ],
+    "opencode-go/subq-savant-1.4": [
+      "responses"
+    ],
+    "opencode-go/subq-savant-1.5": [
+      "responses"
     ],
     "opencode/claude-fable-5": [
       "chat",
@@ -16992,6 +18064,12 @@
     "opencode-go/kimi-k3": [
       "chat"
     ],
+    "opencode-go/mimo-v2.6-flash": [
+      "chat"
+    ],
+    "opencode-go/mimo-v2.6-pro": [
+      "chat"
+    ],
     "opencode-go/minimax-m3": [
       "chat"
     ],
@@ -17019,6 +18097,25 @@
     "opencode-go/hy4": [
       "chat"
     ],
+    "opencode-go/qwen4-max": [
+      "chat",
+      "responses"
+    ],
+    "opencode-go/longcat-2.5": [
+      "chat"
+    ],
+    "opencode-go/step-5": [
+      "chat"
+    ],
+    "opencode-go/hy4-flash": [
+      "chat"
+    ],
+    "opencode-go/glm-5.4": [
+      "chat"
+    ],
+    "opencode-go/minimax-m4": [
+      "chat"
+    ],
     "opencode-go/muse-ember-1.1": [
       "responses"
     ],
@@ -17030,6 +18127,15 @@
     ],
     "opencode-go/kimi-k3.1-pro-fast": [
       "chat"
+    ],
+    "opencode-go/kimi-k3.2-flash": [
+      "chat"
+    ],
+    "opencode-go/subq-savant-1.4": [
+      "responses"
+    ],
+    "opencode-go/subq-savant-1.5": [
+      "responses"
     ],
     "opencode/claude-fable-5": [
       "chat",
@@ -17378,22 +18484,34 @@
     "gpt-6-luna": "responses",
     "claude-haiku-5-5": "messages",
     "kimi-k3": "chat",
+    "mimo-v2.6-flash": "chat",
+    "mimo-v2.6-pro": "chat",
     "minimax-m3": "chat",
     "minimax-m3.1-flash": "chat",
     "qwen3.8-max": "chat",
     "qwen3.8-flash": "messages",
+    "qwen3.7-plus": "messages",
     "kimi-k3.1-pro": "chat",
     "gemini-4-argon": "chat",
     "hy4": "chat",
+    "qwen4-max": "messages",
+    "longcat-2.5": "chat",
+    "step-5": "chat",
     "jev-1.14": "systemone",
     "gemini-decision-1": "systemone",
     "gpt-6-luna-decision": "systemone",
+    "hy4-flash": "chat",
+    "glm-5.4": "chat",
+    "minimax-m4": "chat",
     "muse-ember-1.1": "responses",
     "deepseek-v4.1-flash-fast": "chat",
     "gemini-decision-2": "systemone",
     "jev-1.16": "systemone",
     "glm-5.3-fast": "chat",
     "kimi-k3.1-pro-fast": "chat",
+    "kimi-k3.2-flash": "chat",
+    "subq-savant-1.4": "responses",
+    "subq-savant-1.5": "responses",
     "claude-fable-5": "messages",
     "jev-1.13": "systemone",
     "claude-fable-5-1": "messages",
