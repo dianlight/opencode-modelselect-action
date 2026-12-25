@@ -21,6 +21,7 @@ const os = require('node:os');
 const path = require('node:path');
 const childProcess = require('node:child_process');
 const crypto = require('node:crypto');
+const { once } = require('node:events');
 
 function getInput(name, { fallback = '' } = {}) {
   const key = `INPUT_${name.replace(/ /g, '_').toUpperCase()}`;
@@ -40,12 +41,15 @@ function notice(message) {
   console.log(`::notice::${message}`);
 }
 
-// Bounded timeouts (ms) for every child process we spawn. Fail-closed: a
-// timeout is reported via fail() and stops the step.
+// Bounded timeouts (ms) for every child process and download we issue.
+// Fail-closed: a timeout is reported via fail() and stops the step.
 const TIMEOUTS = Object.freeze({
   preselect: 60 * 1000,
   versionCheck: 10 * 1000,
   install: 10 * 60 * 1000,
+  sumsDownload: 30 * 1000,
+  archiveDownload: 10 * 60 * 1000,
+  extract: 5 * 60 * 1000,
   run: 30 * 60 * 1000,
   probe: 8 * 1000,
   probeDeadline: 30 * 1000,
@@ -54,6 +58,14 @@ const TIMEOUTS = Object.freeze({
 // Bounded concurrency for preselection access probes: candidates are probed
 // in chain order with at most PROBE_CONCURRENCY requests in flight.
 const PROBE_CONCURRENCY = 3;
+
+// Pinned upstream GitHub release for the hash-verified OpenCode 2 CLI.
+// Upstream publishes unsigned SHA256SUMS (no cosign/signatures), so this pin
+// is TOFU at pin-refresh time; refresh it deliberately via a PR.
+const DEFAULT_OPENCODE_VERSION = 'v2.6.7';
+const DEFAULT_RELEASE_BASE = 'https://github.com/anomalyco/opencode/releases/download';
+const MAX_SUMS_BYTES = 1024 * 1024;
+const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
 
 function isExecTimeout(err, timeoutMs) {
   if (!err) return false;
@@ -600,25 +612,199 @@ function opencodeMajorVersion(bin) {
   return match ? Number(match[1]) : null;
 }
 
-function installOpenCode() {
-  const bin = path.join(os.homedir(), '.opencode', 'bin', 'opencode');
+function releaseAssetName(platform = os.platform(), arch = os.arch()) {
+  if (platform !== 'darwin' && platform !== 'linux') {
+    fail(`Unsupported OpenCode 2 release platform: ${platform} (expected darwin or linux).`);
+  }
+  if (arch !== 'x64' && arch !== 'arm64') {
+    fail(`Unsupported OpenCode 2 release architecture: ${arch} (expected x64 or arm64).`);
+  }
+  return `opencode-${platform}-${arch}.${platform === 'darwin' ? 'zip' : 'tar.gz'}`;
+}
+
+function installSources({ platform, arch } = {}) {
+  const version = getInput('opencode-version') || DEFAULT_OPENCODE_VERSION;
+  if (!/^v\d+\.\d+\.\d+(?:[-+][A-Za-z0-9._-]+)?$/.test(version)) {
+    fail(`Input 'opencode-version' must be a v2 release tag (e.g. '${DEFAULT_OPENCODE_VERSION}'), got '${version}'.`);
+  }
+  const base = (getInput('opencode-release-base-url') || `${DEFAULT_RELEASE_BASE}/${version}`).replace(/\/+$/, '');
+  const sumsUrl = getInput('opencode-sums-url') || `${base}/SHA256SUMS`;
+  for (const [name, url] of [['opencode-release-base-url', base], ['opencode-sums-url', sumsUrl]]) {
+    let parsed;
+    try { parsed = new URL(url); } catch { fail(`Input '${name}' is not a valid URL: ${url}`); }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      fail(`Input '${name}' must be an http(s) URL: ${url}`);
+    }
+  }
+  const asset = releaseAssetName(platform, arch);
+  return { version, base, sumsUrl, asset, archiveUrl: `${base}/${asset}` };
+}
+
+/** Strict `sha256sum` format; returns null on malformed manifest or missing asset. */
+function parseSha256Sums(text, asset) {
+  if (typeof text !== 'string' || text.trim() === '') return null;
+  let expected = null;
+  let entries = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (line === '') continue;
+    const match = line.match(/^([0-9a-fA-F]{64})[ \t]+\*?([^\s]+)\s*$/);
+    if (!match) return null;
+    entries += 1;
+    if (match[2] === asset) {
+      if (expected !== null) return null;
+      expected = match[1].toLowerCase();
+    }
+  }
+  return entries > 0 ? expected : null;
+}
+
+function isFetchTimeout(err) {
+  const name = String(err?.name || err?.cause?.name || '');
+  return name === 'TimeoutError' || name === 'AbortError' || isExecTimeout(err, 1);
+}
+
+async function fetchStream(url, timeoutMs) {
+  let res;
+  try {
+    res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    if (isFetchTimeout(err)) {
+      throw Object.assign(new Error(`Request timed out after ${timeoutMs}ms: ${url}`), { timeout: true });
+    }
+    throw new Error(`Request failed for ${url}: ${err?.message ?? err}`);
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+  if (!res.body) throw new Error(`Empty response body fetching ${url}`);
+  return res.body;
+}
+
+async function downloadText(url, { timeoutMs, maxBytes }) {
+  const body = await fetchStream(url, timeoutMs);
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of body) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buf.length;
+    if (size > maxBytes) throw new Error(`Download exceeds ${maxBytes} bytes: ${url}`);
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function downloadFile(url, dest, { timeoutMs, maxBytes }) {
+  const body = await fetchStream(url, timeoutMs);
+  const hash = crypto.createHash('sha256');
+  let size = 0;
+  const out = fs.createWriteStream(dest, { mode: 0o600 });
+  // once(out, 'open' | 'drain') and out.end(cb) surface stream errors; this
+  // guard prevents a late unhandled 'error' event after destroy().
+  out.on('error', () => {});
+  try {
+    await once(out, 'open');
+    for await (const chunk of body) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buf.length;
+      if (size > maxBytes) throw new Error(`Download exceeds ${maxBytes} bytes: ${url}`);
+      hash.update(buf);
+      if (!out.write(buf)) await once(out, 'drain');
+    }
+    await new Promise((resolve, reject) => { out.end((err) => (err ? reject(err) : resolve())); });
+  } catch (err) {
+    out.destroy();
+    try { fs.unlinkSync(dest); } catch { /* best effort */ }
+    throw err;
+  }
+  return { sha256: hash.digest('hex'), size };
+}
+
+function extractArchive(archivePath, asset, extractDir) {
+  let cmd;
+  let args;
+  if (asset.endsWith('.zip')) {
+    cmd = 'unzip';
+    args = ['-q', '-o', archivePath, '-d', extractDir];
+  } else if (asset.endsWith('.tar.gz') || asset.endsWith('.tar')) {
+    const head = Buffer.alloc(2);
+    const fd = fs.openSync(archivePath, 'r');
+    try { fs.readSync(fd, head, 0, 2, 0); } finally { fs.closeSync(fd); }
+    cmd = 'tar';
+    args = [head[0] === 0x1f && head[1] === 0x8b ? '-xzf' : '-xf', archivePath, '-C', extractDir];
+  } else {
+    fail(`Unsupported OpenCode 2 release asset: ${asset}`);
+  }
+  try {
+    childProcess.execFileSync(cmd, args, { stdio: 'inherit', timeout: TIMEOUTS.extract });
+  } catch (err) {
+    if (isExecTimeout(err, TIMEOUTS.extract)) {
+      throw Object.assign(new Error(`Extraction timed out after ${TIMEOUTS.extract}ms.`), { timeout: true });
+    }
+    throw new Error(`Could not extract ${asset}: ${err?.message ?? err}`);
+  }
+}
+
+async function installOpenCode({ home, platform, arch } = {}) {
+  const installHome = home || canonical(os.homedir());
+  const bin = path.join(installHome, '.opencode', 'bin', 'opencode');
   const major = fs.existsSync(bin) ? opencodeMajorVersion(bin) : null;
   if (major === 2) {
     notice(`OpenCode 2 already installed at ${bin}`);
   } else {
-    notice(major ? `OpenCode ${major} found; installing OpenCode 2 at ${bin}` : 'Installing OpenCode 2…');
+    const sources = installSources({ platform, arch });
+    notice(major
+      ? `OpenCode ${major} found; installing OpenCode 2 ${sources.version} (${sources.asset}) at ${bin}`
+      : `Installing OpenCode 2 ${sources.version} (${sources.asset})…`);
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-v2-install-'));
     try {
-      // V1's installer (opencode.ai/install) would silently downgrade this
-      // binary; only the /v2/ installer ships the V2 CLI and plugin API.
-      childProcess.execFileSync('bash', [
-        '-c',
-        'curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path',
-      ], { stdio: 'inherit', timeout: TIMEOUTS.install });
-    } catch (err) {
-      if (isExecTimeout(err, TIMEOUTS.install)) {
-        fail(`OpenCode 2 installer timed out after ${TIMEOUTS.install}ms.`);
+      let sumsText;
+      try {
+        sumsText = await downloadText(sources.sumsUrl, {
+          timeoutMs: TIMEOUTS.sumsDownload, maxBytes: MAX_SUMS_BYTES,
+        });
+      } catch (err) {
+        if (err.timeout) fail(`OpenCode 2 SHA256SUMS download timed out after ${TIMEOUTS.sumsDownload}ms.`);
+        fail(`Could not download OpenCode 2 SHA256SUMS: ${err?.message ?? err}`);
       }
-      fail(`Could not install OpenCode 2: ${err?.message ?? err}`);
+      const expected = parseSha256Sums(sumsText, sources.asset);
+      if (!expected) {
+        fail(`Missing or malformed SHA256SUMS entry for '${sources.asset}' at ${sources.sumsUrl}.`);
+      }
+      const archivePath = path.join(tempDir, sources.asset);
+      let actual;
+      try {
+        ({ sha256: actual } = await downloadFile(sources.archiveUrl, archivePath, {
+          timeoutMs: TIMEOUTS.archiveDownload, maxBytes: MAX_ARCHIVE_BYTES,
+        }));
+      } catch (err) {
+        if (err.timeout) fail(`OpenCode 2 archive download timed out after ${TIMEOUTS.archiveDownload}ms.`);
+        fail(`Could not download OpenCode 2 archive ${sources.asset}: ${err?.message ?? err}`);
+      }
+      if (!crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'))) {
+        fail(`OpenCode 2 archive checksum mismatch for '${sources.asset}': expected ${expected}, got ${actual}.`);
+      }
+      const extractDir = path.join(tempDir, 'extract');
+      fs.mkdirSync(extractDir);
+      try {
+        extractArchive(archivePath, sources.asset, extractDir);
+      } catch (err) {
+        if (err.timeout) fail(`OpenCode 2 installer timed out after ${TIMEOUTS.extract}ms.`);
+        fail(`Could not install OpenCode 2: ${err?.message ?? err}`);
+      }
+      const extractedBin = path.join(extractDir, 'opencode');
+      if (!fs.existsSync(extractedBin) || !fs.statSync(extractedBin).isFile()) {
+        fail(`OpenCode 2 archive '${sources.asset}' did not contain an 'opencode' binary.`);
+      }
+      fs.mkdirSync(path.dirname(bin), { recursive: true });
+      const stagedBin = path.join(path.dirname(bin), `.opencode-install-${process.pid}-${Date.now()}`);
+      try {
+        fs.copyFileSync(extractedBin, stagedBin);
+        fs.chmodSync(stagedBin, 0o755);
+        fs.renameSync(stagedBin, bin);
+      } catch (err) {
+        try { fs.unlinkSync(stagedBin); } catch { /* best effort */ }
+        fail(`Could not install OpenCode 2 binary at ${bin}: ${err?.message ?? err}`);
+      }
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
     }
     if (!fs.existsSync(bin) || opencodeMajorVersion(bin) !== 2) {
       fail('OpenCode 2 installer did not leave a v2 binary at ~/.opencode/bin/opencode.');
@@ -663,7 +849,7 @@ async function main() {
   ];
   if (!written.some(Boolean)) fail(`Could not write a plugin config (tried ${globalConfig} and ${projectConfig}).`);
 
-  const bin = installOpenCode();
+  const bin = await installOpenCode();
   const childEnv = {
     ...process.env,
     MODEL: model,
@@ -737,7 +923,16 @@ module.exports = {
   mergeConfig,
   opencodeMajorVersion,
   installOpenCode,
+  installSources,
+  releaseAssetName,
+  parseSha256Sums,
+  fetchStream,
+  downloadText,
+  downloadFile,
+  extractArchive,
+  isFetchTimeout,
   main,
   TIMEOUTS,
   isExecTimeout,
+  DEFAULT_OPENCODE_VERSION,
 };

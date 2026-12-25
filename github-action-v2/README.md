@@ -3,8 +3,9 @@
 One GitHub Action that does what the v1 pair does, but keeps model selection
 inside OpenCode:
 
-1. installs OpenCode 2 from `https://opencode.ai/v2/install` (and replaces a
-   cached 1.x binary), because the bundled plugin uses the V2 plugin API,
+1. installs a pinned, SHA256-verified OpenCode 2 GitHub release archive (and
+   replaces a cached 1.x binary), because the bundled plugin uses the V2 plugin
+   API,
 2. writes the bundled `plugin/` into the global and project `opencode.json`
    with the options passed to this action,
 3. runs `opencode run` with the preselected model and prompt as CLI flags.
@@ -52,6 +53,9 @@ OpenCode action inputs:
 | `mentions` | `""` | Comma-separated trigger phrases. |
 | `variant` | `""` | Reasoning-effort variant. |
 | `oidc_base_url` | `""` | Custom OIDC exchange base URL. |
+| `opencode-version` | `v2.6.7` | Pinned OpenCode 2 GitHub release tag for the hash-verified installer. |
+| `opencode-release-base-url` | `""` | Base URL of the pinned release's assets; defaults to `https://github.com/anomalyco/opencode/releases/download/<opencode-version>`. |
+| `opencode-sums-url` | `""` | `SHA256SUMS` manifest URL; defaults to `<opencode-release-base-url>/SHA256SUMS`. |
 
 Modelselect/plugin inputs (all forwarded as plugin options):
 
@@ -92,6 +96,42 @@ Modelselect/plugin inputs (all forwarded as plugin options):
 Secrets are never written to `opencode.json`: `opencode-token` is passed only
 to the `opencode run` child process as `OPENCODE_API_KEY`, and
 `jev-token` should be supplied through the same environment variable.
+
+## Installer pin and pin-refresh procedure
+
+`installOpenCode()` no longer pipes `curl … | bash` from `https://opencode.ai/v2/install`.
+It picks the release archive for the runner's platform/architecture
+(`opencode-darwin-arm64.zip`, `opencode-darwin-x64.zip`,
+`opencode-linux-x64.tar.gz`, `opencode-linux-arm64.tar.gz`), downloads both the
+archive and the release's `SHA256SUMS`, parses the expected digest for that
+asset, verifies the downloaded bytes' SHA-256 with `crypto.timingSafeEqual`,
+and only then extracts the `opencode` binary into `~/.opencode/bin/` (mode
+`0755`). A missing, malformed or mismatched checksum, an unsupported platform,
+or a download/extract timeout fails the step closed. An existing v2 binary is
+still left alone (idempotency), and `GITHUB_PATH` still gets
+`~/.opencode/bin`.
+
+Upstream (`https://opencode.ai/v2/install` and GitHub v2 releases) publishes
+no signatures or cosign attestations, only unsigned `SHA256SUMS`. Trust is
+therefore hash-based TOFU established at pin-refresh time, not cryptographic
+provenance from a signed release.
+
+To refresh the pin:
+
+1. Pick the new upstream v2 release tag from
+   `https://github.com/anomalyco/opencode/releases` and check its `SHA256SUMS`
+   asset (and, optionally, compare the manifest digest against the release
+   API's `sha256:` asset `digest` field).
+2. Open a PR updating `opencode-version` in `github-action-v2/action.yml` and
+   the mirrored root `action-v2.yml`, plus `DEFAULT_OPENCODE_VERSION` in
+   `github-action-v2/src/index.js` if the default should track the new tag.
+   Overriding `opencode-version` alone already derives both URLs from the tag;
+   alternatively set `opencode-release-base-url` and `opencode-sums-url`
+   explicitly to pin an alternate mirror/manifest.
+3. Verify `node --check src/index.js`, `npm test`, `mise run lint-yaml`, and
+   `npm run sim` in `github-action-v2/` and the repo root, then merge. A
+   workflow can also override the three `opencode-*` inputs on a single step
+   without changing the defaults.
 
 ## Outputs
 

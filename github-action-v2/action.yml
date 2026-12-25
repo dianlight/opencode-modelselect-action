@@ -54,6 +54,25 @@ inputs:
     description: Base URL for the OIDC token exchange API.
     required: false
     default: ""
+  opencode-version:
+    description: >-
+      Pinned OpenCode 2 GitHub release tag used by the hash-verified installer.
+      Refresh via a PR; upstream publishes unsigned SHA256SUMS only, so this
+      pin is hash-based trust-on-first-use at pin-refresh time.
+    required: false
+    default: v2.6.7
+  opencode-release-base-url:
+    description: >-
+      Base URL of the pinned release's download assets. Empty defaults to
+      https://github.com/anomalyco/opencode/releases/download/<opencode-version>.
+    required: false
+    default: ""
+  opencode-sums-url:
+    description: >-
+      URL of the pinned release's SHA256SUMS manifest. Empty defaults to
+      <opencode-release-base-url>/SHA256SUMS.
+    required: false
+    default: ""
 
   task-type:
     description: Task type pinned for the plugin, or `auto` for heuristics.
