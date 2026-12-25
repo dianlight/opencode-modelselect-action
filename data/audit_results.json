@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-25T03:24:13.216921+00:00",
+  "timestamp": "2026-12-25T18:19:37.691942+00:00",
   "livebench_snapshot": "2026-12-16",
   "livebench_source": "https://livebench.ai/data/20261216/table.csv",
   "livebench_v1_snapshot": "2026_06_25",
@@ -14,8 +14,8 @@
   },
   "pricing_source": "https://opencode.ai/docs/it/zen#pricing",
   "model_config": {
-    "updated": true,
-    "timestamp": "2026-12-25T03:24:13.216929+00:00",
+    "updated": false,
+    "timestamp": "2026-12-25T18:19:37.691950+00:00",
     "livebench_snapshot": "2026-12-16"
   },
   "provider_catalog": {
@@ -34,7 +34,7 @@
     "console": true
   },
   "model_registry": {
-    "updated": false,
+    "updated": true,
     "schema_version": 2,
     "models": 187
   }

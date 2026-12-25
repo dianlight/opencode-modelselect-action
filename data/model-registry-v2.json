@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-24T23:25:14.867138+00:00",
+  "timestamp": "2026-12-25T18:19:24.115703+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -2315,7 +2315,7 @@
           ]
         }
       ],
-      "score": 72.6
+      "score": 72.4
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",
@@ -2472,7 +2472,7 @@
           ]
         }
       ],
-      "score": 73.2
+      "score": 72.0
     },
     "gpt-5-3-codex-spark": {
       "id": "gpt-5-3-codex-spark",
@@ -2525,7 +2525,7 @@
           ]
         }
       ],
-      "score": 78.8
+      "score": 66.6
     },
     "gpt-5-4-mini": {
       "id": "gpt-5-4-mini",
