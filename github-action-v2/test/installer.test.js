@@ -379,6 +379,74 @@ describe('installOpenCode pinned archive verification', () => {
     });
   });
 
+  it('fails closed when an archive member uses a ../opencode traversal name', async () => {
+    await withInstaller(async (state) => {
+      const asset = mod.releaseAssetName('linux', 'x64');
+      const archive = Buffer.from('fake-archive-bytes');
+      mockDownloads(state, { archive, sumsText: `${sha256(archive)}  ${asset}\n` });
+      const outside = path.join(state.root, 'escaped-opencode');
+      state.execImpl = (prog, args) => {
+        if (prog === 'tar') {
+          const dir = args[args.indexOf('-C') + 1];
+          // Simulate an extractor honoring a traversal member name: it writes
+          // outside extractDir instead of (or in addition to) opencode there.
+          fs.writeFileSync(outside, state.binaryContent, { mode: 0o755 });
+          return '';
+        }
+        if (Array.isArray(args) && args[0] === '--version') return 'opencode 2.6.7\n';
+        return '';
+      };
+      await expectFail(mod.installOpenCode({ home: state.home, platform: 'linux', arch: 'x64' }));
+      assert.ok(state.errors.some((m) => /did not contain an 'opencode' binary/.test(m)));
+      assert.equal(fs.existsSync(path.join(state.home, '.opencode', 'bin', 'opencode')), false);
+    });
+  });
+
+  it('fails closed when an archive member uses an opencode/../evil traversal name', async () => {
+    await withInstaller(async (state) => {
+      const asset = mod.releaseAssetName('linux', 'x64');
+      const archive = Buffer.from('fake-archive-bytes');
+      mockDownloads(state, { archive, sumsText: `${sha256(archive)}  ${asset}\n` });
+      state.execImpl = (prog, args) => {
+        if (prog === 'tar') {
+          const dir = args[args.indexOf('-C') + 1];
+          // Simulate extraction resolving a traversal member into a sibling
+          // of extractDir rather than a real opencode binary inside it.
+          fs.writeFileSync(path.join(dir, '..', 'evil'), state.binaryContent, { mode: 0o755 });
+          return '';
+        }
+        if (Array.isArray(args) && args[0] === '--version') return 'opencode 2.6.7\n';
+        return '';
+      };
+      await expectFail(mod.installOpenCode({ home: state.home, platform: 'linux', arch: 'x64' }));
+      assert.ok(state.errors.some((m) => /did not contain an 'opencode' binary/.test(m)));
+      assert.equal(fs.existsSync(path.join(state.home, '.opencode', 'bin', 'opencode')), false);
+    });
+  });
+
+  it('fails closed when the extractDir parent is symlinked for traversal', async () => {
+    await withInstaller(async (state) => {
+      const asset = mod.releaseAssetName('linux', 'x64');
+      const archive = Buffer.from('fake-archive-bytes');
+      mockDownloads(state, { archive, sumsText: `${sha256(archive)}  ${asset}\n` });
+      state.execImpl = (prog, args) => {
+        if (prog === 'tar') {
+          const dir = args[args.indexOf('-C') + 1];
+          // Symlinked parent component: extraction must not follow it out
+          // of extractDir.
+          fs.symlinkSync(state.root, path.join(dir, 'opencode'));
+          fs.writeFileSync(path.join(dir, 'opencode', 'evil'), state.binaryContent, { mode: 0o755 });
+          return '';
+        }
+        if (Array.isArray(args) && args[0] === '--version') return 'opencode 2.6.7\n';
+        return '';
+      };
+      await expectFail(mod.installOpenCode({ home: state.home, platform: 'linux', arch: 'x64' }));
+      assert.ok(state.errors.some((m) => /did not contain an 'opencode' binary/.test(m)));
+      assert.equal(fs.existsSync(path.join(state.home, '.opencode', 'bin', 'opencode')), false);
+    });
+  });
+
   it('passes the member name to extractArchive for both formats', () => {
     withInstaller((state) => {
       const dir = path.join(state.root, 'out');
