@@ -40,3 +40,6 @@
 - 2026-12-24: `fetch` defaults to `redirect:'follow'`; host-allowlist validation must set `redirect:'error'` or tokens can egress on a 302 from an allowlisted host.
 - 2026-12-24: Generated config probe maps must key by published provider-scoped refs and exclude unroutable models, or `pipeline/maintenance-unroutable-defaults` sim fails.
 - 2026-12-24: `scripts/build-core.js --check` rebuilds extension bundles to verify parity and restores committed copies; requires bun deps installed in `openchamber-modelselect/`.
+- 2026-12-25: Desktop OpenChamber env (`OPENCHAMBER_OPENCODE_CWD`, `OPENCHAMBER_RUNTIME`) leaks into `npm run sim` spawned service and breaks `service/quota-chain-models` via real HOME caches; run sim with `env -u OPENCHAMBER_OPENCODE_CWD -u OPENCHAMBER_RUNTIME`.
+- 2026-12-25: Extension `contributes.sessionEvents.events` is the delivery allowlist — a handler for `session-deleted`/`session-archived` is dead in production unless those types are declared (SDK grants are scoped to the declared list).
+- 2026-12-25: 7-design run (P5, E4→E1, A3, B2→B5→B3): all passed review (P5 2 rounds for docs+sim, E1 2 for manifest events, B3 3 for zip-slip/symlink/traversal tests), merged cleanly into `integration/impl-ok-designs @ 59fd55c` (207 root tests, 186 sim, 203 extension tests); base remained `integration/review-suggestions` due to concurrent main drift.
