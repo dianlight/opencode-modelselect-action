@@ -459,12 +459,13 @@ anchor makes that session route on every turn — the picker *is* the switch:
   `docs/routing-flow.md`.
 
   Dependency/runtime: `@zenmux/rosetta-ai` is pinned in `plugin/package.json`
-  (`1.0.44`). Rosetta declares `engines.node >=22` while this plugin still
+  (`1.0.49`). Rosetta declares `engines.node >=22` while this plugin still
   advertises `>=20`; the library is loaded lazily, so the plugin itself still
   starts on Node 20, but auto-rosetta translation needs Node 22+. CI uses
-  Node 26. `npm audit` reports two moderate advisories in the transitive
-  `@stablelib/ed25519` → `standardwebhooks` chain of the converter's SDK deps;
-  the conversion path does not use webhook signature verification.
+  Node 26. `npm audit` is clean: transitive `standardwebhooks@1.4.2` (via the
+  converter's SDK deps) bundles its signature verifier and has no runtime
+  dependencies, removing the earlier `@stablelib/ed25519` chain
+  (GHSA-x3ff-w252-2g7j).
 
   Supported target matrix (from `x-modelselect-endpoint`):
 
