@@ -722,13 +722,13 @@ function extractArchive(archivePath, asset, extractDir) {
   let args;
   if (asset.endsWith('.zip')) {
     cmd = 'unzip';
-    args = ['-q', '-o', archivePath, '-d', extractDir];
+    args = ['-q', '-o', archivePath, 'opencode', '-d', extractDir];
   } else if (asset.endsWith('.tar.gz') || asset.endsWith('.tar')) {
     const head = Buffer.alloc(2);
     const fd = fs.openSync(archivePath, 'r');
     try { fs.readSync(fd, head, 0, 2, 0); } finally { fs.closeSync(fd); }
     cmd = 'tar';
-    args = [head[0] === 0x1f && head[1] === 0x8b ? '-xzf' : '-xf', archivePath, '-C', extractDir];
+    args = [head[0] === 0x1f && head[1] === 0x8b ? '-xzf' : '-xf', archivePath, '-C', extractDir, 'opencode'];
   } else {
     fail(`Unsupported OpenCode 2 release asset: ${asset}`);
   }
@@ -790,7 +790,8 @@ async function installOpenCode({ home, platform, arch } = {}) {
         fail(`Could not install OpenCode 2: ${err?.message ?? err}`);
       }
       const extractedBin = path.join(extractDir, 'opencode');
-      if (!fs.existsSync(extractedBin) || !fs.statSync(extractedBin).isFile()) {
+      const extractedStat = fs.lstatSync(extractedBin, { throwIfNoEntry: false });
+       if (!extractedStat || extractedStat.isSymbolicLink() || !extractedStat.isFile()) {
         fail(`OpenCode 2 archive '${sources.asset}' did not contain an 'opencode' binary.`);
       }
       fs.mkdirSync(path.dirname(bin), { recursive: true });

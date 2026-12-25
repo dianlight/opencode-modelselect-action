@@ -338,6 +338,66 @@ describe('installOpenCode pinned archive verification', () => {
     });
   });
 
+  it('extracts only the single opencode member', async () => {
+    await withInstaller(async (state) => {
+      const asset = mod.releaseAssetName('linux', 'x64');
+      const archive = Buffer.from('fake-archive-bytes');
+      mockDownloads(state, { archive, sumsText: `${sha256(archive)}  ${asset}\n` });
+      await mod.installOpenCode({ home: state.home, platform: 'linux', arch: 'x64' });
+      const tarCall = state.execCalls.find((c) => c.prog === 'tar');
+      assert.ok(tarCall, 'tar should be invoked');
+      assert.equal(tarCall.args[tarCall.args.length - 1], 'opencode', 'tar must name only the opencode member');
+    });
+
+    await withInstaller(async (state) => {
+      const asset = mod.releaseAssetName('darwin', 'arm64');
+      const archive = Buffer.from('fake-zip-bytes');
+      mockDownloads(state, { archive, sumsText: `${sha256(archive)}  ${asset}\n` });
+      await mod.installOpenCode({ home: state.home, platform: 'darwin', arch: 'arm64' });
+      const unzipCall = state.execCalls.find((c) => c.prog === 'unzip');
+      assert.ok(unzipCall, 'unzip should be invoked');
+      assert.ok(unzipCall.args.includes('opencode'), 'unzip must name only the opencode member');
+    });
+  });
+
+  it('fails closed when the extracted opencode entry is a symlink', async () => {
+    await withInstaller(async (state) => {
+      const asset = mod.releaseAssetName('linux', 'x64');
+      const archive = Buffer.from('fake-archive-bytes');
+      mockDownloads(state, { archive, sumsText: `${sha256(archive)}  ${asset}\n` });
+      state.execImpl = (prog, args) => {
+        if (prog === 'tar') {
+          const dir = args[args.indexOf('-C') + 1];
+          fs.symlinkSync('/etc/passwd', path.join(dir, 'opencode'));
+          return '';
+        }
+        if (Array.isArray(args) && args[0] === '--version') return 'opencode 2.6.7\n';
+        return '';
+      };
+      await expectFail(mod.installOpenCode({ home: state.home, platform: 'linux', arch: 'x64' }));
+      assert.ok(state.errors.some((m) => /did not contain an 'opencode' binary/.test(m)));
+    });
+  });
+
+  it('passes the member name to extractArchive for both formats', () => {
+    withInstaller((state) => {
+      const dir = path.join(state.root, 'out');
+      fs.mkdirSync(dir);
+      const gzPath = path.join(state.root, 'archive.tar.gz');
+      const zipPath = path.join(state.root, 'archive.zip');
+      fs.writeFileSync(gzPath, Buffer.from([0x1f, 0x8b, 0x00]));
+      fs.writeFileSync(zipPath, Buffer.from('pk'));
+
+      mod.extractArchive(gzPath, 'opencode-linux-x64.tar.gz', dir);
+      mod.extractArchive(zipPath, 'opencode-darwin-arm64.zip', dir);
+
+      const tarCall = state.execCalls.find((c) => c.prog === 'tar');
+      const unzipCall = state.execCalls.find((c) => c.prog === 'unzip');
+      assert.equal(tarCall.args[tarCall.args.length - 1], 'opencode');
+      assert.ok(unzipCall.args.includes('opencode'));
+    });
+  });
+
   it('source contains no curl-to-bash installation pipeline', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8');
     assert.equal(/curl[^\n]*\|\s*bash/.test(src), false);
