@@ -4091,28 +4091,43 @@ def generate_score_reference_table(
     except (OSError, ValueError, TypeError):
         chain_map, anchor_map, protocol_map = {}, {}, {}
 
-    # Routability check used to explain why a model is absent from chains.
-    endpoint_tokens = {
-        m["id"]: _endpoint_token(m.get("endpoint")) or m.get("wire")
-        for m in (*free_models, *go_models)
-        if m.get("id") and (_endpoint_token(m.get("endpoint")) or m.get("wire"))
-    }
+    # Origin metadata (declared model type / API), not just the resulting
+    # missing endpoint. Used to explain why a model never enters a chain.
+    api_origin: dict[str, str] = {}
+    for path, key in ((ZEN_MODELS_PATH, "all"), (GO_MODELS_PATH, "data")):
+        try:
+            rows = load_json(path).get(key) or []
+        except (OSError, ValueError, TypeError):
+            rows = []
+        for r in rows:
+            if isinstance(r, dict) and r.get("id"):
+                typ = r.get("type")
+                api = r.get("recommended_api")
+                if typ or api:
+                    api_origin[_canonical_catalog_key(str(r["id"]))] = (
+                        f"type={typ}, api={api}" if typ and api else f"type={typ or api}"
+                    )
 
     def _unused_cause(mid: str, variants: list[dict[str, Any]]) -> str:
         if _is_meta_model(mid):
             return "virtual/meta router (separate table)"
-        tokens = {
-            resolve_endpoint_token(str(v.get("model") or mid), endpoint_tokens)
+        proto = protocol_map.get(mid)
+        if proto in ("systemone", "decisions"):
+            return f"non-routable protocol ({proto}; requires refine step)"
+        types = sorted({
+            str(t)
             for v in variants
-        }
-        if not (tokens & ROUTABLE_TOKENS):
-            bad = ", ".join(sorted(t for t in tokens if t))
-            if bad:
-                return f"unroutable protocol ({bad})"
-            return "unroutable (no wire endpoint)"
+            for t in (v.get("model_types") or [])
+            if str(t) in NON_AGENTIC_TYPES or str(t) in ("tool-call", "decision", "router")
+        })
+        if types:
+            return f"non-chat model type ({', '.join(types)})"
+        declared = api_origin.get(mid)
+        if declared:
+            return f"non-chat catalog API ({declared})"
         if get_model_source(mid, livebench) == "missing":
             return "no score (LiveBench / fallback / benchmark)"
-        return "not in any ranked chain (filtered)"
+        return "partner model without custom chat route in this Console inventory"
 
     lines = [
         "",

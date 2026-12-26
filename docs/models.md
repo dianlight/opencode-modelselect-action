@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-26 07:44 UTC**.
+> Last updated: **2026-12-26 08:09 UTC**.
 > LiveBench data: **352 models scored** (37 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -97,12 +97,12 @@
 | glm | GLM-5.3-Flash | chat | opencode, opencode-go, orcarouter | ✅ v2 | 63.6 | 63.4 | 77.6 | 73.7 | — | plan#68, review#68, ui-design#32, ui-testing#44, api-testing#44, debug#68, refactor#44, security#68, code#44, mechanical-engineer#68, web-search#68, tool-call#43 | $0.15 | $0.5 | $0.2375 | opencode: $0.15/$0.5 ($0.2375), opencode-go: $0.15/$0.5 ($0.2375), orcarouter: Free | auto-rosetta, auto-tool-call |
 | glm | GLM-5.4 | chat | opencode-go | ✅ v2 | 69.3 | 60.4 | 85.2 | 75.8 | — | plan#43, review#43, ui-design#28, ui-testing#58, api-testing#58, debug#43, refactor#58, security#43, code#58, mechanical-engineer#43, web-search#43, tool-call#57 | $1.4 | $4.4 | $2.15 | opencode-go: $1.4/$4.4 ($2.15) | auto-rosetta, auto-tool-call |
 | gpt | GPT-5 | responses | opencode | ✅ v1 | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#2, issue-triage#3, review#2, ui-design#66, ui-testing#60, api-testing#60, docs#3, debug#2, refactor#60, security#2, code#60, mechanical-engineer#2, web-search#2, generic#3, small-model#3, tool-call#59 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) | auto-rosetta, auto-small, auto-tool-call |
-| gpt | GPT-5.1 | chat | opencode | ✅ v1 | 60.8 | 52.0 | 66.3 | 30.0 | 63.1 | plan#61, issue-triage#37, review#61, ui-design#59, ui-testing#50, api-testing#50, docs#37, debug#61, refactor#50, security#61, code#50, mechanical-engineer#61, web-search#61, generic#37, small-model#37, tool-call#49 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) | auto-rosetta, auto-small, auto-tool-call |
+| gpt | GPT-5.1 | chat | opencode | ✅ v1 | 39.7 | 48.0 | 32.8 | 42.9 | 44.9 | plan#61, issue-triage#37, review#61, ui-design#59, ui-testing#50, api-testing#50, docs#37, debug#61, refactor#50, security#61, code#50, mechanical-engineer#61, web-search#61, generic#37, small-model#37, tool-call#49 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) | auto-rosetta, auto-small, auto-tool-call |
 | gpt | GPT-5.1 Codex | chat | opencode | ✅ v1 | 69.3 | 60.7 | 77.1 | 41.9 | 66.8 | plan#69, issue-triage#29, review#69, ui-design#64, ui-testing#36, api-testing#36, docs#29, debug#69, refactor#36, security#69, code#36, mechanical-engineer#69, web-search#69, generic#29, small-model#29, tool-call#35 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275), opencode: $1.25/$10 ($3.4375) | auto-rosetta, auto-small, auto-tool-call |
 | gpt | GPT-5.1 Codex Mini | chat | opencode | ✅ v1 | 60.8 | 52.0 | 66.3 | 30.0 | 63.1 | plan#85, issue-triage#53, review#85, ui-design#99, ui-testing#85, api-testing#85, docs#53, debug#85, refactor#85, security#85, code#85, mechanical-engineer#85, web-search#85, generic#53, small-model#53, tool-call#83 | $0.25 | $2 | $0.6875 | opencode: $0.25/$2 ($0.6875) | auto-rosetta, auto-small, auto-tool-call |
 | gpt | GPT-5.2 | chat | opencode | ✅ v1 | 75.2 | 60.6 | 86.1 | 58.4 | 70.1 | plan#39, issue-triage#34, review#39, ui-design#63, ui-testing#57, api-testing#57, docs#34, debug#39, refactor#57, security#39, code#57, mechanical-engineer#39, web-search#39, generic#34, small-model#34, tool-call#56 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) | auto-rosetta, auto-small, auto-tool-call |
 | gpt | GPT-5.2 Codex | chat | opencode | ✅ v1 | 74.0 | 63.1 | 82.8 | 56.0 | 70.1 | plan#54, issue-triage#35, review#54, ui-design#73, ui-testing#46, api-testing#46, docs#35, debug#54, refactor#46, security#54, code#46, mechanical-engineer#54, web-search#54, generic#35, small-model#35, tool-call#45 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) | auto-rosetta, auto-small, auto-tool-call |
-| gpt | GPT-5.3 Codex | chat | opencode | ✅ v1 | 73.2 | 64.3 | 79.3 | 64.3 | 70.8 | plan#63, issue-triage#21, review#63, ui-design#52, ui-testing#24, api-testing#24, docs#21, debug#63, refactor#24, security#63, code#24, mechanical-engineer#63, web-search#63, generic#21, small-model#21, tool-call#24 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) | auto-rosetta, auto-small, auto-tool-call |
+| gpt | GPT-5.3 Codex | chat | opencode | ✅ v1 | 72.0 | 71.0 | 72.6 | 57.5 | 74.0 | plan#63, issue-triage#21, review#63, ui-design#52, ui-testing#24, api-testing#24, docs#21, debug#63, refactor#24, security#63, code#24, mechanical-engineer#63, web-search#63, generic#21, small-model#21, tool-call#24 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) | auto-rosetta, auto-small, auto-tool-call |
 | gpt | GPT-5.3 Codex Spark | chat | opencode | ✅ v1 | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#3, issue-triage#4, review#3, ui-design#67, ui-testing#61, api-testing#61, docs#4, debug#3, refactor#61, security#3, code#61, mechanical-engineer#3, web-search#3, generic#4, small-model#4, tool-call#60 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) | auto-rosetta, auto-small, auto-tool-call |
 | gpt | GPT-5.4 | chat | opencode | ✅ v1 | 66.6 | 53.6 | 74.1 | 43.9 | 67.4 | plan#25, issue-triage#19, review#25, ui-design#45, ui-testing#45, api-testing#45, docs#19, debug#25, refactor#45, security#25, code#45, mechanical-engineer#25, web-search#25, generic#19, small-model#19, tool-call#44 | $2.5 | $15 | $5.625 | opencode: $2.5/$15 ($5.625) | auto-rosetta, auto-small, auto-tool-call |
 | gpt | GPT-5.4 Mini | chat | opencode | ✅ v1 | 33.9 | 40.1 | 28.8 | 30.6 | 38.6 | plan#107, issue-triage#72, review#107, ui-design#98, ui-testing#101, api-testing#101, docs#72, debug#107, refactor#101, security#107, code#101, mechanical-engineer#107, web-search#107, generic#72, small-model#72, tool-call#98 | $0.75 | $4.5 | $1.6875 | opencode: $0.75/$4.5 ($1.6875) | auto-rosetta, auto-small, auto-tool-call |
@@ -171,79 +171,79 @@
 
 | Model Family | Model Name | Protocol | Provider | Score source | Overall | Coding | Reasoning | Vision | Instruction Following | Task Chains | In $/1M | Out $/1M | Blended $/1M | Costs by provider | Cause of non-use |
 |-------------|------------|----------|----------|--------------|---------|--------|-----------|--------|----------------------|-----------|---------|----------|--------------|-------------------|------------------|
-| bge | BGE M3 | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | opencode: $0.01/$0 ($0.0075) | unroutable (no wire endpoint) |
-| codestral | Codestral Embed | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | opencode: $0.15/$0 ($0.1125) | unroutable (no wire endpoint) |
-| cohere | Embed 5 Fast | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.08 | $0 | $0.06 | opencode: $0.08/$0 ($0.06) | unroutable (no wire endpoint) |
-| cohere | Embed 5 Pro | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.12 | $0 | $0.09 | opencode: $0.12/$0 ($0.09) | unroutable (no wire endpoint) |
-| decisions | Decisions Fast | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free | unroutable (no wire endpoint) |
-| drex | Drex Max | chat | openrouter | 📋 fallback | 61.6 | 30.0 | 61.6 | 5.0 | 50.0 | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| drex | Drex Max Finance | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| drex | Drex V1.5 | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| ernie | Ernie 5.5 Flash Preview | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| flint | Flint V1.0 | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| gemini | gemini-2.5-computer-use-preview-10-2025 | chat | google | ❌ missing | — | — | — | — | — | — | — | — | — | google: —/— (—) | unroutable (no wire endpoint) |
-| gemini | Gemini 3.8 Flash Lite TTS | chat | opencode | 📋 fallback | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | — | — | — | — | opencode: $0.5/— (—) | unroutable (no wire endpoint) |
-| gemini | Gemini 3.8 Flash TTS | chat | opencode | 📋 fallback | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | — | — | — | — | opencode: $0.5/— (—) | unroutable (no wire endpoint) |
-| gemini | Gemini Decision 1 | systemone | opencode, opencode-go | 📋 fallback | 66.0 | 30.0 | 66.0 | 40.0 | 50.0 | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) | unroutable protocol (systemone) |
-| gemini | Gemini Decision 2 | systemone | opencode, opencode-go | 📋 fallback | 78.6 | 30.0 | 78.6 | 40.0 | 50.0 | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) | unroutable (no wire endpoint) |
-| gemini | Gemini Embedding 001 | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | opencode: $0.15/$0 ($0.1125) | unroutable (no wire endpoint) |
-| gemini | Gemini Embedding 2 | chat | opencode, opencode-go | ❌ missing | — | — | — | — | — | — | $0.2 | $0 | $0.15 | opencode: $0.2/$0 ($0.15), opencode-go: $0.2/$0 ($0.15) | unroutable (no wire endpoint) |
-| gemini | Gemini Hydrogen Latest | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| gemini | Nano Banana 2.1 | chat | opencode | ❌ missing | — | — | — | — | — | — | $1.5 | $7.5 | $3 | opencode: $1.5/$7.5 ($3) | no score (LiveBench / fallback / benchmark) |
-| gemini | Nano Banana 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | $1.5 | $7.5 | $3 | opencode: $1.5/$7.5 ($3) | no score (LiveBench / fallback / benchmark) |
-| gemini | Gemini Omni 1.2 Flash | chat | opencode | ❌ missing | — | — | — | — | — | — | $1.5 | $9 | $3.375 | opencode: $1.5/$9 ($3.375) | unroutable (no wire endpoint) |
-| gemini | Gemini Transcribe 1 | chat | opencode | ❌ missing | — | — | — | — | — | — | $1.25 | $7.5 | $2.8125 | opencode: $1.25/$7.5 ($2.8125) | unroutable (no wire endpoint) |
-| glyph | Glyph Cluster | chat | vercel-ai-gateway | ❌ missing | — | — | — | — | — | — | Free | Free | Free | vercel-ai-gateway: Free | unroutable (no wire endpoint) |
-| gpt | GPT-6 Luna Decision | systemone | opencode, opencode-go | ✅ v2 | 61.8 | 58.1 | 81.8 | 76.1 | — | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) | unroutable protocol (systemone) |
-| gpt | GPT Image 2.5 Sunburst | chat | opencode | ❌ missing | — | — | — | — | — | — | $8 | $30 | $13.5 | opencode: $8/$30 ($13.5) | unroutable (no wire endpoint) |
-| gpt | GPT-Live 1 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| gpt | GPT-Live 1.1 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| gpt | GPT-Transcribe | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| grok | Grok Imagine Image 2.0 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| grok | Grok Imagine Video 1.5 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| grok | Grok Imagine Video 1.5 Lite | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| grok | Grok Voice Transcribe 2.0 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| grok | Grok Voice TTS 1.0 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: $15/— (—) | unroutable (no wire endpoint) |
-| jev | Jev 1.13 | chat | opencode | 📋 fallback | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | — | $0.042 | $0 | $0.0315 | opencode: Free, opencode: $0.042/$0 ($0.0315) | unroutable protocol (systemone) |
-| jev | Jev 1.14 | chat | opencode, opencode-go | 📋 fallback | 66.2 | 30.0 | 66.2 | 40.0 | 50.0 | — | $0.042 | $0 | $0.0315 | opencode: $0.042/$0 ($0.0315), opencode-go: $0.042/$0 ($0.0315) | unroutable protocol (systemone) |
-| jev | Jev 1.16 | chat | opencode, opencode-go | 📋 fallback | 73.3 | 30.0 | 73.3 | 40.0 | 50.0 | — | $0.021 | $0 | $0.0158 | opencode: $0.021/$0 ($0.0158), opencode-go: $0.021/$0 ($0.0158) | unroutable protocol (systemone) |
-| kimi | Kimi K3.2 Flash | chat | opencode-go | ❌ missing | — | — | — | — | — | — | $0.3 | $1.2 | $0.525 | opencode-go: $0.3/$1.2 ($0.525) | no score (LiveBench / fallback / benchmark) |
-| kokoro | Kokoro 82M | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.99 | — | — | opencode: $0.99/— (—) | unroutable (no wire endpoint) |
-| ling | Ling 3.2 Flash | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| lingdt | LingDT Decision Fast 1.0 (free) | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free | unroutable (no wire endpoint) |
-| lyria | Lyria 4 | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free | unroutable (no wire endpoint) |
-| minimax | MiniMax H3 Highspeed | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| minimax | MiniMax H3 Image | chat | opencode | ❌ missing | — | — | — | — | — | — | $2.3 | $3.8 | $2.675 | opencode: $2.3/$3.8 ($2.675) | unroutable (no wire endpoint) |
-| minimax | MiniMax H3 Lite | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| minimax | MiniMax H3 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| mistral | Mistral Embed | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075) | unroutable (no wire endpoint) |
-| muse | Muse Image 2 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| muse | Muse Video 2 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| nemotron | Nemotron 3.5 Embed 1B (free) | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: $0/— (—) | unroutable (no wire endpoint) |
-| nemotron | Nemotron 3.5 Embed 8B (free) | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: $0/— (—) | unroutable (no wire endpoint) |
-| nemotron | Nemotron 3 Embed 1b | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| pareto | Pareto Latest | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| particle | Particle-1 (free) | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free | unroutable (no wire endpoint) |
-| qwen3 | Qwen3 Embedding 8B | chat | opencode, opencode-go | ❌ missing | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | opencode: $0.01/$0 ($0.0075), opencode-go: $0.01/$0 ($0.0075) | unroutable (no wire endpoint) |
-| seedance | Seedance 2.5 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| seedance | Seedance 2.5 Flash | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| seedream | Seedream 5.5 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| sonic | Sonic 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | $65 | — | — | opencode: $65/— (—) | unroutable (no wire endpoint) |
-| span | Span-01 Lite | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free, openrouter: Free | unroutable (no wire endpoint) |
-| subq | SubQ Savant 1.5 | chat | opencode-go | ❌ missing | — | — | — | — | — | — | $0.1 | $0.5 | $0.2 | opencode-go: $0.1/$0.5 ($0.2) | no score (LiveBench / fallback / benchmark) |
-| text | text-embedding-3-large | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.13 | $0 | $0.0975 | opencode: $0.13/$0 ($0.0975) | unroutable (no wire endpoint) |
-| text | text-embedding-3-small | chat | opencode, opencode-go | ❌ missing | — | — | — | — | — | — | $0.02 | $0 | $0.015 | opencode: $0.02/$0 ($0.015), opencode-go: $0.02/$0 ($0.015) | unroutable (no wire endpoint) |
-| toolcall | Toolcall (free) | chat | openrouter, vercel-ai-gateway | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free, vercel-ai-gateway: Free | unroutable (no wire endpoint) |
-| toolcall | Toolcall Fast | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | unroutable (no wire endpoint) |
-| veo | Veo 3.1 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| veo | Veo 3.1 Fast | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| voxtral | Voxtral Mini Transcribe 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| voxtral | Voxtral Small Transcribe 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| voxtral | Voxtral TTS 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | $13 | — | — | opencode: $13/— (—) | unroutable (no wire endpoint) |
-| voyage | voyage-4 | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.06 | $0 | $0.045 | opencode: $0.06/$0 ($0.045) | unroutable (no wire endpoint) |
-| voyage | voyage-code-4 | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.12 | $0 | $0.09 | opencode: $0.12/$0 ($0.09) | unroutable (no wire endpoint) |
-| whisper | Whisper 3 Large | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
-| whisper | Whisper Large v3 Turbo | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | unroutable (no wire endpoint) |
+| bge | BGE M3 | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | opencode: $0.01/$0 ($0.0075) | non-chat model type (embedding) |
+| codestral | Codestral Embed | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | opencode: $0.15/$0 ($0.1125) | non-chat model type (embedding) |
+| cohere | Embed 5 Fast | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.08 | $0 | $0.06 | opencode: $0.08/$0 ($0.06) | non-chat model type (embedding) |
+| cohere | Embed 5 Pro | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.12 | $0 | $0.09 | opencode: $0.12/$0 ($0.09) | non-chat model type (embedding) |
+| decisions | Decisions Fast | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free | non-chat model type (decision) |
+| drex | Drex Max | chat | openrouter | 📋 fallback | 61.6 | 30.0 | 61.6 | 5.0 | 50.0 | — | — | — | — | openrouter: —/— (—) | partner model without custom chat route in this Console inventory |
+| drex | Drex Max Finance | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| drex | Drex V1.5 | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| ernie | Ernie 5.5 Flash Preview | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| flint | Flint V1.0 | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| gemini | gemini-2.5-computer-use-preview-10-2025 | chat | google | ❌ missing | — | — | — | — | — | — | — | — | — | google: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| gemini | Gemini 3.8 Flash Lite TTS | chat | opencode | 📋 fallback | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | — | — | — | — | opencode: $0.5/— (—) | non-chat model type (tts) |
+| gemini | Gemini 3.8 Flash TTS | chat | opencode | 📋 fallback | 67.9 | 65.2 | 69.4 | 65.9 | 65.7 | — | — | — | — | opencode: $0.5/— (—) | non-chat model type (tts) |
+| gemini | Gemini Decision 1 | systemone | opencode, opencode-go | 📋 fallback | 66.0 | 30.0 | 66.0 | 40.0 | 50.0 | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) | non-routable protocol (systemone; requires refine step) |
+| gemini | Gemini Decision 2 | systemone | opencode, opencode-go | 📋 fallback | 78.6 | 30.0 | 78.6 | 40.0 | 50.0 | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) | non-routable protocol (systemone; requires refine step) |
+| gemini | Gemini Embedding 001 | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.15 | $0 | $0.1125 | opencode: $0.15/$0 ($0.1125) | non-chat model type (embedding) |
+| gemini | Gemini Embedding 2 | chat | opencode, opencode-go | ❌ missing | — | — | — | — | — | — | $0.2 | $0 | $0.15 | opencode: $0.2/$0 ($0.15), opencode-go: $0.2/$0 ($0.15) | non-chat model type (embedding) |
+| gemini | Gemini Hydrogen Latest | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| gemini | Nano Banana 2.1 | chat | opencode | ❌ missing | — | — | — | — | — | — | $1.5 | $7.5 | $3 | opencode: $1.5/$7.5 ($3) | non-chat model type (image) |
+| gemini | Nano Banana 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | $1.5 | $7.5 | $3 | opencode: $1.5/$7.5 ($3) | non-chat model type (image, tool-call) |
+| gemini | Gemini Omni 1.2 Flash | chat | opencode | ❌ missing | — | — | — | — | — | — | $1.5 | $9 | $3.375 | opencode: $1.5/$9 ($3.375) | non-chat model type (video) |
+| gemini | Gemini Transcribe 1 | chat | opencode | ❌ missing | — | — | — | — | — | — | $1.25 | $7.5 | $2.8125 | opencode: $1.25/$7.5 ($2.8125) | non-chat model type (transcription) |
+| glyph | Glyph Cluster | chat | vercel-ai-gateway | ❌ missing | — | — | — | — | — | — | Free | Free | Free | vercel-ai-gateway: Free | non-chat model type (tool-call) |
+| gpt | GPT-6 Luna Decision | systemone | opencode, opencode-go | ✅ v2 | 61.8 | 58.1 | 81.8 | 76.1 | — | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075), opencode-go: $0.1/$0 ($0.075) | non-routable protocol (systemone; requires refine step) |
+| gpt | GPT Image 2.5 Sunburst | chat | opencode | ❌ missing | — | — | — | — | — | — | $8 | $30 | $13.5 | opencode: $8/$30 ($13.5) | non-chat model type (image) |
+| gpt | GPT-Live 1 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (speech, tool-call) |
+| gpt | GPT-Live 1.1 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (speech, tool-call) |
+| gpt | GPT-Transcribe | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (transcription) |
+| grok | Grok Imagine Image 2.0 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (image) |
+| grok | Grok Imagine Video 1.5 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| grok | Grok Imagine Video 1.5 Lite | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| grok | Grok Voice Transcribe 2.0 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (transcription) |
+| grok | Grok Voice TTS 1.0 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: $15/— (—) | non-chat model type (tts) |
+| jev | Jev 1.13 | chat | opencode | 📋 fallback | 67.8 | 30.0 | 67.8 | 5.0 | 50.0 | — | $0.042 | $0 | $0.0315 | opencode: Free, opencode: $0.042/$0 ($0.0315) | non-chat model type (decision) |
+| jev | Jev 1.14 | chat | opencode, opencode-go | 📋 fallback | 66.2 | 30.0 | 66.2 | 40.0 | 50.0 | — | $0.042 | $0 | $0.0315 | opencode: $0.042/$0 ($0.0315), opencode-go: $0.042/$0 ($0.0315) | non-chat model type (decision) |
+| jev | Jev 1.16 | chat | opencode, opencode-go | 📋 fallback | 73.3 | 30.0 | 73.3 | 40.0 | 50.0 | — | $0.021 | $0 | $0.0158 | opencode: $0.021/$0 ($0.0158), opencode-go: $0.021/$0 ($0.0158) | non-chat model type (decision) |
+| kimi | Kimi K3.2 Flash | chat | opencode-go | ❌ missing | — | — | — | — | — | — | $0.3 | $1.2 | $0.525 | opencode-go: $0.3/$1.2 ($0.525) | non-chat model type (tool-call) |
+| kokoro | Kokoro 82M | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.99 | — | — | opencode: $0.99/— (—) | non-chat model type (tts) |
+| ling | Ling 3.2 Flash | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| lingdt | LingDT Decision Fast 1.0 (free) | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free | non-chat model type (decision) |
+| lyria | Lyria 4 | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free | no score (LiveBench / fallback / benchmark) |
+| minimax | MiniMax H3 Highspeed | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| minimax | MiniMax H3 Image | chat | opencode | ❌ missing | — | — | — | — | — | — | $2.3 | $3.8 | $2.675 | opencode: $2.3/$3.8 ($2.675) | non-chat model type (image) |
+| minimax | MiniMax H3 Lite | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| minimax | MiniMax H3 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| mistral | Mistral Embed | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.1 | $0 | $0.075 | opencode: $0.1/$0 ($0.075) | non-chat model type (embedding) |
+| muse | Muse Image 2 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (image) |
+| muse | Muse Video 2 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| nemotron | Nemotron 3.5 Embed 1B (free) | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: $0/— (—) | non-chat model type (embedding) |
+| nemotron | Nemotron 3.5 Embed 8B (free) | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: $0/— (—) | non-chat model type (embedding) |
+| nemotron | Nemotron 3 Embed 1b | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| pareto | Pareto Latest | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| particle | Particle-1 (free) | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free | non-chat model type (tool-call) |
+| qwen3 | Qwen3 Embedding 8B | chat | opencode, opencode-go | ❌ missing | — | — | — | — | — | — | $0.01 | $0 | $0.0075 | opencode: $0.01/$0 ($0.0075), opencode-go: $0.01/$0 ($0.0075) | non-chat model type (embedding) |
+| seedance | Seedance 2.5 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| seedance | Seedance 2.5 Flash | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| seedream | Seedream 5.5 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (image) |
+| sonic | Sonic 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | $65 | — | — | opencode: $65/— (—) | non-chat model type (tts) |
+| span | Span-01 Lite | chat | openrouter | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free, openrouter: Free | non-chat model type (decision) |
+| subq | SubQ Savant 1.5 | chat | opencode-go | ❌ missing | — | — | — | — | — | — | $0.1 | $0.5 | $0.2 | opencode-go: $0.1/$0.5 ($0.2) | non-chat model type (tool-call) |
+| text | text-embedding-3-large | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.13 | $0 | $0.0975 | opencode: $0.13/$0 ($0.0975) | non-chat model type (embedding) |
+| text | text-embedding-3-small | chat | opencode, opencode-go | ❌ missing | — | — | — | — | — | — | $0.02 | $0 | $0.015 | opencode: $0.02/$0 ($0.015), opencode-go: $0.02/$0 ($0.015) | non-chat model type (embedding) |
+| toolcall | Toolcall (free) | chat | openrouter, vercel-ai-gateway | ❌ missing | — | — | — | — | — | — | Free | Free | Free | openrouter: Free, vercel-ai-gateway: Free | non-chat model type (tool-call) |
+| toolcall | Toolcall Fast | chat | openrouter | ❌ missing | — | — | — | — | — | — | — | — | — | openrouter: —/— (—) | no score (LiveBench / fallback / benchmark) |
+| veo | Veo 3.1 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| veo | Veo 3.1 Fast | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (video) |
+| voxtral | Voxtral Mini Transcribe 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (transcription) |
+| voxtral | Voxtral Small Transcribe 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (transcription) |
+| voxtral | Voxtral TTS 3 | chat | opencode | ❌ missing | — | — | — | — | — | — | $13 | — | — | opencode: $13/— (—) | non-chat model type (tts) |
+| voyage | voyage-4 | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.06 | $0 | $0.045 | opencode: $0.06/$0 ($0.045) | non-chat model type (embedding) |
+| voyage | voyage-code-4 | chat | opencode | ❌ missing | — | — | — | — | — | — | $0.12 | $0 | $0.09 | opencode: $0.12/$0 ($0.09) | non-chat model type (embedding) |
+| whisper | Whisper 3 Large | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (transcription) |
+| whisper | Whisper Large v3 Turbo | chat | opencode | ❌ missing | — | — | — | — | — | — | — | — | — | opencode: —/— (—) | non-chat model type (transcription) |
 
 ### Virtual / Meta Router Models
 
