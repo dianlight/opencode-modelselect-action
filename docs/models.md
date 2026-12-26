@@ -6,7 +6,7 @@
 ## Model Recommendations by Task Type
 
 > Automatically updated by `opencode-maintenance` workflow.
-> Last updated: **2026-12-25 21:01 UTC**.
+> Last updated: **2026-12-26 03:53 UTC**.
 > LiveBench data: **352 models scored** (37 v2, 315 v1-only).
 > LiveBench v2 snapshot: **2026-12-16**.
 > v2 Source: https://livebench.ai/data/20261216/table.csv
@@ -118,7 +118,7 @@
 | glm | GLM-5.4 | chat | opencode-go | 69.3 | 60.4 | 85.2 | 75.8 | — | plan#43, review#43, ui-design#28, ui-testing#58, api-testing#58, debug#43, refactor#58, security#43, code#58, mechanical-engineer#43, web-search#43, tool-call#57 | $1.4 | $4.4 | $2.15 | opencode-go: $1.4/$4.4 ($2.15) |
 | glyph | Glyph Cluster | chat | vercel-ai-gateway | — | — | — | — | — | — | Free | Free | Free | vercel-ai-gateway: Free |
 | gpt | GPT-5 | responses | opencode | 78.8 | 60.0 | 93.0 | 57.0 | 81.6 | plan#2, issue-triage#3, review#2, ui-design#66, ui-testing#60, api-testing#60, docs#3, debug#2, refactor#60, security#2, code#60, mechanical-engineer#2, web-search#2, generic#3, small-model#3, tool-call#59 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) |
-| gpt | GPT-5.1 | chat | opencode | 72.4 | 66.6 | 77.0 | 58.2 | 71.1 | plan#61, issue-triage#37, review#61, ui-design#59, ui-testing#50, api-testing#50, docs#37, debug#61, refactor#50, security#61, code#50, mechanical-engineer#61, web-search#61, generic#37, small-model#37, tool-call#49 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) |
+| gpt | GPT-5.1 | chat | opencode | 69.3 | 60.7 | 77.1 | 41.9 | 66.8 | plan#61, issue-triage#37, review#61, ui-design#59, ui-testing#50, api-testing#50, docs#37, debug#61, refactor#50, security#61, code#50, mechanical-engineer#61, web-search#61, generic#37, small-model#37, tool-call#49 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275) |
 | gpt | GPT-5.1 Codex | chat | opencode | 69.3 | 60.7 | 77.1 | 41.9 | 66.8 | plan#69, issue-triage#29, review#69, ui-design#64, ui-testing#36, api-testing#36, docs#29, debug#69, refactor#36, security#69, code#36, mechanical-engineer#69, web-search#69, generic#29, small-model#29, tool-call#35 | $1.07 | $8.5 | $2.9275 | opencode: $1.07/$8.5 ($2.9275), opencode: $1.25/$10 ($3.4375) |
 | gpt | GPT-5.1 Codex Mini | chat | opencode | 60.8 | 52.0 | 66.3 | 30.0 | 63.1 | plan#85, issue-triage#53, review#85, ui-design#99, ui-testing#85, api-testing#85, docs#53, debug#85, refactor#85, security#85, code#85, mechanical-engineer#85, web-search#85, generic#53, small-model#53, tool-call#83 | $0.25 | $2 | $0.6875 | opencode: $0.25/$2 ($0.6875) |
 | gpt | GPT-5.2 | chat | opencode | 75.2 | 60.6 | 86.1 | 58.4 | 70.1 | plan#39, issue-triage#34, review#39, ui-design#63, ui-testing#57, api-testing#57, docs#34, debug#39, refactor#57, security#39, code#57, mechanical-engineer#39, web-search#39, generic#34, small-model#34, tool-call#56 | $1.75 | $14 | $4.8125 | opencode: $1.75/$14 ($4.8125) |

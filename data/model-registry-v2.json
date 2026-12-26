@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-25T21:01:17.499032+00:00",
+  "timestamp": "2026-12-26T03:53:52.178671+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1832,7 +1832,6 @@
           "model_types": [
             "image",
             "reasoning",
-            "tool-call",
             "vision"
           ]
         }
@@ -2316,7 +2315,7 @@
           ]
         }
       ],
-      "score": 72.4
+      "score": 69.3
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",
