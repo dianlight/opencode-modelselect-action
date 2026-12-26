@@ -3039,6 +3039,7 @@ async function setup(ctx) {
       // last resort, with fail-soft provenance so the next prompt returns.
       let externalForcedConcrete = false;
       let externalOrigin = null;
+      const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
       if (rosetta && sessionID) {
         const concreteState = concreteRosettaState(sessionID, event.model);
         if (concreteState && concreteState.kind === 'landed') {
@@ -3067,18 +3068,32 @@ async function setup(ctx) {
             recon.restored = false;
           }
           if (!recon.restored) {
+            // A previous external concrete switch already happened; allow
+            // another one only when there are still untried candidates.
+            // The normal chain/attempt/tried guards below bound the walk.
             if (recon.switched) {
-              // Nothing left to move: surface the failure instead of retrying
-              // the same unreconciled concrete model forever.
-              await emitFailoverReport(event, sessionID, triedFor(sessionID) || [], null, {});
-              return;
+              const prevTried = triedFor(sessionID) || [];
+              const prevAvailability = await currentAvailability({ force: true, sessionID });
+              const prevPicked = await resolveSessionPick(sessionID, {
+                preference,
+                availability: prevAvailability,
+                tried: prevTried,
+                media: lastMedia.get(sessionID) ?? [],
+                requireRosetta: isRosettaVirtualId(virtualId),
+              }).catch(() => null);
+              const prevChain = Array.isArray(prevPicked?.chainAll) ? prevPicked.chainAll : [];
+              const prevTriedSet = new Set(prevTried.map((t) => normalizeRef(t)).filter(Boolean));
+              const hasNext = prevChain.some((r) => !prevTriedSet.has(normalizeRef(r)));
+              if (!hasNext) {
+                await emitFailoverReport(event, sessionID, prevTried, null, { chainAll: prevChain, excluded: Array.isArray(prevPicked?.excluded) ? prevPicked.excluded : [], attempted: failoverAttempts.get(sessionID) || 0 });
+                return;
+              }
             }
             externalForcedConcrete = true;
             isVirtual = false;
           }
         }
       }
-      const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
       if (isVirtual && virtualId && !virtualSessions.has(sessionID) && !isVirtualRef(event.model)) {
         try {
           await ctx.session.switchModel({
@@ -3281,7 +3296,7 @@ async function setup(ctx) {
       await emitFailoverReport(event, sessionID, tried, `${ref.providerID}/${ref.id}`, reportMeta());
       event.decision = { retry: true, delay: 0 };
       if (opts.verbose) {
-        console.log(`[modelselect] chain failover ${armed.ref} (endpoint=${endpointFor(config, armed.ref) ?? "unknown"}) → ${ref.providerID}/${ref.id} (endpoint=${endpointFor(config, `${ref.providerID}/${ref.id}`) ?? "unknown"}) (${attempts + 1}) session=${sessionID} tried=${tried.length}`);
+        console.log(`[modelselect] chain failover ${armed.ref} → ${ref.providerID}/${ref.id} (${attempts + 1}) session=${sessionID} tried=${tried.length}`);
       }
     } catch (err) {
       if (opts.verbose) console.log(`[modelselect] chain failover retry skipped: ${err?.message ?? err}`);
@@ -3461,6 +3476,37 @@ async function setup(ctx) {
             // A restore that did not switch keeps the provenance: the session
             // is still mid-episode and a later turn must be able to return to
             // modelselect/<origin>.
+          } else if (isRosettaVirtualId(autoOrigin.origin)) {
+            // Rosetta must manage all errors: even a failed landed turn
+            // returns to the anchor so the next turn goes through the proxy.
+            let returned = false;
+            try {
+              await ctx.session.switchModel({
+                sessionID,
+                model: { providerID: VIRTUAL_PROVIDER, id: autoOrigin.origin },
+              });
+              returned = true;
+            } catch (returnErr) {
+              if (opts.verbose) console.log(`[modelselect] rosetta anchor restore (failed landed turn) skipped: ${returnErr?.message ?? returnErr}`);
+            }
+            if (returned) {
+              clearTried(sessionID);
+              failureReasons.delete(sessionID);
+              failoverAttempts.delete(sessionID);
+              fallbackExplained.delete(sessionID);
+              protocolRetry.delete(sessionID);
+              for (const key of catalogMissRetry.keys()) {
+                if (key.startsWith(`${sessionID}|`)) catalogMissRetry.delete(key);
+              }
+              externalSwitchRecon.delete(sessionID);
+              virtualSessions.add(sessionID);
+              virtualIds.set(sessionID, autoOrigin.origin);
+              autoReturned.add(sessionID);
+              clearAutoOrigin(cacheDir, sessionID);
+              virtual = true;
+              virtualId = autoOrigin.origin;
+              if (opts.verbose) console.log(`[modelselect] rosetta anchor restored after failed landed turn: ${VIRTUAL_PROVIDER}/${autoOrigin.origin} session=${sessionID}`);
+            }
           } else {
             // Failed landed turn: keep the existing failure-driven restore
             // path - the anchor will be restored on the next turn when the
@@ -3471,11 +3517,44 @@ async function setup(ctx) {
           }
           // Cleared only on a genuine return (above) or a user takeover
           // (below) — never on a failed fail-soft turn.
-        } else if (!sameModelRef(event.model, autoOrigin.concrete) && !isRosettaVirtualId(autoOrigin.origin)) {
+        } else if (isRosettaVirtualId(autoOrigin.origin)) {
+          // Rosetta owns the session: a concrete host model means something
+          // moved off the anchor (host fallback / external switch / fail-soft
+          // landing that did not restore). Restore the rosetta anchor at the
+          // prompt boundary so every turn is routed and every error is
+          // managed by Rosetta. Do not clear provenance on a failed restore
+          // — the next turn must try again.
+          let returned = false;
+          try {
+            await ctx.session.switchModel({
+              sessionID,
+              model: { providerID: VIRTUAL_PROVIDER, id: autoOrigin.origin },
+            });
+            returned = true;
+          } catch (returnErr) {
+            if (opts.verbose) console.log(`[modelselect] rosetta anchor restore (external concrete) skipped: ${returnErr?.message ?? returnErr}`);
+          }
+          if (returned) {
+            clearTried(sessionID);
+            failureReasons.delete(sessionID);
+            failoverAttempts.delete(sessionID);
+            fallbackExplained.delete(sessionID);
+            protocolRetry.delete(sessionID);
+            for (const key of catalogMissRetry.keys()) {
+              if (key.startsWith(`${sessionID}|`)) catalogMissRetry.delete(key);
+            }
+            externalSwitchRecon.delete(sessionID);
+            virtualSessions.add(sessionID);
+            virtualIds.set(sessionID, autoOrigin.origin);
+            autoReturned.add(sessionID);
+            clearAutoOrigin(cacheDir, sessionID);
+            virtual = true;
+            virtualId = autoOrigin.origin;
+            if (opts.verbose) console.log(`[modelselect] rosetta anchor restored from external concrete: ${VIRTUAL_PROVIDER}/${autoOrigin.origin} session=${sessionID}`);
+          }
+        } else if (!sameModelRef(event.model, autoOrigin.concrete)) {
           // A different real model means the user took over: forget the
-          // auto episode and leave the hands-off choice alone. Never clear a
-          // rosetta anchor: a concrete event.model here means WE switched
-          // off it and provenance is exactly what must restore it.
+          // auto episode and leave the hands-off choice alone.
           clearAutoOrigin(cacheDir, sessionID);
         }
       }
