@@ -3083,6 +3083,9 @@ async function setup(ctx) {
               }).catch(() => null);
               const prevChain = Array.isArray(prevPicked?.chainAll) ? prevPicked.chainAll : [];
               const prevTriedSet = new Set(prevTried.map((t) => normalizeRef(t)).filter(Boolean));
+              // The concrete switch we already made is not a viable next option
+              // when the host keeps bouncing us off it.
+              if (recon.lastSwitchedRef) prevTriedSet.add(normalizeRef(recon.lastSwitchedRef));
               const hasNext = prevChain.some((r) => !prevTriedSet.has(normalizeRef(r)));
               if (!hasNext) {
                 await emitFailoverReport(event, sessionID, prevTried, null, { chainAll: prevChain, excluded: Array.isArray(prevPicked?.excluded) ? prevPicked.excluded : [], attempted: failoverAttempts.get(sessionID) || 0 });
@@ -3266,6 +3269,7 @@ async function setup(ctx) {
           persistAutoFailSoft(sessionID, externalOrigin, pick);
           const recon = externalSwitchRecon.get(sessionID) || {};
           recon.switched = true;
+          recon.lastSwitchedRef = `${pick.providerID}/${pick.id}`;
           externalSwitchRecon.set(sessionID, recon);
           virtualSessions.delete(sessionID);
           virtualIds.delete(sessionID);
