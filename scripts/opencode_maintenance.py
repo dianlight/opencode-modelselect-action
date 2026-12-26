@@ -4238,8 +4238,9 @@ def generate_score_reference_table(
         if row:
             lines.append(row)
 
-    # Separate table for virtual/meta router models: published in the registry
-    # for runtime dispatch, but never ranked, scored or benchmarked.
+    # Separate table for virtual/meta router models: one row per clean
+    # registry variant (catalog rows can repeat the provider prefix).
+    # Published for runtime dispatch, never ranked, scored or benchmarked.
     meta_rows: list[tuple[str, str, str, str, bool, Any, Any, Any]] = []
     seen_meta: set[tuple[str, str]] = set()
     for mid, entry in sorted(registry_models.items()):
@@ -4249,6 +4250,9 @@ def generate_score_reference_table(
         for v in entry.get("variants") or []:
             provider = str(v.get("provider") or "—")
             ref = str(v.get("model") or mid)
+            # Skip double-prefixed catalog artifacts (`provider/provider/...`).
+            if ref.startswith(f"{provider}/{provider}/"):
+                continue
             if (provider, ref) in seen_meta:
                 continue
             seen_meta.add((provider, ref))
@@ -4256,20 +4260,6 @@ def generate_score_reference_table(
                 mid, entry.get("name") or mid, provider, ref, bool(v.get("free")),
                 v.get("input_cost"), v.get("output_cost"), v.get("cost"),
             ))
-    for row in [*free_models, *go_models]:
-        ref = str(row.get("id") or "")
-        if not _is_meta_model(ref):
-            continue
-        provider = str(row.get("provider") or "—")
-        if (provider, ref) in seen_meta:
-            continue
-        seen_meta.add((provider, ref))
-        canonical = _canonical_catalog_key(ref)
-        meta_rows.append((
-            canonical, canonical, provider, ref,
-            bool(row.get("free") or row.get("class") == "free"),
-            row.get("input_cost"), row.get("output_cost"), row.get("blended_cost"),
-        ))
     if meta_rows:
         lines.extend([
             "",
