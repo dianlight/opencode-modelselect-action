@@ -5,12 +5,6 @@ model_scores:
     overall: 67.3             # LiveBench Global 67.3 (SWEN.AI / LiveBench 08-24)
     reasoning: 89.9           # GPQA Diamond 89.9 (Artificial Analysis, max effort)
     vision: 5.0               # text-only, no vision encoder
-  claude-haiku-5-5:
-    coding: 91.4             # LiveBench v2 coding 91.4 (same model, LiveBench variant row `claude-haiku-5.5`); BenchLM vendor raws FrontierCode 46.4 / SciCode 55.0 discounted
-    instruction_following: 75.0  # estimate: no IFBench/IFEval row for Haiku 5.5; Claude-line IF precedent (claude-3-7-sonnet 75.6, gemini-3.5-flash 77.6)
-    overall: 75.6             # LiveBench v2 overall 75.6 (variant row `claude-haiku-5.5`); BenchLM aggregate 67.23 (#26/959) is lower
-    reasoning: 82.4           # LiveBench v2 reasoning 82.4; BenchLM AA-LCR 82.7 and ARC-AGI-1 89.0 support
-    vision: 60.0              # multimodal text+image input (AA model page + BenchLM multimodal suite); bimodal baseline ~40+, ParseBench 57.4 / Chartography 46.4; not copied from v2 design 83.1
   fledge-alpha-free:
     coding: 68.0              # 61/61 executable code checks vs LongCat 59/61 (Echeve) + 15/15 bug-fix battery vs Big Pickle 12/15 (Soares); longcat-2.0-class, discounted for tiny single-harness samples
     instruction_following: 55.0  # no IF data; conservative estimate for stealth model (cf. omen-alpha 62, ling-3.0-flash-free 50)
@@ -185,6 +179,41 @@ model_scores:
     overall: 62.0             # free tier estimate; deepseek-v4.1-flash 65.9, free tier reduction
     reasoning: 83.0           # free tier estimate; deepseek-v4.1-flash 87.0, free tier reduction
     vision: 50.0              # free tier estimate; multimodal text+image (same architecture as paid)
+
+  kimi-k3.2-flash:
+    coding: 55.0              # unverified single source: AA Intelligence Index 44 (artificialanalysis.ai/models/kimi-k3-2-flash; 0-100 index, not LiveBench); no BenchLM/LiveBench rows
+    instruction_following: 55.0  # unverified single source: no IFBench/IFEval row; estimate consistent with AA index tier
+    overall: 52.0             # unverified single source: AA Intelligence Index 44 (AA, different scale) discounted to v1 overall; not LiveBench-comparable
+    reasoning: 60.0           # unverified single source: reasoning model (default effort max, AA page) but no GPQA/AIME/HLE published
+    vision: 40.0              # multimodal text+image per AA page + OpenCode catalog (image/video input); no vision benchmark, bimodal baseline
+
+  subq-savant-1.5:
+    coding: 55.0              # unverified single source: AA Intelligence Index 38 (artificialanalysis.ai/models/subq-savant-1-5; 0-100 index, not LiveBench); no BenchLM/LiveBench rows
+    instruction_following: 55.0  # unverified single source: no IFBench/IFEval row
+    overall: 48.0             # unverified single source: AA Intelligence Index 38 (AA, different scale) discounted to v1 overall; not LiveBench-comparable
+    reasoning: 58.0           # unverified single source: reasoning model (default effort high, AA page) but no GPQA/AIME/HLE published
+    vision: 40.0              # multimodal text+image per AA page + OpenCode catalog (image/pdf input); no vision benchmark, bimodal baseline
+
+  ernie-5.5-flash-preview:
+    coding: 45.0              # unverified single source: BenchLM 24 vendor-reported rows (DeepSWE 71.3, Terminal-Bench-Science 66.0) but no computed overall; AA Intelligence Index 29 (different scale)
+    instruction_following: 50.0  # unverified single source: no IFBench/IFEval row; no IF category on BenchLM
+    overall: 42.0             # unverified single source: AA Intelligence Index 29 (artificialanalysis.ai/models/ernie-5-5-flash) discounted to v1 overall; not LiveBench-comparable
+    reasoning: 45.0           # unverified single source: reasoning model per AA page; HLE w/o tools 46.4 vendor-reported on BenchLM (single source); no GPQA/AIME published
+    vision: 5.0               # text-only per AA page (text input/output) + HF tags text-generation; no image input
+
+  ling-3.2-flash:
+    coding: 45.0              # unverified single source: AA Intelligence Index 30 (artificialanalysis.ai/models/ling-3-2-flash; different scale); BenchLM page has no overall/rank
+    instruction_following: 50.0  # unverified single source: no IFBench/IFEval row
+    overall: 42.0             # unverified single source: AA Intelligence Index 30 (AA, different scale) discounted to v1 overall; not LiveBench-comparable
+    reasoning: 48.0           # unverified single source: no GPQA/AIME published; AA index tier only
+    vision: 5.0               # text-only per AA page / OpenCode catalog (text input); no image input
+
+  particle-1:
+    coding: 55.0              # unverified single source: Particle AI-reported DeepSWE 72.6 / Terminal-Bench 2.1 81.7 on BenchLM (not benchmark-run/independent); discounted heavily
+    instruction_following: 50.0  # unverified single source: no IFBench/IFEval row
+    overall: 52.0             # unverified single source: no AA Intelligence Index / no BenchLM overall (5 rows, not ranked); conservative estimate from vendor coding rows
+    reasoning: 60.0           # unverified single source: Particle AI-reported GPQA-D 90.4 / MMLU 86.1 (single source); discounted to v1 scale
+    vision: 40.0              # multimodal text+image per OpenCode catalog (image input) + AA page; no vision benchmark, bimodal baseline
   flint-40b-free:
     coding: 72.0             # SWE-bench Pro v2 89.7, SWE-bench Verified 74.2, Terminal-Bench 2.1 54.9 (Recursive self-report via HF/Ollama, single vendor; MarkTechPost + Ollama dual-corroborate raw numbers); discounted for self-reported SWE-bench Pro outlier vs verified-only models
     instruction_following: 65.0  # unverified single source: no IF data; estimate based on coding-first model with strong agentic performance
@@ -233,24 +262,6 @@ model_scores:
     overall: 78.6             # unverified single source: BenchLM overall 78.6 (AA Intelligence Index 50, different scale — not copied)
     reasoning: 74.9           # unverified single source: BenchLM reasoning category 74.9
     vision: 76.1              # unverified single source: BenchLM multimodal category 76.1; multimodal per AA page (text+image)
-  claude-fable-5-2:
-    coding: 92.4              # unverified single source: BenchLM coding category 92.4 (Anthropic Fable 5.2 launch snapshot)
-    instruction_following: 87.7  # unverified single source: BenchLM inst.-following category 87.7
-    overall: 93.3             # unverified single source: BenchLM overall 93.3 (AA Intelligence Index 65, different scale — not copied)
-    reasoning: 93.7           # unverified single source: BenchLM reasoning category 93.7
-    vision: 87.6              # unverified single source: BenchLM multimodal category 87.6; multimodal per AA page (text+image+video)
-  claude-opus-5-5:
-    coding: 87.5              # unverified single source: BenchLM coding category 87.5 (Anthropic Opus 5.5 system-card snapshot)
-    instruction_following: 76.0  # unverified single source: BenchLM inst.-following category 76
-    overall: 82.4             # unverified single source: BenchLM overall 82.4 (AA Intelligence Index 59, different scale — not copied)
-    reasoning: 80.6           # unverified single source: BenchLM reasoning category 80.6
-    vision: 80.8              # unverified single source: BenchLM multimodal category 80.8; multimodal per AA page (text+image+video)
-  claude-sonnet-5-5:
-    coding: 86.0              # unverified single source: BenchLM coding category 86
-    instruction_following: 69.6  # unverified single source: BenchLM inst.-following category 69.6
-    overall: 77.4             # unverified single source: BenchLM overall 77.4 (AA Intelligence Index 55, different scale — not copied)
-    reasoning: 75.0           # unverified single source: BenchLM reasoning category 75
-    vision: 72.6              # unverified single source: BenchLM multimodal category 72.6; multimodal per AA page (text+image+video)
   gpt-6-sol:
     coding: 75.2              # unverified single source: BenchLM coding category 75.2 (OpenAI launch rows); covers both gpt-6-sol and freemodel/gpt-6-sol ids
     instruction_following: 68.3  # unverified single source: BenchLM inst.-following category 68.3
@@ -359,18 +370,6 @@ model_scores:
     overall: 72.4             # unverified single source: BenchLM overall 72.4 (#21/1203); AA Intelligence Index 40, different scale — not copied
     reasoning: 68.6           # unverified single source: BenchLM reasoning category 68.6 (rank #27)
     vision: 40.0              # multimodal per AA page + HF stepfun-ai/Step-5-Preview derivatives (image-text-to-text); no BenchLM multimodal category, bimodal baseline
-  claude-opus-5-6:
-    coding: 89.0              # unverified single source: scaled from claude-opus-5-5 87.5 by BenchLM launch estimate 83.9/82.5
-    instruction_following: 77.3  # unverified single source: scaled from claude-opus-5-5 76.0 by BenchLM launch estimate 83.9/82.5
-    overall: 83.9             # unverified single source: BenchLM launch estimate ~83.9/100 (rank #7-10); AA Intelligence Index 65, different scale — not copied
-    reasoning: 82.0           # unverified single source: scaled from claude-opus-5-5 80.6 by BenchLM launch estimate 83.9/82.5
-    vision: 82.2              # unverified single source: scaled from claude-opus-5-5 80.8; multimodal text+image input per AA page
-  claude-sonnet-5-6:
-    coding: 86.8              # unverified single source: scaled from claude-sonnet-5-5 86.0 by BenchLM launch estimate 78.2/77.5
-    instruction_following: 70.2  # unverified single source: scaled from claude-sonnet-5-5 69.6 by BenchLM launch estimate 78.2/77.5
-    overall: 78.2             # unverified single source: BenchLM launch estimate ~78.2/100 (rank #15-19); AA Intelligence Index 59, different scale — not copied
-    reasoning: 75.7           # unverified single source: scaled from claude-sonnet-5-5 75.0 by BenchLM launch estimate 78.2/77.5
-    vision: 73.3              # unverified single source: scaled from claude-sonnet-5-5 72.6; multimodal text+image input per AA page
   gemini-decision-2:
     coding: 30.0              # decision-only model (no text/code generation); decision output only
     instruction_following: 50.0  # schema-guaranteed typed decision output; no IFEval/IFBench rows
