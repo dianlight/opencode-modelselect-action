@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-26T03:53:52.178671+00:00",
+  "timestamp": "2026-12-26T07:44:33.011070+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -2315,7 +2315,7 @@
           ]
         }
       ],
-      "score": 69.3
+      "score": 60.8
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",

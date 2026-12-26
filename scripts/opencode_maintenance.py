@@ -79,6 +79,27 @@ META_MODELS = frozenset({
     "openrouter/free", "orcarouter/free", "orcarouter/auto",
 })
 _META_BASE_NAMES = frozenset({"free", "auto", "free-model-router"})
+# Task types with a dedicated auto-* virtual anchor (plugin/src/v2.js::taskTypeForVirtualId).
+TASK_TO_AUTO_ANCHOR = {
+    "small-model": "auto-small",
+    "tts": "auto-tts",
+    "speech": "auto-speech",
+    "embedding": "auto-embedding",
+    "music": "auto-music",
+    "decision": "auto-decision",
+    "router": "auto-router",
+    "tool-call": "auto-tool-call",
+    "image": "auto-image",
+    "video": "auto-video",
+    "transcription": "auto-transcription",
+}
+SCORE_SOURCE_ICONS = {
+    "livebench-v2": "\u2705 v2",
+    "livebench": "\u2705 v1",
+    "fallback": "\U0001f4cb fallback",
+    "benchmark": "\U0001f9ea benchmark",
+    "missing": "\u274c missing",
+}
 
 # --- Constants ---
 ZEN_URL = "https://opencode.ai/zen/v1/models"
@@ -4028,17 +4049,17 @@ def generate_score_reference_table(
     price_lookup: dict[str, dict[str, Any]] | None = None,
     cost_blend: tuple[float, float] | None = None,
 ) -> str:
-    """Generate the canonical score reference table from the v2 registry.
+    """Generate the "Used score reference" tables from the v2 registry.
 
-    Rows are ordered by family and canonical model id. Scores come from
-    LiveBench via the dot/hyphen- and alias-normalised lookup; costs come
-    from the registry's non-free variants; Task Chains map each canonical
-    id to its ``task#position`` entries in model-config.json.
+    Used models appear in a `model-config.json` chain or are reachable via
+    an auto-* anchor; unused models are the remaining registry entries with
+    the reason they were not selected. Scores come from dot/hyphen- and
+    alias-normalised LiveBench/fallback/benchmark lookups, with a source
+    icon on every row.
     """
     _ = zen_models, task_types  # kept for API compatibility
-    registry_path = DATA_DIR / "model-registry-v2.json"
     try:
-        registry_models = (load_json(registry_path).get("models") or {})
+        registry_models = (load_json(DATA_DIR / "model-registry-v2.json").get("models") or {})
     except (OSError, ValueError, TypeError):
         registry_models = {}
     if registry_models:
@@ -4053,45 +4074,75 @@ def generate_score_reference_table(
         )
     w_in, w_out = cost_blend or DEFAULT_COST_BLEND
 
-    # Build chain-position map: model -> list of "task#pos" where it appears
-    # in model-config.json ranked chains.
+    # Build chain-position and auto-* anchor maps from model-config.json.
     chain_map: dict[str, list[str]] = {}
+    anchor_map: dict[str, set[str]] = {}
     protocol_map: dict[str, str] = {}
     try:
         cfg = load_json(MODEL_CONFIG_PATH)
         for tt_name, entry in (cfg.get("task-types") or {}).items():
+            anchor = TASK_TO_AUTO_ANCHOR.get(tt_name, "auto-rosetta")
             for pos, item in enumerate(entry.get("ranked") or [], 1):
                 mid = item.get("model") if isinstance(item, dict) else item
                 if mid:
                     chain_map.setdefault(mid, []).append(f"{tt_name}#{pos}")
+                    anchor_map.setdefault(mid, set()).add(anchor)
         protocol_map = cfg.get("protocol") or {}
     except (OSError, ValueError, TypeError):
-        chain_map = {}
-        protocol_map = {}
+        chain_map, anchor_map, protocol_map = {}, {}, {}
+
+    # Routability check used to explain why a model is absent from chains.
+    endpoint_tokens = {
+        m["id"]: _endpoint_token(m.get("endpoint")) or m.get("wire")
+        for m in (*free_models, *go_models)
+        if m.get("id") and (_endpoint_token(m.get("endpoint")) or m.get("wire"))
+    }
+
+    def _unused_cause(mid: str, variants: list[dict[str, Any]]) -> str:
+        if _is_meta_model(mid):
+            return "virtual/meta router (separate table)"
+        tokens = {
+            resolve_endpoint_token(str(v.get("model") or mid), endpoint_tokens)
+            for v in variants
+        }
+        if not (tokens & ROUTABLE_TOKENS):
+            bad = ", ".join(sorted(t for t in tokens if t))
+            if bad:
+                return f"unroutable protocol ({bad})"
+            return "unroutable (no wire endpoint)"
+        if get_model_source(mid, livebench) == "missing":
+            return "no score (LiveBench / fallback / benchmark)"
+        return "not in any ranked chain (filtered)"
 
     lines = [
         "",
-        "### LiveBench Score Reference",
+        "### Used score reference",
         "",
         f"> Token costs ($/1M, blended {w_in:.0%} in / {w_out:.0%} out). `—` means unknown.",
-        "> Scores use dot/hyphen- and alias-normalised canonical ids from `data/model-registry-v2.json`.",
+        "> Score source icons: ✅ LiveBench v2/v1, 📋 static fallback, 🧪 backup benchmark, ❌ missing.",
+        "",
+        "#### Used models",
         "",
         (
-            "| Model Family | Model Name | Protocol | Provider | Overall | Coding | Reasoning | Vision | "
-            "Instruction Following | Task Chains | In $/1M | Out $/1M | Blended $/1M | Costs by provider |"
+            "| Model Family | Model Name | Protocol | Provider | Score source | Overall | Coding | "
+            "Reasoning | Vision | Instruction Following | Task Chains | In $/1M | Out $/1M | "
+            "Blended $/1M | Costs by provider | Auto-* models |"
         ),
         (
-            "|-------------|------------|----------|----------|---------|--------|-----------|--------|"
-            "----------------------|-----------|---------|----------|--------------|-------------------|"
+            "|-------------|------------|----------|----------|--------------|---------|--------|"
+            "-----------|--------|----------------------|-----------|---------|----------|--------------|"
+            "-------------------|---------------|"
         ),
     ]
 
-    for model_id in all_model_ids:
+    used_ids = [m for m in all_model_ids if m in chain_map or anchor_map.get(m)]
+    unused_ids = [m for m in all_model_ids if m not in set(used_ids)]
+
+    def _row(model_id: str, extra_cell: str) -> str | None:
         reg = registry_models.get(model_id, {}) or {}
         variants = reg.get("variants") or []
         tier = "Free" if any(v.get("free") for v in variants) else "Paid"
         providers_list = ", ".join(sorted({v.get("provider") for v in variants if v.get("provider")}))
-        # Prefer a paid variant's cost so a free tier doesn't mask the price.
         v = next((v for v in variants if v.get("cost") is not None and not v.get("free")), None)
         if v is None:
             v = next((v for v in variants if v.get("cost") is not None), None)
@@ -4111,6 +4162,8 @@ def generate_score_reference_table(
         re_s = get_model_score(model_id, livebench, "reasoning")
         vs = get_model_score(model_id, livebench, "vision")
         if_ = get_model_score(model_id, livebench, "instruction_following")
+        src = get_model_source(model_id, livebench)
+        src_cell = SCORE_SOURCE_ICONS.get(src, SCORE_SOURCE_ICONS["missing"])
         family = model_id.split("-")[0]
         raw_name = reg.get("name") or model_id
         if "/" in raw_name or ":" in raw_name:
@@ -4120,13 +4173,12 @@ def generate_score_reference_table(
             display_name = raw_name
         source_provider = providers_list or ("opencode" if tier == "Free" else "opencode-go")
         protocol = protocol_map.get(model_id) or "chat"
-        # Per-provider cost breakdown (Free or $in/$out ($blend)).
         prov_costs = []
-        for v in sorted(variants, key=lambda x: str(x.get("provider") or "")):
-            p = v.get("provider") or "—"
-            ic = v.get("input_cost")
-            oc = v.get("output_cost")
-            bc = v.get("cost")
+        for pv in sorted(variants, key=lambda x: str(x.get("provider") or "")):
+            p = pv.get("provider") or "—"
+            ic = pv.get("input_cost")
+            oc = pv.get("output_cost")
+            bc = pv.get("cost")
             if ic == 0.0 and oc == 0.0:
                 prov_costs.append(f"{p}: Free")
             else:
@@ -4135,13 +4187,41 @@ def generate_score_reference_table(
                 blend_s = f"${bc:g}" if bc else "—"
                 prov_costs.append(f"{p}: {in_s}/{out_s} ({blend_s})")
         costs_by_provider = ", ".join(prov_costs) if prov_costs else "—"
-        lines.append(
-            f"| {family} | {display_name} | {protocol} | {source_provider} | "
+        return (
+            f"| {family} | {display_name} | {protocol} | {source_provider} | {src_cell} | "
             + f"{ov if ov is not None else '—'} | {cd if cd is not None else '—'} | "
             + f"{re_s if re_s is not None else '—'} | {vs if vs is not None else '—'} | "
             + f"{if_ if if_ is not None else '—'} | {', '.join(chain_map.get(model_id, [])) or '—'} | "
-            + f"{in_c} | {out_c} | {blend_c} | {costs_by_provider} |"
+            + f"{in_c} | {out_c} | {blend_c} | {costs_by_provider} | {extra_cell} |"
         )
+
+    for model_id in used_ids:
+        anchors = ", ".join(sorted(anchor_map.get(model_id, set()))) or "—"
+        row = _row(model_id, anchors)
+        if row:
+            lines.append(row)
+
+    lines.extend([
+        "",
+        "#### Unused models",
+        "",
+        (
+            "| Model Family | Model Name | Protocol | Provider | Score source | Overall | Coding | "
+            "Reasoning | Vision | Instruction Following | Task Chains | In $/1M | Out $/1M | "
+            "Blended $/1M | Costs by provider | Cause of non-use |"
+        ),
+        (
+            "|-------------|------------|----------|----------|--------------|---------|--------|"
+            "-----------|--------|----------------------|-----------|---------|----------|--------------|"
+            "-------------------|------------------|"
+        ),
+    ])
+    for model_id in unused_ids:
+        reg = registry_models.get(model_id, {}) or {}
+        cause = _unused_cause(model_id, reg.get("variants") or [])
+        row = _row(model_id, cause)
+        if row:
+            lines.append(row)
 
     # Separate table for virtual/meta router models: published in the registry
     # for runtime dispatch, but never ranked, scored or benchmarked.
