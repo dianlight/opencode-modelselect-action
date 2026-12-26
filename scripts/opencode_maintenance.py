@@ -268,21 +268,24 @@ def format_model_with_score(
     *,
     score_suffix: str = "",
     cost: str | None = None,
+    url: str | None = None,
 ) -> str:
     """Format a model cell as "Model (score[, cost])".
 
     If score_suffix is provided (e.g. "+15%"), it's appended after the score.
     If cost is provided (e.g. "$0.14/$0.28" or "Free"), it's appended after the
-    score as a second comma-separated item.
+    score as a second comma-separated item. When url is known, the model id
+    links directly to its description page.
     """
     if not model_id:
         return "\u2014"
+    label = f"[{model_id}]({url})" if url else f"`{model_id}`"
     if score is None:
-        return f"`{model_id}`" + (f" ({cost})" if cost else "")
+        return label + (f" ({cost})" if cost else "")
     parts = f"{score}{score_suffix}"
     if cost:
         parts += f", {cost}"
-    return f"`{model_id}` ({parts})"
+    return f"{label} ({parts})"
 
 
 def _add_model_prefix(
@@ -1630,9 +1633,43 @@ def _variant_order(variant: dict[str, Any]) -> tuple:
     )
 
 
+def fetch_model_pages() -> dict[str, str]:
+    """Fetch models.dev canonical model pages (`{canonical: "lab/model"}`)."""
+    data = fetch_json("https://models.dev/models.json?type=all", timeout=30)
+    if not isinstance(data, dict):
+        return {}
+    pages: dict[str, str] = {}
+    for key in data:
+        if isinstance(key, str) and "/" in key:
+            pages.setdefault(_canonical_catalog_key(key), key)
+    print(f"  v models.dev model pages: {len(pages)}")
+    return pages
+
+
+def _model_description_url(
+    provider: str, ref: str, canonical: str, model_pages: dict[str, str]
+) -> str | None:
+    """Best description URL for one provider variant (first available wins)."""
+    if provider == "openrouter":
+        path = str(ref or canonical).split(":")[0].removeprefix("openrouter/")
+        if "/" in path:
+            return f"https://openrouter.ai/{path}"
+    if provider == "hugging-face" and "/" in str(ref or ""):
+        return f"https://huggingface.co/{str(ref).split(':')[0]}"
+    key = (
+        model_pages.get(_canonical_catalog_key(ref))
+        or model_pages.get(canonical)
+        or model_pages.get(_canonical_catalog_key(str(ref).split("-", 1)[-1]))
+    )
+    if key:
+        return f"https://models.dev/models/{key}"
+    return None
+
+
 def build_model_registry(
     catalog: dict[str, Any] | None,
     livebench: dict[str, Any] | None = None,
+    model_pages: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Assemble data/model-registry-v2.json (provider-model v2).
 
@@ -1682,12 +1719,23 @@ def build_model_registry(
             variant["model_types"] = row["model_types"]
         entry["variants"].append(variant)
 
+    pages = model_pages or {}
     for entry in models.values():
+        entry["variants"].sort(key=_variant_order)
+        for v in entry["variants"]:
+            url = _model_description_url(
+                str(v.get("provider") or ""),
+                str(v.get("model") or ""),
+                entry["id"],
+                pages,
+            )
+            if url:
+                entry["url"] = url
+                break
         if isinstance(livebench, dict) and livebench:
             score = get_model_score(entry["id"], livebench, "overall")
             if score is not None:
                 entry["score"] = round(float(score), 2)
-        entry["variants"].sort(key=_variant_order)
 
     return {
         "schema_version": MODEL_SCHEMA_VERSION,
@@ -3954,6 +4002,15 @@ def generate_model_recommendation_table(
 
     all_zen = zen_models or []
     go_ids = {m["id"] for m in go_models}
+    try:
+        reg_data = load_json(MODEL_REGISTRY_PATH)
+        registry_urls = {
+            k: v.get("url")
+            for k, v in ((reg_data.get("models") or {}) if isinstance(reg_data, dict) else {}).items()
+            if isinstance(v, dict) and v.get("url")
+        }
+    except (OSError, ValueError, TypeError):
+        registry_urls = {}
 
     def _cell_cost(model_id: str | None) -> str | None:
         if not model_id or price_lookup is None:
@@ -3962,6 +4019,9 @@ def generate_model_recommendation_table(
         if c["input"] is None and c["output"] is None:
             return None
         return format_cost_pair(c["input"], c["output"])
+
+    def _cell_url(model_id: str | None) -> str | None:
+        return registry_urls.get(_canonical_catalog_key(str(model_id or "")))
 
     for tt in task_types:
         name = tt["name"]
@@ -4003,26 +4063,32 @@ def generate_model_recommendation_table(
             # Same model (free model wins due to free-first rule)
             free_display = "\U0001f3c6 " + format_model_with_score(
                 best_free_disp, free_score, cost=_cell_cost(best_free),
+                url=_cell_url(best_free),
             )
             go_display = format_model_with_score(
-                best_go_disp, go_score, cost=_cell_cost(best_go)
+                best_go_disp, go_score, cost=_cell_cost(best_go),
+                url=_cell_url(best_go),
             )
         elif best_go and best_free:
             # Different models - go model wins (free wasn't within threshold)
             free_display = format_model_with_score(
                 best_free_disp, free_score, cost=_cell_cost(best_free),
+                url=_cell_url(best_free),
             )
             go_display = "\U0001f3c6 " + format_model_with_score(
                 best_go_disp, go_score, cost=_cell_cost(best_go),
+                url=_cell_url(best_go),
             )
         elif best_go:
             free_display = "\u2014"
             go_display = "\U0001f3c6 " + format_model_with_score(
                 best_go_disp, go_score, cost=_cell_cost(best_go),
+                url=_cell_url(best_go),
             )
         elif best_free:
             free_display = "\U0001f3c6 " + format_model_with_score(
                 best_free_disp, free_score, cost=_cell_cost(best_free),
+                url=_cell_url(best_free),
             )
             go_display = "\u2014"
         else:
@@ -4031,6 +4097,7 @@ def generate_model_recommendation_table(
 
         zen_display = format_model_with_score(
             zen_id_disp, zen_score, cost=_cell_cost(zen_id),
+            url=_cell_url(zen_id),
         )
 
         lines.append(
@@ -4059,7 +4126,8 @@ def generate_score_reference_table(
     """
     _ = zen_models, task_types  # kept for API compatibility
     try:
-        registry_models = (load_json(DATA_DIR / "model-registry-v2.json").get("models") or {})
+        reg_data = load_json(MODEL_REGISTRY_PATH)
+        registry_models = (reg_data.get("models") or {}) if isinstance(reg_data, dict) else {}
     except (OSError, ValueError, TypeError):
         registry_models = {}
     if registry_models:
@@ -4096,7 +4164,8 @@ def generate_score_reference_table(
     api_origin: dict[str, str] = {}
     for path, key in ((ZEN_MODELS_PATH, "all"), (GO_MODELS_PATH, "data")):
         try:
-            rows = load_json(path).get(key) or []
+            data = load_json(path)
+            rows = (data.get(key) or []) if isinstance(data, dict) else []
         except (OSError, ValueError, TypeError):
             rows = []
         for r in rows:
@@ -4202,8 +4271,10 @@ def generate_score_reference_table(
                 blend_s = f"${bc:g}" if bc else "—"
                 prov_costs.append(f"{p}: {in_s}/{out_s} ({blend_s})")
         costs_by_provider = ", ".join(prov_costs) if prov_costs else "—"
+        url = reg.get("url")
+        name_cell = f"[{display_name}]({url})" if url else display_name
         return (
-            f"| {family} | {display_name} | {protocol} | {source_provider} | {src_cell} | "
+            f"| {family} | {name_cell} | {protocol} | {source_provider} | {src_cell} | "
             + f"{ov if ov is not None else '—'} | {cd if cd is not None else '—'} | "
             + f"{re_s if re_s is not None else '—'} | {vs if vs is not None else '—'} | "
             + f"{if_ if if_ is not None else '—'} | {', '.join(chain_map.get(model_id, [])) or '—'} | "
@@ -4276,8 +4347,10 @@ def generate_score_reference_table(
             blend_c = "Free" if bc == 0 else (f"${bc:g}" if bc is not None else "—")
             if ic == 0.0 and oc == 0.0:
                 in_c = out_c = blend_c = "Free"
+            meta_url = (registry_models.get(mid) or {}).get("url")
+            name_cell = f"[{name}]({meta_url})" if meta_url else name
             lines.append(
-                f"| {mid} | {name} | {provider} | {ref} | "
+                f"| {mid} | {name_cell} | {provider} | {ref} | "
                 + f"{'yes' if free else 'no'} | {in_c} | {out_c} | {blend_c} |"
             )
 
@@ -4432,6 +4505,7 @@ def main() -> None:
     ).strip()
     console_inventory = fetch_console_inventory(console_token, providers_cfg)
     models_dev = fetch_models_dev()
+    model_pages = fetch_model_pages()
 
     # 1c. Candidate universe: union of the public Zen/Go catalogs and every
     # active Console model (Zen, Go and partner providers). Partner rows are
@@ -4503,17 +4577,6 @@ def main() -> None:
         f"model(s) with costs, blend {cost_blend[0]:.0%} in / {cost_blend[1]:.0%} out"
     )
 
-    model_table = generate_model_recommendation_table(
-        task_types, free_tier, paid_tier, livebench, threshold_pct,
-        zen_models=all_zen_models,
-        price_lookup=price_lookup, cost_blend=cost_blend,
-    )
-    score_table = generate_score_reference_table(
-        livebench, free_tier, paid_tier,
-        zen_models=all_zen_models, task_types=task_types,
-        price_lookup=price_lookup, cost_blend=cost_blend,
-    )
-
     # 5. Update README + generated docs (README links; tables in docs/).
     # The provider table needs the catalog from 5c, so the docs write runs
     # after it.
@@ -4556,8 +4619,20 @@ def main() -> None:
     # rows. This is the sole published inventory; v1 chain consumers flatten
     # it into catalog rows at runtime (core/catalog.js).
     print("-> Building provider-model v2 registry...")
-    registry = build_model_registry(catalog, livebench)
+    registry = build_model_registry(catalog, livebench, model_pages=model_pages)
     registry_updated = write_model_registry(registry)
+
+    # Generate both docs tables now that the registry carries description URLs.
+    model_table = generate_model_recommendation_table(
+        task_types, free_tier, paid_tier, livebench, threshold_pct,
+        zen_models=all_zen_models,
+        price_lookup=price_lookup, cost_blend=cost_blend,
+    )
+    score_table = generate_score_reference_table(
+        livebench, free_tier, paid_tier,
+        zen_models=all_zen_models, task_types=task_types,
+        price_lookup=price_lookup, cost_blend=cost_blend,
+    )
 
     # 5e. Generated docs: README keeps the links, docs/*.md carry the tables
     # (the provider table is built from the catalog written just above).
