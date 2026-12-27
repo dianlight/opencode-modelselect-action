@@ -1180,6 +1180,10 @@ class ScoreTableDedupeTest(unittest.TestCase):
         import tempfile
 
         self._data_dir = m.DATA_DIR
+        self._registry_path = m.MODEL_REGISTRY_PATH
+        self._config_path = m.MODEL_CONFIG_PATH
+        self._zen_path = m.ZEN_MODELS_PATH
+        self._go_path = m.GO_MODELS_PATH
         tmp = Path(tempfile.mkdtemp())
         (tmp / "model-registry-v2.json").write_text(
             json.dumps(
@@ -1219,9 +1223,17 @@ class ScoreTableDedupeTest(unittest.TestCase):
             encoding="utf-8",
         )
         m.DATA_DIR = tmp
+        m.MODEL_REGISTRY_PATH = tmp / "model-registry-v2.json"
+        m.MODEL_CONFIG_PATH = tmp / "model-config.json"
+        m.ZEN_MODELS_PATH = tmp / "zen_models.json"
+        m.GO_MODELS_PATH = tmp / "go_models.json"
 
     def tearDown(self):
         m.DATA_DIR = self._data_dir
+        m.MODEL_REGISTRY_PATH = self._registry_path
+        m.MODEL_CONFIG_PATH = self._config_path
+        m.ZEN_MODELS_PATH = self._zen_path
+        m.GO_MODELS_PATH = self._go_path
 
     def _rows(self):
         free = [{"id": "longcat-2.5-preview-free"}, {"id": "only-free"}]
@@ -1259,6 +1271,10 @@ class ScoreTableSourceTest(unittest.TestCase):
         self._bench = m._BENCHMARK_CACHE
         self._bench_path = m.BENCHMARK_PATH
         self._data_dir = m.DATA_DIR
+        self._registry_path = m.MODEL_REGISTRY_PATH
+        self._config_path = m.MODEL_CONFIG_PATH
+        self._zen_path = m.ZEN_MODELS_PATH
+        self._go_path = m.GO_MODELS_PATH
         m._FALLBACK_CACHE = {}
         m._BENCHMARK_CACHE = {}
         tmp = Path(tempfile.mkdtemp())
@@ -1280,20 +1296,28 @@ class ScoreTableSourceTest(unittest.TestCase):
             encoding="utf-8",
         )
         m.DATA_DIR = tmp
+        m.MODEL_REGISTRY_PATH = tmp / "model-registry-v2.json"
+        m.MODEL_CONFIG_PATH = tmp / "model-config.json"
+        m.ZEN_MODELS_PATH = tmp / "zen_models.json"
+        m.GO_MODELS_PATH = tmp / "go_models.json"
 
     def tearDown(self):
         m._FALLBACK_CACHE = self._fallback
         m._BENCHMARK_CACHE = self._bench
         m.BENCHMARK_PATH = self._bench_path
         m.DATA_DIR = self._data_dir
+        m.MODEL_REGISTRY_PATH = self._registry_path
+        m.MODEL_CONFIG_PATH = self._config_path
+        m.ZEN_MODELS_PATH = self._zen_path
+        m.GO_MODELS_PATH = self._go_path
 
     def _overall_cell(self, model_id, livebench=None):
         table = m.generate_score_reference_table(
             livebench or {"models": {}}, [{"id": model_id}], []
         )
         row = next(ln for ln in table.splitlines() if f" {model_id} " in ln)
-        # Columns: family | name | protocol | provider | overall | ...
-        return [cell.strip() for cell in row.split("|")][5]
+        # Columns: family | name | protocol | provider | score source | overall | ...
+        return [cell.strip() for cell in row.split("|")][6]
 
     def _set_benchmark(self, model_id):
         import tempfile
