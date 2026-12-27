@@ -20,4 +20,15 @@
 #   modalities: [text, image]
 #   model_types: [router]
 #
-capabilities: {}
+capabilities:
+  # NACE Drex family: decisions models (provider serves /decisions endpoint,
+  # not chat/completions). The source metadata does not carry the decision
+  # type, so classify them here to keep protocol routing correct.
+  "openrouter/nace-ai/drex-max":
+    model_types: [decision]
+  "openrouter/nace-ai/drex-max-finance":
+    model_types: [decision]
+  "openrouter/nace-ai/drex-v1.5":
+    model_types: [decision]
+  "openrouter/nace-ai/drex-v2.0":
+    model_types: [decision]

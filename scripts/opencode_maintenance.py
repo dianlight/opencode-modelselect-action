@@ -776,6 +776,23 @@ _TYPE_MAP = {
 }
 
 
+# Model id/name tokens that identify decision-only models even when the
+# source metadata omits model_kind/model_types. Narrow on purpose: a false
+# positive would wrongly route a chat model to the decisions endpoint.
+_DECISION_NAME_RE = re.compile(
+    r"(^|[^a-z0-9])(decision|decider|drex)([^a-z0-9]|$)", re.IGNORECASE
+)
+
+
+def _looks_like_decision_model(model: dict[str, Any] | None = None) -> bool:
+    if not isinstance(model, dict):
+        return False
+    hay = " ".join(
+        str(model.get(k) or "") for k in ("id", "name", "model", "canonical_slug", "slug")
+    )
+    return bool(_DECISION_NAME_RE.search(hay))
+
+
 def derive_model_types(
     model: dict[str, Any] | None = None,
     models_dev_entry: dict[str, Any] | None = None,
@@ -798,6 +815,12 @@ def derive_model_types(
         mapped = _TYPE_MAP.get(src_type.strip().lower())
         if mapped:
             types.add(mapped)
+
+    # Some providers expose decision models without a decision type/kind in
+    # metadata (e.g. NACE Drex). Detect from stable id/name tokens so protocol
+    # routing does not default them to chat.
+    if _looks_like_decision_model(model):
+        types.add("decision")
 
     # modalities
     modalities_input = None
@@ -2323,6 +2346,7 @@ def _protocol_for(
     wire: str | None = None,
     model_types: list[str] | None = None,
     model_kind: str | None = None,
+    model_id: str | None = None,
 ) -> str | None:
     """Wire protocol for one model, separate from its route label.
 
@@ -2333,6 +2357,8 @@ def _protocol_for(
     """
     types = {str(t).strip().lower() for t in (model_types or [])}
     decision = str(model_kind or "").strip().lower() == "decision" or "decision" in types
+    if not decision and model_id:
+        decision = bool(_DECISION_NAME_RE.search(str(model_id)))
     if decision and token in (None, "custom"):
         return "systemone" if provider in ENGINE_PROVIDER_SLUGS else "decisions"
     if token == "custom":
@@ -2797,6 +2823,7 @@ def generate_model_config(
             wire=m.get("wire"),
             model_types=caps.get("model_types") or m.get("model_types") or [],
             model_kind=m.get("type"),
+            model_id=mid,
         )
         if proto:
             protocols.setdefault(mid, proto)
