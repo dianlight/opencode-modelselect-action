@@ -831,7 +831,7 @@ describe('virtual routing', () => {
         model: { ...ROSETTA },
         error: {
           type: 'ProviderInternal',
-          message: "modelselect proxy: translation failed (ROSETTA_UNSUPPORTED_FEATURE: rosetta: cannot represent input item(s) [reasoning:reasoning_content] for target 'messages')",
+          message: "modelselect proxy: translation failed (ROSETTA_UNSUPPORTED_FEATURE: rosetta: cannot represent input item(s) [mystery_part] for target 'messages')",
           error: { code: 'modelselect_translation_retry', modelselect_kind: 'invalid-request' },
         },
         attempt: 2,

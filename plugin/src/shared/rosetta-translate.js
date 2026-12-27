@@ -46,7 +46,8 @@ const GEMINI_TOP_LEVEL_CONFIG = new Set([
 // tool definitions it cannot map. That would lose required user content, a
 // tool result, a reasoning item, or a hosted tool without anyone noticing, so
 // each target gets an explicit allowlist over the WHOLE request document: a
-// feature outside it must fail translation rather than disappear. The
+// feature outside it must fail translation rather than disappear, with the
+// raw-reasoning exception below. The
 // item/tool/tool_choice cells below are verified against
 // @zenmux/rosetta-ai 1.0.44 convertRequest (Responses->chat/messages/google
 // and Chat->responses/messages/google); the Responses-source content-part
@@ -63,9 +64,9 @@ const GEMINI_TOP_LEVEL_CONFIG = new Set([
 //                                   google: text, image_url, input_audio, file
 //   message items                   yes       yes       yes       yes
 //   function_call[_output] items    yes       yes       yes       yes (chat src: function tool_calls/tool msgs)
-//   reasoning summary text          yes       NO        NO        NO (chat src reasoning_content/reasoning)
-//   reasoning content (reasoning_   NO        NO        NO        NO (any non-empty reasoning_text
-//     text parts)                                                     part; every converter drops it)
+//   reasoning summary text          yes       dropped    dropped    dropped
+//   reasoning content (reasoning_   rejected    dropped    dropped
+//     text parts)                          (chat only)
 //   reasoning encrypted_content     NO        NO        envelope  NO
 //   reasoning empty (no text)       inert everywhere (nothing to lose)
 //   custom_tool_call[_output]     NO        NO        NO        (chat src tool_calls custom: yes)
@@ -239,23 +240,21 @@ function validateResponsesSource(p, request, unsupported) {
     const itemType = String(item.type ?? '').trim();
     if (itemType === 'reasoning') {
       const encrypted = typeof item.encrypted_content === 'string' && item.encrypted_content.trim() !== '';
-      const summary = Array.isArray(item.summary) ? item.summary : [];
-      const hasSummaryText = partsHaveText(summary);
-      // Raw reasoning content (reasoning_text parts) is dropped by every
-      // converter, including chat — validate it here rather than skipping
-      // the whole item via `continue` below.
       const content = Array.isArray(item.content) ? item.content : [];
       const hasContentText = partsHaveText(content);
-      if (hasContentText) unsupported.items.add('reasoning:content');
+      // Raw reasoning content (reasoning_text parts) is dropped by every
+      // converter. Only chat keeps reasoning items' summary text (as
+      // reasoning_content), so only chat rejects the content parts
+      // explicitly; every other target drops them instead of rejecting
+      // the whole request.
+      if (hasContentText && p === 'chat') unsupported.items.add('reasoning:content');
       // Encrypted reasoning is opaque carried state. The google converter
       // round-trips its own Gemini thought-signature envelope (produced by
       // this proxy when translating Gemini responses), so that envelope —
       // and only that envelope — is representable on google; every other
       // encrypted_content is silently ignored there and dropped elsewhere.
-      // A summary only survives (as reasoning_content) on chat.
       const geminiEnvelope = encrypted && item.encrypted_content.startsWith(GEMINI_SIGNATURE_PREFIX);
       if (encrypted && !(p === 'google' && geminiEnvelope)) unsupported.items.add('reasoning:encrypted_content');
-      if (hasSummaryText && p !== 'chat') unsupported.items.add('reasoning:summary');
       continue;
     }
     if (itemType && itemType !== 'message' && itemType !== 'function_call' && itemType !== 'function_call_output') {
@@ -274,14 +273,6 @@ function validateChatSource(p, request, unsupported) {
   const messages = Array.isArray(request?.messages) ? request.messages : [];
   for (const message of messages) {
     if (!message || typeof message !== 'object') continue;
-    for (const field of ['reasoning_content', 'reasoning']) {
-      const value = message[field];
-      // A chat passthrough keeps these fields verbatim; every converter drops
-      // them, so they must fail over instead of vanishing silently.
-      if (p !== 'chat' && typeof value === 'string' && value.trim() !== '') {
-        unsupported.items.add(`reasoning:${field}`);
-      }
-    }
     collectUnsupportedContent(message.content, supported, unsupported.content);
     if (Array.isArray(message.tool_calls)) {
       for (const call of message.tool_calls) {

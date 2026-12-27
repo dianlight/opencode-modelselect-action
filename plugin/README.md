@@ -480,7 +480,12 @@ anchor makes that session route on every turn — the picker *is* the switch:
   Known limits: hosted (non-`function`) tools are mapped for `chat`/`messages`
   but dropped for `google` — use function tools for portable behavior.
   Any unrepresentable content part fails with `ROSETTA_UNSUPPORTED_FEATURE`
-  instead of being silently truncated. Upstream errors keep their status in a
+  instead of being silently truncated; the exception is raw reasoning: a
+  reasoning item's `content` parts, a reasoning summary's text, and a
+  chat-source message's `reasoning_content`/`reasoning` fields are dropped
+  (not rejected) on every non-chat target, while chat keeps rejecting
+  reasoning content parts and preserving summaries/message reasoning fields.
+  Upstream errors keep their status in a
   Responses-shaped `error` envelope. A translation failure fails over to the
   next eligible stateless candidate (explicit `502` when the chain is
   exhausted); required user content, tool calls/results and terminal errors

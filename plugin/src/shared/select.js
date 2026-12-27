@@ -1165,21 +1165,12 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
           );
         }
         if (requireRosetta && Array.isArray(chain) && chain.length > 0) {
-          const needsReasoning = Boolean(v2Task?.model_types?.includes('reasoning'));
           const kept = [];
           for (const c of chain) {
             const ref = refKey(c.ref ?? `${c.provider}/${c.model}`);
             const target = rosettaTarget(config, ref);
             if (!target.ok) {
               rosettaExcluded.push({ ref, reason: target.reason });
-              continue;
-            }
-            if (needsReasoning && (target.proto === 'messages' || target.proto === 'google')) {
-              // Reasoning traces are unrepresentable on messages/google
-              // targets (fail-closed rosetta contract), so such candidates
-              // are skipped for reasoning-requiring tasks instead of failing
-              // every request on translation.
-              rosettaExcluded.push({ ref, reason: `reasoning unrepresentable on target '${target.proto}'` });
               continue;
             }
             kept.push(c);
@@ -1239,17 +1230,12 @@ async function resolveModel({ taskType, opts, cacheDir, media, capabilitiesFor, 
           .filter((c) => !done.has(refKey(c.ref ?? `${c.provider}/${c.model}`)));
       }
       if (requireRosetta && Array.isArray(chain) && chain.length > 0) {
-        const needsReasoning = Boolean(entry?.model_types?.includes('reasoning'));
         const kept = [];
         for (const c of chain) {
           const ref = refKey(c.ref ?? `${c.provider}/${c.model}`);
           const target = rosettaTarget(config, ref);
           if (!target.ok) {
             rosettaExcluded.push({ ref, reason: target.reason });
-            continue;
-          }
-          if (needsReasoning && (target.proto === 'messages' || target.proto === 'google')) {
-            rosettaExcluded.push({ ref, reason: `reasoning unrepresentable on target '${target.proto}'` });
             continue;
           }
           kept.push(c);

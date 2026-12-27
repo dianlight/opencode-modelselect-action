@@ -378,12 +378,11 @@ describe('rosetta-translate adapter', () => {
     };
     const chat = translateRequest('chat', JSON.parse(JSON.stringify(withSummary))).request;
     assert.ok(chat.messages.some((m) => m.reasoning_content === 'think'), 'chat preserves the summary');
+    // Reasoning summaries are dropped (not rejected) on every non-chat
+    // target; only chat preserves them.
     for (const protocol of ['messages', 'google']) {
-      assert.throws(
-        () => translateRequest(protocol, JSON.parse(JSON.stringify(withSummary))),
-        isUnsupported('reasoning'),
-        `${protocol} must reject reasoning summaries it would drop`,
-      );
+      const out = translateRequest(protocol, JSON.parse(JSON.stringify(withSummary)));
+      assert.ok(!JSON.stringify(out.request).includes('think'), `${protocol} drops the reasoning summary`);
     }
     // Opaque encrypted reasoning (not the Gemini signature envelope) is
     // silently ignored/dropped by every translated target, so all reject it.
@@ -394,13 +393,19 @@ describe('rosetta-translate adapter', () => {
     for (const protocol of ['chat', 'messages', 'google']) {
       assert.throws(() => translateRequest(protocol, JSON.parse(JSON.stringify(withEncrypted))), isUnsupported('reasoning'));
     }
-    // Raw reasoning content is dropped by every converter (chat included):
+    // Raw reasoning content is dropped by every converter: chat rejects it
+    // (fail-closed for chat), every other target drops it silently.
     for (const protocol of ['chat', 'messages', 'google']) {
-      assert.throws(
-        () => translateRequest(protocol, { model: 'm', input: [{ type: 'reasoning', content: [{ type: 'reasoning_text', text: 'secret think' }] }, userText] }),
-        isUnsupported('reasoning:content'),
-        `${protocol} must reject reasoning_text content`,
-      );
+      if (protocol === 'chat') {
+        assert.throws(
+          () => translateRequest(protocol, { model: 'm', input: [{ type: 'reasoning', content: [{ type: 'reasoning_text', text: 'secret think' }] }, userText] }),
+          isUnsupported('reasoning:content'),
+          `${protocol} must reject reasoning_text content`,
+        );
+      } else {
+        const out = translateRequest(protocol, { model: 'm', input: [{ type: 'reasoning', content: [{ type: 'reasoning_text', text: 'secret think' }] }, userText] });
+        assert.ok(!JSON.stringify(out.request).includes('secret think'), `${protocol} drops the reasoning content`);
+      }
       assert.doesNotThrow(() => translateRequest(protocol, { model: 'm', input: [{ type: 'reasoning', content: [{ type: 'reasoning_text', text: '' }] }, userText] }));
     }
     // Round-trip: a Gemini response translated to Responses carries its
@@ -484,7 +489,7 @@ describe('rosetta-translate adapter', () => {
       );
     }
     // reasoning_content on an assistant message survives only a chat
-    // passthrough; every converter drops it, so they must reject it.
+    // passthrough; every converter drops it on the translated targets.
     const withReasoning = {
       model: 'm',
       messages: [
@@ -494,7 +499,8 @@ describe('rosetta-translate adapter', () => {
     };
     assert.doesNotThrow(() => translateRequest('chat', JSON.parse(JSON.stringify(withReasoning))));
     for (const protocol of ['messages', 'google', 'responses']) {
-      assert.throws(() => translateRequest(protocol, JSON.parse(JSON.stringify(withReasoning))), isUnsupported('reasoning'));
+      const out = translateRequest(protocol, JSON.parse(JSON.stringify(withReasoning)));
+      assert.ok(!JSON.stringify(out.request).includes('think'), `${protocol} drops the message reasoning_content`);
     }
     // Custom tool_calls from chat: preserved to responses/messages, dropped
     // by google, so google rejects and the others accept.
