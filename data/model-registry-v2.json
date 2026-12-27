@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-27T07:41:28.192860+00:00",
+  "timestamp": "2026-12-27T14:58:02.238650+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1025,7 +1025,7 @@
             "text"
           ],
           "model_types": [
-            "decision"
+            "text"
           ]
         }
       ],
@@ -1048,7 +1048,7 @@
             "text"
           ],
           "model_types": [
-            "decision"
+            "text"
           ]
         }
       ],
@@ -1070,7 +1070,7 @@
             "text"
           ],
           "model_types": [
-            "decision"
+            "text"
           ]
         }
       ],
@@ -1092,7 +1092,7 @@
             "text"
           ],
           "model_types": [
-            "decision"
+            "text"
           ]
         }
       ],
@@ -2366,7 +2366,7 @@
         }
       ],
       "url": "https://models.dev/models/openai/gpt-5.1",
-      "score": 39.7
+      "score": 72.6
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",
@@ -2414,7 +2414,7 @@
           ]
         }
       ],
-      "url": "https://models.dev/models/openai/gpt-5.1-codex",
+      "url": "https://models.dev/models/openai/gpt-5.1-codex-max",
       "score": 69.3
     },
     "gpt-5-1-codex-mini": {
@@ -2528,7 +2528,7 @@
         }
       ],
       "url": "https://models.dev/models/openai/gpt-5.3-codex",
-      "score": 72.0
+      "score": 73.2
     },
     "gpt-5-3-codex-spark": {
       "id": "gpt-5-3-codex-spark",

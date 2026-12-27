@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-27T07:41:57.803795+00:00",
+  "timestamp": "2026-12-27T14:58:27.698179+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -390,10 +390,6 @@
         {
           "model": "opencode/qwen3.5-plus",
           "score": 62.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 61.6
         },
         {
           "model": "opencode/gemini-3.6-flash",
@@ -1019,11 +1015,6 @@
           "free": false
         },
         {
-          "model": "drex-v2-0",
-          "score": 61.6,
-          "free": false
-        },
-        {
           "model": "big-pickle",
           "score": 61.5,
           "free": true
@@ -1386,10 +1377,6 @@
         {
           "model": "opencode/claude-opus-4-5",
           "score": 50.6
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 50.0
         },
         {
           "model": "opencode/gemini-3.5-flash-lite",
@@ -1855,11 +1842,6 @@
           "free": false
         },
         {
-          "model": "drex-v2-0",
-          "score": 50.0,
-          "free": false
-        },
-        {
           "model": "nemotron-3-5-decision-8b",
           "score": 50.0,
           "free": false
@@ -2299,10 +2281,6 @@
         {
           "model": "opencode/qwen3.5-plus",
           "score": 62.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 61.6
         },
         {
           "model": "opencode/gemini-3.6-flash",
@@ -2925,11 +2903,6 @@
         {
           "model": "qwen3-5-plus",
           "score": 62.0,
-          "free": false
-        },
-        {
-          "model": "drex-v2-0",
-          "score": 61.6,
           "free": false
         },
         {
@@ -3448,10 +3421,6 @@
         {
           "model": "opencode/gpt-5.4-nano",
           "score": 14.4
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 5.0
         }
       ],
       "free_ranked": [
@@ -4101,11 +4070,6 @@
           "free": true
         },
         {
-          "model": "drex-v2-0",
-          "score": 5.0,
-          "free": false
-        },
-        {
           "model": "flint-v1-1",
           "score": 5.0,
           "free": true
@@ -4562,10 +4526,6 @@
         {
           "model": "opencode/muse-ember-1.0",
           "score": 40.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 30.0
         }
       ],
       "free_ranked": [
@@ -5228,11 +5188,6 @@
           "model": "nemotron-3-nano-omni-30b-a3b-reasoning",
           "score": 31.9,
           "free": true
-        },
-        {
-          "model": "drex-v2-0",
-          "score": 30.0,
-          "free": false
         },
         {
           "model": "iceman",
@@ -5676,10 +5631,6 @@
         {
           "model": "opencode/muse-ember-1.0",
           "score": 40.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 30.0
         }
       ],
       "free_ranked": [
@@ -6344,11 +6295,6 @@
           "free": true
         },
         {
-          "model": "drex-v2-0",
-          "score": 30.0,
-          "free": false
-        },
-        {
           "model": "iceman",
           "score": 30.0,
           "free": true
@@ -6635,10 +6581,6 @@
         {
           "model": "opencode/claude-opus-4-5",
           "score": 50.6
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 50.0
         },
         {
           "model": "opencode/gemini-3.5-flash-lite",
@@ -7104,11 +7046,6 @@
           "free": false
         },
         {
-          "model": "drex-v2-0",
-          "score": 50.0,
-          "free": false
-        },
-        {
           "model": "nemotron-3-5-decision-8b",
           "score": 50.0,
           "free": false
@@ -7549,10 +7486,6 @@
         {
           "model": "opencode/qwen3.5-plus",
           "score": 62.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 61.6
         },
         {
           "model": "opencode/gemini-3.6-flash",
@@ -8175,11 +8108,6 @@
         {
           "model": "qwen3-5-plus",
           "score": 62.0,
-          "free": false
-        },
-        {
-          "model": "drex-v2-0",
-          "score": 61.6,
           "free": false
         },
         {
@@ -8699,10 +8627,6 @@
         {
           "model": "opencode/muse-ember-1.0",
           "score": 40.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 30.0
         }
       ],
       "free_ranked": [
@@ -9367,11 +9291,6 @@
           "free": true
         },
         {
-          "model": "drex-v2-0",
-          "score": 30.0,
-          "free": false
-        },
-        {
           "model": "iceman",
           "score": 30.0,
           "free": true
@@ -9775,10 +9694,6 @@
         {
           "model": "opencode/qwen3.5-plus",
           "score": 62.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 61.6
         },
         {
           "model": "opencode/gemini-3.6-flash",
@@ -10401,11 +10316,6 @@
         {
           "model": "qwen3-5-plus",
           "score": 62.0,
-          "free": false
-        },
-        {
-          "model": "drex-v2-0",
-          "score": 61.6,
           "free": false
         },
         {
@@ -10925,10 +10835,6 @@
         {
           "model": "opencode/muse-ember-1.0",
           "score": 40.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 30.0
         }
       ],
       "free_ranked": [
@@ -11593,11 +11499,6 @@
           "free": true
         },
         {
-          "model": "drex-v2-0",
-          "score": 30.0,
-          "free": false
-        },
-        {
           "model": "iceman",
           "score": 30.0,
           "free": true
@@ -12001,10 +11902,6 @@
         {
           "model": "opencode/qwen3.5-plus",
           "score": 62.0
-        },
-        {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 61.6
         },
         {
           "model": "opencode/gemini-3.6-flash",
@@ -12627,11 +12524,6 @@
         {
           "model": "qwen3-5-plus",
           "score": 62.0,
-          "free": false
-        },
-        {
-          "model": "drex-v2-0",
-          "score": 61.6,
           "free": false
         },
         {
@@ -13116,10 +13008,6 @@
           "score": 62.0
         },
         {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 61.6
-        },
-        {
           "model": "opencode/gemini-3.6-flash",
           "score": 60.9
         },
@@ -13743,11 +13631,6 @@
           "free": false
         },
         {
-          "model": "drex-v2-0",
-          "score": 61.6,
-          "free": false
-        },
-        {
           "model": "big-pickle",
           "score": 61.5,
           "free": true
@@ -14112,10 +13995,6 @@
           "score": 50.6
         },
         {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 50.0
-        },
-        {
           "model": "opencode/gemini-3.5-flash-lite",
           "score": 47.5
         },
@@ -14576,11 +14455,6 @@
         {
           "model": "claude-opus-4-5",
           "score": 50.6,
-          "free": false
-        },
-        {
-          "model": "drex-v2-0",
-          "score": 50.0,
           "free": false
         },
         {
@@ -14907,10 +14781,6 @@
           "score": 50.6
         },
         {
-          "model": "openrouter/nace-ai/drex-v2.0",
-          "score": 50.0
-        },
-        {
           "model": "opencode/gemini-3.5-flash-lite",
           "score": 47.5
         },
@@ -15374,11 +15244,6 @@
           "free": false
         },
         {
-          "model": "drex-v2-0",
-          "score": 50.0,
-          "free": false
-        },
-        {
           "model": "nemotron-3-5-decision-8b",
           "score": 50.0,
           "free": false
@@ -15536,11 +15401,20 @@
         "responses"
       ],
       "think": "low",
-      "go_ranked": [],
+      "go_ranked": [
+        {
+          "model": "openrouter/nace-ai/drex-v2.0",
+          "score": 61.6
+        }
+      ],
       "free_ranked": [
         {
           "model": "openrouter/perplexity/pplx-decider-v1.3:free",
           "score": 70.4
+        },
+        {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 66.4
         },
         {
           "model": "openrouter/perplexity/pplx-decider-flash-v1.3:free",
@@ -15554,9 +15428,19 @@
           "free": true
         },
         {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 66.4,
+          "free": false
+        },
+        {
           "model": "pplx-decider-flash-v1-3",
           "score": 64.1,
           "free": true
+        },
+        {
+          "model": "drex-v2-0",
+          "score": 61.6,
+          "free": false
         }
       ]
     },
@@ -18572,7 +18456,7 @@
     "openrouter/nvidia/nemotron-3-embed-1b:free": "chat",
     "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "chat",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "chat",
-    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "chat",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "decisions",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "chat",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "chat",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "chat",
