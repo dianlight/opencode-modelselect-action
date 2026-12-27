@@ -936,6 +936,18 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, s
   // upstream's: a chat host must receive chat completions, a Responses host
   // Responses events.
   const chatOutput = outputProtocol === 'chat';
+  const writeStreamError = async (message) => {
+    if (chatOutput) {
+      await writeChunk(
+        res,
+        `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\n`
+          + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] })}\n\n`
+          + 'data: [DONE]\n\n',
+      );
+    } else {
+      await writeChunk(res, rosetta.serializeResponsesEvent(rosetta.responsesErrorEvent(message)));
+    }
+  };
 
   // When request translation already fell back to llm-bridge, use llm-bridge
   // for the response stream too (buffered). This avoids using a rosetta
@@ -944,23 +956,9 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, s
     try {
       const collected = await collectUpstream(upstreamRes, MAX_UPSTREAM_BODY_BYTES);
       const body = await llmBridge.translateBufferedSSE(String(collected.text ?? ''), protocol, outputProtocol);
-      if (body && String(body).trim()) {
-        await writeChunk(res, body);
-      } else {
-        const message = 'stream translation failed (llm-bridge: empty stream translation)';
-        if (chatOutput) {
-          await writeChunk(res, `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\n` + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] })}\n\n` + 'data: [DONE]\n\n');
-        } else {
-          await writeChunk(res, rosetta.serializeResponsesEvent(rosetta.responsesErrorEvent(message)));
-        }
-      }
+      await writeChunk(res, body);
     } catch (err) {
-      const message = `stream translation failed (${err?.message ?? err})`;
-      if (chatOutput) {
-        await writeChunk(res, `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\n` + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] })}\n\n` + 'data: [DONE]\n\n');
-      } else {
-        await writeChunk(res, rosetta.serializeResponsesEvent(rosetta.responsesErrorEvent(message)));
-      }
+      await writeStreamError(`stream translation failed (${err?.message ?? err})`);
     } finally {
       if (!res.writableEnded) res.end();
     }
@@ -996,17 +994,7 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, s
       await writeChunk(res, 'data: [DONE]\n\n');
     }
   } catch (err) {
-    const message = `stream translation failed (${err?.message ?? err})`;
-    if (chatOutput) {
-      await writeChunk(
-        res,
-        `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\n`
-          + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] })}\n\n`
-          + 'data: [DONE]\n\n',
-      );
-    } else {
-      await writeEvent(rosetta.responsesErrorEvent(message));
-    }
+    await writeStreamError(`stream translation failed (${err?.message ?? err})`);
   } finally {
     if (!res.writableEnded) res.end();
   }
@@ -1059,7 +1047,6 @@ async function translateBufferedResponseBridge(collected, protocol, outputProtoc
 }
 
 async function translateBufferedResponseRosetta(collected, protocol, converter, outputProtocol = 'responses') {
-  if (collected.status >= 400) return upstreamErrorEnvelope(collected);
   const ct = String(collected?.headers?.['content-type'] ?? '').toLowerCase();
   const isSSE = ct.includes('text/event-stream');
   const chatOutput = outputProtocol === 'chat';
