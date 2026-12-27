@@ -574,10 +574,17 @@ turn 2 — the prompt hook runs before the context hook marks the session
 
 A chat command (registered via `ctx.command.transform`):
 
-- `/modelselect` — status: router-sync state, host + source for this
+- `/modelselect` — status: router-sync state, session on/off, host + source for this
   session, the session's pick (virtual or persisted), and the last routed
   pick from the status file. Output goes through a synthetic message (no
   model turn, no tokens), falling back to a steered prompt.
+- `/modelselect off` — disable modelselect for this session (persists across
+  restart). Clears auto-origin/provenance and, when the session is on a
+  `modelselect/auto-*` anchor, switches it to the last resolved concrete pick
+  (or fallback) so traffic leaves the plugin proxy. While off, routing,
+  anchor-restore, and request stamping/failover are skipped for that session.
+- `/modelselect on` — re-enable modelselect for this session (clears the
+  disabled flag). Select a `modelselect/auto-*` model to resume routing.
 - `/modelselect sync on|off` — writes the router-sync file
   (`{"sync": true|false}`) and echoes the new state.
 - `/modelselect doctor` — runtime catalog health: age of the runtime

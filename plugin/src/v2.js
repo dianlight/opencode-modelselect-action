@@ -111,7 +111,7 @@ const {
 const { normalizeOptions, resolveModel, splitModelRef, endpointFor, protocolFor, endpointPathFor, rosettaTarget, formatAnnounce, formatFallbackSummary, formatFailoverSummary, usageNote, shouldAnnounce, loadConfig, loadCatalogFor, loadRegistryFor, collectMedia, detectMediaFromFiles, detectMediaFromParts } = require('./shared/select');
 const { nextCandidate, normalizeRef, hasKey } = require('./shared/core/chain');
 const { decideFailover, decideIntercept, mergeFailureReason } = require('./shared/core/failover');
-const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin } = require('./shared/status');
+const { readRoutingSync, writeRoutingSync, writeStatus, statusFile, readAutoOrigin, writeAutoOrigin, clearAutoOrigin, readModelselectDisabled, writeModelselectDisabled, clearModelselectDisabled } = require('./shared/status');
 const { resolveHost, sessionMapHit, sessionMapAnyHit, SESSION_MAP_FILE, SESSION_MAP_TTL_MS } = require('./shared/host');
 const { syncRouting } = require('./shared/routing');
 const { createRoutingIo } = require('./shared/routing-io');
@@ -2246,10 +2246,78 @@ async function setup(ctx) {
       } else {
         lines.push('[modelselect] usage: recorder start|pick <N|ref>|list|status|done [notes]');
       }
+    } else if (arg === 'off' || arg === 'disable') {
+      if (!sessionID) {
+        lines.push('[modelselect] off needs a session');
+      } else {
+        const wasDisabled = readModelselectDisabled(cacheDir, sessionID);
+        writeModelselectDisabled(cacheDir, sessionID, true);
+        clearAutoOrigin(cacheDir, sessionID);
+        clearTried(sessionID);
+        failureReasons.delete(sessionID);
+        failoverAttempts.delete(sessionID);
+        fallbackExplained.delete(sessionID);
+        protocolRetry.delete(sessionID);
+        externalSwitchRecon.delete(sessionID);
+        for (const key of catalogMissRetry.keys()) {
+          if (key.startsWith(`${sessionID}|`)) catalogMissRetry.delete(key);
+        }
+        const onVirtual = virtualSessions.has(sessionID) || Boolean(virtualIds.get(sessionID));
+        let switched = null;
+        if (onVirtual) {
+          const concrete = lastVirtualPick.get(sessionID) || null;
+          let ref = concrete && concrete.providerID && concrete.id
+            ? { providerID: concrete.providerID, id: concrete.id }
+            : null;
+          if (!ref) {
+            try {
+              const fs = require('node:fs');
+              const st = JSON.parse(fs.readFileSync(statusFile(cacheDir, sessionID), 'utf8'));
+              if (st && typeof st.model === 'string' && st.model.includes('/')) {
+                const split = splitModelRef(st.model);
+                if (split && split.providerID && split.id && !isVirtualRef(split)) ref = split;
+              }
+            } catch {
+              // no status
+            }
+          }
+          if (!ref && typeof opts.fallbackModel === 'string' && opts.fallbackModel.trim()) {
+            const split = splitModelRef(opts.fallbackModel.trim());
+            if (split && split.providerID && split.id && !isVirtualRef(split)) ref = split;
+          }
+          if (ref && typeof ctx.session?.switchModel === 'function') {
+            try {
+              await ctx.session.switchModel({ sessionID, model: { providerID: ref.providerID, id: ref.id } });
+              switched = `${ref.providerID}/${ref.id}`;
+            } catch (switchErr) {
+              lines.push(`[modelselect] disabled, but could not switch off virtual anchor: ${switchErr?.message ?? switchErr}`);
+              lines.push('[modelselect] pick a concrete model manually to leave the proxy path');
+            }
+          } else if (!ref) {
+            lines.push('[modelselect] disabled, but no concrete model known to switch to');
+            lines.push('[modelselect] pick a concrete model manually to leave the proxy path');
+          }
+        }
+        virtualSessions.delete(sessionID);
+        virtualIds.delete(sessionID);
+        lines.push(wasDisabled ? '[modelselect] already off for this session' : '[modelselect] off for this session');
+        if (switched) lines.push(`[modelselect] session model → ${switched}`);
+        lines.push('[modelselect] plugin routing/restore/stamping disabled for this session (persists across restart; use /modelselect on to re-enable)');
+      }
+    } else if (arg === 'on' || arg === 'enable') {
+      if (!sessionID) {
+        lines.push('[modelselect] on needs a session');
+      } else {
+        const wasDisabled = readModelselectDisabled(cacheDir, sessionID);
+        clearModelselectDisabled(cacheDir, sessionID);
+        lines.push(wasDisabled ? '[modelselect] on for this session' : '[modelselect] already on for this session');
+        lines.push('[modelselect] select a modelselect/auto-* model to resume routing');
+      }
     } else if (arg) {
-      lines.push(`[modelselect] unknown argument '${tokens[0]}' — use sync on or sync off`);
+      lines.push(`[modelselect] unknown argument '${tokens[0]}' — use off, on, sync on|off, doctor, or recorder`);
     } else {
       lines.push(`[modelselect] routing-sync=${readRoutingSync(cacheDir) ? 'on' : 'off'}`);
+      lines.push(`[modelselect] session=${sessionID ? (readModelselectDisabled(cacheDir, sessionID) ? 'off' : 'on') : '?'}`);
       // Per-session host view: option/env still win, the session-map leg
       // checks THIS session (setup only knew "any fresh entry").
       const now = resolveHost({
@@ -2295,7 +2363,7 @@ async function setup(ctx) {
       const reg = await ctx.command.transform((editor) => {
         editor.add({
           name: ID,
-          description: 'Show modelselect status, router sync (sync on|off), runtime catalog health (doctor), or recorder (start|pick|list|status|done)',
+          description: 'Show modelselect status, disable/enable per session (off|on), router sync (sync on|off), runtime catalog health (doctor), or recorder (start|pick|list|status|done)',
           execute: async (input) => {
             try {
               await runModelselectCommand(input);
@@ -3434,6 +3502,46 @@ async function setup(ctx) {
         console.warn(`[modelselect] ${VIRTUAL_PROVIDER}/${virtualId} is deprecated; migrate to ${VIRTUAL_PROVIDER}/auto-rosetta or a specialized anchor.`);
       }
       const autoOrigin = sessionID ? activeAutoOrigin(sessionID) : null;
+      const sessionDisabled = sessionID ? readModelselectDisabled(cacheDir, sessionID) : false;
+      if (sessionDisabled) {
+        if (sessionID) {
+          virtualSessions.delete(sessionID);
+          virtualIds.delete(sessionID);
+        }
+        if (virtual && sessionID && typeof ctx.session?.switchModel === 'function') {
+          const concrete = lastVirtualPick.get(sessionID) || null;
+          let ref = concrete && concrete.providerID && concrete.id
+            ? { providerID: concrete.providerID, id: concrete.id }
+            : null;
+          if (!ref) {
+            try {
+              const fs = require('node:fs');
+              const st = JSON.parse(fs.readFileSync(statusFile(cacheDir, sessionID), 'utf8'));
+              if (st && typeof st.model === 'string' && st.model.includes('/')) {
+                const split = splitModelRef(st.model);
+                if (split && split.providerID && split.id && !isVirtualRef(split)) ref = split;
+              }
+            } catch {
+              // no status
+            }
+          }
+          if (!ref && typeof opts.fallbackModel === 'string' && opts.fallbackModel.trim()) {
+            const split = splitModelRef(opts.fallbackModel.trim());
+            if (split && split.providerID && split.id && !isVirtualRef(split)) ref = split;
+          }
+          if (ref) {
+            try {
+              await ctx.session.switchModel({ sessionID, model: { providerID: ref.providerID, id: ref.id } });
+              if (opts.verbose) console.log(`[modelselect] session disabled: switched off virtual anchor to ${ref.providerID}/${ref.id} session=${sessionID}`);
+            } catch (switchErr) {
+              if (opts.verbose) console.log(`[modelselect] session disabled: could not switch off virtual anchor: ${switchErr?.message ?? switchErr}`);
+            }
+          }
+        }
+        if (opts.verbose) console.log(`[modelselect] session disabled: routing skipped for session=${sessionID}`);
+        await syncRoutingNow();
+        return;
+      }
       if (!virtual && autoOrigin) {
       if (
           autoOrigin.pendingReturn &&
@@ -3750,6 +3858,7 @@ async function setup(ctx) {
       try {
         const sessionID = event.sessionID;
         if (!sessionID || !isVirtualRef(event.model)) return;
+        if (readModelselectDisabled(cacheDir, sessionID)) return;
         const virtualId = event.model.id;
         virtualIds.set(sessionID, virtualId);
         let pick = lastVirtualPick.get(sessionID);
@@ -3832,6 +3941,7 @@ async function setup(ctx) {
       if (!sessionID) return;
       const sessionModel = event.model && typeof event.model === 'object' ? event.model : null;
       if (!virtualSessions.has(sessionID) && !isVirtualRef(sessionModel)) return;
+      if (readModelselectDisabled(cacheDir, sessionID)) return;
       const virtualId = isVirtualRef(sessionModel) ? sessionModel.id : virtualIds.get(sessionID) || null;
       if (virtualId) virtualIds.set(sessionID, virtualId);
       const preference = virtualId ? preferenceForVirtualId(virtualId, opts.autoPreference) : opts.autoPreference;
@@ -4064,6 +4174,7 @@ async function setup(ctx) {
       // keep a peer session waiting on the virtual id's lock. Normally the
       // `http.request` hook above already released it.
       releaseVirtualDispatch(event.sessionID);
+      if (event.sessionID && readModelselectDisabled(cacheDir, event.sessionID)) return;
       const res = event.response;
       // Recorder observation (best-effort, never throw into session)
       try {
@@ -4194,6 +4305,7 @@ async function setup(ctx) {
   // classified.
   await registerSessionHook('retry', async (event) => {
     try {
+      if (event.sessionID && readModelselectDisabled(cacheDir, event.sessionID)) return;
       // Any retry-hook error on an auto-derived concrete session requests
       // the next-turn return, including errors that never become an HTTP
       // response (catalog miss, protocol mismatch, nested provider error).

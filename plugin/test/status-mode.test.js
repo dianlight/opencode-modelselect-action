@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('node:path');
 
 const { normalizeOptions, resolveModel, clearQuotaCache } = require('../src/shared/select');
-const { sanitizeSessionID, readRoutingSync, writeRoutingSync, writeStatus, statusFile, routingSyncFile } = require('../src/shared/status');
+const { sanitizeSessionID, readRoutingSync, writeRoutingSync, writeStatus, statusFile, routingSyncFile, readModelselectDisabled, writeModelselectDisabled, clearModelselectDisabled, disabledFile } = require('../src/shared/status');
 const { seedCache, seedTaskTypes, isolateAuth } = require('./helpers');
 
 describe('status file helpers', () => {
@@ -428,6 +428,24 @@ describe('v2 routing + sync', () => {
     }
   });
 
+  it('disabled session skips virtual routing/restore (no status, no switch)', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-v2-disabled-'));
+    seedCache(dir, { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
+    const cacheDir = cacheOf(dir);
+    fs.mkdirSync(cacheDir, { recursive: true });
+    writeModelselectDisabled(cacheDir, 's1', true);
+    try {
+      const seen = await v2Hooks(dir, {});
+      const ev1 = { sessionID: 's1', agent: 'review', model: { ...VIRTUAL }, messages: [] };
+      await seen.context(ev1);
+      assert.deepEqual(ev1.model, VIRTUAL, 'model untouched');
+      assert.equal(seen.switches, undefined, 'no switchModel');
+      assert.ok(!fs.existsSync(path.join(cacheOf(dir), 'status-s1.json')), 'no status written when disabled');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('router-sync OFF skips the OpenChamber sync but still routes virtual sessions', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-v2-syncoff-'));
     seedCache(dir, { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
@@ -448,6 +466,27 @@ describe('v2 routing + sync', () => {
       assert.ok(!fs.existsSync(routingFile), 'sync skipped while router-sync is off');
     } finally {
       home.restore();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('modelselect disabled flag', () => {
+  it('defaults to false and round-trips true/false', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modelselect-disabled-'));
+    try {
+      const cacheDir = path.join(dir, '.opencode', '.modelselect-cache');
+      assert.equal(readModelselectDisabled(cacheDir, 's1'), false);
+      assert.equal(writeModelselectDisabled(cacheDir, 's1', true), true);
+      assert.equal(readModelselectDisabled(cacheDir, 's1'), true);
+      const raw = JSON.parse(fs.readFileSync(disabledFile(cacheDir, 's1'), 'utf8'));
+      assert.equal(raw.disabled, true);
+      assert.equal(typeof raw.updatedAt, 'number');
+      assert.equal(writeModelselectDisabled(cacheDir, 's1', false), true);
+      assert.equal(readModelselectDisabled(cacheDir, 's1'), false);
+      assert.equal(clearModelselectDisabled(cacheDir, 's1'), true);
+      assert.equal(readModelselectDisabled(cacheDir, 's1'), false);
+    } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });

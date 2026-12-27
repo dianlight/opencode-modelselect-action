@@ -79,6 +79,10 @@ function autoOriginFile(cacheDir, sessionID) {
   return path.join(String(cacheDir), `auto-origin-${sanitizeSessionID(sessionID)}.json`);
 }
 
+function disabledFile(cacheDir, sessionID) {
+  return path.join(String(cacheDir), `disabled-${sanitizeSessionID(sessionID)}.json`);
+}
+
 /**
  * Read the per-session auto provenance. Best-effort: anything missing or
  * malformed is treated as no provenance (a hands-off session). Never throws.
@@ -136,6 +140,41 @@ function writeAutoOrigin(cacheDir, sessionID, patch = {}) {
 function clearAutoOrigin(cacheDir, sessionID) {
   try {
     fs.unlinkSync(autoOriginFile(cacheDir, sessionID));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Per-session modelselect disable (survives restart). Default OFF (enabled). */
+function readModelselectDisabled(cacheDir, sessionID) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(disabledFile(cacheDir, sessionID), 'utf8'));
+    return Boolean(raw) && raw.disabled === true;
+  } catch {
+    return false;
+  }
+}
+
+function writeModelselectDisabled(cacheDir, sessionID, disabled) {
+  try {
+    if (typeof disabled !== 'boolean') return false;
+    const dir = String(cacheDir);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      disabledFile(dir, sessionID),
+      JSON.stringify({ disabled, updatedAt: Date.now() }),
+      'utf8',
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearModelselectDisabled(cacheDir, sessionID) {
+  try {
+    fs.unlinkSync(disabledFile(cacheDir, sessionID));
     return true;
   } catch {
     return false;
@@ -247,4 +286,8 @@ module.exports = {
   readAutoOrigin,
   writeAutoOrigin,
   clearAutoOrigin,
+  disabledFile,
+  readModelselectDisabled,
+  writeModelselectDisabled,
+  clearModelselectDisabled,
 };

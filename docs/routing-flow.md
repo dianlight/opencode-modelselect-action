@@ -18,6 +18,17 @@ behavior described here.
 - `autoPreference` from the extension panel is a fallback for `auto-small`, non-virtual
   sessions, and `routing.json`; it does not re-route an anchored session.
 
+## Per-session disable (`/modelselect off|on`)
+
+`/modelselect off` writes `<cacheDir>/disabled-<sessionID>.json` (`{disabled:true}`).
+While set, the plugin treats the session as hands-off: no task/model routing, no
+rosetta anchor restore, no virtual request stamping/re-resolution, and no
+retry/failover actions. If the session is still on a `modelselect/auto-*` anchor,
+the command (and the context hook as a safety net) switches it to the last
+resolved concrete pick, then status model, then `fallbackModel` so traffic leaves
+the proxy. `/modelselect on` removes the flag; routing resumes only after the user
+selects a `modelselect/auto-*` model again.
+
 ## Activity flow
 
 ```mermaid

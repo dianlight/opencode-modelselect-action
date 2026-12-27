@@ -31,7 +31,7 @@ const v2 = require('../src/v2.js');
 const { seedCache, isolateAuth } = require('./helpers');
 const { resolveModel, normalizeOptions } = require('../src/shared/select');
 const { SESSION_MAP_FILE } = require('../src/shared/host');
-const { readRoutingSync, readAutoOrigin } = require('../src/shared/status');
+const { readRoutingSync, readAutoOrigin, readModelselectDisabled } = require('../src/shared/status');
 const { isFreeQuotaFresh, markFreeQuota } = require('../src/shared/freequota');
 
 const CACHE = (dir) => path.join(dir, '.opencode', '.modelselect-cache');
@@ -633,8 +633,40 @@ describe('/modelselect command', () => {
     try {
       const seen = await setupV2(iso.dir);
       await seen.commandDef.execute({ sessionID: 's1', prompt: 'banana', delivery: 'steer' });
-      assert.match(seen.synthetics[0].text, /unknown argument 'banana' — use sync on or sync off/);
+      assert.match(seen.synthetics[0].text, /unknown argument 'banana' — use off, on, sync on\|off, doctor, or recorder/);
       assert.equal(readRoutingSync(CACHE(iso.dir)), true, 'routing-sync untouched');
+    } finally {
+      iso.restore();
+    }
+  });
+
+  it('off disables the session, switches off a virtual anchor, and on re-enables', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
+      const seen = await setupV2(iso.dir);
+      // Make the session virtual and resolve a concrete pick.
+      await seen.context({ sessionID: 's1', agent: 'review', model: { ...FREE }, messages: [] });
+      assert.equal(seen.switches.length, 0, 'virtual routing never switchModels');
+
+      await seen.commandDef.execute({ sessionID: 's1', prompt: 'off', delivery: 'steer' });
+      assert.equal(readModelselectDisabled(CACHE(iso.dir), 's1'), true);
+      assert.match(seen.synthetics.at(-1).text, /off for this session/);
+      assert.equal(seen.switches.length, 1, 'off switches session to a concrete model');
+      assert.deepEqual(seen.switches[0].model, { providerID: 'f', id: 'b' });
+
+      // While disabled, a virtual context must not route/restore; the defensive
+      // "leave virtual anchor" switch may fire (safety net), but no routing/status.
+      const statusFile = path.join(CACHE(iso.dir), 'status-s1.json');
+      const before = fs.existsSync(statusFile) ? fs.readFileSync(statusFile, 'utf8') : null;
+      await seen.context({ sessionID: 's1', agent: 'review', model: { ...FREE }, messages: [] });
+      const after = fs.existsSync(statusFile) ? fs.readFileSync(statusFile, 'utf8') : null;
+      assert.equal(after, before, 'no routing status write while disabled');
+      for (const sw of seen.switches) assert.deepEqual(sw.model, { providerID: 'f', id: 'b' });
+
+      await seen.commandDef.execute({ sessionID: 's1', prompt: 'on', delivery: 'steer' });
+      assert.equal(readModelselectDisabled(CACHE(iso.dir), 's1'), false);
+      assert.match(seen.synthetics.at(-1).text, /on for this session/);
     } finally {
       iso.restore();
     }
