@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-26T08:35:01.786798+00:00",
+  "timestamp": "2026-12-27T07:41:28.192860+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1025,7 +1025,7 @@
             "text"
           ],
           "model_types": [
-            "text"
+            "decision"
           ]
         }
       ],
@@ -1048,7 +1048,7 @@
             "text"
           ],
           "model_types": [
-            "text"
+            "decision"
           ]
         }
       ],
@@ -1070,7 +1070,7 @@
             "text"
           ],
           "model_types": [
-            "text"
+            "decision"
           ]
         }
       ],
@@ -1092,7 +1092,7 @@
             "text"
           ],
           "model_types": [
-            "text"
+            "decision"
           ]
         }
       ],
@@ -5026,21 +5026,21 @@
     },
     "nemotron-3-5-decision-8b": {
       "id": "nemotron-3-5-decision-8b",
-      "name": "Nemotron 3.5 Decision 8B (free)",
+      "name": "nvidia/nemotron-3.5-decision-8b:free",
       "variants": [
         {
           "provider": "openrouter",
           "model": "nvidia/nemotron-3.5-decision-8b:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 131072,
+          "free": false,
+          "cost": null,
+          "input_cost": null,
+          "output_cost": null,
+          "context": null,
           "media_in": [
             "text"
           ],
           "model_types": [
-            "decision"
+            "text"
           ]
         }
       ],
@@ -5049,21 +5049,21 @@
     },
     "nemotron-3-5-embed-1b": {
       "id": "nemotron-3-5-embed-1b",
-      "name": "Nemotron 3.5 Embed 1B (free)",
+      "name": "nvidia/nemotron-3.5-embed-1b:free",
       "variants": [
         {
           "provider": "openrouter",
           "model": "nvidia/nemotron-3.5-embed-1b:free",
           "free": false,
           "cost": null,
-          "input_cost": 0.0,
+          "input_cost": null,
           "output_cost": null,
-          "context": 32768,
+          "context": null,
           "media_in": [
             "text"
           ],
           "model_types": [
-            "embedding"
+            "text"
           ]
         }
       ],

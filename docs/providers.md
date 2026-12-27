@@ -11,7 +11,7 @@
 | `hugging-face` | external | 0 | 0 | — |
 | `opencode` | zen | 145 | 10 | $0.0075 |
 | `opencode-go` | go | 42 | 2 | $0.0075 |
-| `openrouter` | external | 36 | 20 | — |
+| `openrouter` | external | 36 | 19 | — |
 | `orcarouter` | external | 5 | 3 | — |
 | `venice-ai` | external | 0 | 0 | — |
 | `vercel-ai-gateway` | external | 5 | 5 | — |

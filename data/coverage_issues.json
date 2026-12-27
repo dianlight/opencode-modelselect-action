@@ -199,6 +199,10 @@
       "tier": "Partner"
     },
     {
+      "model": "openrouter/nvidia/nemotron-3.5-embed-1b:free",
+      "tier": "Partner"
+    },
+    {
       "model": "openrouter/parallel/decisions-fast",
       "tier": "Partner"
     },

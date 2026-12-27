@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-25T03:24:13.204478+00:00",
+  "timestamp": "2026-12-27T07:41:57.803795+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -494,6 +494,10 @@
           "score": 72.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 66.4
+        },
+        {
           "model": "google/gemma-4-31b-it",
           "score": 65.2
         },
@@ -977,6 +981,11 @@
         {
           "model": "gemini-3-7-flash",
           "score": 67.1,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 66.4,
           "free": false
         },
         {
@@ -1477,6 +1486,10 @@
           "score": 58.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 50.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 40.0
         },
@@ -1843,6 +1856,11 @@
         },
         {
           "model": "drex-v2-0",
+          "score": 50.0,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
           "score": 50.0,
           "free": false
         },
@@ -2385,6 +2403,10 @@
           "score": 72.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 66.4
+        },
+        {
           "model": "google/gemma-4-31b-it",
           "score": 65.2
         },
@@ -2868,6 +2890,11 @@
         {
           "model": "gemini-3-7-flash",
           "score": 67.1,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 66.4,
           "free": false
         },
         {
@@ -3533,6 +3560,10 @@
           "score": 5.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 5.0
+        },
+        {
           "model": "openrouter/nvidia/nemotron-3.5-lightning:free",
           "score": 5.0
         },
@@ -4088,6 +4119,11 @@
           "model": "lfm-3-1-7b",
           "score": 5.0,
           "free": true
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 5.0,
+          "free": false
         },
         {
           "model": "nemotron-3-5-lightning",
@@ -4654,6 +4690,10 @@
           "score": 30.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 30.0
+        },
+        {
           "model": "openrouter/liquid/lfm-3-1.7b:free",
           "score": 25.4
         }
@@ -5198,6 +5238,11 @@
           "model": "iceman",
           "score": 30.0,
           "free": true
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 30.0,
+          "free": false
         },
         {
           "model": "lfm-3-1-7b",
@@ -5759,6 +5804,10 @@
           "score": 30.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 30.0
+        },
+        {
           "model": "openrouter/liquid/lfm-3-1.7b:free",
           "score": 25.4
         }
@@ -6305,6 +6354,11 @@
           "free": true
         },
         {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 30.0,
+          "free": false
+        },
+        {
           "model": "lfm-3-1-7b",
           "score": 25.4,
           "free": true
@@ -6681,6 +6735,10 @@
           "score": 58.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 50.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 40.0
         },
@@ -7047,6 +7105,11 @@
         },
         {
           "model": "drex-v2-0",
+          "score": 50.0,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
           "score": 50.0,
           "free": false
         },
@@ -7590,6 +7653,10 @@
           "score": 72.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 66.4
+        },
+        {
           "model": "google/gemma-4-31b-it",
           "score": 65.2
         },
@@ -8073,6 +8140,11 @@
         {
           "model": "gemini-3-7-flash",
           "score": 67.1,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 66.4,
           "free": false
         },
         {
@@ -8755,6 +8827,10 @@
           "score": 30.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 30.0
+        },
+        {
           "model": "openrouter/liquid/lfm-3-1.7b:free",
           "score": 25.4
         }
@@ -9301,6 +9377,11 @@
           "free": true
         },
         {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 30.0,
+          "free": false
+        },
+        {
           "model": "lfm-3-1-7b",
           "score": 25.4,
           "free": true
@@ -9798,6 +9879,10 @@
           "score": 72.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 66.4
+        },
+        {
           "model": "google/gemma-4-31b-it",
           "score": 65.2
         },
@@ -10281,6 +10366,11 @@
         {
           "model": "gemini-3-7-flash",
           "score": 67.1,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 66.4,
           "free": false
         },
         {
@@ -10963,6 +11053,10 @@
           "score": 30.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 30.0
+        },
+        {
           "model": "openrouter/liquid/lfm-3-1.7b:free",
           "score": 25.4
         }
@@ -11509,6 +11603,11 @@
           "free": true
         },
         {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 30.0,
+          "free": false
+        },
+        {
           "model": "lfm-3-1-7b",
           "score": 25.4,
           "free": true
@@ -12006,6 +12105,10 @@
           "score": 72.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 66.4
+        },
+        {
           "model": "google/gemma-4-31b-it",
           "score": 65.2
         },
@@ -12489,6 +12592,11 @@
         {
           "model": "gemini-3-7-flash",
           "score": 67.1,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 66.4,
           "free": false
         },
         {
@@ -13110,6 +13218,10 @@
           "score": 72.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 66.4
+        },
+        {
           "model": "google/gemma-4-31b-it",
           "score": 65.2
         },
@@ -13593,6 +13705,11 @@
         {
           "model": "gemini-3-7-flash",
           "score": 67.1,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 66.4,
           "free": false
         },
         {
@@ -14093,6 +14210,10 @@
           "score": 58.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 50.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 40.0
         },
@@ -14459,6 +14580,11 @@
         },
         {
           "model": "drex-v2-0",
+          "score": 50.0,
+          "free": false
+        },
+        {
+          "model": "nemotron-3-5-decision-8b",
           "score": 50.0,
           "free": false
         },
@@ -14879,6 +15005,10 @@
           "score": 58.0
         },
         {
+          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
+          "score": 50.0
+        },
+        {
           "model": "openrouter/cohere/north-mini-code:free",
           "score": 40.0
         },
@@ -15249,6 +15379,11 @@
           "free": false
         },
         {
+          "model": "nemotron-3-5-decision-8b",
+          "score": 50.0,
+          "free": false
+        },
+        {
           "model": "gemini-3-5-flash-lite",
           "score": 47.5,
           "free": false
@@ -15408,10 +15543,6 @@
           "score": 70.4
         },
         {
-          "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
-          "score": 66.4
-        },
-        {
           "model": "openrouter/perplexity/pplx-decider-flash-v1.3:free",
           "score": 64.1
         }
@@ -15420,11 +15551,6 @@
         {
           "model": "pplx-decider-v1-3",
           "score": 70.4,
-          "free": true
-        },
-        {
-          "model": "nemotron-3-5-decision-8b",
-          "score": 66.4,
           "free": true
         },
         {
@@ -16602,6 +16728,8 @@
     "openrouter/nvidia/nemotron-3-embed-1b:free": "custom",
     "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "custom",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "custom",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "custom",
+    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "custom",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "custom",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "custom",
     "openrouter/openrouter/free": "custom",
@@ -16613,8 +16741,6 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "custom",
     "openrouter/z-ai/glm-5.3:free": "custom",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "custom",
-    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "custom",
-    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "custom",
     "openrouter/nvidia/nemotron-3.5-embed-8b:free": "custom",
     "openrouter/parallel/decisions-fast": "custom",
     "openrouter/perplexity/pplx-decider-flash-v1.3:free": "custom",
@@ -16772,6 +16898,8 @@
     "openrouter/nvidia/nemotron-3-embed-1b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/openrouter/free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
@@ -16783,8 +16911,6 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/z-ai/glm-5.3:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
-    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
-    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-embed-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/parallel/decisions-fast": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/perplexity/pplx-decider-flash-v1.3:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
@@ -16939,6 +17065,8 @@
     "openrouter/nvidia/nemotron-3-embed-1b:free": "nemotron-3-embed-1b:free",
     "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "nemotron-3-ultra-550b-a55b:free",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "nemotron-3.5-decision-8b:free",
+    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "nemotron-3.5-embed-1b:free",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "nemotron-3.5-lightning:free",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "nemotron-3.5-super-vl:free",
     "openrouter/openrouter/free": "free",
@@ -16950,8 +17078,6 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "inkling-2-small:free",
     "openrouter/z-ai/glm-5.3:free": "glm-5.3:free",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "lingdt-decision-fast-1.0:free",
-    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "nemotron-3.5-decision-8b:free",
-    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "nemotron-3.5-embed-1b:free",
     "openrouter/nvidia/nemotron-3.5-embed-8b:free": "nemotron-3.5-embed-8b:free",
     "openrouter/parallel/decisions-fast": "decisions-fast",
     "openrouter/perplexity/pplx-decider-flash-v1.3:free": "pplx-decider-flash-v1.3:free",
@@ -17106,6 +17232,8 @@
     "openrouter/nvidia/nemotron-3-embed-1b:free": "nemotron-3-embed-1b:free",
     "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "nemotron-3-ultra-550b-a55b:free",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "nemotron-3.5-decision-8b:free",
+    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "nemotron-3.5-embed-1b:free",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "nemotron-3.5-lightning:free",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "nemotron-3.5-super-vl:free",
     "openrouter/openrouter/free": "free",
@@ -17117,8 +17245,6 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "inkling-2-small:free",
     "openrouter/z-ai/glm-5.3:free": "glm-5.3:free",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "lingdt-decision-fast-1.0:free",
-    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "nemotron-3.5-decision-8b:free",
-    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "nemotron-3.5-embed-1b:free",
     "openrouter/nvidia/nemotron-3.5-embed-8b:free": "nemotron-3.5-embed-8b:free",
     "openrouter/parallel/decisions-fast": "decisions-fast",
     "openrouter/perplexity/pplx-decider-flash-v1.3:free": "pplx-decider-flash-v1.3:free",
@@ -17334,6 +17460,14 @@
       "chat",
       "responses"
     ],
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": [
+      "chat",
+      "responses"
+    ],
+    "openrouter/nvidia/nemotron-3.5-embed-1b:free": [
+      "chat",
+      "responses"
+    ],
     "openrouter/nvidia/nemotron-3.5-lightning:free": [
       "chat",
       "responses"
@@ -17375,14 +17509,6 @@
       "responses"
     ],
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": [
-      "chat",
-      "responses"
-    ],
-    "openrouter/nvidia/nemotron-3.5-decision-8b:free": [
-      "chat",
-      "responses"
-    ],
-    "openrouter/nvidia/nemotron-3.5-embed-1b:free": [
       "chat",
       "responses"
     ],
@@ -17920,6 +18046,14 @@
       "chat",
       "responses"
     ],
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": [
+      "chat",
+      "responses"
+    ],
+    "openrouter/nvidia/nemotron-3.5-embed-1b:free": [
+      "chat",
+      "responses"
+    ],
     "openrouter/nvidia/nemotron-3.5-lightning:free": [
       "chat",
       "responses"
@@ -17961,14 +18095,6 @@
       "responses"
     ],
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": [
-      "chat",
-      "responses"
-    ],
-    "openrouter/nvidia/nemotron-3.5-decision-8b:free": [
-      "chat",
-      "responses"
-    ],
-    "openrouter/nvidia/nemotron-3.5-embed-1b:free": [
       "chat",
       "responses"
     ],
@@ -18446,6 +18572,8 @@
     "openrouter/nvidia/nemotron-3-embed-1b:free": "chat",
     "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "chat",
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "chat",
+    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "chat",
+    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "chat",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "chat",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "chat",
     "openrouter/openrouter/free": "chat",
@@ -18457,8 +18585,6 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "chat",
     "openrouter/z-ai/glm-5.3:free": "chat",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "decisions",
-    "openrouter/nvidia/nemotron-3.5-decision-8b:free": "decisions",
-    "openrouter/nvidia/nemotron-3.5-embed-1b:free": "chat",
     "openrouter/nvidia/nemotron-3.5-embed-8b:free": "chat",
     "openrouter/parallel/decisions-fast": "decisions",
     "openrouter/perplexity/pplx-decider-flash-v1.3:free": "decisions",
@@ -18582,10 +18708,10 @@
     "google/gemini-2.5-computer-use-preview-10-2025": "google",
     "openrouter/~google/gemini-hydrogen-latest": "chat",
     "openrouter/~unbiased/pareto-latest": "chat",
-    "openrouter/nace-ai/drex-max": "chat",
-    "openrouter/nace-ai/drex-max-finance": "chat",
-    "openrouter/nace-ai/drex-v1.5": "chat",
-    "openrouter/nace-ai/drex-v2.0": "chat",
+    "openrouter/nace-ai/drex-max": "decisions",
+    "openrouter/nace-ai/drex-max-finance": "decisions",
+    "openrouter/nace-ai/drex-v1.5": "decisions",
+    "openrouter/nace-ai/drex-v2.0": "decisions",
     "freemodel/gpt-6-astra": "chat",
     "freemodel/gpt-6-luna": "chat",
     "freemodel/gpt-6-sol": "chat",
