@@ -4,10 +4,11 @@ Auto-select the OpenCode model from project signals, prompt text and agent tag.
 OpenCode v2 only: the package root `/index.js` loads the v2 `{ id, setup }`
 definition (`src/v2.js`); the v1 `server()` entry was removed.
 
-Node >= 20, requires OpenCode v2. One runtime dependency:
-`@zenmux/rosetta-ai` (pinned, loaded lazily) — only `modelselect/auto-rosetta`
-needs it, and that translation path requires Node >= 22. Everything else in
-the plugin stays dependency-free.
+Node >= 20, requires OpenCode v2. Runtime dependencies (pinned, loaded lazily):
+`@zenmux/rosetta-ai` (primary Rosetta translator) and `llm-bridge` (fallback
+when Rosetta translation fails) — only `modelselect/auto-rosetta` needs them,
+and that translation path requires Node >= 22. Everything else in the plugin
+stays dependency-free.
 
 ## Install
 
@@ -453,19 +454,18 @@ anchor makes that session route on every turn — the picker *is* the switch:
 - `modelselect/auto-rosetta` is an OpenAI Responses-facing virtual model
   (`@ai-sdk/openai`, endpoint `responses`). The proxy translates Responses
   requests to the selected upstream protocol and translates responses/stream
-  events back to Responses. Translation is gated to auto-rosetta only; legacy
-  anchors and the specialized model-type anchors keep their own dispatch
-  (proxy pass-through or native SDK). Canonical flow:
+  events back to Responses. Rosetta is primary; on Rosetta request/response/stream
+  translation failure the proxy tries `llm-bridge` for the same operation (if both
+  fail, the original Rosetta error/behavior is preserved). Translation is gated to
+  auto-rosetta only; legacy anchors and the specialized model-type anchors keep
+  their own dispatch (proxy pass-through or native SDK). Canonical flow:
   `docs/routing-flow.md`.
 
-  Dependency/runtime: `@zenmux/rosetta-ai` is pinned in `plugin/package.json`
-  (`1.0.49`). Rosetta declares `engines.node >=22` while this plugin still
-  advertises `>=20`; the library is loaded lazily, so the plugin itself still
-  starts on Node 20, but auto-rosetta translation needs Node 22+. CI uses
-  Node 26. `npm audit` is clean: transitive `standardwebhooks@1.4.2` (via the
-  converter's SDK deps) bundles its signature verifier and has no runtime
-  dependencies, removing the earlier `@stablelib/ed25519` chain
-  (GHSA-x3ff-w252-2g7j).
+  Dependency/runtime: `@zenmux/rosetta-ai` (`1.0.49`) is primary and `llm-bridge`
+  (`2.0.1`) is the fallback translator, both pinned in `plugin/package.json`.
+  Rosetta declares `engines.node >=22` while this plugin still advertises `>=20`;
+  the libraries are loaded lazily, so the plugin itself still starts on Node 20,
+  but auto-rosetta translation needs Node 22+. CI uses Node 26.
 
   Supported target matrix (from `x-modelselect-endpoint`):
 

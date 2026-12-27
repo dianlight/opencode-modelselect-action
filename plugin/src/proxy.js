@@ -38,6 +38,7 @@ const { decideFailover } = require('./shared/core/failover');
 const { FREE_RATE_LIMIT_TTL_MS, explicitRefusalCapable } = require('./shared/core/free-quota');
 const { waitAndPlanRateLimitRetries, DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS } = require('./shared/rate-limit-retry');
 const rosetta = require('./shared/rosetta-translate');
+const llmBridge = require('./shared/llm-bridge-translate');
 const { versionAtLeast } = require('./shared/version-check');
 
 const gunzip = promisify(zlib.gunzip);
@@ -935,6 +936,37 @@ async function relayTranslatedStreaming(res, upstreamRes, protocol, converter, s
   // upstream's: a chat host must receive chat completions, a Responses host
   // Responses events.
   const chatOutput = outputProtocol === 'chat';
+
+  // When request translation already fell back to llm-bridge, use llm-bridge
+  // for the response stream too (buffered). This avoids using a rosetta
+  // converter that was never created for this path.
+  if (llmBridge.isBridgeConverter(converter)) {
+    try {
+      const collected = await collectUpstream(upstreamRes, MAX_UPSTREAM_BODY_BYTES);
+      const body = await llmBridge.translateBufferedSSE(String(collected.text ?? ''), protocol, outputProtocol);
+      if (body && String(body).trim()) {
+        await writeChunk(res, body);
+      } else {
+        const message = 'stream translation failed (llm-bridge: empty stream translation)';
+        if (chatOutput) {
+          await writeChunk(res, `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\n` + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] })}\n\n` + 'data: [DONE]\n\n');
+        } else {
+          await writeChunk(res, rosetta.serializeResponsesEvent(rosetta.responsesErrorEvent(message)));
+        }
+      }
+    } catch (err) {
+      const message = `stream translation failed (${err?.message ?? err})`;
+      if (chatOutput) {
+        await writeChunk(res, `data: ${JSON.stringify({ error: { message, type: 'modelselect_proxy_error' } })}\n\n` + `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'error' }] })}\n\n` + 'data: [DONE]\n\n');
+      } else {
+        await writeChunk(res, rosetta.serializeResponsesEvent(rosetta.responsesErrorEvent(message)));
+      }
+    } finally {
+      if (!res.writableEnded) res.end();
+    }
+    return;
+  }
+
   const writeEvent = async (event) => {
     if (res.destroyed || res.writableEnded) return false;
     const sse = chatOutput ? serializeChatEvent(event) : rosetta.serializeResponsesEvent(event);
@@ -1004,7 +1036,29 @@ function upstreamErrorEnvelope(collected) {
   };
 }
 
-async function translateBufferedResponse(collected, protocol, converter, outputProtocol = 'responses') {
+async function translateBufferedResponseBridge(collected, protocol, outputProtocol = 'responses') {
+  const ct = String(collected?.headers?.['content-type'] ?? '').toLowerCase();
+  const isSSE = ct.includes('text/event-stream');
+  if (isSSE) {
+    const body = await llmBridge.translateBufferedSSE(String(collected.text ?? ''), protocol, outputProtocol);
+    return {
+      status: collected.status,
+      headers: { ...collected.headers, 'content-type': 'text/event-stream; charset=utf-8' },
+      body: Buffer.from(body),
+      text: body,
+    };
+  }
+  const json = await llmBridge.translateBufferedJSONResponse(String(collected.text ?? ''), protocol, outputProtocol);
+  const body = Buffer.from(JSON.stringify(json));
+  return {
+    status: collected.status,
+    headers: { ...collected.headers, 'content-type': 'application/json; charset=utf-8' },
+    body,
+    text: body.toString('utf8'),
+  };
+}
+
+async function translateBufferedResponseRosetta(collected, protocol, converter, outputProtocol = 'responses') {
   if (collected.status >= 400) return upstreamErrorEnvelope(collected);
   const ct = String(collected?.headers?.['content-type'] ?? '').toLowerCase();
   const isSSE = ct.includes('text/event-stream');
@@ -1067,6 +1121,28 @@ async function translateBufferedResponse(collected, protocol, converter, outputP
     body,
     text: body.toString('utf8'),
   };
+}
+
+async function translateBufferedResponse(collected, protocol, converter, outputProtocol = 'responses') {
+  if (collected.status >= 400) return upstreamErrorEnvelope(collected);
+  // Bridge marker means request already fell back to llm-bridge; use bridge
+  // directly (marker is not a rosetta converter).
+  if (llmBridge.isBridgeConverter(converter)) {
+    return await translateBufferedResponseBridge(collected, protocol, outputProtocol);
+  }
+  try {
+    return await translateBufferedResponseRosetta(collected, protocol, converter, outputProtocol);
+  } catch (rosettaErr) {
+    const code = String(rosettaErr?.code ?? '');
+    if (code === 'ROSETTA_UNSUPPORTED_FEATURE' || code === 'ROSETTA_EMPTY_REQUEST' || code === 'ROSETTA_UNSUPPORTED_PROTOCOL') {
+      throw rosettaErr;
+    }
+    try {
+      return await translateBufferedResponseBridge(collected, protocol, outputProtocol);
+    } catch {
+      throw rosettaErr;
+    }
+  }
 }
 
 /**
@@ -1507,8 +1583,36 @@ async function startProxy({
           try {
             const reqForTranslate = JSON.parse(JSON.stringify(sourceBody));
             reqForTranslate.model = model; // upstream model id
-            const translated = rosetta.translateRequest(targetProtocol, reqForTranslate);
-            rosettaConverter = translated.converter;
+            let translated;
+            let usedBridgeRequest = false;
+            try {
+              translated = rosetta.translateRequest(targetProtocol, reqForTranslate);
+            } catch (rosettaErr) {
+              // Rosetta is primary. On translation failure, try llm-bridge for
+              // the same operation. Do not bypass deliberate Rosetta safety
+              // rejections (unsupported feature / empty request / unsupported
+              // protocol); preserve original error if both fail.
+              const code = String(rosettaErr?.code ?? '');
+              if (code === 'ROSETTA_UNSUPPORTED_FEATURE' || code === 'ROSETTA_EMPTY_REQUEST' || code === 'ROSETTA_UNSUPPORTED_PROTOCOL') {
+                throw rosettaErr;
+              }
+              try {
+                translated = llmBridge.translateRequest(targetProtocol, reqForTranslate);
+                usedBridgeRequest = true;
+              } catch {
+                throw rosettaErr;
+              }
+            }
+            // Keep a rosetta response converter when available so response
+            // translation can still use rosetta; if rosetta response/stream
+            // translation fails later, buffered paths fall back to llm-bridge.
+            if (usedBridgeRequest) {
+              let rosettaResponseConverter = null;
+              try { rosettaResponseConverter = rosetta.createConverter(targetProtocol); } catch {}
+              rosettaConverter = rosettaResponseConverter || llmBridge.makeBridgeConverter(targetProtocol, hostProtocol);
+            } else {
+              rosettaConverter = translated.converter;
+            }
             requestStream = Boolean(translated.stream);
             let bodyToSend = translated.request;
             if (bodyToSend && typeof bodyToSend === 'object') {
@@ -1570,10 +1674,13 @@ async function startProxy({
         // Response direction: the HOST's protocol decides the shape it can
         // decode. A chat host gets the upstream answer converted back to chat
         // completions; a Responses host keeps the existing target->Responses
-        // converter.
-        const responseConverter = hostProtocol === 'chat'
-          ? rosetta.chatResponseConverter(targetProtocol)
-          : rosettaConverter;
+        // converter. If request translation already fell back to llm-bridge,
+        // keep the bridge marker so response/stream fallback uses it too.
+        const responseConverter = llmBridge.isBridgeConverter(rosettaConverter)
+          ? rosettaConverter
+          : (hostProtocol === 'chat'
+            ? rosetta.chatResponseConverter(targetProtocol)
+            : rosettaConverter);
         if (cachePrefix) {
           try {
             if (translate) {
