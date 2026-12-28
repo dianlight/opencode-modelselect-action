@@ -10,6 +10,34 @@ behavior described here.
 > Migrate to `modelselect/auto-rosetta`. They remain selectable during the deprecation period
 > and emit a console warning when used.
 
+## Non-deprecated virtual anchors
+
+All non-deprecated `auto-*` anchors are chain-based for selection: each maps to a task
+entry and resolves through the ranked chain (`resolveModel` → `chainAll`), gated by
+availability, quota latches, provider allowlist, media/context/budget, protocol and
+model-type compatibility. They differ in when the chain is walked and where the request
+is dispatched.
+
+| Anchor | Task / model-type scope | Chain behavior | Dispatch / scope |
+| --- | --- | --- | --- |
+| `auto-rosetta` | General chat; inherits the configured free/go preference | Yes; sticky upstream, so the chain is used on the first turn and again only when the pinned pick becomes unusable | Proxy; presents as OpenAI Responses and translates to the upstream protocol. Main replacement for the deprecated anchors |
+| `auto-small` | `small-model` only: commit messages, titles/renames, summaries | Yes; always resolves the `small-model` chain, in sessions too | Proxy/stateless utility calls; the proxy walks the chain inside one request. The only `auto-*` allowed to persist as `smallModelOverride` |
+| `auto-router` | `router`: model routing/orchestration | Yes; normal chat chain | Chat-typed; dispatches through the proxy |
+| `auto-tool-call` | `tool-call`: function/tool calling | Yes; normal chat chain | Chat-typed; dispatches through the proxy |
+| `auto-tts` | `tts` only | Yes; gated to TTS-capable models | Non-chat; proxy pass-through to the native speech endpoint, no Responses/chat translation |
+| `auto-speech` | `speech` only: speech/realtime audio | Yes; gated to speech-capable models | Non-chat; proxy pass-through |
+| `auto-embedding` | `embedding` only | Yes; gated to embedding models | Non-chat; proxy pass-through to `/embeddings` |
+| `auto-music` | `music` only | Yes; gated to music models | Non-chat; proxy pass-through |
+| `auto-decision` | `decision`: classification/routing | Yes; resolves the decision chain | Non-chat; dispatches natively to the systemone base, not through the proxy |
+| `auto-image` | `image` only | Yes; gated to image models | Non-chat; proxy pass-through |
+| `auto-video` | `video` only | Yes; gated to video models | Non-chat; proxy pass-through |
+| `auto-transcription` | `transcription` only: speech-to-text | Yes; gated to transcription models | Non-chat; proxy pass-through to `/audio/transcriptions` |
+
+The model-type gate is `exclusionReason` in `core/chain.js`: a TTS anchor cannot select a
+chat model, and a chat anchor cannot select a TTS model. `auto-rosetta` is the only anchor
+that translates wire protocols, and `auto-small` is the only anchor with a persistence
+exception (the Small Model override).
+
 ## Ownership
 
 - **Plugin** (`plugin/src/v2.js`, `plugin/src/proxy.js`) owns routing and dispatch.
