@@ -31,7 +31,7 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@zenmux/rosetta-ai": "1.0.49",
+    "@zenmux/rosetta-ai": "1.0.50",
     "llm-bridge": "2.0.1"
   }
 }
