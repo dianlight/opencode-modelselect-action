@@ -686,3 +686,28 @@ model_scores:
 #  * subq-savant-1.5 has only AA's Intelligence Index and raw evals; its vendor
 #    table cites AA as the evaluator, so it is not an independent second source.
 # No fallback vision mismatches were reported, so no vision values were changed.
+# Audit 2026-12-28 (issue #333) — re-checked all 23 models under "Models Missing
+# Score Data" against the BenchLM model pages/sitemap, Artificial Analysis and
+# the HF model API before editing. No valid LiveBench-scale aggregate was found
+# for any of them, so no fallback scores were inserted:
+#  * BenchLM is unranked / "coming soon" or has raw vendor rows only for
+#    kimi-3-2-flash, ernie-5-5-flash-preview, ling-3-2-flash, particle-1,
+#    flint-v1-0 (canonical page flint-40b-a2-5b), lingdt-decision-fast-1-0,
+#    drex-max, drex-max-finance, drex-v1-5 and pareto-26-10-preview. AA's
+#    Intelligence Index and HF/vendor Terminal-Bench, SWE-bench, GPQA and HLE
+#    rows are different scales and were not copied.
+#  * No score source was found for gemini-2-5-computer-use-preview-10-2025,
+#    lyria-4, nemotron-3-embed-1b, nemotron-3-5-embed-1b, decisions-fast,
+#    span-01-lite (paid/free), toolcall / toolcall-fast (OpenRouter and Vercel),
+#    or glyph-cluster. Lyria has no comparable BenchLM score; the embedding
+#    cards publish retrieval NDCG only, and glyph-cluster publishes StealthMark
+#    only — none is a LiveBench-scale general-model aggregate.
+#  * Alias identity remains unresolved for drex-max (HF v1, AA v1.1 and vendor
+#    routing v2 disagree) and the exact ~unbiased/pareto-latest checkpoint.
+#    ~google/gemini-hydrogen-latest now redirects to Gemini Helium Latest;
+#    canonical gemini-helium already has LiveBench v2 data, so this is an alias
+#    correction rather than a missing-score fallback.
+#  * subq-savant-1.5 has only AA's Intelligence Index and raw evals; its vendor
+#    table cites AA as the evaluator, so it is not an independent second source.
+# No stale fallback entries and no fallback vision mismatches were reported by
+# this audit, so none were removed or adjusted.
