@@ -5,12 +5,12 @@
     "": {
       "name": "openchamber-modelselect",
       "dependencies": {
-        "@openchamber/sdk": "2.11.2",
+        "@openchamber/sdk": "2.12.1",
       },
     },
   },
   "packages": {
-    "@openchamber/sdk": ["@openchamber/sdk@2.11.2", "", { "dependencies": { "zod": "^4.3.6" }, "bin": { "openchamber-guest-check": "scripts/check-guest.ts", "openchamber-guest-bundle": "scripts/bundle-guest.ts" } }, "sha512-6j40c1mD8jrqJvJ/XQ0dD1XaWbRPCIhGFugj3/ASrnxrdYOFRxhViHlAB9x/W0lwXVs/haKIvHuKS/k+VKJ6Mg=="],
+    "@openchamber/sdk": ["@openchamber/sdk@2.12.1", "", { "dependencies": { "zod": "^4.3.6" }, "bin": { "openchamber-guest-check": "scripts/check-guest.ts", "openchamber-guest-bundle": "scripts/bundle-guest.ts" } }, "sha512-CltdqFz1krhTEZCGYcWkPFIhgiZojs/M2QcfRgx7EUHKy5SmZU0Dk67UcwLQ+uLzlsr/QKLuxIZEv37yN+e8kQ=="],
 
     "zod": ["zod@4.6.5", "", {}, "sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q=="],
   }
