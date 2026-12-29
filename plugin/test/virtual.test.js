@@ -633,7 +633,7 @@ describe('/modelselect command', () => {
     try {
       const seen = await setupV2(iso.dir);
       await seen.commandDef.execute({ sessionID: 's1', prompt: 'banana', delivery: 'steer' });
-      assert.match(seen.synthetics[0].text, /unknown argument 'banana' — use off, on, sync on\|off, doctor, or recorder/);
+      assert.match(seen.synthetics[0].text, /unknown argument 'banana' — use off, on, sync on\|off, doctor, recorder, or wait/);
       assert.equal(readRoutingSync(CACHE(iso.dir)), true, 'routing-sync untouched');
     } finally {
       iso.restore();

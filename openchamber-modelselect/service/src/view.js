@@ -74,7 +74,9 @@ const ICON = {
 const GLYPH = {
   expand: '▾',
   collapse: '▴',
-  refresh: '⟳'
+  refresh: '⟳',
+  arm: '⏱',
+  stop: '■'
 };
 
 /** One icon per delivery activity; the row also carries its tone as a dot. */
@@ -419,6 +421,49 @@ function sourceRow(snap, rows) {
   rows.push(line({ id: 'source', label: 'Source', icon: ICON.source, value: snap.status.source || '—' }));
 }
 
+/**
+ * The manual wait, always drawn so the section can arm one: idle it offers
+ * the arm button, armed it carries the remaining cap plus the stop action.
+ * The plugin owns `wait-<sessionID>.json`; this row only renders what it
+ * published (no file -> idle).
+ */
+function waitRow(snap, rows) {
+  if (rows.length >= ROWS_MAX) return;
+  const wait = snap.wait && typeof snap.wait === 'object' ? snap.wait : null;
+  const armed = Boolean(wait && wait.armed === true);
+  const until = Number(wait && (wait.until ?? wait.deadline));
+  const restarting = armed && wait.phase === 'restarting';
+  const left = armed && Number.isFinite(until) ? Math.max(0, until - snap.now) : null;
+  const target = wait && wait.ref ? String(wait.ref) : 'any model in the session chain';
+  rows.push(line({
+    id: 'wait',
+    label: 'Wait',
+    icon: 'timer-line',
+    ...(armed ? { dot: restarting ? 'info' : 'warning' } : {}),
+    value: !armed
+      ? 'idle'
+      : restarting
+        ? 'restarting'
+        : left !== null
+          ? formatCountdown(left) + ' left'
+          : 'armed',
+    actions: [{
+      kind: 'button',
+      id: 'wait-arm',
+      label: armed ? GLYPH.stop : GLYPH.arm,
+      variant: 'outline'
+    }],
+    tooltip: cut(
+      (armed
+        ? 'Waiting for ' + target + (left !== null ? ' · cap in ' + formatCountdown(left) : '') +
+          (restarting ? ' · restart queued, watching for the result' : '')
+        : 'No wait armed.') +
+      ' · ' + (armed ? GLYPH.stop + ' Stop the wait' : GLYPH.arm + ' Arm a wait (default 12h; wakes at the next free window)') +
+      ' · a wait also stops on a new prompt, a model switch or a disposed session.',
+      TEXT_MAX)
+  }));
+}
+
 function updatedRow(snap, rows) {
   const status = snap.status;
   const stale = isStale(status, snap.now);
@@ -637,6 +682,7 @@ function statusRows(snap, rows) {
     sourceRow(snap, rows);
   }
   updatedRow(snap, rows);
+  waitRow(snap, rows);
 }
 
 /** The current event-derived line, or '' before the first turn event. */

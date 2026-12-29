@@ -123,6 +123,7 @@ e.g. `1.2.0-canary.20261202.1`) and is published with the `canary` dist-tag.
 | `taskTypesUrl` | (see above) | Remote task-type definitions: the task meta inside each `data/model-config.json` entry (published from `config/task-types.yaml` by the maintenance run; derived from the model-config cache when present), cached locally as `task-types-cache.json`. Only fetched when decision refinement is enabled (`decisionRefine`): it supplies the `choice` criteria and the accepted answer list. Accepts `task-types-url` as alias. |
 | `fallbackModel` | `""` | Used when no model resolves; empty keeps the current session model with a logged error. |
 | `rateLimitRetryBudgetMs` | `600000` | Total sleep budget (ms) for the bounded wait-and-retry after chain exhaustion: waits for fresh rate-limit latches to end in expiry order, then retries only the concrete trigger ref from each latch; a ref whose wait does not fit the remaining budget is not retried early. `0` disables. Accepts `rate-limit-retry-budget-ms` alias. |
+| `waitMaxMs` | `43200000` | Cap (ms) for `/modelselect wait` and the Work Status arm button (default 12h). The cap is the give-up deadline only — the wait wakes at the earliest latch expiry. A duration given on the command is clamped to this value. Accepts `wait-max-ms` alias. |
 | `maxCost` | `""` | Blended $/1M budget cap (same semantics as the action's `max-cost`, needs `<tier>_ranked` in the config): an over-budget pick is replaced by the best-scoring ranked model within budget; when nothing fits, `fallbackModel` is used or the turn keeps the current model (logged error). Empty disables. Accepts `max-cost` alias. |
 | `verbose` | `false` | Log each selection (`task/tier/model`). |
 | `suggestOnly` | `false` | Trial mode: resolve task-type/tier/model as usual but never switch models — the pick is only logged to the console as `[modelselect] (suggest-only) task=… tier=… would-select=… current=…`, even with `verbose: false`. Accepts `suggest-only` / `suggest_only` as aliases. |
@@ -596,9 +597,43 @@ A chat command (registered via `ctx.command.transform`):
   skipped in the chain (the next candidate is used) and, if it still fails at
   dispatch, skipped for one forced retry. No provider aliasing, quota latch
   or session-model switch is involved.
+- `/modelselect wait [ref] [duration]` — arm the manual wait (see
+  [Waiting for a model](#waiting-for-a-model-modelselect-wait));
+  `/modelselect wait stop` disarms it.
 
 The command word is optional: `modelselect off` and a bare `off` behave
 the same.
+
+## Waiting for a model (`/modelselect wait`)
+
+A manual, session-scoped wait for a rate-limited model — separate from the
+in-turn `rateLimitRetryBudgetMs` path, which never leaves the turn:
+
+- `/modelselect wait` waits for **any model in this session chain** (the
+  session's actual model first, then the configured chain).
+  `/modelselect wait <provider/model>` waits strictly for that ref.
+- `/modelselect wait [ref] [duration]` caps the wait (`30s` / `15m` / `2h` /
+  bare ms; either order). The duration is only the **give-up deadline**
+  (default `waitMaxMs`, 12h): the wait wakes at the earliest latch expiry,
+  never sleeps for the whole cap.
+- On wake, when the last turn ended in a failover error the stored prompt is
+  re-sent automatically (`delivery: 'queue'`) and the wait watches the
+  restart; without a failed turn you get `model available — resend to
+  continue` instead. A restart that dies again over a failover error re-arms
+  the wait with the cap reset from that failure, so one armed wait rides out
+  a run of rate-limited restarts.
+- Give-up at the cap emits the remaining blockers
+  (`[modelselect] wait gave up after cap — still blocked: …`) and goes idle.
+- Stops on `/modelselect wait stop`, a new user prompt, a manual model
+  switch, or session dispose. Never sleeps through a disposed plugin: the
+  timers are unref'd.
+
+State lives in two single-writer files under
+`.opencode/.modelselect-cache/`: the plugin owns `wait-<sessionID>.json`
+(published for the OpenChamber Work Status row), the extension's service
+owns `wait-requests.json` (the panel's arm/disarm clicks, which the plugin
+polls at most every 30s and applies once each by nonce). Neither process
+writes the other's document.
 
 
 

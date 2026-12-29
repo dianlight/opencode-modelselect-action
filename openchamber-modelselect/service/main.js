@@ -2693,6 +2693,8 @@ __export(exports_store, {
   readSessionDelivery: () => readSessionDelivery,
   readSessionStatus: () => readSessionStatus,
   readUsage: () => readUsage,
+  readWaitRequests: () => readWaitRequests,
+  readWaitState: () => readWaitState,
   rememberDirectory: () => rememberDirectory,
   rememberProject: () => rememberProject,
   resolveLogicalPath: () => resolveLogicalPath,
@@ -2710,7 +2712,8 @@ __export(exports_store, {
   writeJsonAt: () => writeJsonAt,
   writeJsonAtomic: () => writeJsonAtomic,
   writeRoutingSync: () => writeRoutingSync,
-  writeSessionDelivery: () => writeSessionDelivery
+  writeSessionDelivery: () => writeSessionDelivery,
+  writeWaitRequest: () => writeWaitRequest
 });
 
 // service/src/main.js
@@ -3172,7 +3175,9 @@ var ICON = {
 var GLYPH = {
   expand: "▾",
   collapse: "▴",
-  refresh: "⟳"
+  refresh: "⟳",
+  arm: "⏱",
+  stop: "■"
 };
 var DELIVERY_ICON = {
   running: "loader-4-line",
@@ -3483,6 +3488,30 @@ function decisionRow(snap, rows) {
 function sourceRow(snap, rows) {
   rows.push(line({ id: "source", label: "Source", icon: ICON.source, value: snap.status.source || "—" }));
 }
+function waitRow(snap, rows) {
+  if (rows.length >= ROWS_MAX)
+    return;
+  const wait = snap.wait && typeof snap.wait === "object" ? snap.wait : null;
+  const armed = Boolean(wait && wait.armed === true);
+  const until = Number(wait && (wait.until ?? wait.deadline));
+  const restarting = armed && wait.phase === "restarting";
+  const left = armed && Number.isFinite(until) ? Math.max(0, until - snap.now) : null;
+  const target = wait && wait.ref ? String(wait.ref) : "any model in the session chain";
+  rows.push(line({
+    id: "wait",
+    label: "Wait",
+    icon: "timer-line",
+    ...armed ? { dot: restarting ? "info" : "warning" } : {},
+    value: !armed ? "idle" : restarting ? "restarting" : left !== null ? formatCountdown(left) + " left" : "armed",
+    actions: [{
+      kind: "button",
+      id: "wait-arm",
+      label: armed ? GLYPH.stop : GLYPH.arm,
+      variant: "outline"
+    }],
+    tooltip: cut((armed ? "Waiting for " + target + (left !== null ? " · cap in " + formatCountdown(left) : "") + (restarting ? " · restart queued, watching for the result" : "") : "No wait armed.") + " · " + (armed ? GLYPH.stop + " Stop the wait" : GLYPH.arm + " Arm a wait (default 12h; wakes at the next free window)") + " · a wait also stops on a new prompt, a model switch or a disposed session.", TEXT_MAX)
+  }));
+}
 function updatedRow(snap, rows) {
   const status = snap.status;
   const stale = isStale(status, snap.now);
@@ -3677,6 +3706,7 @@ function statusRows(snap, rows) {
     sourceRow(snap, rows);
   }
   updatedRow(snap, rows);
+  waitRow(snap, rows);
 }
 function deliveryLine(delivery) {
   if (!delivery || typeof delivery !== "object")
@@ -5557,6 +5587,10 @@ function buildPluginOptions(base, v) {
     delete next["rate-limit-retry-budget-ms"];
     next.rateLimitRetryBudgetMs = v.rateLimitRetryBudgetMs;
   }
+  if (v.waitMaxMs !== undefined) {
+    delete next["wait-max-ms"];
+    next.waitMaxMs = v.waitMaxMs;
+  }
   if (v.tokenDraft)
     next.token = v.tokenDraft;
   return next;
@@ -5839,6 +5873,32 @@ function readExclusionLog(directory) {
 }
 function readRuntimeInventory(directory) {
   return readJsonAt(directory, path2.join(CACHE_REL, "runtime-inventory.json"));
+}
+function readWaitState(directory, sessionID) {
+  const clean = String(sessionID || "").replace(/[^A-Za-z0-9-_]/g, "_");
+  if (!clean)
+    return Promise.resolve(null);
+  return readJsonAt(directory, path2.join(CACHE_REL, "wait-" + clean + ".json"));
+}
+async function readWaitRequests(directory) {
+  const data = await readJsonAt(directory, path2.join(CACHE_REL, "wait-requests.json"));
+  return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+}
+function writeWaitRequest(directory, sessionID, { armed, ref = null } = {}) {
+  const file = path2.join(cacheDirOf(directory), "wait-requests.json");
+  return withFileQueue(file, async () => {
+    const current = await readJsonFile(file);
+    const next = current && typeof current === "object" && !Array.isArray(current) ? current : {};
+    const sid = String(sessionID);
+    next[sid] = {
+      armed: Boolean(armed),
+      nonce: randomUUID(),
+      ref: typeof ref === "string" && ref ? ref : null,
+      at: Date.now()
+    };
+    await writeJsonAtomic(file, next);
+    return next[sid];
+  });
 }
 var LEGACY_STATE_FILE = "last-project.json";
 var PID_STATE_RE = /^last-project-(\d+)\.json$/;
@@ -6235,14 +6295,15 @@ async function readView(directory, sessionID) {
     newest = newestStatus(await listStatuses(cacheDir));
   }
   const activeSession = newest ? newest.sessionID : wanted;
-  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs] = await Promise.all([
+  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs, wait] = await Promise.all([
     readRoutingSync(directory),
     readLatch(directory),
     readUsage(directory),
     readJsonAt(directory, path3.join(CACHE_REL2, "model-config-cache.json")),
     readPluginConfig(),
     readSessionDelivery(directory, activeSession),
-    readFailedRefs(directory, activeSession, now)
+    readFailedRefs(directory, activeSession, now),
+    readWaitState(directory, activeSession)
   ]);
   if (!pluginConfig.parseOk) {
     reportCardState("config-broken", "The global OpenCode config is not valid JSON, so the settings panel cannot save. Fix " + pluginConfig.path + " and reload OpenCode.");
@@ -6267,6 +6328,7 @@ async function readView(directory, sessionID) {
     globalEntry: { checked: true, entry: pluginConfig.entry.form !== "missing" },
     tierOption: tierOf(pluginConfig),
     delivery,
+    wait: wait || null,
     chainView,
     failedRefs,
     ui: uiStateOf(directory)
@@ -6497,7 +6559,7 @@ function sessionOf(url) {
 function messageOf(err, fallback) {
   return String(err && err.message || fallback || err).slice(0, 300);
 }
-async function handleControl(directory, body) {
+async function handleControl(directory, body, fallbackSession = "") {
   if (!directory)
     return { status: 400, body: { message: "No project is open." } };
   let event;
@@ -6531,6 +6593,33 @@ async function handleControl(directory, body) {
     else
       state.exhaustedOpen = !state.exhaustedOpen;
     return { status: 200, body: { ok: true } };
+  }
+  if (event.id === "wait-arm") {
+    let sid = String(event.sessionID || fallbackSession || "").slice(0, 200);
+    if (!sid) {
+      try {
+        const newest = newestStatus(await listStatuses(cacheDirOf(directory)));
+        sid = newest ? String(newest.sessionID || "") : "";
+      } catch (e) {
+        sid = "";
+      }
+    }
+    if (!sid) {
+      return { status: 409, body: { message: "No session to wait on — open a session first." } };
+    }
+    let armed;
+    try {
+      const current = await readWaitState(directory, sid);
+      armed = event.value === "off" ? false : event.value === "on" ? true : !(current && current.armed === true);
+    } catch (e) {
+      armed = event.value !== "off";
+    }
+    try {
+      await writeWaitRequest(directory, sid, { armed });
+    } catch (e) {
+      return { status: 500, body: { message: messageOf(e, "Could not record the wait request.") } };
+    }
+    return { status: 200, body: { ok: true, sessionID: sid, armed } };
   }
   if (event.id === "status-refresh") {
     chainInputs.delete(directory);
@@ -6826,7 +6915,7 @@ async function handle(req, res) {
     return;
   }
   if (url.pathname === "/status" && req.method === "POST") {
-    const answer = await handleControl(directory, await readBody(req));
+    const answer = await handleControl(directory, await readBody(req), sessionOf(url));
     send(res, answer.status, answer.body);
     return;
   }

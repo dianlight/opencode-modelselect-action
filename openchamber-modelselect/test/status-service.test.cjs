@@ -296,6 +296,53 @@ describe('status service', () => {
     assert.equal(refresh.body.synced, true, 'the fixture router is on');
   });
 
+  it('arms and disarms the manual wait through the Work Status row', async () => {
+    const before = await service.get('/status', q());
+    const idle = before.body.rows.find((r) => r.id === 'wait');
+    assert.equal(idle.value, 'idle');
+    assert.equal(idle.actions[0].id, 'wait-arm');
+
+    const armed = await service.post('/status', q(), { id: 'wait-arm' });
+    assert.equal(armed.status, 200);
+    assert.equal(armed.body.ok, true);
+    assert.equal(armed.body.armed, true);
+    assert.equal(armed.body.sessionID, 'ses_test', 'the newest pick names the session');
+
+    // The service owns `wait-requests.json`; the nonce is what lets the
+    // plugin apply each click exactly once while it polls.
+    const reqFile = path.join(fixture.cache, 'wait-requests.json');
+    const first = JSON.parse(fs.readFileSync(reqFile, 'utf8'));
+    assert.equal(first.ses_test.armed, true);
+    assert.ok(first.ses_test.nonce, 'every request carries a fresh nonce');
+
+    // The plugin publishes its live wait state; the row counts down to the
+    // cap instead of reading idle.
+    const stateFile = path.join(fixture.cache, 'wait-ses_test.json');
+    fs.writeFileSync(stateFile, JSON.stringify({
+      sessionID: 'ses_test', armed: true, ref: 'opencode/free-a', phase: 'armed',
+      eligible: true, startedAt: Date.now() - 1000,
+      deadline: Date.now() + 3600000, updatedAt: Date.now(),
+    }));
+    try {
+      const live = await service.get('/status', q());
+      const row = live.body.rows.find((r) => r.id === 'wait');
+      assert.match(row.value, /left$/);
+      assert.equal(row.dot, 'warning');
+      assert.match(row.tooltip, /Waiting for opencode\/free-a/);
+
+      // The toggle reads the published state: armed => the click disarms.
+      const off = await service.post('/status', q(), { id: 'wait-arm' });
+      assert.equal(off.status, 200);
+      assert.equal(off.body.armed, false);
+      const second = JSON.parse(fs.readFileSync(reqFile, 'utf8'));
+      assert.equal(second.ses_test.armed, false);
+      assert.notEqual(second.ses_test.nonce, first.ses_test.nonce, 'each click is its own request');
+    } finally {
+      fs.unlinkSync(stateFile);
+      fs.unlinkSync(reqFile);
+    }
+  });
+
   it('answers a bad control with a message the host can toast', async () => {
     const res = await service.post('/status', q(), { id: 'nope' });
     assert.equal(res.status, 400);

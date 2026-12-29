@@ -14,7 +14,7 @@ of file I/O**:
 | Path | Who calls it |
 |---|---|
 | `GET /status` | the host, while the section is shown (2 s), with `directory`, `locale` and the open `sessionId` when the host knows it |
-| `POST /status` | the section's controls: `routing-sync`, `tier`, `models-toggle`, `exhausted-toggle`, `status-refresh` |
+| `POST /status` | the section's controls: `routing-sync`, `tier`, `models-toggle`, `exhausted-toggle`, `status-refresh`, `wait-arm` |
 | `GET/POST /config` | the settings panel: one snapshot, then saves |
 | `GET /chain` | the settings panel's Models tab |
 | `GET /pick` | the background session action |
@@ -111,7 +111,8 @@ tones, never CSS, and the answer must match `guestStatusViewSchema` or the
 whole section is refused. `requiresProject` hides the section when nothing is
 open. Every fixed row carries a Remixicon `icon` name (`task-line`,
 `stack-line`, `cpu-line`, `brain-line`, `lightbulb-line`, `git-branch-line`,
-`time-line`) so it is recognizable at a glance; budget and Exhausted-detail
+`time-line`, `timer-line`) so it is recognizable at a glance; budget and
+Exhausted-detail
 rows stay icon-free. Rows, in order:
 
 - `Task` — status-file task type, `unlisted task` warning badge when it is
@@ -153,6 +154,17 @@ rows stay icon-free. Rows, in order:
   badge past ~10 min, session id + timestamp in the tooltip, and an icon-only
   `⟳` action (words in the tooltip) that drops the service's short caches and
   syncs `routing.json` once when the router is on;
+- `Wait` — the plugin's manual `/modelselect wait`, always drawn so the
+  section can arm one: `idle` with an icon-only `⏱` arm button (default 12h
+  cap; the wait wakes at the earliest latch expiry, not after the cap), or
+  the remaining cap (`2h 0m left`, warning dot) with an icon-only `■` stop
+  button; `restarting` (info dot) while an auto re-send is queued and being
+  watched. The plugin owns `wait-<sessionID>.json` and the row only renders
+  it; the button posts the `wait-arm` control, which records the intent in
+  `wait-requests.json` for the plugin to poll (the plugin never writes that
+  file). The toggle resolves the session from the request or the newest
+  status. A wait also stops on a new prompt, a model switch or a disposed
+  session;
 - one line per model under each Console budget (`<budget> — <model>`:
   `$spent / $limit`, progress bar tone by consumed percent, reset in the
   tooltip); hidden when the snapshot has no budget model data;
@@ -329,6 +341,12 @@ the wait fires with a summary of the current state; otherwise the answer
 carries the fresh state for the host to store. A wait left out of the envelope
 simply keeps waiting.
 
+This is not the plugin's manual model wait (`/modelselect wait` + the Work
+Status arm button): that one is armed per session, lives in
+`wait-<sessionID>.json` (plugin-owned) and `wait-requests.json`
+(service-owned), and its row and `wait-arm` control are documented under
+[Status section](#status-section-host-rendered).
+
 ## Session action
 
 `contributes.actions` adds **Model select pick** to a session's menu. The host
@@ -449,7 +467,7 @@ the drawer instead of calling `setHeight`:
   host force, the maxCost slider (0 … catalog max, rightmost = No limit,
   with tick labels for the catalog min/max blended cost from the plugin's
   `model-config-cache.json`), verbose / suggestOnly / continuation,
-  historyChars, configRefreshMinutes, rateLimitRetryBudgetMs, the Jev fields, configUrl,
+  historyChars, configRefreshMinutes, rateLimitRetryBudgetMs, waitMaxMs, the Jev fields, configUrl,
   taskTypesUrl, fallbackModel, agentTaskMap (JSON), and the write-only
   `token` / `jevToken` password fields (blank = keep the stored value,
   never rendered and never returned by `/config`). Save is read-modify-write

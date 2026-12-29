@@ -546,6 +546,45 @@ queued ref via `forceFailoverRetry` (remaining refs consumed on subsequent
 those refs and refreshes its walk deadline. At most one wait round per episode
 / request prevents a still-limited ref from looping.
 
+### Manual model wait (`/modelselect wait`)
+
+A separate, user-initiated path: it never touches the in-turn retry budget
+above and the in-turn path never arms it. `/modelselect wait [ref] [duration]`
+arms one wait per session (`wait stop` disarms; a new prompt, a manual model
+switch or a disposed session also cancels it). The ref is strict when given;
+without one the wait targets the session's actual model plus its resolved
+chain (`waitChainFor`), so any free chain model satisfies it — an unknown
+chain conservatively lets any latch block.
+
+Scheduling is latch-driven, not sleep-driven: `waitBlockers` (pure, in
+`plugin/src/shared/wait.js`) filters fresh latches for the target and
+`nextWaitWakeAt` schedules the earliest expiry, clamped to the cap. The
+duration argument is only that cap (default `waitMaxMs`, 12 h; a user value
+is clamped to it), floored by a 5 s minimum wake so arming never fires in the
+same tick. On wake:
+
+- last turn ended in a **failover error** (`lastFailoverAt`, seeded by
+  `emitFailoverReport` when `nextRef` is null — every terminal site) and a
+  prompt is stored → the prompt is re-sent with `delivery: 'queue'` and the
+  wait enters `restarting`;
+- otherwise → the chat line `model available — resend to continue` and the
+  wait goes idle.
+
+`restarting` exits three ways: a fresh terminal failover re-arms it with the
+**cap reset from that failure** (so a restart that dies again rides out the
+next window; a 60 s backoff floor prevents a tight re-send loop when the
+failure left no latch), a 10-min watchdog with no failure treats the restart
+as successful and idles the wait, or a new user prompt cancels it (the
+plugin's own queued restart is recognised via `autoResend` and does not
+cancel). At the cap the wait gives up with the remaining blockers and idles.
+
+State crosses the process boundary through two single-writer files in the
+cache dir: `wait-<sessionID>.json` (plugin-published for the Work Status
+row) and `wait-requests.json` (service-written arm/disarm requests, keyed by
+session with a per-click nonce; the plugin polls it every 30 s and applies
+each nonce once, and never writes it). The service's `wait-arm` control
+records the click; the panel button is a plain toggle with the default cap.
+
 ### Model unavailable after protocol fail-soft
 
 A protocol-mismatch retry can land on a concrete provider ref. If the host then

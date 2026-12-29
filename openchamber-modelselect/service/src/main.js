@@ -362,14 +362,15 @@ async function readView(directory, sessionID) {
   }
   const activeSession = newest ? newest.sessionID : wanted;
 
-  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs] = await Promise.all([
+  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs, wait] = await Promise.all([
     store.readRoutingSync(directory),
     store.readLatch(directory),
     store.readUsage(directory),
     store.readJsonAt(directory, path.join(CACHE_REL, 'model-config-cache.json')),
     store.readPluginConfig(),
     store.readSessionDelivery(directory, activeSession),
-    store.readFailedRefs(directory, activeSession, now)
+    store.readFailedRefs(directory, activeSession, now),
+    store.readWaitState(directory, activeSession)
   ]);
 
   // The card carries the fix; the section only says it is empty.
@@ -411,6 +412,7 @@ async function readView(directory, sessionID) {
     globalEntry: { checked: true, entry: pluginConfig.entry.form !== 'missing' },
     tierOption: tierOf(pluginConfig),
     delivery: delivery,
+    wait: wait || null,
     chainView: chainView,
     failedRefs: failedRefs,
     ui: uiStateOf(directory)
@@ -706,7 +708,7 @@ function messageOf(err, fallback) {
   return String((err && err.message) || fallback || err).slice(0, 300);
 }
 
-async function handleControl(directory, body) {
+async function handleControl(directory, body, fallbackSession = '') {
   if (!directory) return { status: 400, body: { message: 'No project is open.' } };
   let event;
   try {
@@ -737,6 +739,38 @@ async function handleControl(directory, body) {
     if (event.id === 'models-toggle') state.modelsOpen = !state.modelsOpen;
     else state.exhaustedOpen = !state.exhaustedOpen;
     return { status: 200, body: { ok: true } };
+  }
+  if (event.id === 'wait-arm') {
+    // Arm/disarm the manual wait for a session. The host may name it on the
+    // query string, the event may carry it, and the newest pick is the
+    // fallback — the Work Status section always speaks about one session.
+    let sid = String(event.sessionID || fallbackSession || '').slice(0, 200);
+    if (!sid) {
+      try {
+        const newest = store.newestStatus(await store.listStatuses(store.cacheDirOf(directory)));
+        sid = newest ? String(newest.sessionID || '') : '';
+      } catch (e) {
+        sid = '';
+      }
+    }
+    if (!sid) {
+      return { status: 409, body: { message: 'No session to wait on — open a session first.' } };
+    }
+    let armed;
+    try {
+      const current = await store.readWaitState(directory, sid);
+      armed = event.value === 'off' ? false
+        : event.value === 'on' ? true
+          : !(current && current.armed === true);
+    } catch (e) {
+      armed = event.value !== 'off';
+    }
+    try {
+      await store.writeWaitRequest(directory, sid, { armed: armed });
+    } catch (e) {
+      return { status: 500, body: { message: messageOf(e, 'Could not record the wait request.') } };
+    }
+    return { status: 200, body: { ok: true, sessionID: sid, armed: armed } };
   }
   if (event.id === 'status-refresh') {
     // Force update: drop the short chain-input cache and the routing-sync
@@ -1109,7 +1143,7 @@ async function handle(req, res) {
     return;
   }
   if (url.pathname === '/status' && req.method === 'POST') {
-    const answer = await handleControl(directory, await readBody(req));
+    const answer = await handleControl(directory, await readBody(req), sessionOf(url));
     send(res, answer.status, answer.body);
     return;
   }

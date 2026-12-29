@@ -57,6 +57,11 @@ function verify(scenario, result) {
   if (e.syntheticTextNot && syntheticText.includes(e.syntheticTextNot)) {
     failures.push(`synthetic text should not contain ${JSON.stringify(e.syntheticTextNot)}`);
   }
+  for (const want of [].concat(e.syntheticAllContains || [])) {
+    if (!syntheticText.includes(want)) {
+      failures.push(`synthetic text ${JSON.stringify(syntheticText)} missing ${JSON.stringify(want)}`);
+    }
+  }
   if (e.syntheticCount !== undefined && (seen.synthetics || []).length !== e.syntheticCount) {
     failures.push(`synthetic messages ${(seen.synthetics || []).length} != ${e.syntheticCount}`);
   }

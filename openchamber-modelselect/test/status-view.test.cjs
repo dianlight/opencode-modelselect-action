@@ -115,7 +115,7 @@ describe('status view', () => {
   it('maps the pick onto lines with stable ids', () => {
     const view = validate(buildView(snapshot()));
     const rows = rowsById(view);
-    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'model', 'think', 'decision', 'source', 'updated']);
+    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'model', 'think', 'decision', 'source', 'updated', 'wait']);
     assert.equal(rows.task.value, 'bugfix');
     assert.equal(rows.tier.value, 'free');
     assert.equal(rows.tier.dot, undefined, 'the Go tier state lives in the tooltip, not a dot');
@@ -131,7 +131,7 @@ describe('status view', () => {
   it('gives every fixed row a schema-valid Remixicon name', () => {
     const view = validate(buildView(snapshot()));
     const rows = rowsById(view);
-    const fixed = ['task', 'tier', 'model', 'think', 'decision', 'source', 'updated'];
+    const fixed = ['task', 'tier', 'model', 'think', 'decision', 'source', 'updated', 'wait'];
     for (const id of fixed) {
       assert.equal(typeof rows[id].icon, 'string', id + ' has an icon');
       assert.match(rows[id].icon, GUEST_STATUS_VIEW_ICON, id + ' icon matches the SDK icon pattern');
@@ -392,6 +392,42 @@ describe('status view', () => {
     assert.match(row.tooltip, /⟳ Force update re-reads the routing inputs/, 'the words live in the popover');
   });
 
+  it('draws the manual wait row: idle offers the arm button, armed counts down to the cap', () => {
+    const idle = rowsById(validate(buildView(snapshot()))).wait;
+    assert.equal(idle.value, 'idle');
+    assert.equal(idle.icon, 'timer-line');
+    assert.equal(idle.actions[0].kind, 'button');
+    assert.equal(idle.actions[0].id, 'wait-arm');
+    assert.equal(idle.actions[0].label, '⏱', 'the arm button is an icon glyph');
+    assert.match(idle.tooltip, /Arm a wait \(default 12h/);
+    assert.doesNotMatch(idle.tooltip, /Waiting for/);
+
+    const armed = rowsById(validate(buildView(snapshot({
+      wait: {
+        sessionID: 'ses_test', armed: true, ref: 'opencode/zen-free', phase: 'armed',
+        eligible: true, startedAt: NOW - 60000, deadline: NOW + 2 * 3600000, updatedAt: NOW
+      }
+    })))).wait;
+    assert.equal(armed.value, '2h 0m left');
+    assert.equal(armed.dot, 'warning');
+    assert.equal(armed.actions[0].id, 'wait-arm');
+    assert.equal(armed.actions[0].label, '■');
+    assert.match(armed.tooltip, /Waiting for opencode\/zen-free/);
+    assert.match(armed.tooltip, /cap in 2h 0m/);
+    assert.match(armed.tooltip, /Stop the wait/);
+
+    const restarting = rowsById(validate(buildView(snapshot({
+      wait: {
+        sessionID: 'ses_test', armed: true, ref: null, phase: 'restarting',
+        eligible: true, startedAt: NOW - 60000, deadline: NOW + 3600000, updatedAt: NOW
+      }
+    })))).wait;
+    assert.equal(restarting.value, 'restarting');
+    assert.equal(restarting.dot, 'info');
+    assert.match(restarting.tooltip, /any model in the session chain/);
+    assert.match(restarting.tooltip, /restart queued/);
+  });
+
   it('moves the router out of the rows into a unique header control', () => {
     const view = validate(buildView(snapshot({ tierOption: 'go' })));
     assert.equal(rowsById(view).router, undefined, 'no router row spends the cap');
@@ -511,7 +547,7 @@ describe('status view', () => {
       }
     })));
     const rows = rowsById(view);
-    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'chain-0', 'chain-1', 'updated']);
+    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'chain-0', 'chain-1', 'updated', 'wait']);
     assert.equal(rows['chain-0'].label, '#2 opencode-go/gemini-4-argon');
     assert.equal(rows['chain-0'].value, 'used');
     assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');

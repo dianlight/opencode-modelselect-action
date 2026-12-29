@@ -28,12 +28,13 @@ const DEFAULT_REFRESH_MINUTES = 1440;
 const DEFAULT_DECISION_THRESHOLD = 0.6;
 const DEFAULT_DECISION_TIMEOUT_MS = 10000;
 const DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS = 600000;
+const DEFAULT_WAIT_MAX_MS = 43200000;
 
 const SELECT_KEYS = ['tier', 'autoPreference', 'taskType', 'defaultTaskType', 'announce', 'openchamber'];
 const SWITCH_KEYS = ['verbose', 'suggestOnly', 'continuation', 'decisionRefine'];
 const TEXT_KEYS = ['configUrl', 'taskTypesUrl', 'decisionEndpoint', 'decisionModel', 'fallbackModel',
   'agentTaskMap', 'historyChars', 'configRefreshMinutes', 'decisionThreshold', 'decisionTimeoutMs',
-  'rateLimitRetryBudgetMs'];
+  'rateLimitRetryBudgetMs', 'waitMaxMs'];
 
 /** Option read helper: accept the plugin's camelCase and kebab-case aliases. */
 function optOf(raw, camel, kebab, dflt) {
@@ -126,6 +127,8 @@ function collect(fields) {
     { min: 1, integer: true, required: true, emptyValue: DEFAULT_DECISION_TIMEOUT_MS });
   grab('rateLimitRetryBudgetMs', 'rateLimitRetryBudgetMs',
     { min: 0, integer: true, required: true, emptyValue: DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS });
+  grab('waitMaxMs', 'waitMaxMs',
+    { min: 1000, integer: true, required: true, emptyValue: DEFAULT_WAIT_MAX_MS });
   let map = null;
   try {
     const parsedMap = JSON.parse(trim(out.agentTaskMapText) || '{}');
@@ -348,6 +351,12 @@ export function mountPluginTab(pane, snapshot, ctx) {
       label: 'rateLimitRetryBudgetMs',
       value: optOf(raw, 'rateLimitRetryBudgetMs', 'rate-limit-retry-budget-ms', DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS),
       helper: 'Total ms to wait for rate limits before retrying the trigger ref (0 = off); no early retry.',
+      mono: true
+    }));
+    fields.waitMaxMs = mkText(container, withEdit({
+      label: 'waitMaxMs',
+      value: optOf(raw, 'waitMaxMs', 'wait-max-ms', DEFAULT_WAIT_MAX_MS),
+      helper: 'Cap in ms for `/modelselect wait` and the Work Status arm button (default 12h). The wait still wakes at the earliest free window.',
       mono: true
     }));
 

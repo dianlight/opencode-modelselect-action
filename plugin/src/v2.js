@@ -127,6 +127,16 @@ const {
 } = require('./shared/freequota');
 const { unmarkFailedRef } = require('./shared/failed-refs');
 const { waitAndPlanRateLimitRetries, DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS } = require('./shared/rate-limit-retry');
+const {
+  DEFAULT_WAIT_MAX_MS,
+  readWaitRequests,
+  writeWaitState,
+  clearWaitState,
+  parseWaitDuration,
+  waitBlockers,
+  nextWaitWakeAt,
+  formatWaitBlockers,
+} = require('./shared/wait');
 const { liveAvailability, normalizeInventory } = require('./shared/live-catalog');
 const {
   freshInventoryKeys,
@@ -311,6 +321,21 @@ const MAX_FAILOVER_ATTEMPTS = 32;
 // Virtual-dispatch mutex defaults (overridable per setup for tests).
 const VIRTUAL_DISPATCH_TTL_MS = 15000;
 const VIRTUAL_DISPATCH_POLL_MS = 250;
+// Manual `/modelselect wait`: how often the plugin re-reads the service's
+// `wait-requests.json` so a panel arm/disarm lands without a model turn.
+const WAIT_REQUEST_POLL_MS = 30 * 1000;
+// After an auto re-send the wait watches for a fresh terminal failover. If
+// none arrives within this window the restart is treated as successful and
+// the wait goes idle on its own (a real failure always re-arms first).
+const WAIT_RESTART_WATCHDOG_MS = 10 * 60 * 1000;
+// After a failed restart the latch scan may already read "clear" (the
+// failure never latched), so a level-triggered wake would re-send in a
+// tight loop. One restart per minute is the floor between attempts.
+const WAIT_RESTART_BACKOFF_MS = 60 * 1000;
+// Floor on every scheduled wait wake: arming with nothing latched must not
+// fire a "model available" line in the same tick, and a latch that expires
+// in a second is not worth a prompt loop.
+const WAIT_MIN_WAKE_MS = 5 * 1000;
 
 /** First finite number among `raw[name...]`, else `fallback` (0 is valid). */
 function optionNumber(raw, names, fallback) {
@@ -788,11 +813,296 @@ async function setup(ctx) {
     ['rateLimitRetryBudgetMs', 'rate-limit-retry-budget-ms'],
     DEFAULT_RATE_LIMIT_RETRY_BUDGET_MS,
   );
+  // Cap for `/modelselect wait` and the Work Status arm button. The wait
+  // wakes at the earliest latch expiry; this is only the give-up deadline.
+  const waitMaxMs = optionNumber(rawOptions, ['waitMaxMs', 'wait-max-ms'], DEFAULT_WAIT_MAX_MS);
+
+  // --- manual wait state -------------------------------------------------
+  // `waits` is the live engine state; `wait-<sid>.json` is its published
+  // copy (the service renders the Work Status row from it, single writer).
+  const waits = new Map(); // sessionID -> { ref, chain, eligible, phase, startedAt, deadline, timer, watchdog }
+  const lastFailoverAt = new Map(); // sessionID -> epoch ms of the newest terminal failover
+  const autoResend = new Set(); // sessions whose next prompt is our own queued restart
+  const waitRequestSeen = new Map(); // sessionID -> last applied panel request nonce
+  let waitRequestTimer = null; // panel arm/disarm poller (unref'd)
 
   /** An armed failover older than the retry window belongs to a finished episode. */
   function armIsStale(armed) {
     const armedAt = armed && typeof armed === 'object' ? armed.armedAt : undefined;
     return Number.isFinite(armedAt) && Date.now() - armedAt > freeRetryTtlMs;
+  }
+
+  // --- manual `/modelselect wait` engine ---------------------------------
+  // The wait never sleeps for the whole cap: it schedules the earliest latch
+  // expiry, re-checks, and only stops at the cap when nothing cleared. A
+  // failed auto re-send re-arms it (cap reset from that failure), so one
+  // armed wait rides out a whole run of rate-limited restarts.
+
+  /** Publish the live wait state so the Work Status section can render it. */
+  function persistWait(sid, state) {
+    if (!sid || !state) return;
+    writeWaitState(cacheDir, sid, {
+      sessionID: sid,
+      armed: true,
+      ref: state.ref ?? null,
+      phase: state.phase === 'restarting' ? 'restarting' : 'armed',
+      eligible: Boolean(state.eligible),
+      startedAt: state.startedAt,
+      deadline: state.deadline,
+      updatedAt: Date.now(),
+    });
+  }
+
+  /** Stop a wait and drop its published state. Returns false when idle. */
+  function cancelWait(sid, reason) {
+    if (!sid) return false;
+    const state = waits.get(sid);
+    if (state) {
+      if (state.timer) clearTimeout(state.timer);
+      if (state.watchdog) clearTimeout(state.watchdog);
+      waits.delete(sid);
+    }
+    clearWaitState(cacheDir, sid);
+    if (state && opts.verbose) console.log(`[modelselect] wait stopped (${reason}) session=${sid}`);
+    return Boolean(state);
+  }
+
+  /**
+   * The refs a no-ref wait watches: the session's configured chain, resolved
+   * once at arm time so the wake check stays a cheap synchronous latch scan.
+   * An explicit ref short-circuits to it (strict match).
+   */
+  async function waitChainFor(sid, ref) {
+    if (ref) return [ref];
+    let current = null;
+    let taskType;
+    let media = [];
+    try {
+      const raw = JSON.parse(fs.readFileSync(statusFile(cacheDir, sid), 'utf8'));
+      if (raw && typeof raw.model === 'string') current = normalizeRef(raw.model);
+      if (raw && typeof raw.taskType === 'string') taskType = raw.taskType;
+      if (Array.isArray(raw && raw.media)) media = raw.media;
+    } catch {
+      // no status yet: the session has no pick to anchor on
+    }
+    let chain = [];
+    try {
+      const picked = await resolveModel({
+        taskType,
+        opts,
+        cacheDir,
+        media,
+        capabilitiesFor: liveCapabilitiesFor,
+        catalog,
+        registry,
+        availability: await currentAvailability({ sessionID: sid }),
+        tried: [],
+        requireRosetta: false,
+      });
+      chain = Array.isArray(picked && picked.chainAll) ? picked.chainAll : [];
+    } catch {
+      // chain unknown: waitBlockers falls back to "any latch blocks"
+    }
+    // The session's ACTUAL model first: a manually pinned ref is not part of
+    // the configured chain, yet it is exactly what the user is waiting for.
+    // It also anchors the model-switch check below.
+    const refs = [current, ...chain].filter(Boolean).map((r) => normalizeRef(r)).filter(Boolean);
+    return [...new Set(refs)];
+  }
+
+  /** Fresh latches that still block this wait's target, right now. */
+  /** Fresh latches that still block this wait's target, right now. */
+  function currentWaitBlockers(state) {
+    try {
+      // `waitBlockers` extracts the entries itself: hand it the raw payload.
+      return waitBlockers(readFreeQuota(cacheDir), {
+        chain: state.chain,
+        ref: state.ref,
+        now: Date.now(),
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  function scheduleWait(sid, state) {
+    if (state.timer) {
+      clearTimeout(state.timer);
+      state.timer = null;
+    }
+    if (disposed || state.phase === 'restarting' || !waits.has(sid)) return;
+    const now = Date.now();
+    const wakeAt = nextWaitWakeAt(currentWaitBlockers(state), state.deadline, now);
+    // The backoff floor keeps a failed restart from re-firing instantly when
+    // the failure left no latch behind; the cap still bounds it.
+    const target = Math.min(Math.max(wakeAt, state.nextWakeAt || 0), state.deadline);
+    state.timer = setTimeout(() => {
+      state.timer = null;
+      void runWaitTick(sid);
+    }, Math.max(WAIT_MIN_WAKE_MS, target - now));
+    if (typeof state.timer.unref === 'function') state.timer.unref();
+  }
+
+  /** Arm (or re-arm) a wait for one session. Returns the state, or null. */
+  async function armWait(sid, { ref = null, capMs = waitMaxMs, eligible = false } = {}) {
+    if (!sid || opts.suggestOnly) return null;
+    cancelWait(sid, 're-arm');
+    const cleanRef = ref ? normalizeRef(ref) : null;
+    const cap = Number.isFinite(capMs) && capMs > 0 ? Math.min(capMs, waitMaxMs) : waitMaxMs;
+    const state = {
+      ref: cleanRef || null,
+      chain: [],
+      eligible: Boolean(eligible),
+      phase: 'armed',
+      startedAt: Date.now(),
+      deadline: Date.now() + cap,
+      nextWakeAt: 0,
+      timer: null,
+      watchdog: null,
+    };
+    state.chain = await waitChainFor(sid, cleanRef);
+    if (disposed) return null;
+    waits.set(sid, state);
+    persistWait(sid, state);
+    scheduleWait(sid, state);
+    if (opts.verbose) {
+      console.log(`[modelselect] wait armed (${state.ref || 'any chain model'}) until ${new Date(state.deadline).toISOString()} session=${sid}`);
+    }
+    return state;
+  }
+
+  /** The auto re-send phase's guard: no terminal failure => assume success. */
+  function startRestartWatchdog(sid, state) {
+    if (state.watchdog) clearTimeout(state.watchdog);
+    const remaining = state.deadline - Date.now();
+    const delay = remaining > 0 ? Math.min(WAIT_RESTART_WATCHDOG_MS, remaining) : WAIT_RESTART_WATCHDOG_MS;
+    state.watchdog = setTimeout(() => {
+      state.watchdog = null;
+      if (disposed) return;
+      const cur = waits.get(sid);
+      if (cur && cur.phase === 'restarting') cancelWait(sid, 'restart-succeeded');
+    }, delay);
+    if (typeof state.watchdog.unref === 'function') state.watchdog.unref();
+  }
+
+  async function wakeWait(sid, state) {
+    const text = (prompts.get(sid) || '').trim();
+    if (state.eligible && text) {
+      state.phase = 'restarting';
+      persistWait(sid, state);
+      autoResend.add(sid);
+      try {
+        await ctx.session.prompt({ sessionID: sid, text, delivery: 'queue' });
+        if (opts.verbose) console.log(`[modelselect] wait restart queued prompt session=${sid}`);
+        startRestartWatchdog(sid, state);
+        return;
+      } catch (err) {
+        autoResend.delete(sid);
+        if (opts.verbose) console.log(`[modelselect] wait restart failed: ${err?.message ?? err}`);
+        state.phase = 'armed';
+      }
+    }
+    await emitChatLine(sid, '[modelselect] model available \u2014 resend to continue');
+    cancelWait(sid, 'available');
+  }
+
+  async function giveUpWait(sid, state) {
+    const detail = formatWaitBlockers(currentWaitBlockers(state));
+    await emitChatLine(sid, `[modelselect] wait gave up after cap \u2014 still blocked: ${detail}`);
+    cancelWait(sid, 'cap');
+  }
+
+  async function runWaitTick(sid) {
+    const state = waits.get(sid);
+    if (!state || disposed || state.phase === 'restarting') return;
+    const now = Date.now();
+    if (now >= state.deadline) {
+      await giveUpWait(sid, state);
+      return;
+    }
+    if (!currentWaitBlockers(state).length) {
+      await wakeWait(sid, state);
+      return;
+    }
+    scheduleWait(sid, state);
+  }
+
+  /**
+   * A terminal failover just surfaced: the session's last turn ended in a
+   * failover error. Record it (the wait's auto re-send eligibility) and, when
+   * a wait is live, keep it armed with the cap reset from THIS failure so a
+   * restart that dies again rides out the next window instead of giving up.
+   */
+  function noteWaitFailover(sid) {
+    if (!sid) return;
+    lastFailoverAt.set(sid, Date.now());
+    const state = waits.get(sid);
+    if (!state || disposed) return;
+    if (state.timer) {
+      clearTimeout(state.timer);
+      state.timer = null;
+    }
+    if (state.watchdog) {
+      clearTimeout(state.watchdog);
+      state.watchdog = null;
+    }
+    state.phase = 'armed';
+    state.eligible = true;
+    state.deadline = Date.now() + waitMaxMs;
+    state.nextWakeAt = Date.now() + WAIT_RESTART_BACKOFF_MS;
+    persistWait(sid, state);
+    scheduleWait(sid, state);
+    if (opts.verbose) console.log(`[modelselect] wait re-armed after failover session=${sid}`);
+  }
+
+  /** The session moved somewhere this wait is not waiting for: drop it. */
+  function checkWaitModelSwitch(sid, model) {
+    const state = waits.get(sid);
+    if (!state || state.phase === 'restarting') return;
+    if (!model || (typeof model === 'object' && isVirtualRef(model))) return;
+    const cur = normalizeRef(
+      model && typeof model === 'object'
+        ? `${String(model.providerID ?? model.provider ?? '').trim()}/${String(model.id ?? model.modelID ?? model.model ?? '').trim()}`
+        : model,
+    );
+    if (!cur) return;
+    const anchor = virtualIds.get(sid);
+    const targets = [state.ref, ...(state.chain || []), anchor ? `${VIRTUAL_PROVIDER}/${anchor}` : null]
+      .filter(Boolean)
+      .map((t) => normalizeRef(t))
+      .filter(Boolean);
+    if (!targets.length || targets.includes(cur)) return;
+    cancelWait(sid, 'model-switched');
+  }
+
+  /**
+   * Apply the service's panel arm/disarm requests once each (by nonce). The
+   * service owns `wait-requests.json`; the plugin only ever reads it, so the
+   * two processes never race on a write.
+   */
+  async function applyWaitRequests() {
+    if (disposed) return;
+    let requests;
+    try {
+      requests = readWaitRequests(cacheDir);
+    } catch {
+      return;
+    }
+    for (const [sid, req] of Object.entries(requests)) {
+      if (disposed) return;
+      if (!req.nonce || waitRequestSeen.get(sid) === req.nonce) continue;
+      waitRequestSeen.set(sid, req.nonce);
+      if (req.armed) {
+        const ts = lastFailoverAt.get(sid);
+        await armWait(sid, {
+          ref: req.ref,
+          capMs: waitMaxMs,
+          eligible: Boolean(ts && Date.now() - ts <= waitMaxMs),
+        });
+      } else {
+        cancelWait(sid, 'panel');
+      }
+    }
   }
 
   // Per-session chain-failover history (F4): refs a session already failed
@@ -857,6 +1167,10 @@ async function setup(ctx) {
     externalSwitchRecon.delete(sid);
     interceptStatusSignature.delete(sid);
     triedRefs.delete(sid);
+    cancelWait(sid, 'session-dispose');
+    lastFailoverAt.delete(sid);
+    waitRequestSeen.delete(sid);
+    autoResend.delete(sid);
     autoReturned.delete(sid);
     virtualSessions.delete(sid);
     virtualIds.delete(sid);
@@ -871,11 +1185,13 @@ async function setup(ctx) {
 
   /** Clear all session-keyed state (cleanup). */
   function clearAllSessionState() {
-    for (const map of [prompts, promptFiles, lastMedia, announced, fallbackExplained, failureReasons, history, failoverArmed, failoverAttempts, protocolRetry, catalogMissRetry, interceptStatusSignature, triedRefs, virtualIds, lastVirtualPick, translationBlocked, rateLimitRetryArm]) {
+    for (const sid of [...waits.keys()]) cancelWait(sid, 'cleanup');
+    for (const map of [prompts, promptFiles, lastMedia, announced, fallbackExplained, failureReasons, history, failoverArmed, failoverAttempts, protocolRetry, catalogMissRetry, interceptStatusSignature, triedRefs, virtualIds, lastVirtualPick, translationBlocked, rateLimitRetryArm, lastFailoverAt, waitRequestSeen]) {
       map.clear();
     }
     staleContinuation.clear();
     rateLimitRetryDone.clear();
+    autoResend.clear();
     autoReturned.clear();
     virtualSessions.clear();
   }
@@ -2313,8 +2629,57 @@ async function setup(ctx) {
         lines.push(wasDisabled ? '[modelselect] on for this session' : '[modelselect] already on for this session');
         lines.push('[modelselect] select a modelselect/auto-* model to resume routing');
       }
+    } else if (arg === 'wait') {
+      const sub = (tokens[1] ?? '').toLowerCase();
+      if (sub === 'stop') {
+        lines.push(
+          cancelWait(sessionID, 'command')
+            ? '[modelselect] wait stopped'
+            : '[modelselect] no wait armed',
+        );
+      } else if (!sessionID) {
+        lines.push('[modelselect] wait needs a session');
+      } else {
+        // `/modelselect wait [ref] [duration]`: a token with a `/` is the
+        // target ref (strict match), anything `parseWaitDuration` accepts is
+        // the duration (clamped to `waitMaxMs`), in either order. With no ref
+        // any model in the session chain counts.
+        let ref = null;
+        let durationMs = null;
+        let bad = null;
+        for (const token of tokens.slice(1)) {
+          if (token.includes('/')) {
+            if (ref) { bad = token; break; }
+            ref = token;
+            continue;
+          }
+          const parsed = parseWaitDuration(token);
+          if (parsed === null) { bad = token; break; }
+          if (durationMs !== null) { bad = token; break; }
+          durationMs = parsed;
+        }
+        if (bad !== null) {
+          lines.push(`[modelselect] wait cannot read '${bad}' — use /modelselect wait [provider/model] [15m|1h|12h]`);
+        } else {
+          const cap = durationMs === null ? waitMaxMs : Math.min(durationMs, waitMaxMs);
+          const eligible = lastFailoverAt.has(sessionID);
+          const state = await armWait(sessionID, { ref, capMs: cap, eligible });
+          if (!state) {
+            lines.push('[modelselect] wait could not be armed (suggest-only mode?)');
+          } else {
+            const target = state.ref || 'any model in this session chain';
+            lines.push(`[modelselect] waiting for ${target} until ${new Date(state.deadline).toISOString()} (cap ${Math.round(cap / 60000)}m)`);
+            lines.push(
+              eligible
+                ? '[modelselect] last turn failed over \u2014 the prompt is re-sent automatically when a model frees up'
+                : '[modelselect] no failed turn to resume \u2014 you will be notified to resend',
+            );
+            lines.push('[modelselect] stop: /modelselect wait stop (also stops on a new prompt or a model switch)');
+          }
+        }
+      }
     } else if (arg) {
-      lines.push(`[modelselect] unknown argument '${tokens[0]}' — use off, on, sync on|off, doctor, or recorder`);
+      lines.push(`[modelselect] unknown argument '${tokens[0]}' — use off, on, sync on|off, doctor, recorder, or wait`);
     } else {
       lines.push(`[modelselect] routing-sync=${readRoutingSync(cacheDir) ? 'on' : 'off'}`);
       lines.push(`[modelselect] session=${sessionID ? (readModelselectDisabled(cacheDir, sessionID) ? 'off' : 'on') : '?'}`);
@@ -2363,7 +2728,7 @@ async function setup(ctx) {
       const reg = await ctx.command.transform((editor) => {
         editor.add({
           name: ID,
-          description: 'Show modelselect status, disable/enable per session (off|on), router sync (sync on|off), runtime catalog health (doctor), or recorder (start|pick|list|status|done)',
+          description: 'Show modelselect status, disable/enable per session (off|on), router sync (sync on|off), runtime catalog health (doctor), recorder (start|pick|list|status|done), or wait for a model (wait [ref] [duration], wait stop)',
           execute: async (input) => {
             try {
               await runModelselectCommand(input);
@@ -2942,6 +3307,10 @@ async function setup(ctx) {
   // selection-time fallback report so the same line is never printed twice.
   async function emitFailoverReport(event, sessionID, refs, nextRef, meta = {}) {
     if (!sessionID) return;
+    // No replacement model: this report IS the turn's terminal failure, so an
+    // armed wait must learn that its last turn died over and re-arm (cap
+    // reset from this failure) before anything else runs.
+    if (!nextRef) noteWaitFailover(sessionID);
     const reasons = reasonsFor(sessionID);
     const tried = Array.isArray(refs) ? refs : [];
     const gateExcluded = Array.isArray(meta.excluded) ? meta.excluded : [];
@@ -3417,6 +3786,10 @@ async function setup(ctx) {
       // cleared here — only its short TTL expires those exclusions — so the
       // same broken models are not re-walked on every prompt.
       if (event.sessionID) {
+        // Our own auto re-send keeps its wait alive (it is the restart the
+        // wait is watching); any other prompt is the user taking back over.
+        if (autoResend.has(event.sessionID)) autoResend.delete(event.sessionID);
+        else cancelWait(event.sessionID, 'new-prompt');
         clearTried(event.sessionID);
         translationBlocked.delete(event.sessionID);
         failureReasons.delete(event.sessionID);
@@ -3489,6 +3862,9 @@ async function setup(ctx) {
   await registerSessionHook('context', async (event) => {
     try {
       const sessionID = event.sessionID;
+      // A wait is only valid while the session still sits on the model (or
+      // chain) it was armed for; anything else is somebody moving it by hand.
+      if (sessionID) checkWaitModelSwitch(sessionID, event.model);
       // Track the virtual pick BEFORE the routing gate: a virtual model
       // IS the switch (the picker selects routing per session), and the
       // free-exhaustion paths consult virtualSessions because their
@@ -4687,6 +5063,15 @@ async function setup(ctx) {
     }
   }
 
+  // Panel arm/disarm requests arrive through `wait-requests.json`, which this
+  // process only reads; a slow poll keeps the button responsive without any
+  // host event surface. Unref'd so it never holds the process open.
+  waitRequestTimer = setInterval(() => {
+    void applyWaitRequests().catch(() => {});
+  }, WAIT_REQUEST_POLL_MS);
+  if (typeof waitRequestTimer.unref === 'function') waitRequestTimer.unref();
+  void applyWaitRequests().catch(() => {});
+
   // Unload cleanup: mark disposed first (woken waiters/hooks re-check it
   // after awaits), release the dispatch mutex, dispose every session-hook
   // and transform registration, restore the patched `switchModel`, clear
@@ -4695,6 +5080,10 @@ async function setup(ctx) {
   // real HTTP proxy.
   const cleanup = async () => {
     disposed = true;
+    if (waitRequestTimer) {
+      clearInterval(waitRequestTimer);
+      waitRequestTimer = null;
+    }
     releaseAllVirtualDispatch();
     for (const reg of [...sessionHookRegistrations].reverse()) {
       await disposeRegistration(reg);

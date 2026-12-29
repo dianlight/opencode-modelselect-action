@@ -16,8 +16,10 @@
  * - Project cache (`<directory>/.opencode/.modelselect-cache/`) is written by
  *   the plugin: `status-<sessionID>.json`, `model-config-cache.json`,
  *   `model-config-v2-cache.json`, `free-quota.json`, `usage-limits.json`,
- *   `routing-sync.json`, `failed-refs.json` (read-only here). The service owns
- *   `delivery-<sessionID>.json` (host turn events) next to them.
+ *   `routing-sync.json`, `failed-refs.json`, `wait-<sessionID>.json`
+ *   (read-only here). The service owns `delivery-<sessionID>.json` (host
+ *   turn events) next to them, plus `wait-requests.json` — the panel's
+ *   arm/disarm requests for the plugin's manual wait to poll.
  */
 import fsp from 'node:fs/promises';
 import os from 'node:os';
@@ -438,6 +440,13 @@ export function buildPluginOptions(base, v) {
     delete next['rate-limit-retry-budget-ms'];
     next.rateLimitRetryBudgetMs = v.rateLimitRetryBudgetMs;
   }
+  // Cap for `/modelselect wait` and the Work Status arm button (ms). Same
+  // partial-save rule as the retry budget: a save that omits it keeps the
+  // stored value.
+  if (v.waitMaxMs !== undefined) {
+    delete next['wait-max-ms'];
+    next.waitMaxMs = v.waitMaxMs;
+  }
   // Write-only secrets: blank draft = keep whatever is stored.
   if (v.tokenDraft) next.token = v.tokenDraft;
   return next;
@@ -811,6 +820,47 @@ export function readExclusionLog(directory) {
  */
 export function readRuntimeInventory(directory) {
   return readJsonAt(directory, path.join(CACHE_REL, 'runtime-inventory.json'));
+}
+
+// --- manual wait (Work Status arm button) -----------------------------------
+// Two files, one writer each: the plugin owns `wait-<sessionID>.json` and
+// only publishes its live state there; the service owns `wait-requests.json`
+// and records the panel's arm/disarm intent for the plugin to poll. Neither
+// process writes the other's document, so they cannot clobber each other.
+
+/** The plugin's published wait state for one session, or null. */
+export function readWaitState(directory, sessionID) {
+  const clean = String(sessionID || '').replace(/[^A-Za-z0-9-_]/g, '_');
+  if (!clean) return Promise.resolve(null);
+  return readJsonAt(directory, path.join(CACHE_REL, 'wait-' + clean + '.json'));
+}
+
+/** The panel's arm/disarm requests, keyed by sessionID (always an object). */
+export async function readWaitRequests(directory) {
+  const data = await readJsonAt(directory, path.join(CACHE_REL, 'wait-requests.json'));
+  return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+}
+
+/**
+ * Record one panel arm/disarm request. The `nonce` is what lets the plugin
+ * apply each click exactly once while it polls; `at` lets a restarted plugin
+ * tell a fresh request from one it already honoured.
+ */
+export function writeWaitRequest(directory, sessionID, { armed, ref = null } = {}) {
+  const file = path.join(cacheDirOf(directory), 'wait-requests.json');
+  return withFileQueue(file, async () => {
+    const current = await readJsonFile(file);
+    const next = current && typeof current === 'object' && !Array.isArray(current) ? current : {};
+    const sid = String(sessionID);
+    next[sid] = {
+      armed: Boolean(armed),
+      nonce: randomUUID(),
+      ref: typeof ref === 'string' && ref ? ref : null,
+      at: Date.now()
+    };
+    await writeJsonAtomic(file, next);
+    return next[sid];
+  });
 }
 
 // --- last project + served directories (quota provider has no directory) ------

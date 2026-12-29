@@ -409,6 +409,21 @@ describe('panel frame', () => {
     assert.equal(fieldInput(frame.root, 'rateLimitRetryBudgetMs').value, '120000');
   });
 
+  it('edits the waitMaxMs field in the Plugin tab', async () => {
+    const frame = loadFrame({ fixture, service });
+    await frame.ready();
+
+    assert.equal(fieldInput(frame.root, 'waitMaxMs').value, '43200000', '12h default shown');
+    setField(frame.root, 'waitMaxMs', '7200000');
+    findButton(frame.root, 'Save plugin settings').click();
+    await frame.settle();
+
+    const options = readConfigFile(globalConfigPath(fixture)).plugins[1].options;
+    assert.equal(options.waitMaxMs, 7200000);
+    assert.equal('wait-max-ms' in options, false, 'kebab-case alias dropped');
+    assert.equal(fieldInput(frame.root, 'waitMaxMs').value, '7200000');
+  });
+
   it('offers to add the plugin when the global config has no entry', async () => {
     const bare = makeFixture({ pluginConfig: JSON.stringify({ plugins: [] }) });
     const bareService = await startService(bare);
