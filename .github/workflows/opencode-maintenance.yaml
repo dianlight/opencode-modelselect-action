@@ -440,7 +440,7 @@ jobs:
         continue-on-error: true
         # A pending permission request blocks an unattended OpenCode run until
         # the step timeout — fail fast instead of burning an hour on a silent ask.
-        timeout-minutes: 15
+        timeout-minutes: 25
         # v2 = select-model + opencode/github in one action: it installs
         # OpenCode, configures the modelselect plugin from the inputs below,
         # then runs `opencode run`. The plugin owns model selection and
@@ -476,6 +476,16 @@ jobs:
             Issue: #${{ steps.issue.outputs.number }} — the report issue opened by this run
             Tasks: env `TASKS` (comma-separated: `search-missing-scores`, `fix-coverage-issues`)
             Assignee: env `ASSIGNEE` (the repo owner — assign every PR you open to them)
+
+            Time budget: this step has a hard 25-minute timeout. Do not fan out
+            into background research jobs you wait on; research inline. First
+            triage the list and skip models that are obviously not
+            LiveBench-v1-scorable (embeddings, image/video/music/TTS/speech,
+            decision-only, tool-call-only, computer-use, or unresolved aliases)
+            with a one-line reason each. Only deep-research the remaining
+            plausible general-LLM candidates. If time is short, prefer posting a
+            well-evidenced "nothing justified" comment and closing the issue over
+            waiting for every last check.
 
             Read the report issue body (`gh issue view $ISSUE_NUMBER --json body --jq .body`).
             The "Model Coverage Issues" section (Stale Fallback Entries,
