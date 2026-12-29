@@ -686,3 +686,25 @@ model_scores:
 #  * subq-savant-1.5 has only AA's Intelligence Index and raw evals; its vendor
 #    table cites AA as the evaluator, so it is not an independent second source.
 # No fallback vision mismatches were reported, so no vision values were changed.
+# Audit 2026-12-29 (issue #335) — re-checked all 23 models under "Models Missing
+# Score Data" against BenchLM, Artificial Analysis and the HF model API before
+# any edit. No LiveBench-scale aggregate from a valid source exists for any of
+# them, so no fallback scores were inserted:
+#  * BenchLM remains unranked with no computed category aggregate: kimi-3-2-flash
+#    (5 rows), ernie-5-5-flash-preview (24), ling-3-2-flash (4), particle-1 (5),
+#    drex-max (12), drex-v1-5 (12) and pareto-26-10-preview (3).
+#    drex-max-finance and lingdt-decision-fast-1-0 remain "coming soon" (0 rows).
+#  * BenchLM is absent or has no comparable score for gemini-2-5-computer-use-
+#    preview-10-2025, lyria-4, both nemotron embedding models, decisions-fast,
+#    flint-v1-0, span-01-lite (paid/free), toolcall / toolcall-fast (OpenRouter
+#    and Vercel), and glyph-cluster. Their AA/HF evidence is absent, gated,
+#    modality-only, or limited to raw/specialized metrics on other scales.
+#  * Alias identity remains unresolved for drex-max (unversioned/delisted),
+#    ~google/gemini-hydrogen-latest (canonical gemini-4-hydrogen already has v2
+#    data), and ~unbiased/pareto-latest (versioned preview mapping unconfirmed).
+#  * subq-savant-1.5 still has only AA's Intelligence Index and raw evals; the
+#    vendor table cites AA as evaluator, so it is not an independent second
+#    source. AA Intelligence Index values and raw vendor benchmarks were not
+#    copied into v1 fields, and no vision value lacked dual-source modality.
+# No stale fallback entries and no fallback vision mismatches were reported by
+# this audit, so none were removed or adjusted.
