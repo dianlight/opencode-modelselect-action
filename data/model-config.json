@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-27T14:58:27.698179+00:00",
+  "timestamp": "2026-12-29T05:20:43.164023+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -16841,8 +16841,8 @@
     "opencode-go/glm-5.3-fast": "/inference/openai/v1",
     "opencode-go/kimi-k3.1-pro-fast": "/inference/openai/v1",
     "opencode-go/kimi-k3.2-flash": "/inference/go/openai/v1",
-    "opencode-go/subq-savant-1.4": "/inference/go/openai/v1",
-    "opencode-go/subq-savant-1.5": "/inference/go/openai/v1",
+    "opencode-go/subq-savant-1.4": "/inference/openai/v1",
+    "opencode-go/subq-savant-1.5": "/inference/openai/v1",
     "opencode/claude-fable-5": "/inference/anthropic/v1",
     "opencode/claude-fable-5-1": "/inference/anthropic/v1",
     "opencode/claude-haiku-4-5": "/inference/anthropic/v1",
