@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-30T04:14:13.573841+00:00",
+  "timestamp": "2026-12-30T15:41:21.137156+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -744,6 +744,32 @@
           "output": 2048,
           "model_types": [
             "embedding"
+          ]
+        }
+      ]
+    },
+    "crux-alpha": {
+      "id": "crux-alpha",
+      "name": "Crux-Alpha Free",
+      "variants": [
+        {
+          "provider": "opencode",
+          "model": "crux-alpha-free",
+          "free": true,
+          "cost": 0.0,
+          "input_cost": 0.0,
+          "output_cost": 0.0,
+          "context": 1048576,
+          "media_in": [
+            "text",
+            "image"
+          ],
+          "output": 131072,
+          "model_types": [
+            "reasoning",
+            "text",
+            "tool-call",
+            "vision"
           ]
         }
       ]
@@ -2366,7 +2392,7 @@
         }
       ],
       "url": "https://models.dev/models/openai/gpt-5.1",
-      "score": 72.6
+      "score": 69.3
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",
@@ -2414,7 +2440,7 @@
           ]
         }
       ],
-      "url": "https://models.dev/models/openai/gpt-5.1-codex-max",
+      "url": "https://models.dev/models/openai/gpt-5.1-codex",
       "score": 69.3
     },
     "gpt-5-1-codex-mini": {
@@ -3681,9 +3707,9 @@
           ],
           "output": 65536,
           "monthly_usage": {
-            "go": 60,
-            "go-plus": 240,
-            "go-teams": 65
+            "go": 15,
+            "go-plus": 60,
+            "go-teams": 20
           },
           "model_types": [
             "reasoning",
@@ -3706,9 +3732,9 @@
           ],
           "output": 65536,
           "monthly_usage": {
-            "go": 60,
-            "go-plus": 240,
-            "go-teams": 65
+            "go": 15,
+            "go-plus": 60,
+            "go-teams": 20
           },
           "model_types": [
             "reasoning",
@@ -4186,7 +4212,8 @@
           ]
         }
       ],
-      "url": "https://models.dev/models/moonshotai/kimi-k3.2-flash"
+      "url": "https://models.dev/models/moonshotai/kimi-k3.2-flash",
+      "score": 74.4
     },
     "kokoro-82m": {
       "id": "kokoro-82m",

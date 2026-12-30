@@ -2,12 +2,12 @@
   "stale_fallback": [],
   "missing_scores": [
     {
-      "model": "google/gemini-2.5-computer-use-preview-10-2025",
-      "tier": "Partner"
+      "model": "crux-alpha-free",
+      "tier": "Free"
     },
     {
-      "model": "kimi-k3.2-flash",
-      "tier": "Go (Paid)"
+      "model": "google/gemini-2.5-computer-use-preview-10-2025",
+      "tier": "Partner"
     },
     {
       "model": "openrouter/antdigital/lingdt-decision-fast-1.0:free",
