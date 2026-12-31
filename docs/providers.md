@@ -14,4 +14,4 @@
 | `openrouter` | external | 34 | 17 | — |
 | `orcarouter` | external | 5 | 3 | — |
 | `venice-ai` | external | 0 | 0 | — |
-| `vercel-ai-gateway` | external | 5 | 5 | — |
+| `vercel-ai-gateway` | external | 5 | 4 | $0.0375 |
