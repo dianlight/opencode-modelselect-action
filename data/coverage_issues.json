@@ -46,6 +46,10 @@
       "tier": "Partner"
     },
     {
+      "model": "openrouter/nvidia/nemotron-3.5-embed-8b:free",
+      "tier": "Partner"
+    },
+    {
       "model": "openrouter/parallel/decisions-fast",
       "tier": "Partner"
     },
@@ -415,14 +419,6 @@
     },
     {
       "model": "openrouter/parallel/decisions-fast",
-      "tier": "Partner"
-    },
-    {
-      "model": "openrouter/perplexity/pplx-decider-flash-v1.3:free",
-      "tier": "Partner"
-    },
-    {
-      "model": "openrouter/perplexity/pplx-decider-v1.3:free",
       "tier": "Partner"
     },
     {

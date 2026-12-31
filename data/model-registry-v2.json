@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-30T21:45:30.306543+00:00",
+  "timestamp": "2026-12-31T04:25:09.188008+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1901,7 +1901,6 @@
           "model_types": [
             "image",
             "reasoning",
-            "tool-call",
             "vision"
           ]
         }
@@ -2145,59 +2144,6 @@
       "url": "https://openrouter.ai/z-ai/glm-5.3",
       "score": 68.7
     },
-    "glm-5-3-fast": {
-      "id": "glm-5-3-fast",
-      "name": "GLM-5.3 Fast",
-      "variants": [
-        {
-          "provider": "opencode",
-          "model": "glm-5.3-fast",
-          "free": false,
-          "cost": 4.3,
-          "input_cost": 2.8,
-          "output_cost": 8.8,
-          "context": 1048576,
-          "media_in": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 20,
-            "go-plus": 80,
-            "go-teams": 25
-          },
-          "model_types": [
-            "reasoning",
-            "text",
-            "tool-call"
-          ]
-        },
-        {
-          "provider": "opencode-go",
-          "model": "glm-5.3-fast",
-          "free": false,
-          "cost": 4.3,
-          "input_cost": 2.8,
-          "output_cost": 8.8,
-          "context": 1048576,
-          "media_in": [
-            "text"
-          ],
-          "output": 131072,
-          "monthly_usage": {
-            "go": 20,
-            "go-plus": 80,
-            "go-teams": 25
-          },
-          "model_types": [
-            "reasoning",
-            "text",
-            "tool-call"
-          ]
-        }
-      ],
-      "score": 68.7
-    },
     "glm-5-3-flash": {
       "id": "glm-5-3-flash",
       "name": "GLM-5.3-Flash",
@@ -2393,7 +2339,7 @@
         }
       ],
       "url": "https://models.dev/models/openai/gpt-5.1",
-      "score": 39.7
+      "score": 72.4
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",
@@ -2441,7 +2387,7 @@
           ]
         }
       ],
-      "url": "https://models.dev/models/openai/gpt-5.1-codex-max",
+      "url": "https://models.dev/models/openai/gpt-5.1-codex",
       "score": 69.3
     },
     "gpt-5-1-codex-mini": {
@@ -4124,65 +4070,6 @@
       "url": "https://models.dev/models/moonshotai/kimi-k3.1-pro",
       "score": 70.6
     },
-    "kimi-k3-1-pro-fast": {
-      "id": "kimi-k3-1-pro-fast",
-      "name": "Kimi K3.1 Pro Fast",
-      "variants": [
-        {
-          "provider": "opencode",
-          "model": "kimi-k3.1-pro-fast",
-          "free": false,
-          "cost": 8.0,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 20,
-            "go-plus": 80,
-            "go-teams": 25
-          },
-          "model_types": [
-            "reasoning",
-            "text",
-            "tool-call",
-            "vision"
-          ]
-        },
-        {
-          "provider": "opencode-go",
-          "model": "kimi-k3.1-pro-fast",
-          "free": false,
-          "cost": 8.0,
-          "input_cost": 4.0,
-          "output_cost": 20.0,
-          "context": 1048576,
-          "media_in": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": 1048576,
-          "monthly_usage": {
-            "go": 20,
-            "go-plus": 80,
-            "go-teams": 25
-          },
-          "model_types": [
-            "reasoning",
-            "text",
-            "tool-call",
-            "vision"
-          ]
-        }
-      ],
-      "score": 70.6
-    },
     "kimi-k3-2-flash": {
       "id": "kimi-k3-2-flash",
       "name": "Kimi K3.2 Flash",
@@ -5104,21 +4991,21 @@
     },
     "nemotron-3-5-embed-8b": {
       "id": "nemotron-3-5-embed-8b",
-      "name": "Nemotron 3.5 Embed 8B (free)",
+      "name": "nvidia/nemotron-3.5-embed-8b:free",
       "variants": [
         {
           "provider": "openrouter",
           "model": "nvidia/nemotron-3.5-embed-8b:free",
           "free": false,
           "cost": null,
-          "input_cost": 0.0,
+          "input_cost": null,
           "output_cost": null,
-          "context": 32768,
+          "context": null,
           "media_in": [
             "text"
           ],
           "model_types": [
-            "embedding"
+            "text"
           ]
         }
       ],
@@ -5396,52 +5283,6 @@
         }
       ],
       "url": "https://openrouter.ai/particle-ai/particle-1"
-    },
-    "pplx-decider-flash-v1-3": {
-      "id": "pplx-decider-flash-v1-3",
-      "name": "Decider Flash V1.3 (free)",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "perplexity/pplx-decider-flash-v1.3:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 262144,
-          "media_in": [
-            "text"
-          ],
-          "model_types": [
-            "decision"
-          ]
-        }
-      ],
-      "url": "https://openrouter.ai/perplexity/pplx-decider-flash-v1.3",
-      "score": 64.1
-    },
-    "pplx-decider-v1-3": {
-      "id": "pplx-decider-v1-3",
-      "name": "Decider V1.3 (free)",
-      "variants": [
-        {
-          "provider": "openrouter",
-          "model": "perplexity/pplx-decider-v1.3:free",
-          "free": true,
-          "cost": 0.0,
-          "input_cost": 0.0,
-          "output_cost": 0.0,
-          "context": 262144,
-          "media_in": [
-            "text"
-          ],
-          "model_types": [
-            "decision"
-          ]
-        }
-      ],
-      "url": "https://openrouter.ai/perplexity/pplx-decider-v1.3",
-      "score": 70.4
     },
     "qwen3-5-plus": {
       "id": "qwen3-5-plus",

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-30T15:41:57.491665+00:00",
+  "timestamp": "2026-12-31T04:25:52.069046+00:00",
   "livebench_snapshot": "2026-12-16",
   "task-types": {
     "plan": {
@@ -81,10 +81,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 91.1
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 91.1
         },
         {
@@ -341,10 +337,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 74.0
         },
         {
@@ -635,11 +627,6 @@
         },
         {
           "model": "kimi-k3-1-pro",
-          "score": 91.1,
-          "free": false
-        },
-        {
-          "model": "kimi-k3-1-pro-fast",
           "score": 91.1,
           "free": false
         },
@@ -942,11 +929,6 @@
           "model": "glm-5-3",
           "score": 74.0,
           "free": true
-        },
-        {
-          "model": "glm-5-3-fast",
-          "score": 74.0,
-          "free": false
         },
         {
           "model": "gpt-6-sol",
@@ -1329,10 +1311,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 65.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 65.0
         },
         {
@@ -1756,11 +1734,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 65.0,
-          "free": false
-        },
-        {
           "model": "step-5",
           "score": 65.0,
           "free": false
@@ -1981,10 +1954,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 91.1
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 91.1
         },
         {
@@ -2241,10 +2210,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 74.0
         },
         {
@@ -2535,11 +2500,6 @@
         },
         {
           "model": "kimi-k3-1-pro",
-          "score": 91.1,
-          "free": false
-        },
-        {
-          "model": "kimi-k3-1-pro-fast",
           "score": 91.1,
           "free": false
         },
@@ -2844,11 +2804,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 74.0,
-          "free": false
-        },
-        {
           "model": "gpt-6-sol",
           "score": 73.3,
           "free": false
@@ -3145,10 +3100,6 @@
           "score": 76.3
         },
         {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
-          "score": 76.3
-        },
-        {
           "model": "opencode-go/gpt-6-luna",
           "score": 76.1
         },
@@ -3274,10 +3225,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 63.6
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 63.6
         },
         {
@@ -3692,11 +3639,6 @@
           "free": false
         },
         {
-          "model": "kimi-k3-1-pro-fast",
-          "score": 76.3,
-          "free": false
-        },
-        {
           "model": "claude-fable-5-1",
           "score": 76.1,
           "free": false
@@ -3850,11 +3792,6 @@
           "model": "glm-5-3",
           "score": 63.6,
           "free": true
-        },
-        {
-          "model": "glm-5-3-fast",
-          "score": 63.6,
-          "free": false
         },
         {
           "model": "grok-4-5",
@@ -4355,10 +4292,6 @@
           "score": 62.5
         },
         {
-          "model": "opencode-go/glm-5.3-fast",
-          "score": 62.5
-        },
-        {
           "model": "opencode/gpt-5.1",
           "score": 62.3
         },
@@ -4520,10 +4453,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 51.0
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 51.0
         },
         {
@@ -4936,11 +4865,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 62.5,
-          "free": false
-        },
-        {
           "model": "gpt-5-1",
           "score": 62.3,
           "free": false
@@ -5147,11 +5071,6 @@
         },
         {
           "model": "kimi-k3-1-pro",
-          "score": 51.0,
-          "free": false
-        },
-        {
-          "model": "kimi-k3-1-pro-fast",
           "score": 51.0,
           "free": false
         },
@@ -5469,10 +5388,6 @@
           "score": 62.5
         },
         {
-          "model": "opencode-go/glm-5.3-fast",
-          "score": 62.5
-        },
-        {
           "model": "opencode/gpt-5.1",
           "score": 62.3
         },
@@ -5634,10 +5549,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 51.0
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 51.0
         },
         {
@@ -6050,11 +5961,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 62.5,
-          "free": false
-        },
-        {
           "model": "gpt-5-1",
           "score": 62.3,
           "free": false
@@ -6261,11 +6167,6 @@
         },
         {
           "model": "kimi-k3-1-pro",
-          "score": 51.0,
-          "free": false
-        },
-        {
-          "model": "kimi-k3-1-pro-fast",
           "score": 51.0,
           "free": false
         },
@@ -6569,10 +6470,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 65.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 65.0
         },
         {
@@ -6996,11 +6893,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 65.0,
-          "free": false
-        },
-        {
           "model": "step-5",
           "score": 65.0,
           "free": false
@@ -7222,10 +7114,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 91.1
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 91.1
         },
         {
@@ -7482,10 +7370,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 74.0
         },
         {
@@ -7776,11 +7660,6 @@
         },
         {
           "model": "kimi-k3-1-pro",
-          "score": 91.1,
-          "free": false
-        },
-        {
-          "model": "kimi-k3-1-pro-fast",
           "score": 91.1,
           "free": false
         },
@@ -8083,11 +7962,6 @@
           "model": "glm-5-3",
           "score": 74.0,
           "free": true
-        },
-        {
-          "model": "glm-5-3-fast",
-          "score": 74.0,
-          "free": false
         },
         {
           "model": "gpt-6-sol",
@@ -8483,10 +8357,6 @@
           "score": 62.5
         },
         {
-          "model": "opencode-go/glm-5.3-fast",
-          "score": 62.5
-        },
-        {
           "model": "opencode/gpt-5.1",
           "score": 62.3
         },
@@ -8648,10 +8518,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 51.0
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 51.0
         },
         {
@@ -9064,11 +8930,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 62.5,
-          "free": false
-        },
-        {
           "model": "gpt-5-1",
           "score": 62.3,
           "free": false
@@ -9279,11 +9140,6 @@
           "free": false
         },
         {
-          "model": "kimi-k3-1-pro-fast",
-          "score": 51.0,
-          "free": false
-        },
-        {
           "model": "deepseek-v4-flash",
           "score": 50.3,
           "free": false
@@ -9448,10 +9304,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 91.1
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 91.1
         },
         {
@@ -9708,10 +9560,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 74.0
         },
         {
@@ -10002,11 +9850,6 @@
         },
         {
           "model": "kimi-k3-1-pro",
-          "score": 91.1,
-          "free": false
-        },
-        {
-          "model": "kimi-k3-1-pro-fast",
           "score": 91.1,
           "free": false
         },
@@ -10309,11 +10152,6 @@
           "model": "glm-5-3",
           "score": 74.0,
           "free": true
-        },
-        {
-          "model": "glm-5-3-fast",
-          "score": 74.0,
-          "free": false
         },
         {
           "model": "gpt-6-sol",
@@ -10709,10 +10547,6 @@
           "score": 62.5
         },
         {
-          "model": "opencode-go/glm-5.3-fast",
-          "score": 62.5
-        },
-        {
           "model": "opencode/gpt-5.1",
           "score": 62.3
         },
@@ -10874,10 +10708,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 51.0
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 51.0
         },
         {
@@ -11290,11 +11120,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 62.5,
-          "free": false
-        },
-        {
           "model": "gpt-5-1",
           "score": 62.3,
           "free": false
@@ -11505,11 +11330,6 @@
           "free": false
         },
         {
-          "model": "kimi-k3-1-pro-fast",
-          "score": 51.0,
-          "free": false
-        },
-        {
           "model": "deepseek-v4-flash",
           "score": 50.3,
           "free": false
@@ -11674,10 +11494,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 91.1
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 91.1
         },
         {
@@ -11934,10 +11750,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 74.0
         },
         {
@@ -12228,11 +12040,6 @@
         },
         {
           "model": "kimi-k3-1-pro",
-          "score": 91.1,
-          "free": false
-        },
-        {
-          "model": "kimi-k3-1-pro-fast",
           "score": 91.1,
           "free": false
         },
@@ -12535,11 +12342,6 @@
           "model": "glm-5-3",
           "score": 74.0,
           "free": true
-        },
-        {
-          "model": "glm-5-3-fast",
-          "score": 74.0,
-          "free": false
         },
         {
           "model": "gpt-6-sol",
@@ -12790,10 +12592,6 @@
           "score": 91.1
         },
         {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
-          "score": 91.1
-        },
-        {
           "model": "opencode-go/muse-ember-1.1",
           "score": 90.6
         },
@@ -13047,10 +12845,6 @@
         },
         {
           "model": "opencode-go/glm-5.3",
-          "score": 74.0
-        },
-        {
-          "model": "opencode-go/glm-5.3-fast",
           "score": 74.0
         },
         {
@@ -13341,11 +13135,6 @@
         },
         {
           "model": "kimi-k3-1-pro",
-          "score": 91.1,
-          "free": false
-        },
-        {
-          "model": "kimi-k3-1-pro-fast",
           "score": 91.1,
           "free": false
         },
@@ -13648,11 +13437,6 @@
           "model": "glm-5-3",
           "score": 74.0,
           "free": true
-        },
-        {
-          "model": "glm-5-3-fast",
-          "score": 74.0,
-          "free": false
         },
         {
           "model": "gpt-6-sol",
@@ -14038,10 +13822,6 @@
           "score": 65.0
         },
         {
-          "model": "opencode-go/glm-5.3-fast",
-          "score": 65.0
-        },
-        {
           "model": "opencode/claude-opus-4-7",
           "score": 64.7
         },
@@ -14460,11 +14240,6 @@
           "model": "glm-5-3",
           "score": 65.0,
           "free": true
-        },
-        {
-          "model": "glm-5-3-fast",
-          "score": 65.0,
-          "free": false
         },
         {
           "model": "step-5",
@@ -14824,10 +14599,6 @@
           "score": 65.0
         },
         {
-          "model": "opencode-go/glm-5.3-fast",
-          "score": 65.0
-        },
-        {
           "model": "opencode/claude-opus-4-7",
           "score": 64.7
         },
@@ -15248,11 +15019,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 65.0,
-          "free": false
-        },
-        {
           "model": "step-5",
           "score": 65.0,
           "free": false
@@ -15508,33 +15274,15 @@
       ],
       "free_ranked": [
         {
-          "model": "openrouter/perplexity/pplx-decider-v1.3:free",
-          "score": 70.4
-        },
-        {
           "model": "openrouter/nvidia/nemotron-3.5-decision-8b:free",
           "score": 66.4
-        },
-        {
-          "model": "openrouter/perplexity/pplx-decider-flash-v1.3:free",
-          "score": 64.1
         }
       ],
       "ranked": [
         {
-          "model": "pplx-decider-v1-3",
-          "score": 70.4,
-          "free": true
-        },
-        {
           "model": "nemotron-3-5-decision-8b",
           "score": 66.4,
           "free": false
-        },
-        {
-          "model": "pplx-decider-flash-v1-3",
-          "score": 64.1,
-          "free": true
         },
         {
           "model": "drex-v2-0",
@@ -15789,10 +15537,6 @@
           "score": 62.5
         },
         {
-          "model": "opencode-go/glm-5.3-fast",
-          "score": 62.5
-        },
-        {
           "model": "opencode/gpt-5.1",
           "score": 62.3
         },
@@ -15954,10 +15698,6 @@
         },
         {
           "model": "opencode-go/kimi-k3",
-          "score": 51.0
-        },
-        {
-          "model": "opencode-go/kimi-k3.1-pro-fast",
           "score": 51.0
         },
         {
@@ -16341,11 +16081,6 @@
           "free": true
         },
         {
-          "model": "glm-5-3-fast",
-          "score": 62.5,
-          "free": false
-        },
-        {
           "model": "gpt-5-1",
           "score": 62.3,
           "free": false
@@ -16551,11 +16286,6 @@
           "free": false
         },
         {
-          "model": "kimi-k3-1-pro-fast",
-          "score": 51.0,
-          "free": false
-        },
-        {
           "model": "grok-4-7",
           "score": 50.3,
           "free": false
@@ -16723,6 +16453,7 @@
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "custom",
     "openrouter/nvidia/nemotron-3.5-decision-8b:free": "custom",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "custom",
+    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "custom",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "custom",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "custom",
     "openrouter/openrouter/free": "custom",
@@ -16734,10 +16465,7 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "custom",
     "openrouter/z-ai/glm-5.3:free": "custom",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "custom",
-    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "custom",
     "openrouter/parallel/decisions-fast": "custom",
-    "openrouter/perplexity/pplx-decider-flash-v1.3:free": "custom",
-    "openrouter/perplexity/pplx-decider-v1.3:free": "custom",
     "openrouter/respan/span-01-lite": "custom",
     "openrouter/respan/span-01-lite:free": "custom",
     "vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free": "custom",
@@ -16781,8 +16509,6 @@
     "muse-ember-1.1": "responses",
     "deepseek-v4.1-flash-fast": "chat",
     "jev-1.16": "systemone",
-    "glm-5.3-fast": "chat",
-    "kimi-k3.1-pro-fast": "chat",
     "kimi-k3.2-flash": "chat",
     "subq-savant-1.4": "responses",
     "subq-savant-1.5": "responses",
@@ -16894,6 +16620,7 @@
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-decision-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
+    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/openrouter/free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
@@ -16905,10 +16632,7 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/z-ai/glm-5.3:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
-    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/parallel/decisions-fast": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
-    "openrouter/perplexity/pplx-decider-flash-v1.3:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
-    "openrouter/perplexity/pplx-decider-v1.3:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/respan/span-01-lite": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "openrouter/respan/span-01-lite:free": "/inference/custom/conn_01M7JFPTHZAVJQVNWBZKDVYVDP",
     "vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free": "/inference/custom/conn_01M8VJN74VX1GQM5DTZAJFBDYY",
@@ -16948,8 +16672,6 @@
     "opencode-go/minimax-m4": "/inference/go/openai/v1",
     "opencode-go/muse-ember-1.1": "/inference/openai/v1",
     "opencode-go/deepseek-v4.1-flash-fast": "/inference/openai/v1",
-    "opencode-go/glm-5.3-fast": "/inference/openai/v1",
-    "opencode-go/kimi-k3.1-pro-fast": "/inference/openai/v1",
     "opencode-go/kimi-k3.2-flash": "/inference/go/openai/v1",
     "opencode-go/subq-savant-1.4": "/inference/openai/v1",
     "opencode-go/subq-savant-1.5": "/inference/openai/v1",
@@ -17062,6 +16784,7 @@
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "nemotron-3-ultra-550b-a55b:free",
     "openrouter/nvidia/nemotron-3.5-decision-8b:free": "nemotron-3.5-decision-8b:free",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "nemotron-3.5-embed-1b:free",
+    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "nemotron-3.5-embed-8b:free",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "nemotron-3.5-lightning:free",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "nemotron-3.5-super-vl:free",
     "openrouter/openrouter/free": "free",
@@ -17073,10 +16796,7 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "inkling-2-small:free",
     "openrouter/z-ai/glm-5.3:free": "glm-5.3:free",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "lingdt-decision-fast-1.0:free",
-    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "nemotron-3.5-embed-8b:free",
     "openrouter/parallel/decisions-fast": "decisions-fast",
-    "openrouter/perplexity/pplx-decider-flash-v1.3:free": "pplx-decider-flash-v1.3:free",
-    "openrouter/perplexity/pplx-decider-v1.3:free": "pplx-decider-v1.3:free",
     "openrouter/respan/span-01-lite": "span-01-lite",
     "openrouter/respan/span-01-lite:free": "span-01-lite:free",
     "vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free": "nemotron-3.5-lightning-free",
@@ -17116,8 +16836,6 @@
     "opencode-go/minimax-m4": "minimax-m4",
     "opencode-go/muse-ember-1.1": "muse-ember-1.1",
     "opencode-go/deepseek-v4.1-flash-fast": "deepseek-v4.1-flash-fast",
-    "opencode-go/glm-5.3-fast": "glm-5.3-fast",
-    "opencode-go/kimi-k3.1-pro-fast": "kimi-k3.1-pro-fast",
     "opencode-go/kimi-k3.2-flash": "kimi-k3.2-flash",
     "opencode-go/subq-savant-1.4": "subq-savant-1.4",
     "opencode-go/subq-savant-1.5": "subq-savant-1.5",
@@ -17230,6 +16948,7 @@
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "nemotron-3-ultra-550b-a55b:free",
     "openrouter/nvidia/nemotron-3.5-decision-8b:free": "nemotron-3.5-decision-8b:free",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "nemotron-3.5-embed-1b:free",
+    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "nemotron-3.5-embed-8b:free",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "nemotron-3.5-lightning:free",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "nemotron-3.5-super-vl:free",
     "openrouter/openrouter/free": "free",
@@ -17241,10 +16960,7 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "inkling-2-small:free",
     "openrouter/z-ai/glm-5.3:free": "glm-5.3:free",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "lingdt-decision-fast-1.0:free",
-    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "nemotron-3.5-embed-8b:free",
     "openrouter/parallel/decisions-fast": "decisions-fast",
-    "openrouter/perplexity/pplx-decider-flash-v1.3:free": "pplx-decider-flash-v1.3:free",
-    "openrouter/perplexity/pplx-decider-v1.3:free": "pplx-decider-v1.3:free",
     "openrouter/respan/span-01-lite": "span-01-lite",
     "openrouter/respan/span-01-lite:free": "span-01-lite:free",
     "vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free": "nemotron-3.5-lightning-free",
@@ -17284,8 +17000,6 @@
     "opencode-go/minimax-m4": "minimax-m4",
     "opencode-go/muse-ember-1.1": "muse-ember-1.1",
     "opencode-go/deepseek-v4.1-flash-fast": "deepseek-v4.1-flash-fast",
-    "opencode-go/glm-5.3-fast": "glm-5.3-fast",
-    "opencode-go/kimi-k3.1-pro-fast": "kimi-k3.1-pro-fast",
     "opencode-go/kimi-k3.2-flash": "kimi-k3.2-flash",
     "opencode-go/subq-savant-1.4": "subq-savant-1.4",
     "opencode-go/subq-savant-1.5": "subq-savant-1.5",
@@ -17467,6 +17181,10 @@
       "chat",
       "responses"
     ],
+    "openrouter/nvidia/nemotron-3.5-embed-8b:free": [
+      "chat",
+      "responses"
+    ],
     "openrouter/nvidia/nemotron-3.5-lightning:free": [
       "chat",
       "responses"
@@ -17511,19 +17229,7 @@
       "chat",
       "responses"
     ],
-    "openrouter/nvidia/nemotron-3.5-embed-8b:free": [
-      "chat",
-      "responses"
-    ],
     "openrouter/parallel/decisions-fast": [
-      "chat",
-      "responses"
-    ],
-    "openrouter/perplexity/pplx-decider-flash-v1.3:free": [
-      "chat",
-      "responses"
-    ],
-    "openrouter/perplexity/pplx-decider-v1.3:free": [
       "chat",
       "responses"
     ],
@@ -17659,12 +17365,6 @@
       "responses"
     ],
     "opencode-go/deepseek-v4.1-flash-fast": [
-      "chat"
-    ],
-    "opencode-go/glm-5.3-fast": [
-      "chat"
-    ],
-    "opencode-go/kimi-k3.1-pro-fast": [
       "chat"
     ],
     "opencode-go/kimi-k3.2-flash": [
@@ -18056,6 +17756,10 @@
       "chat",
       "responses"
     ],
+    "openrouter/nvidia/nemotron-3.5-embed-8b:free": [
+      "chat",
+      "responses"
+    ],
     "openrouter/nvidia/nemotron-3.5-lightning:free": [
       "chat",
       "responses"
@@ -18100,19 +17804,7 @@
       "chat",
       "responses"
     ],
-    "openrouter/nvidia/nemotron-3.5-embed-8b:free": [
-      "chat",
-      "responses"
-    ],
     "openrouter/parallel/decisions-fast": [
-      "chat",
-      "responses"
-    ],
-    "openrouter/perplexity/pplx-decider-flash-v1.3:free": [
-      "chat",
-      "responses"
-    ],
-    "openrouter/perplexity/pplx-decider-v1.3:free": [
       "chat",
       "responses"
     ],
@@ -18248,12 +17940,6 @@
       "responses"
     ],
     "opencode-go/deepseek-v4.1-flash-fast": [
-      "chat"
-    ],
-    "opencode-go/glm-5.3-fast": [
-      "chat"
-    ],
-    "opencode-go/kimi-k3.1-pro-fast": [
       "chat"
     ],
     "opencode-go/kimi-k3.2-flash": [
@@ -18577,6 +18263,7 @@
     "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "chat",
     "openrouter/nvidia/nemotron-3.5-decision-8b:free": "decisions",
     "openrouter/nvidia/nemotron-3.5-embed-1b:free": "chat",
+    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "chat",
     "openrouter/nvidia/nemotron-3.5-lightning:free": "chat",
     "openrouter/nvidia/nemotron-3.5-super-vl:free": "chat",
     "openrouter/openrouter/free": "chat",
@@ -18588,10 +18275,7 @@
     "openrouter/thinkingmachines/inkling-2-small:free": "chat",
     "openrouter/z-ai/glm-5.3:free": "chat",
     "openrouter/antdigital/lingdt-decision-fast-1.0:free": "decisions",
-    "openrouter/nvidia/nemotron-3.5-embed-8b:free": "chat",
     "openrouter/parallel/decisions-fast": "decisions",
-    "openrouter/perplexity/pplx-decider-flash-v1.3:free": "decisions",
-    "openrouter/perplexity/pplx-decider-v1.3:free": "decisions",
     "openrouter/respan/span-01-lite": "decisions",
     "openrouter/respan/span-01-lite:free": "decisions",
     "vercel-ai-gateway/nvidia/nemotron-3.5-lightning-free": "chat",
@@ -18636,8 +18320,6 @@
     "deepseek-v4.1-flash-fast": "chat",
     "gemini-decision-2": "systemone",
     "jev-1.16": "systemone",
-    "glm-5.3-fast": "chat",
-    "kimi-k3.1-pro-fast": "chat",
     "kimi-k3.2-flash": "chat",
     "subq-savant-1.4": "responses",
     "subq-savant-1.5": "responses",
