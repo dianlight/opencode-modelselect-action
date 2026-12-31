@@ -2407,7 +2407,24 @@ async function setup(ctx) {
     if (tokens[0] && tokens[0].toLowerCase() === ID) tokens.shift(); // tolerate the command word
     const arg = (tokens[0] ?? '').toLowerCase();
     const lines = [];
-    if (arg === 'sync') {
+    if (arg === 'help') {
+      lines.push(
+        '[modelselect] commands:',
+        '/modelselect — show routing-sync, session state, host and last pick.',
+        '/modelselect help — show this help without changing routing state.',
+        '/modelselect off (alias: disable) — disable routing for this session; persists across restart.',
+        '/modelselect on (alias: enable) — re-enable this session; select a modelselect/auto-* model to resume routing.',
+        '/modelselect sync on|off — set the shared router-sync switch.',
+        '/modelselect doctor — show runtime inventory health and catalog misses.',
+        '/modelselect wait [provider/model] [duration] — wait for a model; duration examples: 30s, 15m, 2h (clamped to waitMaxMs).',
+        '/modelselect wait stop — cancel the manual wait.',
+        '/modelselect recorder start — list unscored routable candidates.',
+        '/modelselect recorder pick <N|ref> — select a candidate and start recording.',
+        '/modelselect recorder list — show candidates and the active recording.',
+        '/modelselect recorder status — show recording state and ledger/proposal paths.',
+        '/modelselect recorder done [notes] [--issue] — write a provisional draft and clear recording; --issue opens a GitHub proposal issue.',
+      );
+    } else if (arg === 'sync') {
       const next = (tokens[1] ?? '').toLowerCase();
       if (next === 'on' || next === 'off') {
         lines.push(
@@ -2679,7 +2696,7 @@ async function setup(ctx) {
         }
       }
     } else if (arg) {
-      lines.push(`[modelselect] unknown argument '${tokens[0]}' — use off, on, sync on|off, doctor, recorder, or wait`);
+      lines.push(`[modelselect] unknown argument '${tokens[0]}' — use /modelselect help`);
     } else {
       lines.push(`[modelselect] routing-sync=${readRoutingSync(cacheDir) ? 'on' : 'off'}`);
       lines.push(`[modelselect] session=${sessionID ? (readModelselectDisabled(cacheDir, sessionID) ? 'off' : 'on') : '?'}`);

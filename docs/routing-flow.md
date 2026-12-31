@@ -46,6 +46,14 @@ exception (the Small Model override).
 - `autoPreference` from the extension panel is a fallback for `auto-small`, non-virtual
   sessions, and `routing.json`; it does not re-route an anchored session.
 
+## Command help (`/modelselect help`)
+
+The plugin command handler lists supported commands and arguments without changing
+routing or session state. Help uses the shared synthetic-message delivery path
+(no model turn when supported), with the existing prompt fallback when synthetic
+delivery fails. Unknown arguments point to `/modelselect help`; no-argument status
+behavior is unchanged.
+
 ## Per-session disable (`/modelselect off|on`)
 
 `/modelselect off` writes `<cacheDir>/disabled-<sessionID>.json` (`{disabled:true}`).

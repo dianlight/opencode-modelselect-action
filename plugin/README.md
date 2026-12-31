@@ -579,6 +579,10 @@ A chat command (registered via `ctx.command.transform`):
   session, the session's pick (virtual or persisted), and the last routed
   pick from the status file. Output goes through a synthetic message (no
   model turn, no tokens), falling back to a steered prompt.
+- `/modelselect help` — list all commands, arguments, on/off aliases, wait
+  syntax and recorder subcommands (including `done --issue`). Does not change
+  routing state; uses the same synthetic delivery and prompt fallback as status.
+  Unknown arguments point to this help.
 - `/modelselect off` — disable modelselect for this session (persists across
   restart). Clears auto-origin/provenance and, when the session is on a
   `modelselect/auto-*` anchor, switches it to the last resolved concrete pick

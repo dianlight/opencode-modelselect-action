@@ -611,6 +611,32 @@ describe('/modelselect command', () => {
     }
   });
 
+  it('help lists every command without changing session or routing state', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      const seen = await setupV2(iso.dir);
+      await seen.commandDef.execute({ sessionID: 's1', prompt: 'sync off' });
+      await seen.commandDef.execute({ sessionID: 's1', prompt: 'off' });
+      const switches = seen.switches.length;
+      for (const prompt of ['help', { text: 'modelselect HELP' }]) {
+        await seen.commandDef.execute({ sessionID: 's1', prompt });
+        const text = seen.synthetics.at(-1).text;
+        for (const command of ['help', 'off', 'on', 'sync on|off', 'doctor', 'wait [provider/model] [duration]', 'wait stop', 'recorder start', 'recorder pick <N|ref>', 'recorder list', 'recorder status', 'recorder done [notes] [--issue]']) {
+          assert.ok(text.includes(`/modelselect ${command}`), command);
+        }
+        assert.match(text, /alias: disable/);
+        assert.match(text, /alias: enable/);
+        assert.equal(readRoutingSync(CACHE(iso.dir)), false);
+        assert.equal(readModelselectDisabled(CACHE(iso.dir), 's1'), true);
+      }
+      assert.equal(seen.synthetics.length, 4);
+      assert.equal(seen.promptsOut.length, 0, 'help uses synthetic output, not a model turn');
+      assert.equal(seen.switches.length, switches, 'help never switches models');
+    } finally {
+      iso.restore();
+    }
+  });
+
   it('sync on|off argument writes routing-sync.json', async () => {
     const iso = withIsolation(undefined);
     try {
@@ -633,7 +659,7 @@ describe('/modelselect command', () => {
     try {
       const seen = await setupV2(iso.dir);
       await seen.commandDef.execute({ sessionID: 's1', prompt: 'banana', delivery: 'steer' });
-      assert.match(seen.synthetics[0].text, /unknown argument 'banana' — use off, on, sync on\|off, doctor, recorder, or wait/);
+      assert.match(seen.synthetics[0].text, /unknown argument 'banana' — use \/modelselect help/);
       assert.equal(readRoutingSync(CACHE(iso.dir)), true, 'routing-sync untouched');
     } finally {
       iso.restore();
