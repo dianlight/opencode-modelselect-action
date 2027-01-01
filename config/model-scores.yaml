@@ -686,3 +686,52 @@ model_scores:
 #  * subq-savant-1.5 has only AA's Intelligence Index and raw evals; its vendor
 #    table cites AA as the evaluator, so it is not an independent second source.
 # No fallback vision mismatches were reported, so no vision values were changed.
+# Audit 2027-01-01 (issue #348) — triaged all 24 models under "Models Missing Score
+# Data" before any edit; no stale fallback entries and no fallback vision mismatches
+# were reported, so none were removed or adjusted. No model has >=2 independent
+# sources agreeing on a LiveBench-scale value, so no fallback scores were inserted:
+#  * Triaged out as obviously not LiveBench-v1-scorable:
+#    - embedding: openrouter/nvidia/nemotron-3-embed-1b:free,
+#      openrouter/nvidia/nemotron-3.5-embed-1b:free,
+#      openrouter/nvidia/nemotron-3.5-embed-8b:free.
+#    - music generation: openrouter/google/lyria-4 (BenchLM template Sound/voice,
+#      no comparable benchmark scores).
+#    - computer-use: google/gemini-2.5-computer-use-preview-10-2025.
+#    - decision-only: openrouter/antdigital/lingdt-decision-fast-1.0:free
+#      (0 of 886), openrouter/parallel/decisions-fast, openrouter/nace-ai/drex-max
+#      (variant decision-system), openrouter/nace-ai/drex-max-finance (variant
+#      decision-system, 0 of 886), openrouter/nace-ai/drex-v1.5 (variant
+#      decision-system).
+#    - tool-call-only: openrouter/scaledown/toolcall:free,
+#      openrouter/scaledown/toolcall-fast:free,
+#      vercel-ai-gateway/scaledown/toolcall.
+#    - unresolved aliases: openrouter/~google/gemini-hydrogen-latest (canonical
+#      gemini-4-hydrogen already has LiveBench v2 data, but the dynamic alias is
+#      absent from OpenRouter's catalog), openrouter/~unbiased/pareto-latest
+#      (versioned pareto-26-10-preview mapping unconfirmed).
+#  * Deep-researched general-LLM candidates via BenchLM (/md/models/<slug>.md and
+#    sitemap-models.xml), Artificial Analysis (page + sitemap) and the HF model API:
+#    - crux-alpha-free (new stealth reasoning model, text+image input): absent from
+#      BenchLM sitemap/models, AA 404 and absent from its sitemap, no HF repo -> no
+#      protocol source exists.
+#    - openrouter/baidu/ernie-5.5-flash-preview:free: BenchLM 24 raw vendor rows,
+#      "Not computed (unranked)"; AA Intelligence Index 29 (different scale); HF
+#      baidu/ERNIE-5.5-Flash-Preview .eval_results holds only raw vendor numbers
+#      (Terminal-Bench 46.5, DeepSWE 71.2, HLE 46.4) -> no LiveBench-scale value.
+#    - openrouter/inclusionai/ling-3.2-flash:free: BenchLM unranked (publisher
+#      evaluation not imported); AA only Intelligence Index 30 + raw evals; HF
+#      inclusionAI/Ling-3.2-flash has an eval-results tag but no eval-results file.
+#    - openrouter/particle-ai/particle-1:free: BenchLM 5 rows, unranked; AA 404;
+#      no HF eval results (GPQA-D/MMLU/Terminal-Bench raw vendor numbers only).
+#    - openrouter/recursive/flint-v1.0:free: BenchLM absent (only flint-1-1 and
+#      flint-40b-a2-5b); AA 404; HF RyanLarson/flint-v1.0 has no eval results.
+#    - openrouter/respan/span-01-lite and openrouter/respan/span-01-lite:free:
+#      BenchLM absent, AA 404, no HF repo -> no protocol source exists.
+#    - subq-savant-1.5 (Go/Paid): BenchLM absent (only 1.4, "Coming soon"); AA
+#      page and launch article publish Intelligence Index 37/37.5, Coding Agent
+#      Index 51 and raw evals (different scales, AA cited as sole evaluator, so
+#      not an independent second source); HF repo gated/absent.
+#    - vercel-ai-gateway/stealth/glyph-cluster: BenchLM absent, AA 404; HF
+#      stealth-model/glyph-cluster has no eval tags or eval-results file.
+# Protocol rule 3 forbids copying raw vendor benchmarks or the AA Intelligence
+# Index 1:1 into v1 fields, so every model stays skipped.
