@@ -1,5 +1,4 @@
-/* openchamber-modelselect — Extension tab: the router-sync switch (the same
- * project file the Work Status section toggles) plus the global
+/* openchamber-modelselect — Extension tab: global
  * `~/.config/openchamber/modelselect.json` defaults and the session-answers
  * switch. Both apply on the next turn — no restart.
  *
@@ -24,20 +23,13 @@ export function mountExtensionTab(pane, snapshot, ctx) {
   const fields = {};
 
   const note = el('div', 'mp-file');
-  note.textContent = 'Writes: ' + snapshot.extensionPath + ' · routing-sync.json';
+  note.textContent = 'Writes: ' + snapshot.extensionPath;
   pane.append(note);
 
   const banner = mountBanner(pane, { tone: 'info', title: '', body: '' });
   const setBanner = (tone, title, body) => {
     try { banner.update({ tone: tone, title: title, body: body || '' }); } catch (e) { /* best-effort */ }
   };
-
-  sectionTitle(pane, 'Router');
-  fields.sync = mkSwitch(pane, {
-    label: 'auto-update routing.json',
-    checked: Boolean(snapshot.syncOn),
-    description: 'Refresh the stored routing deviations each turn (same switch as the status section).'
-  });
 
   sectionTitle(pane, 'Auto model picks');
   fields.autoSmallModel = mkSwitch(pane, {
@@ -85,10 +77,7 @@ export function mountExtensionTab(pane, snapshot, ctx) {
         walkthroughModelTask: fields.walkthroughModelTask.value,
         sessionAnswers: Boolean(fields.sessionAnswers.checked)
       };
-      Promise.all([
-        ctx.api.setRouter(Boolean(fields.sync.checked)),
-        ctx.api.save('extension', values)
-      ]).then(() => {
+      ctx.api.save('extension', values).then(() => {
         setBanner('success', 'Extension settings saved', 'Applies on the next turn — no restart needed.');
         ctx.fitHeight();
       }, (err) => {

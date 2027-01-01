@@ -51,9 +51,9 @@ function rowsById(view) {
   return map;
 }
 
-function routerControl(view) {
-  const found = (view.controls || []).filter((c) => c.id === 'routing-sync');
-  assert.equal(found.length, 1, 'exactly one routing-sync header control');
+function sessionControl(view) {
+  const found = (view.controls || []).filter((c) => c.id === 'session-enabled');
+  assert.equal(found.length, 1, 'exactly one session-enabled header control');
   return found[0];
 }
 
@@ -103,7 +103,7 @@ describe('status view', () => {
     assert.equal(row.kind, 'note');
     assert.equal(row.tone, 'error');
     assert.match(row.text, /opencode\.json/);
-    assert.equal(routerControl(view).kind, 'select');
+    assert.equal(sessionControl(view).kind, 'select');
   });
 
   it('says no pick yet when the plugin is installed but never routed', () => {
@@ -115,7 +115,7 @@ describe('status view', () => {
   it('maps the pick onto lines with stable ids', () => {
     const view = validate(buildView(snapshot()));
     const rows = rowsById(view);
-    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'model', 'think', 'decision', 'source', 'updated', 'wait']);
+    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'model', 'think', 'decision', 'source', 'updated', 'session-state', 'wait']);
     assert.equal(rows.task.value, 'bugfix');
     assert.equal(rows.tier.value, 'free');
     assert.equal(rows.tier.dot, undefined, 'the Go tier state lives in the tooltip, not a dot');
@@ -126,6 +126,7 @@ describe('status view', () => {
     assert.equal(rows.source.value, 'auto');
     assert.equal(rows.updated.value, '5m ago');
     assert.equal(rows.updated.badge, undefined);
+    assert.equal(rows['session-state'].value, 'On for this session');
   });
 
   it('gives every fixed row a schema-valid Remixicon name', () => {
@@ -230,7 +231,7 @@ describe('status view', () => {
     })));
     assert.ok(view.rows.length <= GUEST_STATUS_VIEW_ROWS_MAX, 'rows stay within the SDK cap');
     assert.equal(view.rows.length, GUEST_STATUS_VIEW_ROWS_MAX, 'the freed row is spent on budget data');
-    assert.equal(routerControl(view).value, 'on', 'header control survives the cap');
+    assert.equal(sessionControl(view).value, 'on', 'header control survives the cap');
     assert.equal(view.rows.some((r) => r.id === 'router'), false, 'no router row spends the budget');
     assert.equal(new Set(view.rows.map((r) => r.id)).size, view.rows.length, 'row ids stay unique');
   });
@@ -431,7 +432,7 @@ describe('status view', () => {
   it('moves the router out of the rows into a unique header control', () => {
     const view = validate(buildView(snapshot({ tierOption: 'go' })));
     assert.equal(rowsById(view).router, undefined, 'no router row spends the cap');
-    const control = routerControl(view);
+    const control = sessionControl(view);
     assert.equal(control.kind, 'select');
     assert.deepEqual(control.options.map((o) => o.value), ['on', 'off']);
     assert.equal(view.controls.length, 1);
@@ -455,16 +456,19 @@ describe('status view', () => {
 
     const open = validate(buildView(snapshot({ freeQuota: { version: 2, models }, ui: { exhaustedOpen: true } })));
     assert.equal(open.rows.length, GUEST_STATUS_VIEW_ROWS_MAX);
-    assert.equal(routerControl(open).value, 'on');
+    assert.equal(sessionControl(open).value, 'on');
   });
 
-  it('exposes the router as a header select with on/off values', () => {
-    const on = routerControl(validate(buildView(snapshot({ sync: true }))));
+  it('exposes session modelselect as a header select with on/off values', () => {
+    const on = sessionControl(validate(buildView(snapshot({ sessionDisabled: false }))));
     assert.equal(on.kind, 'select');
     assert.deepEqual(on.options.map((o) => o.value), ['on', 'off']);
     assert.equal(on.value, 'on');
-    const off = routerControl(validate(buildView(snapshot({ sync: false }))));
+    const off = sessionControl(validate(buildView(snapshot({ sessionDisabled: true }))));
     assert.equal(off.value, 'off');
+    const rows = rowsById(validate(buildView(snapshot({ sessionDisabled: true }))));
+    assert.equal(rows['session-state'].value, 'Off for this session');
+    assert.equal(rows['session-state'].valueTone, 'warning');
   });
 
   it('adds per-request caps and Go dollar allowance to the Model tooltip', () => {
@@ -547,7 +551,7 @@ describe('status view', () => {
       }
     })));
     const rows = rowsById(view);
-    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'chain-0', 'chain-1', 'updated', 'wait']);
+    assert.deepEqual(Object.keys(rows), ['task', 'tier', 'chain-0', 'chain-1', 'updated', 'session-state', 'wait']);
     assert.equal(rows['chain-0'].label, '#2 opencode-go/gemini-4-argon');
     assert.equal(rows['chain-0'].value, 'used');
     assert.equal(rows['chain-0'].dot, undefined, 'no decorative dot on chain rows');

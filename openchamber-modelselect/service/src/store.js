@@ -684,6 +684,25 @@ export async function readSessionDelivery(directory, sessionID) {
   return (data && typeof data === 'object' && !Array.isArray(data)) ? data : null;
 }
 
+export function sessionDisabledFile(directory, sessionID) {
+  return path.join(cacheDirOf(directory), 'disabled-' + sanitizeSessionID(sessionID) + '.json');
+}
+
+export async function readSessionDisabled(directory, sessionID) {
+  if (!directory || !sessionID) return false;
+  const data = await readJsonFile(sessionDisabledFile(directory, sessionID));
+  return Boolean(data && data.disabled === true);
+}
+
+export function writeSessionDisabled(directory, sessionID, disabled) {
+  const file = sessionDisabledFile(directory, sessionID);
+  return withFileQueue(file, async () => {
+    const next = { disabled: Boolean(disabled), updatedAt: Date.now() };
+    await writeJsonAtomic(file, next);
+    return next;
+  });
+}
+
 /**
  * Fresh failed refs for one session, from the plugin's `failed-refs.json`
  * ledger (TTL-bounded, per session). Read-only: unlike the plugin's reader

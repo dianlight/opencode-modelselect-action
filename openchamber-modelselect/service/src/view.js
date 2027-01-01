@@ -32,12 +32,14 @@
  * - Usage snapshot: `usage-limits.json` (see plugin/src/shared/usage.js).
  * - Router-sync file: `routing-sync.json` = {"sync":true|false}; anything
  *   else means ON.
+ * - Session-disabled file: `disabled-<sessionID>.json` = {"disabled":true|false}
+ *   (same file the plugin's /modelselect off|on writes).
  * - Delivery file: `delivery-<sessionID>.json` (service-owned, from host turn
  *   events): `{ activity: running|idle|failed|waiting, at, reply, error }`.
  *
  * Every string is clamped to the schema's limits (ids match
- * `^[a-z][a-z0-9-]{0,39}$`), colours are theme tones only, and the router
- * switch lives in the header `controls` (not in a row) so it never spends any
+ * `^[a-z][a-z0-9-]{0,39}$`), colours are theme tones only, and the session
+ * on/off control lives in the header `controls` (not in a row) so it never spends any
  * of the 16-row budget.
  */
 import routingShared from '../../../core/routing.js';
@@ -88,8 +90,8 @@ const DELIVERY_ICON = {
   retrying: 'refresh-line'
 };
 
-/** The router switch is a header control, keeping the service's control id. */
-const ROUTING_OPTIONS = [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }];
+/** Session modelselect on/off header control. */
+const SESSION_ENABLED_OPTIONS = [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }];
 
 /** The plugin's tier option: `auto` follows autoPreference. */
 export const TIER_OPTIONS = [
@@ -851,6 +853,27 @@ export function buildView(snap) {
     statusRows(snap, rows);
   }
 
+  const sessionDisabled = snap.sessionDisabled === true;
+  const sessionKnown = Boolean(snap.sessionID);
+  const sessionRow = line({
+    id: 'session-state',
+    label: 'Modelselect',
+    icon: 'toggle-line',
+    dot: !sessionKnown ? 'muted' : (sessionDisabled ? 'warning' : 'success'),
+    value: sessionKnown
+      ? (sessionDisabled ? 'Off for this session' : 'On for this session')
+      : 'No session',
+    valueTone: !sessionKnown ? 'muted' : (sessionDisabled ? 'warning' : 'success'),
+    tooltip: sessionKnown
+      ? (sessionDisabled
+        ? 'Modelselect is disabled for this session. Use the control to turn it back on.'
+        : 'Modelselect is enabled for this session. Use the control to turn it off.')
+      : 'Open a session to control modelselect for it.'
+  });
+  const waitIdx = rows.findIndex((row) => row && row.id === 'wait');
+  if (waitIdx >= 0) rows.splice(waitIdx, 0, sessionRow);
+  else rows.push(sessionRow);
+
   // Per-model Console budget windows: spent / limit + progress bar.
   budgetRows(snap.usage, rows, now);
 
@@ -860,17 +883,15 @@ export function buildView(snap) {
   const fresh = latchEntries(snap.freeQuota).filter((entry) => freeQuotaFresh(entry, now));
   exhaustedRow(snap, rows, fresh);
 
-  // The router switch is a header control, not a row: it keeps the
-  // `routing-sync` id and on/off values the service already handles, so it
-  // spends none of the 16-row budget.
+  // Session on/off replaces the old router-sync control.
   return {
     rows: rows.slice(0, ROWS_MAX),
     controls: [{
       kind: 'select',
-      id: 'routing-sync',
-      label: 'Auto-update router',
-      value: snap.sync ? 'on' : 'off',
-      options: ROUTING_OPTIONS
+      id: 'session-enabled',
+      label: 'Modelselect',
+      value: sessionDisabled ? 'off' : 'on',
+      options: SESSION_ENABLED_OPTIONS
     }]
   };
 }

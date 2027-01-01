@@ -151,14 +151,15 @@ describe('status service', () => {
     assert.equal(rows.exhausted.value, '1');
     assert.equal(rows.exhausted.actions[0].id, 'exhausted-toggle');
     assert.equal(rows.task.icon, 'task-line');
-    assert.equal(rows.router, undefined, 'the router switch is not a row');
+    assert.equal(rows.router, undefined, 'the router control is not a row');
     assert.deepEqual(res.body.controls, [{
       kind: 'select',
-      id: 'routing-sync',
-      label: 'Auto-update router',
+      id: 'session-enabled',
+      label: 'Modelselect',
       value: 'on',
       options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]
     }]);
+    assert.equal(rows['session-state'].value, 'On for this session');
     const latch = res.body.rows.find((row) => row.id === 'exhausted');
     // The countdown truncates the seconds, so the window reads "3h 5m" in
     // its first second and "3h 4m" for the minute after that.
@@ -258,22 +259,26 @@ describe('status service', () => {
     assert.equal(fs.existsSync(path.join(fixture.cache, 'routing-sync.json')), false);
   });
 
-  it('toggles the router sync and reports it on the next read', async () => {
-    const post = await service.post('/status', q(), { id: 'routing-sync', value: 'off' });
-    assert.equal(post.status, 200);
-    assert.deepEqual(post.body, { ok: true });
+  it('toggles session modelselect on/off and reports it on the next read', async () => {
+    const off = await service.post('/status', q(), { id: 'session-enabled', value: 'off' });
+    assert.equal(off.status, 200);
+    assert.equal(off.body.ok, true);
+    assert.equal(off.body.disabled, true);
 
-    const file = path.join(fixture.cache, 'routing-sync.json');
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { sync: false });
+    const file = path.join(fixture.cache, 'disabled-ses_test.json');
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).disabled, true);
 
     const res = await service.get('/status', q());
-    const control = res.body.controls.find((c) => c.id === 'routing-sync');
-    assert.equal(control.value, 'off', 'the header control reports the file');
+    const control = res.body.controls.find((c) => c.id === 'session-enabled');
+    assert.equal(control.value, 'off', 'the header control reports the disabled file');
+    const row = res.body.rows.find((r) => r.id === 'session-state');
+    assert.equal(row.value, 'Off for this session');
 
-    await service.post('/status', q(), { id: 'routing-sync', value: 'on' });
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { sync: true });
+    const on = await service.post('/status', q(), { id: 'session-enabled', value: 'on' });
+    assert.equal(on.status, 200);
+    assert.equal(on.body.disabled, false);
     const back = await service.get('/status', q());
-    assert.equal(back.body.controls.find((c) => c.id === 'routing-sync').value, 'on');
+    assert.equal(back.body.controls.find((c) => c.id === 'session-enabled').value, 'on');
   });
 
   it('toggles the Exhausted details and forces an update from the status rows', async () => {
@@ -377,7 +382,6 @@ describe('status service', () => {
       assert.equal(snap.catalog.bounds.max, 8);
       assert.equal(snap.extConfig.autoSmallModel, true);
       assert.equal(snap.extConfig.keep, 'me');
-      assert.equal(snap.syncOn, true);
       assert.equal(snap.sessionTask, 'bugfix');
       assert.equal(snap.pluginConfig.entry.options.token, undefined, 'secrets are never returned');
     });

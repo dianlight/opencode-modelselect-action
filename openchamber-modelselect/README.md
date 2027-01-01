@@ -2,8 +2,8 @@
 
 Work Status section for the modelselect plugin: the host draws the pick of
 the open session (task, tier, the models chain when the session is on an
-`auto-*` anchor, Think effort, Jev reason, Go quota) plus the
-auto-update-router switch. A settings panel edits the plugin and extension
+`auto-*` anchor, Think effort, Jev reason, Go quota) plus a session
+modelselect on/off control. A settings panel edits the plugin and extension
 config, and a session action shows the pick of the session it was run on.
 
 The status section is **host-rendered** (`contributes.statusSection.source`) —
@@ -14,7 +14,7 @@ of file I/O**:
 | Path | Who calls it |
 |---|---|
 | `GET /status` | the host, while the section is shown (2 s), with `directory`, `locale` and the open `sessionId` when the host knows it |
-| `POST /status` | the section's controls: `routing-sync`, `tier`, `models-toggle`, `exhausted-toggle`, `status-refresh`, `wait-arm` |
+| `POST /status` | the section's controls: `session-enabled`, `tier`, `models-toggle`, `exhausted-toggle`, `status-refresh`, `wait-arm` |
 | `GET/POST /config` | the settings panel: one snapshot, then saves |
 | `GET /chain` | the settings panel's Models tab |
 | `GET /pick` | the background session action |
@@ -48,7 +48,7 @@ Settings → Extensions → install from Folder / ZIP / URL pointing at
 `openchamber-modelselect/`, then approve the request list once. It holds:
 
 - the **local service** — the status section's reader, the panel's config
-  store and the router switch. It runs with your own user access (no OS
+  store and the session on/off control. It runs with your own user access (no OS
   sandbox) and needs no `exec` or `socket` permission. Until it is approved the
   host answers `NO_SERVICE`, the section body stays empty and the panel shows
   how to allow it. The host wakes it on a clock (`service.schedule`) so the
@@ -175,9 +175,11 @@ rows stay icon-free. Rows, in order:
   `note` per latch (`Free tier exhausted — <model> — retry in 2h 15m ·
   <detail>`, `Rate limited` for the 1h window), the countdown recomputed on
   every poll; `Hide details` folds them again;
-- The router switch is **not a row**: `Auto-update router` is a header
-  `controls` select (On / Off, id `routing-sync`), so it never spends one of the
-  16 rows — the freed slot goes to a budget or latch row.
+- Session routing is a header `controls` select (`Modelselect`, On / Off, id
+  `session-enabled`) plus a `Modelselect` row showing whether modelselect is on
+  or off for the current session. It toggles the per-session
+  `disabled-<sessionID>.json` state and never spends the freed slot on a router
+  row.
 
 States: `plugin-missing` (no readable modelselect entry in the global OpenCode
 config — one short row; the full fix is on the extension card, see below),
@@ -237,10 +239,9 @@ disables these wakes, so scheduled routing refresh stops entirely. A router
 switch toggle still refreshes immediately, and a `/status` read still stamps
 the host-detection map, so the data converges when you next look at the card.
 
-The header control (`Auto-update router`, On / Off, id `routing-sync`) writes
-`.opencode/.modelselect-cache/routing-sync.json`
-`{"sync": true|false}`; a missing/unreadable/non-boolean file means ON.
-The settings panel's Extension tab toggles the same file through the service.
+The Work Status header control (`Modelselect`, On / Off, id `session-enabled`)
+writes `.opencode/.modelselect-cache/disabled-<sessionID>.json` for the current
+session. The old router-sync toggle was removed.
 
 The sync logic is the shared, dependency-free core (`core/routing.js` at
 the repo root); the service wraps it in a plain-fs adapter (`store.js`).
@@ -481,12 +482,10 @@ the drawer instead of calling `setHeight`:
   banner and no form — nothing is ever written over it. After a successful
   save the service writes the config and answers; OpenCode applies the new
   options on its next config reload or restart.
-- **Extension tab** — the router-sync switch (project
-  `.opencode/.modelselect-cache/routing-sync.json`, same file the status
-  section toggles) plus `~/.config/openchamber/modelselect.json`
+- **Extension tab** — `~/.config/openchamber/modelselect.json`
   (`autoSmallModel`, `autoWalkthroughModel`, `smallModelTask`,
-  `walkthroughModelTask`; created on first save, unknown keys preserved).
-  Applies on the next turn — no restart.
+  `walkthroughModelTask`; created on first save, unknown keys preserved) plus
+  the unattended session-answers switch. Applies on the next turn — no restart.
 - **Models tab** (read-only preview) — a task combo plus the model chain
   `GET /chain` returns for that task, in the order the saved configuration
   would use it: effective side first (pinned tier, else the auto preference

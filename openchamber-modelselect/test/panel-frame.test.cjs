@@ -463,7 +463,7 @@ describe('panel frame', () => {
     }
   });
 
-  it('saves the extension tab into modelselect.json and routing-sync.json', async () => {
+  it('saves the extension tab into modelselect.json', async () => {
     const frame = loadFrame({ fixture, service });
     await frame.ready();
 
@@ -479,8 +479,6 @@ describe('panel frame', () => {
     assert.equal(ext.autoWalkthroughModel, true);
     assert.equal(ext.keep, 'me'); // unknown key preserved
 
-    const sync = JSON.parse(fs.readFileSync(path.join(fixture.cache, 'routing-sync.json'), 'utf8'));
-    assert.equal(typeof sync.sync, 'boolean');
     assert.match(textOf(frame.root), /Applies on the next turn/);
 
     // Round-trip: the plugin tab must stay selectable after visiting

@@ -9,7 +9,8 @@
  * The host spawns this process (the `contributes.service` grant, `keepRunning`)
  * and binds a loopback port. Roles:
  * - `GET /status?directory=&sessionId=` — the section's answer (`view.js`);
- *   POST is a control event (`routing-sync`, `tier`).
+ *   POST is a control event (`session-enabled`, `tier`, `models-toggle`,
+ *   `exhausted-toggle`, `wait-arm`, `status-refresh`).
  * - `GET/POST /config` — the settings panel's whole read/write surface, so the
  *   package needs no `files` capability and no `filesystem` paths.
  * - `GET /chain?task=` — the models preview, computed here (`chain.js`).
@@ -35,7 +36,8 @@
  * - `delivery-<sessionID>.json` last turn state from host session events (service-owned)
  * - `free-quota.json`           per-model free-tier latch
  * - `usage-limits.json`         Go quota snapshot
- * - `routing-sync.json`         {"sync":bool} — the switch this section owns
+ * - `routing-sync.json`         {"sync":bool} — router-sync state
+ * - `disabled-<sessionID>.json` per-session modelselect on/off (service-owned)
  * - `model-config-cache.json`   task types (feeding the routing sync)
  * - `openchamber-sessions.json` host-detection evidence (this service writes)
  */
@@ -362,7 +364,7 @@ async function readView(directory, sessionID) {
   }
   const activeSession = newest ? newest.sessionID : wanted;
 
-  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs, wait] = await Promise.all([
+  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs, wait, sessionDisabled] = await Promise.all([
     store.readRoutingSync(directory),
     store.readLatch(directory),
     store.readUsage(directory),
@@ -370,7 +372,8 @@ async function readView(directory, sessionID) {
     store.readPluginConfig(),
     store.readSessionDelivery(directory, activeSession),
     store.readFailedRefs(directory, activeSession, now),
-    store.readWaitState(directory, activeSession)
+    store.readWaitState(directory, activeSession),
+    store.readSessionDisabled(directory, activeSession)
   ]);
 
   // The card carries the fix; the section only says it is empty.
@@ -415,7 +418,8 @@ async function readView(directory, sessionID) {
     wait: wait || null,
     chainView: chainView,
     failedRefs: failedRefs,
-    ui: uiStateOf(directory)
+    ui: uiStateOf(directory),
+    sessionDisabled: sessionDisabled === true
   });
 }
 
@@ -428,11 +432,10 @@ function publicOptions(options) {
 
 /** Everything the settings panel needs for its three tabs, in one read. */
 async function readConfig(directory, sessionID) {
-  const [pluginConfig, catalog, extConfig, syncOn, sessionStatus] = await Promise.all([
+  const [pluginConfig, catalog, extConfig, sessionStatus] = await Promise.all([
     store.readPluginConfig(),
     store.readCatalog(directory),
     store.readExtensionConfig(),
-    store.readRoutingSync(directory),
     store.readSessionStatus(directory, sessionID)
   ]);
   return {
@@ -450,7 +453,6 @@ async function readConfig(directory, sessionID) {
     extensionPath: store.MODELSELECT_CONFIG_PATH,
     catalog: { types: catalog.types, bounds: catalog.bounds },
     extConfig: extConfig,
-    syncOn: syncOn,
     sessionTask: sessionStatus && typeof sessionStatus.taskType === 'string'
       ? sessionStatus.taskType : ''
   };
@@ -719,20 +721,28 @@ async function handleControl(directory, body, fallbackSession = '') {
   if (!event || typeof event !== 'object' || typeof event.id !== 'string') {
     return { status: 400, body: { message: 'The control event has no id.' } };
   }
-  if (event.id === 'routing-sync') {
+  if (event.id === 'session-enabled') {
     if (event.value !== 'on' && event.value !== 'off') {
-      return { status: 400, body: { message: "Router sync wants 'on' or 'off'." } };
+      return { status: 400, body: { message: "Session control wants 'on' or 'off'." } };
+    }
+    let sid = String(event.sessionID || fallbackSession || '').slice(0, 200);
+    if (!sid) {
+      try {
+        const newest = store.newestStatus(await store.listStatuses(store.cacheDirOf(directory)));
+        sid = newest ? String(newest.sessionID || '') : '';
+      } catch (e) {
+        sid = '';
+      }
+    }
+    if (!sid) {
+      return { status: 409, body: { message: 'No session to control — open a session first.' } };
     }
     try {
-      await store.writeRoutingSync(directory, event.value === 'on');
+      await store.writeSessionDisabled(directory, sid, event.value === 'off');
     } catch (e) {
-      return { status: 500, body: { message: 'Could not write the router-sync file.' } };
+      return { status: 500, body: { message: messageOf(e, 'Could not write the session disabled state.') } };
     }
-    if (event.value === 'on') {
-      syncAt.delete(directory);
-      void maybeSyncRouting(directory, true).catch(() => {});
-    }
-    return { status: 200, body: { ok: true } };
+    return { status: 200, body: { ok: true, sessionID: sid, disabled: event.value === 'off' } };
   }
   if (event.id === 'models-toggle' || event.id === 'exhausted-toggle') {
     const state = uiStateOf(directory);

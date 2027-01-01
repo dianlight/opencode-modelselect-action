@@ -81,10 +81,6 @@ export function makeApi(host, ctx) {
     /** One session's pick, for the background action's toast. */
     pick: function (sessionID) {
       return call('GET', '/pick', sessionID ? { session: str(sessionID) } : null);
-    },
-    /** The router-sync switch: same file the Work Status section toggles. */
-    setRouter: function (on) {
-      return call('POST', '/status', null, { id: 'routing-sync', value: on ? 'on' : 'off' });
     }
   };
 }

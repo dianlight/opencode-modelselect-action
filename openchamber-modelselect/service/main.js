@@ -2691,6 +2691,7 @@ __export(exports_store, {
   readRoutingSync: () => readRoutingSync,
   readRuntimeInventory: () => readRuntimeInventory,
   readSessionDelivery: () => readSessionDelivery,
+  readSessionDisabled: () => readSessionDisabled,
   readSessionStatus: () => readSessionStatus,
   readUsage: () => readUsage,
   readWaitRequests: () => readWaitRequests,
@@ -2704,6 +2705,7 @@ __export(exports_store, {
   seenDirectoriesPersisted: () => seenDirectoriesPersisted,
   sessionAnswersEnabled: () => sessionAnswersEnabled,
   sessionDeliveryFile: () => sessionDeliveryFile,
+  sessionDisabledFile: () => sessionDisabledFile,
   setPluginOption: () => setPluginOption,
   stateDir: () => stateDir,
   stateFile: () => stateFile,
@@ -2713,6 +2715,7 @@ __export(exports_store, {
   writeJsonAtomic: () => writeJsonAtomic,
   writeRoutingSync: () => writeRoutingSync,
   writeSessionDelivery: () => writeSessionDelivery,
+  writeSessionDisabled: () => writeSessionDisabled,
   writeWaitRequest: () => writeWaitRequest
 });
 
@@ -3186,7 +3189,7 @@ var DELIVERY_ICON = {
   waiting: "time-line",
   retrying: "refresh-line"
 };
-var ROUTING_OPTIONS = [{ value: "on", label: "On" }, { value: "off", label: "Off" }];
+var SESSION_ENABLED_OPTIONS = [{ value: "on", label: "On" }, { value: "off", label: "Off" }];
 var TIER_OPTIONS = [
   { value: "auto", label: "auto" },
   { value: "go", label: "go" },
@@ -3825,6 +3828,22 @@ function buildView(snap) {
   } else if (snap.status) {
     statusRows(snap, rows);
   }
+  const sessionDisabled = snap.sessionDisabled === true;
+  const sessionKnown = Boolean(snap.sessionID);
+  const sessionRow = line({
+    id: "session-state",
+    label: "Modelselect",
+    icon: "toggle-line",
+    dot: !sessionKnown ? "muted" : sessionDisabled ? "warning" : "success",
+    value: sessionKnown ? sessionDisabled ? "Off for this session" : "On for this session" : "No session",
+    valueTone: !sessionKnown ? "muted" : sessionDisabled ? "warning" : "success",
+    tooltip: sessionKnown ? sessionDisabled ? "Modelselect is disabled for this session. Use the control to turn it back on." : "Modelselect is enabled for this session. Use the control to turn it off." : "Open a session to control modelselect for it."
+  });
+  const waitIdx = rows.findIndex((row) => row && row.id === "wait");
+  if (waitIdx >= 0)
+    rows.splice(waitIdx, 0, sessionRow);
+  else
+    rows.push(sessionRow);
   budgetRows(snap.usage, rows, now);
   const fresh = latchEntries(snap.freeQuota).filter((entry) => freeQuotaFresh(entry, now));
   exhaustedRow(snap, rows, fresh);
@@ -3832,10 +3851,10 @@ function buildView(snap) {
     rows: rows.slice(0, ROWS_MAX),
     controls: [{
       kind: "select",
-      id: "routing-sync",
-      label: "Auto-update router",
-      value: snap.sync ? "on" : "off",
-      options: ROUTING_OPTIONS
+      id: "session-enabled",
+      label: "Modelselect",
+      value: sessionDisabled ? "off" : "on",
+      options: SESSION_ENABLED_OPTIONS
     }]
   };
 }
@@ -5781,6 +5800,23 @@ async function readSessionDelivery(directory, sessionID) {
   const data = await readJsonFile(sessionDeliveryFile(directory, sessionID));
   return data && typeof data === "object" && !Array.isArray(data) ? data : null;
 }
+function sessionDisabledFile(directory, sessionID) {
+  return path2.join(cacheDirOf(directory), "disabled-" + sanitizeSessionID(sessionID) + ".json");
+}
+async function readSessionDisabled(directory, sessionID) {
+  if (!directory || !sessionID)
+    return false;
+  const data = await readJsonFile(sessionDisabledFile(directory, sessionID));
+  return Boolean(data && data.disabled === true);
+}
+function writeSessionDisabled(directory, sessionID, disabled) {
+  const file = sessionDisabledFile(directory, sessionID);
+  return withFileQueue(file, async () => {
+    const next = { disabled: Boolean(disabled), updatedAt: Date.now() };
+    await writeJsonAtomic(file, next);
+    return next;
+  });
+}
 async function readFailedRefs(directory, sessionID, now = Date.now()) {
   if (!directory || !sessionID)
     return [];
@@ -6295,7 +6331,7 @@ async function readView(directory, sessionID) {
     newest = newestStatus(await listStatuses(cacheDir));
   }
   const activeSession = newest ? newest.sessionID : wanted;
-  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs, wait] = await Promise.all([
+  const [syncOn, freeQuota, usage, config, pluginConfig, delivery, failedRefs, wait, sessionDisabled] = await Promise.all([
     readRoutingSync(directory),
     readLatch(directory),
     readUsage(directory),
@@ -6303,7 +6339,8 @@ async function readView(directory, sessionID) {
     readPluginConfig(),
     readSessionDelivery(directory, activeSession),
     readFailedRefs(directory, activeSession, now),
-    readWaitState(directory, activeSession)
+    readWaitState(directory, activeSession),
+    readSessionDisabled(directory, activeSession)
   ]);
   if (!pluginConfig.parseOk) {
     reportCardState("config-broken", "The global OpenCode config is not valid JSON, so the settings panel cannot save. Fix " + pluginConfig.path + " and reload OpenCode.");
@@ -6331,7 +6368,8 @@ async function readView(directory, sessionID) {
     wait: wait || null,
     chainView,
     failedRefs,
-    ui: uiStateOf(directory)
+    ui: uiStateOf(directory),
+    sessionDisabled: sessionDisabled === true
   });
 }
 function publicOptions(options) {
@@ -6340,11 +6378,10 @@ function publicOptions(options) {
   return out;
 }
 async function readConfig(directory, sessionID) {
-  const [pluginConfig, catalog, extConfig, syncOn, sessionStatus] = await Promise.all([
+  const [pluginConfig, catalog, extConfig, sessionStatus] = await Promise.all([
     readPluginConfig(),
     readCatalog(directory),
     readExtensionConfig(),
-    readRoutingSync(directory),
     readSessionStatus(directory, sessionID)
   ]);
   return {
@@ -6362,7 +6399,6 @@ async function readConfig(directory, sessionID) {
     extensionPath: MODELSELECT_CONFIG_PATH,
     catalog: { types: catalog.types, bounds: catalog.bounds },
     extConfig,
-    syncOn,
     sessionTask: sessionStatus && typeof sessionStatus.taskType === "string" ? sessionStatus.taskType : ""
   };
 }
@@ -6571,20 +6607,28 @@ async function handleControl(directory, body, fallbackSession = "") {
   if (!event || typeof event !== "object" || typeof event.id !== "string") {
     return { status: 400, body: { message: "The control event has no id." } };
   }
-  if (event.id === "routing-sync") {
+  if (event.id === "session-enabled") {
     if (event.value !== "on" && event.value !== "off") {
-      return { status: 400, body: { message: "Router sync wants 'on' or 'off'." } };
+      return { status: 400, body: { message: "Session control wants 'on' or 'off'." } };
+    }
+    let sid = String(event.sessionID || fallbackSession || "").slice(0, 200);
+    if (!sid) {
+      try {
+        const newest = newestStatus(await listStatuses(cacheDirOf(directory)));
+        sid = newest ? String(newest.sessionID || "") : "";
+      } catch (e) {
+        sid = "";
+      }
+    }
+    if (!sid) {
+      return { status: 409, body: { message: "No session to control — open a session first." } };
     }
     try {
-      await writeRoutingSync(directory, event.value === "on");
+      await writeSessionDisabled(directory, sid, event.value === "off");
     } catch (e) {
-      return { status: 500, body: { message: "Could not write the router-sync file." } };
+      return { status: 500, body: { message: messageOf(e, "Could not write the session disabled state.") } };
     }
-    if (event.value === "on") {
-      syncAt.delete(directory);
-      maybeSyncRouting(directory, true).catch(() => {});
-    }
-    return { status: 200, body: { ok: true } };
+    return { status: 200, body: { ok: true, sessionID: sid, disabled: event.value === "off" } };
   }
   if (event.id === "models-toggle" || event.id === "exhausted-toggle") {
     const state = uiStateOf(directory);
