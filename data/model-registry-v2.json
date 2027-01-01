@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-31T21:40:13.096873+00:00",
+  "timestamp": "2027-01-01T04:42:32.284175+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -1901,6 +1901,7 @@
           "model_types": [
             "image",
             "reasoning",
+            "tool-call",
             "vision"
           ]
         }
@@ -2339,7 +2340,7 @@
         }
       ],
       "url": "https://models.dev/models/openai/gpt-5.1",
-      "score": 69.1
+      "score": 72.6
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",
@@ -2501,7 +2502,7 @@
         }
       ],
       "url": "https://models.dev/models/openai/gpt-5.3-codex",
-      "score": 73.2
+      "score": 72.0
     },
     "gpt-5-3-codex-spark": {
       "id": "gpt-5-3-codex-spark",
