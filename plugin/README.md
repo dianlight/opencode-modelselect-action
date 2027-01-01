@@ -584,10 +584,12 @@ A chat command (registered via `ctx.command.transform`):
   routing state; uses the same synthetic delivery and prompt fallback as status.
   Unknown arguments point to this help.
 - `/modelselect off` — disable modelselect for this session (persists across
-  restart). Clears auto-origin/provenance and, when the session is on a
+  restart). Clears auto-origin/provenance, cancels armed waits, and clears
+  pending failover/rate-limit retry state. When the session is on a
   `modelselect/auto-*` anchor, switches it to the last resolved concrete pick
   (or fallback) so traffic leaves the plugin proxy. While off, routing,
-  anchor-restore, and request stamping/failover are skipped for that session.
+  anchor-restore, request stamping, waits, and failover/retry actions are
+  skipped for that session (in-flight retries recheck before overriding).
 - `/modelselect on` — re-enable modelselect for this session (clears the
   disabled flag). Select a `modelselect/auto-*` model to resume routing.
 - `/modelselect sync on|off` — writes the router-sync file

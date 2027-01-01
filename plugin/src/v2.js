@@ -986,12 +986,21 @@ async function setup(ctx) {
   }
 
   async function wakeWait(sid, state) {
+    if (readModelselectDisabled(cacheDir, sid)) {
+      cancelWait(sid, 'disabled');
+      return;
+    }
     const text = (prompts.get(sid) || '').trim();
     if (state.eligible && text) {
       state.phase = 'restarting';
       persistWait(sid, state);
       autoResend.add(sid);
       try {
+        if (readModelselectDisabled(cacheDir, sid)) {
+          autoResend.delete(sid);
+          cancelWait(sid, 'disabled');
+          return;
+        }
         await ctx.session.prompt({ sessionID: sid, text, delivery: 'queue' });
         if (opts.verbose) console.log(`[modelselect] wait restart queued prompt session=${sid}`);
         startRestartWatchdog(sid, state);
@@ -1002,11 +1011,19 @@ async function setup(ctx) {
         state.phase = 'armed';
       }
     }
+    if (readModelselectDisabled(cacheDir, sid)) {
+      cancelWait(sid, 'disabled');
+      return;
+    }
     await emitChatLine(sid, '[modelselect] model available \u2014 resend to continue');
     cancelWait(sid, 'available');
   }
 
   async function giveUpWait(sid, state) {
+    if (readModelselectDisabled(cacheDir, sid)) {
+      cancelWait(sid, 'disabled');
+      return;
+    }
     const detail = formatWaitBlockers(currentWaitBlockers(state));
     await emitChatLine(sid, `[modelselect] wait gave up after cap \u2014 still blocked: ${detail}`);
     cancelWait(sid, 'cap');
@@ -1015,6 +1032,10 @@ async function setup(ctx) {
   async function runWaitTick(sid) {
     const state = waits.get(sid);
     if (!state || disposed || state.phase === 'restarting') return;
+    if (readModelselectDisabled(cacheDir, sid)) {
+      cancelWait(sid, 'disabled');
+      return;
+    }
     const now = Date.now();
     if (now >= state.deadline) {
       await giveUpWait(sid, state);
@@ -1035,6 +1056,10 @@ async function setup(ctx) {
    */
   function noteWaitFailover(sid) {
     if (!sid) return;
+    if (readModelselectDisabled(cacheDir, sid)) {
+      cancelWait(sid, 'disabled');
+      return;
+    }
     lastFailoverAt.set(sid, Date.now());
     const state = waits.get(sid);
     if (!state || disposed) return;
@@ -1093,6 +1118,10 @@ async function setup(ctx) {
       if (!req.nonce || waitRequestSeen.get(sid) === req.nonce) continue;
       waitRequestSeen.set(sid, req.nonce);
       if (req.armed) {
+        if (readModelselectDisabled(cacheDir, sid)) {
+          cancelWait(sid, 'disabled');
+          continue;
+        }
         const ts = lastFailoverAt.get(sid);
         await armWait(sid, {
           ref: req.ref,
@@ -2586,12 +2615,20 @@ async function setup(ctx) {
         const wasDisabled = readModelselectDisabled(cacheDir, sessionID);
         writeModelselectDisabled(cacheDir, sessionID, true);
         clearAutoOrigin(cacheDir, sessionID);
+        cancelWait(sessionID, 'disabled');
         clearTried(sessionID);
         failureReasons.delete(sessionID);
         failoverAttempts.delete(sessionID);
         fallbackExplained.delete(sessionID);
         protocolRetry.delete(sessionID);
         externalSwitchRecon.delete(sessionID);
+        failoverArmed.delete(sessionID);
+        rateLimitRetryArm.delete(sessionID);
+        rateLimitRetryDone.delete(sessionID);
+        translationBlocked.delete(sessionID);
+        lastFailoverAt.delete(sessionID);
+        autoResend.delete(sessionID);
+        waitRequestSeen.delete(sessionID);
         for (const key of catalogMissRetry.keys()) {
           if (key.startsWith(`${sessionID}|`)) catalogMissRetry.delete(key);
         }
@@ -3429,11 +3466,13 @@ async function setup(ctx) {
     if (!sessionID || opts.suggestOnly || rateLimitRetryBudgetMs <= 0 || rateLimitRetryDone.has(sessionID)) {
       return false;
     }
+    if (readModelselectDisabled(cacheDir, sessionID)) return false;
     rateLimitRetryDone.add(sessionID);
     const { refs, sleptMs } = await waitAndPlanRateLimitRetries(cacheDir, {
       budgetMs: rateLimitRetryBudgetMs,
     });
     if (!refs.length) return false;
+    if (readModelselectDisabled(cacheDir, sessionID)) return false;
     if (opts.verbose) {
       console.log(`[modelselect] rate-limit wait ${sleptMs}ms → retry ${refs.join(', ')} session=${sessionID}`);
     }
@@ -3458,6 +3497,7 @@ async function setup(ctx) {
     // failover on the virtual anchor instead of letting the terminal error
     // escape before the next chain candidate is tried.
     if (!sessionID || opts.suggestOnly) return;
+    if (readModelselectDisabled(cacheDir, sessionID)) return;
     const attempts = failoverAttempts.get(sessionID) || 0;
     try {
       // A bounded rate-limit wait cleared this ref's latch: allow it back into
@@ -3504,6 +3544,7 @@ async function setup(ctx) {
           if (!recon.restoreAttempted) {
             recon.restoreAttempted = true;
             externalSwitchRecon.set(sessionID, recon);
+            if (readModelselectDisabled(cacheDir, sessionID)) return;
             try {
               await ctx.session.switchModel({
                 sessionID,
@@ -3552,6 +3593,7 @@ async function setup(ctx) {
         }
       }
       if (isVirtual && virtualId && !virtualSessions.has(sessionID) && !isVirtualRef(event.model)) {
+        if (readModelselectDisabled(cacheDir, sessionID)) return;
         try {
           await ctx.session.switchModel({
             sessionID,
@@ -3689,6 +3731,7 @@ async function setup(ctx) {
         think: picked.think ?? null,
         media: picked.media ?? lastMedia.get(sessionID) ?? [],
       };
+      if (readModelselectDisabled(cacheDir, sessionID)) return;
       if (isVirtual) {
         setVirtualPick(sessionID, pick);
         if (virtualId) await syncVirtualApiFor(pick, virtualId, sessionID);
@@ -3699,6 +3742,7 @@ async function setup(ctx) {
         // Without switchModel there is no way to move this session off the
         // rejected model, so leave the decision untouched and let the error
         // surface instead of looping on the same dead ref.
+        if (readModelselectDisabled(cacheDir, sessionID)) return;
         let landed = false;
         try {
           await ctx.session.switchModel({
@@ -3713,6 +3757,7 @@ async function setup(ctx) {
           await emitFailoverReport(event, sessionID, tried, null, reportMeta());
           return;
         }
+        if (readModelselectDisabled(cacheDir, sessionID)) return;
         const prev = where && where.prev ? where.prev : {};
         // Keep auto provenance in sync when this failover moves a session
         // that originally came from a virtual anchor: the next turn must
@@ -3750,6 +3795,7 @@ async function setup(ctx) {
           media: picked.media ?? media ?? [],
         });
       }
+      if (readModelselectDisabled(cacheDir, sessionID)) return;
       failoverAttempts.set(sessionID, attempts + 1);
       await emitFailoverReport(event, sessionID, tried, `${ref.providerID}/${ref.id}`, reportMeta());
       event.decision = { retry: true, delay: 0 };

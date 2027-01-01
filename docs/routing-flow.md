@@ -62,8 +62,13 @@ rosetta anchor restore, no virtual request stamping/re-resolution, and no
 retry/failover actions. If the session is still on a `modelselect/auto-*` anchor,
 the command (and the context hook as a safety net) switches it to the last
 resolved concrete pick, then status model, then `fallbackModel` so traffic leaves
-the proxy. `/modelselect on` removes the flag; routing resumes only after the user
-selects a `modelselect/auto-*` model again.
+the proxy. Off also cancels armed wait state and clears pending failover/retry
+bookkeeping (failover arm, queued rate-limit retries, translation-blocked marker,
+auto-resend marker, wait-request dedupe/failover timestamps). In-flight wait and
+failover handlers recheck the disabled flag before switching models, writing
+status, emitting wait prompts, or forcing a retry, so a late async retry cannot
+override the manual selection made while disabling. `/modelselect on` removes the
+flag; routing resumes only after the user selects a `modelselect/auto-*` model again.
 
 ## Activity flow
 

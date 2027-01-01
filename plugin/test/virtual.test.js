@@ -698,6 +698,55 @@ describe('/modelselect command', () => {
     }
   });
 
+  it('off cancels an armed wait and keeps disabled state persistent', async () => {
+    const iso = withIsolation(undefined);
+    try {
+      seedCache(iso.dir, { 'task-types': { review: { go: 'g/a', free: 'f/b' } } });
+      const seen = await setupV2(iso.dir);
+      const cacheDir = CACHE(iso.dir);
+      // Simulate an already-armed wait (pending failover retry/wake).
+      fs.mkdirSync(cacheDir, { recursive: true });
+      const waitFile = path.join(cacheDir, 'wait-s1.json');
+      fs.writeFileSync(waitFile, JSON.stringify({
+        ref: 'opencode-go/x',
+        phase: 'armed',
+        chain: ['opencode-go/x'],
+        eligible: true,
+        startedAt: Date.now(),
+        deadline: Date.now() + 60000,
+        nextWakeAt: Date.now() + 1000,
+      }));
+      assert.equal(fs.existsSync(waitFile), true, 'wait armed before off');
+
+      await seen.commandDef.execute({ sessionID: 's1', prompt: 'off', delivery: 'steer' });
+      assert.equal(readModelselectDisabled(cacheDir, 's1'), true, 'disabled persisted');
+      assert.equal(fs.existsSync(waitFile), false, 'off cancels pending wait');
+
+      // A retry/failover hook after off must not override manual selection.
+      const switchesBefore = seen.switches.length;
+      const retryEvent = {
+        sessionID: 's1',
+        model: { providerID: 'opencode-go', id: 'x' },
+        error: { statusCode: 429, message: 'rate limit' },
+        decision: {},
+      };
+      if (typeof seen.retry === 'function') {
+        await seen.retry(retryEvent);
+      }
+      if (typeof seen['http.response'] === 'function') {
+        await seen['http.response']({ sessionID: 's1', status: 429, model: { providerID: 'opencode-go', id: 'x' } });
+      }
+      assert.equal(seen.switches.length, switchesBefore, 'no model switch after off');
+      assert.notEqual(retryEvent.decision?.retry, true, 'no forced retry after off');
+
+      await seen.commandDef.execute({ sessionID: 's1', prompt: 'on', delivery: 'steer' });
+      assert.equal(readModelselectDisabled(cacheDir, 's1'), false);
+      assert.equal(fs.existsSync(waitFile), false, 're-enable does not resurrect wait');
+    } finally {
+      iso.restore();
+    }
+  });
+
   it('falls back to a steered prompt when synthetic delivery fails', async () => {
     const iso = withIsolation(undefined);
     try {
