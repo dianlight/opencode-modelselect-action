@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2027-01-01T16:14:56.835727+00:00",
+  "timestamp": "2027-01-02T04:08:11.434605+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -301,7 +301,7 @@
           ]
         }
       ],
-      "url": "https://models.dev/models/anthropic/claude-haiku-4-5",
+      "url": "https://models.dev/models/anthropic/claude-haiku-4-5-20251001",
       "score": 43.0
     },
     "claude-haiku-5-5": {
@@ -1901,6 +1901,7 @@
           "model_types": [
             "image",
             "reasoning",
+            "tool-call",
             "vision"
           ]
         }
@@ -2339,7 +2340,7 @@
         }
       ],
       "url": "https://models.dev/models/openai/gpt-5.1",
-      "score": 69.1
+      "score": 72.6
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",
@@ -2387,7 +2388,7 @@
           ]
         }
       ],
-      "url": "https://models.dev/models/openai/gpt-5.1-codex-max",
+      "url": "https://models.dev/models/openai/gpt-5.1-codex",
       "score": 69.3
     },
     "gpt-5-1-codex-mini": {
@@ -3725,7 +3726,7 @@
           "cost": 0.1228,
           "input_cost": 0.07,
           "output_cost": 0.281,
-          "context": 1048320,
+          "context": 1048576,
           "media_in": [
             "text",
             "image"
@@ -4749,10 +4750,7 @@
           "context": 1048576,
           "media_in": [
             "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
+            "image"
           ],
           "output": 270000,
           "monthly_usage": {
@@ -4777,10 +4775,7 @@
           "context": 1048576,
           "media_in": [
             "text",
-            "image",
-            "video",
-            "pdf",
-            "audio"
+            "image"
           ],
           "output": 270000,
           "monthly_usage": {
