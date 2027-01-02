@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "timestamp": "2027-01-02T04:08:11.434605+00:00",
+  "timestamp": "2027-01-02T14:58:25.930463+00:00",
   "providers": {
     "opencode": {
       "name": "opencode",
@@ -2340,7 +2340,7 @@
         }
       ],
       "url": "https://models.dev/models/openai/gpt-5.1",
-      "score": 72.6
+      "score": 58.9
     },
     "gpt-5-1-codex": {
       "id": "gpt-5-1-codex",
@@ -2388,7 +2388,7 @@
           ]
         }
       ],
-      "url": "https://models.dev/models/openai/gpt-5.1-codex",
+      "url": "https://models.dev/models/openai/gpt-5.1-codex-max",
       "score": 69.3
     },
     "gpt-5-1-codex-mini": {
